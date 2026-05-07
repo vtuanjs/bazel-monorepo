@@ -1,0 +1,21 @@
+# Default: platform team owns anything not explicitly claimed
+*                                       @vtuanjsorg/platform
+
+# Build system & CI
+/MODULE.bazel                           @vtuanjsorg/platform
+/.bazelrc                               @vtuanjsorg/platform
+/.bazelversion                          @vtuanjsorg/platform
+/.github/workflows/                     @vtuanjsorg/platform
+/tools/                                 @vtuanjsorg/platform
+/mise.toml                              @vtuanjsorg/platform
+/Justfile                               @vtuanjsorg/platform
+/docker-compose.yml                     @vtuanjsorg/platform
+
+# Services
+/apps/api-gateway/                      @vtuanjsorg/platform
+/apps/web/                              @vtuanjsorg/frontend
+/libs/ts/ui/                            @vtuanjsorg/frontend
+
+# Architecture docs (platform-gated)
+/docs/architecture.md                   @vtuanjsorg/platform
+/docs/adr/                              @vtuanjsorg/platform

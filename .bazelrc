@@ -1,0 +1,19 @@
+common --enable_bzlmod
+
+build --jobs=auto
+build --disk_cache=~/.cache/bazel-disk
+build --repository_cache=~/.cache/bazel-repo
+
+build --remote_cache=grpcs://cache.vtuanjsorg.internal
+build --remote_upload_local_results=false
+
+build --nolegacy_external_runfiles
+build --incompatible_strict_action_env
+
+test --test_output=errors
+test --test_summary=detailed
+
+build:ci --remote_upload_local_results=true
+build:ci --build_metadata=ROLE=CI
+
+test:debug --test_output=streamed --nocache_test_results

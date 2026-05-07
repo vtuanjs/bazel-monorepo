@@ -1,0 +1,5 @@
+infra/
+.terraform/
+node_modules/
+.next/
+dist/

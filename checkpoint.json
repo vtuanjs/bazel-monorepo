@@ -1,0 +1,844 @@
+{
+  "version": "1.0",
+  "description": "Tracks bootstrap progress for the vtuanjsorg polyglot monorepo. Set a step status back to 'pending' to replay it.",
+  "last_updated": "2026-05-07",
+  "config": {
+    "org": "vtuanjsorg",
+    "github_org": "vtuanjsorg",
+    "github_repo": "bazel",
+    "registry": "registry.vtuanjsorg.com",
+    "cloud": "skip",
+    "toolchain_versions": {
+      "go": "1.24.3",
+      "node": "22.14.0",
+      "pnpm": "9.15.4",
+      "bazelisk": "1.25.0",
+      "bazel": "7.6.1",
+      "terraform": "1.12.1",
+      "buf": "1.50.0",
+      "golangci-lint": "1.64.8",
+      "just": "1.40.0"
+    }
+  },
+  "phases": {
+    "phase_1_foundation": {
+      "status": "completed",
+      "started_at": "2026-05-07",
+      "completed_at": "2026-05-07",
+      "steps": {
+        "resolve_latest_versions": {
+          "status": "completed",
+          "desc": "Versions resolved from training data (Aug 2025). Verify in mise.toml."
+        },
+        "1_gitignore": {
+          "status": "completed",
+          "file": ".gitignore"
+        },
+        "2_bazelversion": {
+          "status": "completed",
+          "file": ".bazelversion"
+        },
+        "3_bazelignore": {
+          "status": "completed",
+          "file": ".bazelignore"
+        },
+        "4_bazelrc": {
+          "status": "completed",
+          "file": ".bazelrc"
+        },
+        "5_module_bazel": {
+          "status": "completed",
+          "file": "MODULE.bazel"
+        },
+        "6_build_bazel": {
+          "status": "completed",
+          "file": "BUILD.bazel"
+        },
+        "7_mise_toml": {
+          "status": "completed",
+          "file": "mise.toml"
+        },
+        "8_go_mod": {
+          "status": "completed",
+          "file": "go.mod"
+        },
+        "9_package_json": {
+          "status": "completed",
+          "file": "package.json"
+        },
+        "10_pnpm_workspace": {
+          "status": "completed",
+          "file": "pnpm-workspace.yaml"
+        },
+        "11_tsconfig_base": {
+          "status": "completed",
+          "file": "tsconfig.base.json"
+        },
+        "12_readme": {
+          "status": "completed",
+          "file": "README.md"
+        },
+        "13_docker_compose": {
+          "status": "completed",
+          "file": "docker-compose.yml"
+        },
+        "14_justfile": {
+          "status": "completed",
+          "file": "Justfile"
+        },
+        "15_scripts_onboard": {
+          "status": "completed",
+          "file": "scripts/onboard.sh"
+        },
+        "16_scripts_doctor": {
+          "status": "completed",
+          "file": "scripts/doctor.sh"
+        },
+        "17_codeowners": {
+          "status": "completed",
+          "file": ".github/CODEOWNERS"
+        },
+        "18_docs_architecture": {
+          "status": "completed",
+          "file": "docs/architecture.md"
+        },
+        "19_docs_onboarding": {
+          "status": "completed",
+          "file": "docs/ONBOARDING.md"
+        },
+        "20_docs_local_dev": {
+          "status": "completed",
+          "file": "docs/LOCAL_DEVELOPMENT.md"
+        },
+        "21_docs_team_ops": {
+          "status": "completed",
+          "file": "docs/TEAM_OPERATIONS.md"
+        },
+        "22_docs_teams_gitkeep": {
+          "status": "completed",
+          "file": "docs/teams/.gitkeep"
+        },
+        "23_adr_initial": {
+          "status": "completed",
+          "file": "docs/adr/0001-initial-architecture.md"
+        }
+      },
+      "verify": [
+        "mise install",
+        "mise list",
+        "./scripts/doctor.sh",
+        "bazel info",
+        "bazel query //...",
+        "docker compose up -d",
+        "docker compose ps",
+        "docker compose down",
+        "just doctor"
+      ]
+    },
+    "phase_2_go_service": {
+      "status": "completed",
+      "started_at": "2026-05-07",
+      "completed_at": "2026-05-07",
+      "goal": "One Go service (api-gateway) builds, runs, and produces a local container image.",
+      "steps": {
+        "1_main_go": {
+          "status": "completed",
+          "file": "apps/api-gateway/cmd/api-gateway/main.go",
+          "desc": "Entry point: listens on :8080, GET /health + /ready, graceful shutdown via signal.NotifyContext"
+        },
+        "2_config_go": {
+          "status": "completed",
+          "file": "apps/api-gateway/internal/config/config.go",
+          "desc": "Load PORT, LOG_LEVEL, ENV, AUTO_MIGRATE from env"
+        },
+        "3_server_go": {
+          "status": "completed",
+          "file": "apps/api-gateway/internal/handlers/server.go",
+          "desc": "NewServer + Run, routes /health and /ready"
+        },
+        "4_server_test_go": {
+          "status": "completed",
+          "file": "apps/api-gateway/internal/handlers/server_test.go",
+          "desc": "One httptest per handler"
+        },
+        "5_readme": {
+          "status": "completed",
+          "file": "apps/api-gateway/README.md",
+          "desc": "Service purpose, owner @vtuanjsorg/platform, local dev commands"
+        },
+        "6_run_gazelle": {
+          "status": "completed",
+          "file": null,
+          "desc": "bazel run //:gazelle \u2014 generates BUILD.bazel for Go targets"
+        },
+        "7_build_bazel": {
+          "status": "completed",
+          "file": "apps/api-gateway/BUILD.bazel",
+          "desc": "Add pkg_tar, oci_image, oci_load (repo_tags vtuanjsorg/api-gateway:local), oci_push"
+        },
+        "8_docker_compose": {
+          "status": "completed",
+          "file": "docker-compose.yml",
+          "desc": "Add api-gateway service: profiles [gateway, platform, full], port 8080, depends_on postgres+redis"
+        },
+        "9_justfile": {
+          "status": "completed",
+          "file": "Justfile",
+          "desc": "Add build-platform and platform-dev recipes"
+        },
+        "10_codeowners": {
+          "status": "completed",
+          "file": ".github/CODEOWNERS",
+          "desc": "Add /apps/api-gateway/ @vtuanjsorg/platform"
+        },
+        "11_apps_workflow": {
+          "status": "completed",
+          "file": ".github/workflows/apps.yml",
+          "desc": "Basic workflow: on PR+push, mise+bazelisk, bazel test //... (no deploy yet)"
+        }
+      },
+      "verify": [
+        "bazel build //apps/api-gateway/...",
+        "bazel test //apps/api-gateway/...",
+        "bazel run //apps/api-gateway/cmd/api-gateway &; sleep 1; curl http://localhost:8080/health; kill %1",
+        "bazel run //apps/api-gateway:load",
+        "docker images | grep api-gateway",
+        "just platform-dev",
+        "curl http://localhost:8080/health",
+        "just down"
+      ]
+    },
+    "phase_3_ts_app": {
+      "status": "in_progress",
+      "started_at": "2026-05-07",
+      "completed_at": null,
+      "goal": "One Next.js app (apps/web) runs locally with a shared UI library (libs/ts/ui).",
+      "steps": {
+        "1_ui_package_json": {
+          "status": "pending",
+          "file": "libs/ts/ui/package.json",
+          "desc": "name: @vtuanjsorg/ui, private, peerDeps: react ^18"
+        },
+        "2_ui_tsconfig": {
+          "status": "pending",
+          "file": "libs/ts/ui/tsconfig.json",
+          "desc": "Extends ../../../tsconfig.base.json"
+        },
+        "3_ui_index_ts": {
+          "status": "pending",
+          "file": "libs/ts/ui/src/index.ts",
+          "desc": "export Button"
+        },
+        "4_ui_button_tsx": {
+          "status": "pending",
+          "file": "libs/ts/ui/src/Button.tsx",
+          "desc": "Basic React component"
+        },
+        "5_ui_build_bazel": {
+          "status": "pending",
+          "file": "libs/ts/ui/BUILD.bazel",
+          "desc": "ts_project per architecture.md \u00a75.3"
+        },
+        "6_web_package_json": {
+          "status": "pending",
+          "file": "apps/web/package.json",
+          "desc": "name: @vtuanjsorg/web, Next.js 14, @vtuanjsorg/ui workspace:*"
+        },
+        "7_web_tsconfig": {
+          "status": "pending",
+          "file": "apps/web/tsconfig.json",
+          "desc": "Extends ../../tsconfig.base.json"
+        },
+        "8_web_next_config": {
+          "status": "pending",
+          "file": "apps/web/next.config.js",
+          "desc": "Default Next.js config"
+        },
+        "9_web_layout_tsx": {
+          "status": "pending",
+          "file": "apps/web/src/app/layout.tsx",
+          "desc": "Next.js 14 app router root layout"
+        },
+        "10_web_page_tsx": {
+          "status": "pending",
+          "file": "apps/web/src/app/page.tsx",
+          "desc": "Homepage importing Button from @vtuanjsorg/ui"
+        },
+        "11_web_build_bazel": {
+          "status": "pending",
+          "file": "apps/web/BUILD.bazel",
+          "desc": "aspect_rules_ts based, per architecture.md \u00a75.2"
+        },
+        "12_web_readme": {
+          "status": "pending",
+          "file": "apps/web/README.md",
+          "desc": "App purpose, owner, local dev commands"
+        },
+        "13_pnpm_install": {
+          "status": "pending",
+          "file": null,
+          "desc": "pnpm install to update lockfile"
+        },
+        "14_justfile": {
+          "status": "pending",
+          "file": "Justfile",
+          "desc": "Add frontend-dev recipe"
+        },
+        "15_codeowners": {
+          "status": "pending",
+          "file": ".github/CODEOWNERS",
+          "desc": "Add /apps/web/ @vtuanjsorg/frontend, /libs/ts/ui/ @vtuanjsorg/frontend"
+        },
+        "16_apps_workflow": {
+          "status": "pending",
+          "file": ".github/workflows/apps.yml",
+          "desc": "Add pnpm install + pnpm --filter=@vtuanjsorg/web typecheck step"
+        }
+      },
+      "verify": [
+        "pnpm install",
+        "pnpm --filter=@vtuanjsorg/web typecheck",
+        "pnpm --filter=@vtuanjsorg/web build",
+        "cd apps/web && pnpm dev &; sleep 3; curl -I http://localhost:3000; kill %1",
+        "bazel build //apps/web/... || echo 'Bazel TS deferred; pnpm is primary path'"
+      ]
+    },
+    "phase_4_proto": {
+      "status": "not_started",
+      "started_at": null,
+      "completed_at": null,
+      "goal": "Define one proto contract (payments); both Go and TS clients work end-to-end.",
+      "steps": {
+        "1_buf_yaml": {
+          "status": "pending",
+          "file": "proto/buf.yaml",
+          "desc": "version: v2, lint: STANDARD, breaking: FILE"
+        },
+        "2_buf_gen_ts_yaml": {
+          "status": "pending",
+          "file": "proto/buf.gen.ts.yaml",
+          "desc": "connectrpc/es plugin, out: ../libs/ts/api-client/src/gen"
+        },
+        "3_proto_build_bazel": {
+          "status": "pending",
+          "file": "proto/BUILD.bazel",
+          "desc": "Root proto BUILD with rules_buf integration"
+        },
+        "4_payments_proto": {
+          "status": "pending",
+          "file": "proto/payments/v1/payments.proto",
+          "desc": "package vtuanjsorg.payments.v1, PaymentsService: GetPayment + ListPayments, Payment message"
+        },
+        "5_payments_build": {
+          "status": "pending",
+          "file": "proto/payments/v1/BUILD.bazel",
+          "desc": "proto_library, go_proto_library, buf_lint_test, buf_breaking_test"
+        },
+        "6_verify_go_codegen": {
+          "status": "pending",
+          "file": null,
+          "desc": "bazel build //proto/payments/v1:payments_go_proto"
+        },
+        "7_verify_ts_codegen": {
+          "status": "pending",
+          "file": null,
+          "desc": "cd proto && buf generate --template buf.gen.ts.yaml"
+        },
+        "8_apiclient_pkg_json": {
+          "status": "pending",
+          "file": "libs/ts/api-client/package.json",
+          "desc": "name: @vtuanjsorg/api-client, @bufbuild/protobuf, @connectrpc/connect"
+        },
+        "9_apiclient_tsconfig": {
+          "status": "pending",
+          "file": "libs/ts/api-client/tsconfig.json",
+          "desc": "Extends tsconfig.base.json"
+        },
+        "10_apiclient_index": {
+          "status": "pending",
+          "file": "libs/ts/api-client/src/index.ts",
+          "desc": "Re-exports from gen/"
+        },
+        "11_apiclient_gitignore": {
+          "status": "pending",
+          "file": "libs/ts/api-client/.gitignore",
+          "desc": "Empty (gen/ IS committed)"
+        },
+        "12_apiclient_build": {
+          "status": "pending",
+          "file": "libs/ts/api-client/BUILD.bazel",
+          "desc": "ts_project BUILD file"
+        },
+        "13_update_web": {
+          "status": "pending",
+          "file": "apps/web/package.json",
+          "desc": "Add @vtuanjsorg/api-client workspace:* dependency, import Payment type in page.tsx"
+        },
+        "14_update_gateway": {
+          "status": "pending",
+          "file": "apps/api-gateway/cmd/api-gateway/main.go",
+          "desc": "Import generated Go proto package, stub gRPC handler"
+        },
+        "15_run_gazelle": {
+          "status": "pending",
+          "file": null,
+          "desc": "bazel run //:gazelle after new Go proto imports"
+        },
+        "16_commit_ts_gen": {
+          "status": "pending",
+          "file": "libs/ts/api-client/src/gen/",
+          "desc": "Commit generated TS files; DO NOT commit generated Go files"
+        },
+        "17_codeowners": {
+          "status": "pending",
+          "file": ".github/CODEOWNERS",
+          "desc": "Add /proto/payments/ @vtuanjsorg/payments @vtuanjsorg/frontend; /libs/ts/api-client/ @vtuanjsorg/platform"
+        },
+        "18_apps_workflow": {
+          "status": "pending",
+          "file": ".github/workflows/apps.yml",
+          "desc": "Add bazel test //proto/...; add buf generate no-diff check"
+        }
+      },
+      "verify": [
+        "bazel build //proto/...",
+        "bazel test //proto/...",
+        "bazel build //apps/api-gateway/...",
+        "bazel test //apps/api-gateway/...",
+        "pnpm install && pnpm --filter=@vtuanjsorg/web typecheck",
+        "cd proto && buf generate --template buf.gen.ts.yaml && git diff --exit-code libs/ts/api-client/src/gen/"
+      ]
+    },
+    "phase_5_migrations": {
+      "status": "not_started",
+      "started_at": null,
+      "completed_at": null,
+      "goal": "Migration pattern with goose, embedded in service binary.",
+      "steps": {
+        "1_add_goose": {
+          "status": "pending",
+          "file": "go.mod",
+          "desc": "go get github.com/pressly/goose/v3 && go mod tidy"
+        },
+        "2_pkg_database_go": {
+          "status": "pending",
+          "file": "libs/go/pkg-database/database.go",
+          "desc": "Connect(cfg) -> *sql.DB"
+        },
+        "3_pkg_migrate_go": {
+          "status": "pending",
+          "file": "libs/go/pkg-database/migrate.go",
+          "desc": "Run(db, fs, dir) using goose with advisory locks"
+        },
+        "4_pkg_database_test": {
+          "status": "pending",
+          "file": "libs/go/pkg-database/database_test.go",
+          "desc": "Basic test"
+        },
+        "5_run_gazelle": {
+          "status": "pending",
+          "file": null,
+          "desc": "bazel run //:gazelle after pkg-database"
+        },
+        "6_migrations_embed": {
+          "status": "pending",
+          "file": "apps/api-gateway/internal/migrations/embed.go",
+          "desc": "//go:embed sql/*.sql; var FS embed.FS"
+        },
+        "7_migration_up_sql": {
+          "status": "pending",
+          "file": "apps/api-gateway/internal/migrations/sql/0001_initial.up.sql",
+          "desc": "-- +goose Up; CREATE TABLE health_check"
+        },
+        "8_migration_down_sql": {
+          "status": "pending",
+          "file": "apps/api-gateway/internal/migrations/sql/0001_initial.down.sql",
+          "desc": "-- +goose Down; DROP TABLE health_check"
+        },
+        "9_update_main_go": {
+          "status": "pending",
+          "file": "apps/api-gateway/cmd/api-gateway/main.go",
+          "desc": "Add 'migrate' subcommand; AUTO_MIGRATE env var support"
+        },
+        "10_run_gazelle": {
+          "status": "pending",
+          "file": null,
+          "desc": "bazel run //:gazelle after embed import"
+        },
+        "11_migrate_job_tmpl": {
+          "status": "pending",
+          "file": "deploy/migrate-job.yaml.tmpl",
+          "desc": "K8s Job template for running migrations in production"
+        },
+        "12_deploy_service_sh": {
+          "status": "pending",
+          "file": "scripts/deploy-service.sh",
+          "desc": "Args: SERVICE_NAME SHA ENV; run migrate Job, then kubectl set image, rollback on failure"
+        },
+        "13_docker_compose": {
+          "status": "pending",
+          "file": "docker-compose.yml",
+          "desc": "Add api-gateway-migrate service: command migrate, profile migrate+platform+full"
+        },
+        "14_justfile": {
+          "status": "pending",
+          "file": "Justfile",
+          "desc": "Add migrate-local recipe"
+        },
+        "15_docs_migrations": {
+          "status": "pending",
+          "file": "docs/database-migrations.md",
+          "desc": "Expand-contract rule, local vs prod pattern, dangerous migration gate, per-service ownership"
+        },
+        "16_update_arch_docs": {
+          "status": "pending",
+          "file": "docs/architecture.md",
+          "desc": "Add pointer to docs/database-migrations.md near \u00a711 Risks"
+        },
+        "17_codeowners": {
+          "status": "pending",
+          "file": ".github/CODEOWNERS",
+          "desc": "Add /libs/go/pkg-database/, /deploy/, /docs/database-migrations.md @vtuanjsorg/platform"
+        }
+      },
+      "verify": [
+        "just deps",
+        "bazel run //apps/api-gateway/cmd/api-gateway -- migrate",
+        "docker compose exec postgres psql -U postgres -d vtuanjsorg -c \"\\dt\"",
+        "bazel run //apps/api-gateway/cmd/api-gateway &; sleep 2; curl http://localhost:8080/health; kill %1",
+        "SERVICE_NAME=api-gateway IMAGE_TAG=test NAMESPACE=dev REGISTRY=registry.vtuanjsorg.com envsubst < deploy/migrate-job.yaml.tmpl",
+        "bash -n scripts/deploy-service.sh",
+        "just down"
+      ]
+    },
+    "phase_6_infra": {
+      "status": "skipped",
+      "reason": "User deferred infrastructure setup \u2014 no cloud provider configured.",
+      "resume_when": "Cloud credentials and state bucket are available.",
+      "steps": {
+        "1_terraform_version": {
+          "status": "skipped",
+          "file": "infra/.terraform-version"
+        },
+        "2_tflint_hcl": {
+          "status": "skipped",
+          "file": "infra/.tflint.hcl"
+        },
+        "3_service_deploy_mod": {
+          "status": "skipped",
+          "file": "infra/modules/service-deployment/main.tf"
+        },
+        "4_service_vars": {
+          "status": "skipped",
+          "file": "infra/modules/service-deployment/variables.tf"
+        },
+        "5_service_outputs": {
+          "status": "skipped",
+          "file": "infra/modules/service-deployment/outputs.tf"
+        },
+        "6_service_readme": {
+          "status": "skipped",
+          "file": "infra/modules/service-deployment/README.md"
+        },
+        "7_dev_backend_tf": {
+          "status": "skipped",
+          "file": "infra/envs/dev/backend.tf"
+        },
+        "8_dev_main_tf": {
+          "status": "skipped",
+          "file": "infra/envs/dev/main.tf"
+        },
+        "9_dev_variables_tf": {
+          "status": "skipped",
+          "file": "infra/envs/dev/variables.tf"
+        },
+        "10_dev_outputs_tf": {
+          "status": "skipped",
+          "file": "infra/envs/dev/outputs.tf"
+        },
+        "11_dev_tfvars": {
+          "status": "skipped",
+          "file": "infra/envs/dev/terraform.tfvars"
+        },
+        "12_gw_infra_service": {
+          "status": "skipped",
+          "file": "infra/services/api-gateway/main.tf"
+        },
+        "13_infra_readme": {
+          "status": "skipped",
+          "file": "infra/README.md"
+        },
+        "14_infra_workflow": {
+          "status": "skipped",
+          "file": ".github/workflows/infra.yml"
+        },
+        "15_codeowners": {
+          "status": "skipped",
+          "file": ".github/CODEOWNERS"
+        },
+        "16_justfile": {
+          "status": "skipped",
+          "file": "Justfile"
+        },
+        "17_iam_docs": {
+          "status": "skipped",
+          "file": "docs/setup-aws-iam.md"
+        }
+      }
+    },
+    "phase_7_cicd": {
+      "status": "not_started",
+      "started_at": null,
+      "completed_at": null,
+      "goal": "Full pipeline that builds, tests, and deploys only affected services.",
+      "steps": {
+        "1_apps_workflow": {
+          "status": "pending",
+          "file": ".github/workflows/apps.yml",
+          "desc": "Full pipeline per architecture.md \u00a78.1: test job + deploy job with affected detection, OIDC auth"
+        },
+        "2_affected_services_sh": {
+          "status": "pending",
+          "file": "scripts/affected-services.sh",
+          "desc": "Args: BASE_SHA HEAD_SHA; bazel query rdeps for oci_push targets; output JSON array"
+        },
+        "3_migrate_deploy_sh": {
+          "status": "pending",
+          "file": "scripts/migrate-and-deploy.sh",
+          "desc": "Wraps deploy-service.sh; adds smoke test curl /health after rollout"
+        },
+        "4_justfile": {
+          "status": "pending",
+          "file": "Justfile",
+          "desc": "Add deploy-affected ENV (dry-run only \u2014 lists, does not deploy)"
+        },
+        "5_ci_secrets_docs": {
+          "status": "pending",
+          "file": "docs/setup-ci-secrets.md",
+          "desc": "Document DEPLOY_ROLE, REGISTRY_TOKEN, KUBECONFIG, GITHUB_TOKEN scopes"
+        }
+      },
+      "verify": [
+        "git checkout -b test-affected && echo '// touch' >> apps/api-gateway/cmd/api-gateway/main.go && git add . && git commit -m test",
+        "./scripts/affected-services.sh HEAD~1 HEAD",
+        "git checkout - && git branch -D test-affected",
+        "bash -n scripts/affected-services.sh",
+        "bash -n scripts/migrate-and-deploy.sh"
+      ]
+    },
+    "phase_8_multi_team": {
+      "status": "not_started",
+      "started_at": null,
+      "completed_at": null,
+      "goal": "Structure ready for multiple teams; example services per team.",
+      "steps": {
+        "payments_1_main_go": {
+          "status": "pending",
+          "file": "apps/payments/cmd/payments/main.go",
+          "desc": "Port 8082, same contract as api-gateway template"
+        },
+        "payments_2_internals": {
+          "status": "pending",
+          "file": "apps/payments/internal/",
+          "desc": "handlers/, domain/, persistence/, config/ stubs"
+        },
+        "payments_3_migration_up": {
+          "status": "pending",
+          "file": "apps/payments/internal/migrations/sql/0001_initial.up.sql",
+          "desc": "CREATE TABLE payments"
+        },
+        "payments_4_migration_down": {
+          "status": "pending",
+          "file": "apps/payments/internal/migrations/sql/0001_initial.down.sql",
+          "desc": "DROP TABLE payments"
+        },
+        "payments_5_build_bazel": {
+          "status": "pending",
+          "file": "apps/payments/BUILD.bazel",
+          "desc": "oci_image, oci_load (repo_tags vtuanjsorg/payments:local), oci_push"
+        },
+        "payments_6_readme": {
+          "status": "pending",
+          "file": "apps/payments/README.md",
+          "desc": "Service purpose, owner @vtuanjsorg/payments"
+        },
+        "payments_7_docker_compose": {
+          "status": "pending",
+          "file": "docker-compose.yml",
+          "desc": "payments service + payments-migrate service, profiles [payments, team-payments, full]"
+        },
+        "payments_8_justfile": {
+          "status": "pending",
+          "file": "Justfile",
+          "desc": "build-team-payments and payments-dev recipes"
+        },
+        "payments_9_infra": {
+          "status": "pending",
+          "file": "infra/services/payments/main.tf",
+          "desc": "Uses service-deployment module (skipped if phase 6 not done)"
+        },
+        "payments_10_team_docs": {
+          "status": "pending",
+          "file": "docs/teams/payments.md",
+          "desc": "Owned services, dependencies, DB schema, local dev commands"
+        },
+        "payments_11_procfile": {
+          "status": "pending",
+          "file": "tools/dev/Procfile.payments-flow",
+          "desc": "payments + gateway entries for overmind"
+        },
+        "payments_12_codeowners": {
+          "status": "pending",
+          "file": ".github/CODEOWNERS",
+          "desc": "Add /apps/payments/ @vtuanjsorg/payments; infra and docs entries"
+        },
+        "identity_1_main_go": {
+          "status": "pending",
+          "file": "apps/identity/cmd/identity/main.go",
+          "desc": "Port 8081"
+        },
+        "identity_2_internals": {
+          "status": "pending",
+          "file": "apps/identity/internal/",
+          "desc": "handlers/, domain/, persistence/, config/ stubs"
+        },
+        "identity_3_build_bazel": {
+          "status": "pending",
+          "file": "apps/identity/BUILD.bazel",
+          "desc": "oci_image, oci_load (repo_tags vtuanjsorg/identity:local), oci_push"
+        },
+        "identity_4_readme": {
+          "status": "pending",
+          "file": "apps/identity/README.md",
+          "desc": "Service purpose, owner @vtuanjsorg/identity"
+        },
+        "identity_5_pkg_auth": {
+          "status": "pending",
+          "file": "libs/go/pkg-auth/pkg-auth.go",
+          "desc": "Token validation public API; stability commitment in README.md"
+        },
+        "identity_6_docker_compose": {
+          "status": "pending",
+          "file": "docker-compose.yml",
+          "desc": "identity + auth-service, profiles [identity, team-identity, full]"
+        },
+        "identity_7_justfile": {
+          "status": "pending",
+          "file": "Justfile",
+          "desc": "build-team-identity and identity-dev recipes"
+        },
+        "identity_8_infra": {
+          "status": "pending",
+          "file": "infra/services/identity/main.tf",
+          "desc": "Uses service-deployment module (skipped if phase 6 not done)"
+        },
+        "identity_9_team_docs": {
+          "status": "pending",
+          "file": "docs/teams/identity.md",
+          "desc": "Owned services, dependencies, local dev commands"
+        },
+        "identity_10_procfile": {
+          "status": "pending",
+          "file": "tools/dev/Procfile.identity-flow",
+          "desc": "identity + gateway entries for overmind"
+        },
+        "identity_11_codeowners": {
+          "status": "pending",
+          "file": ".github/CODEOWNERS",
+          "desc": "Add /apps/identity/, /libs/go/pkg-auth/ @vtuanjsorg/identity"
+        },
+        "frontend_1_verify_web": {
+          "status": "pending",
+          "file": null,
+          "desc": "Verify apps/web exists and pnpm dev works (done in phase 3)"
+        },
+        "frontend_2_team_docs": {
+          "status": "pending",
+          "file": "docs/teams/frontend.md",
+          "desc": "Owned apps, dependencies, local dev commands"
+        },
+        "frontend_3_codeowners": {
+          "status": "pending",
+          "file": ".github/CODEOWNERS",
+          "desc": "Add frontend team entries for apps/web, apps/admin, libs/ts/ui"
+        },
+        "final_1_justfile": {
+          "status": "pending",
+          "file": "Justfile",
+          "desc": "Add build-all and all-dev aggregated recipes"
+        },
+        "final_2_readme": {
+          "status": "pending",
+          "file": "README.md",
+          "desc": "Update with team list and links to docs/teams/"
+        },
+        "final_3_codeowners": {
+          "status": "pending",
+          "file": ".github/CODEOWNERS",
+          "desc": "Full CODEOWNERS matching architecture.md \u00a79.1 \u2014 all paths now exist"
+        },
+        "final_4_adr": {
+          "status": "pending",
+          "file": "docs/adr/0002-multi-team-monorepo.md",
+          "desc": "Document multi-team structure decisions: open code, CODEOWNERS routing, proto contracts, platform-as-enabler"
+        }
+      },
+      "verify": [
+        "just payments-dev && docker compose ps && just down",
+        "just identity-dev && docker compose ps && just down",
+        "just deps && overmind start -f tools/dev/Procfile.payments-flow &; sleep 5; curl http://localhost:8082/health; curl http://localhost:8080/health"
+      ]
+    },
+    "phase_9_docs_final": {
+      "status": "not_started",
+      "started_at": null,
+      "completed_at": null,
+      "goal": "Docs match reality; onboarding works end-to-end.",
+      "steps": {
+        "1_audit_docs": {
+          "status": "pending",
+          "file": null,
+          "desc": "Verify every code example compiles; verify every command in ONBOARDING.md and LOCAL_DEVELOPMENT.md works; fix version drift"
+        },
+        "2_contributing_md": {
+          "status": "pending",
+          "file": "CONTRIBUTING.md",
+          "desc": "PR workflow, branch naming, conventional commits, link to TEAM_OPERATIONS.md"
+        },
+        "3_security_md": {
+          "status": "pending",
+          "file": "SECURITY.md",
+          "desc": "Vulnerability disclosure process, security contact, supported versions"
+        },
+        "4_changelog_md": {
+          "status": "pending",
+          "file": "CHANGELOG.md",
+          "desc": "Initially empty; documented to be auto-updated; link to release process"
+        },
+        "5_onboard_e2e": {
+          "status": "pending",
+          "file": null,
+          "desc": "Run scripts/onboard.sh end-to-end on a clean directory; document and fix friction"
+        },
+        "6_test_pr": {
+          "status": "pending",
+          "file": null,
+          "desc": "Open a test PR in apps/payments/; verify CODEOWNERS routes, CI passes, affected detection works"
+        },
+        "7_verify_team_docs": {
+          "status": "pending",
+          "file": null,
+          "desc": "Confirm docs/teams/payments.md, identity.md, frontend.md all exist and are accurate"
+        },
+        "8_adr_complete": {
+          "status": "pending",
+          "file": "docs/adr/0003-bootstrap-complete.md",
+          "desc": "Status: Accepted; records bootstrap completion; lists known gaps; references next steps"
+        }
+      },
+      "verify": [
+        "Fresh clone + follow docs/ONBOARDING.md end-to-end \u2014 target: running service in under 2 hours"
+      ]
+    }
+  }
+}

@@ -1,0 +1,2 @@
+# Bazel TS build for apps/web is deferred; use pnpm as primary path.
+# See architecture.md §5.2 for the full Bazel template when ready.

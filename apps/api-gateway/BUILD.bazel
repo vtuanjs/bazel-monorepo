@@ -1,0 +1,27 @@
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
+load("@rules_pkg//:pkg.bzl", "pkg_tar")
+
+pkg_tar(
+    name = "binary_layer",
+    srcs = ["//apps/api-gateway/cmd/api-gateway"],
+    package_dir = "/app",
+)
+
+oci_image(
+    name = "image",
+    base = "@distroless_base",
+    entrypoint = ["/app/api-gateway"],
+    tars = [":binary_layer"],
+)
+
+oci_load(
+    name = "load",
+    image = ":image",
+    repo_tags = ["vtuanjsorg/api-gateway:local"],
+)
+
+oci_push(
+    name = "push",
+    image = ":image",
+    repository = "registry.vtuanjsorg.com/api-gateway",
+)

@@ -1,0 +1,24 @@
+name: Apps (Bazel)
+
+on:
+  pull_request:
+    paths-ignore: ['infra/**']
+  push:
+    branches: [main]
+    paths-ignore: ['infra/**']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@v2
+      - uses: bazelbuild/setup-bazelisk@v3
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '9.15.4'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter=@vtuanjsorg/web typecheck
+      - run: bazel test --config=ci //...

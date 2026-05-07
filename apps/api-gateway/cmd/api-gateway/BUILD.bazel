@@ -1,0 +1,18 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "api-gateway_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/vtuanjsorg/apps/api-gateway/cmd/api-gateway",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//apps/api-gateway/internal/config",
+        "//apps/api-gateway/internal/handlers",
+    ],
+)
+
+go_binary(
+    name = "api-gateway",
+    embed = [":api-gateway_lib"],
+    visibility = ["//visibility:public"],
+)
