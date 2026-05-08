@@ -23,5 +23,5 @@ oci_load(
 oci_push(
     name = "push",
     image = ":image",
-    repository = "registry.vtuanjsorg.com/identity",
+    repository = "docker.io/vantuan1303/identity",
 )

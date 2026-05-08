@@ -8,10 +8,7 @@ go_library(
     ],
     importpath = "github.com/vtuanjsorg/apps/api-gateway/internal/handlers",
     visibility = ["//apps/api-gateway:__subpackages__"],
-    deps = [
-        "//apps/api-gateway/internal/config",
-        "//proto:payments_go_proto",
-    ],
+    deps = ["//apps/api-gateway/internal/config"],
 )
 
 go_test(
