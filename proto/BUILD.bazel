@@ -1,0 +1,7 @@
+# Placeholder for buf image target used in breaking change detection.
+# buf_image support depends on rules_buf version.
+filegroup(
+    name = "proto_sources",
+    srcs = glob(["**/*.proto"]),
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,2 @@
+# Bazel TS build for api-client deferred; pnpm is primary path.
+# Generated TS proto files are committed to gen/.

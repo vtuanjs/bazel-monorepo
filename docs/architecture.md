@@ -987,6 +987,8 @@ Never write deploy logic in BUILD files or Terraform.
 - Generated proto Go code: never committed.
 - Generated proto TS code: always committed.
 
+See also: [Database Migrations](database-migrations.md) for the expand-contract pattern, local dev workflow, and production migration gates.
+
 ---
 
 ## 13. Glossary

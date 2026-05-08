@@ -1,0 +1,2 @@
+payments:  bazel run //apps/payments/cmd/payments
+gateway:   bazel run //apps/api-gateway/cmd/api-gateway

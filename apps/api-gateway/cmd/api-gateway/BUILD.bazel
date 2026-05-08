@@ -8,6 +8,8 @@ go_library(
     deps = [
         "//apps/api-gateway/internal/config",
         "//apps/api-gateway/internal/handlers",
+        "//apps/api-gateway/internal/migrations",
+        "//libs/go/pkg-database",
     ],
 )
 

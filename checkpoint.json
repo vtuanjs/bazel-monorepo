@@ -209,9 +209,9 @@
       ]
     },
     "phase_3_ts_app": {
-      "status": "in_progress",
+      "status": "completed",
       "started_at": "2026-05-07",
-      "completed_at": null,
+      "completed_at": "2026-05-07",
       "goal": "One Next.js app (apps/web) runs locally with a shared UI library (libs/ts/ui).",
       "steps": {
         "1_ui_package_json": {
@@ -304,9 +304,9 @@
       ]
     },
     "phase_4_proto": {
-      "status": "not_started",
-      "started_at": null,
-      "completed_at": null,
+      "status": "completed",
+      "started_at": "2026-05-07",
+      "completed_at": "2026-05-07",
       "goal": "Define one proto contract (payments); both Go and TS clients work end-to-end.",
       "steps": {
         "1_buf_yaml": {
@@ -410,9 +410,9 @@
       ]
     },
     "phase_5_migrations": {
-      "status": "not_started",
-      "started_at": null,
-      "completed_at": null,
+      "status": "completed",
+      "started_at": "2026-05-07",
+      "completed_at": "2026-05-07",
       "goal": "Migration pattern with goose, embedded in service binary.",
       "steps": {
         "1_add_goose": {
@@ -587,9 +587,9 @@
       }
     },
     "phase_7_cicd": {
-      "status": "not_started",
-      "started_at": null,
-      "completed_at": null,
+      "status": "completed",
+      "started_at": "2026-05-07",
+      "completed_at": "2026-05-07",
       "goal": "Full pipeline that builds, tests, and deploys only affected services.",
       "steps": {
         "1_apps_workflow": {
@@ -627,9 +627,9 @@
       ]
     },
     "phase_8_multi_team": {
-      "status": "not_started",
-      "started_at": null,
-      "completed_at": null,
+      "status": "completed",
+      "started_at": "2026-05-07",
+      "completed_at": "2026-05-07",
       "goal": "Structure ready for multiple teams; example services per team.",
       "steps": {
         "payments_1_main_go": {
@@ -790,9 +790,9 @@
       ]
     },
     "phase_9_docs_final": {
-      "status": "not_started",
-      "started_at": null,
-      "completed_at": null,
+      "status": "completed",
+      "started_at": "2026-05-07",
+      "completed_at": "2026-05-07",
       "goal": "Docs match reality; onboarding works end-to-end.",
       "steps": {
         "1_audit_docs": {

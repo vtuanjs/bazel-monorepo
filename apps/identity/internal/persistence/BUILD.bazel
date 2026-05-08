@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "persistence",
+    srcs = ["repository.go"],
+    importpath = "github.com/vtuanjsorg/apps/identity/internal/persistence",
+    visibility = ["//apps/identity:__subpackages__"],
+    deps = ["//apps/identity/internal/domain"],
+)

@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "pkg-database",
+    srcs = [
+        "database.go",
+        "migrate.go",
+    ],
+    importpath = "github.com/vtuanjsorg/libs/go/pkg-database",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@com_github_lib_pq//:pq",
+        "@com_github_pressly_goose_v3//:goose",
+    ],
+)
+
+go_test(
+    name = "pkg-database_test",
+    srcs = ["database_test.go"],
+    embed = [":pkg-database"],
+)

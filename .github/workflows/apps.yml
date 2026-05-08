@@ -16,9 +16,52 @@ jobs:
           fetch-depth: 0
       - uses: jdx/mise-action@v2
       - uses: bazelbuild/setup-bazelisk@v3
-      - uses: pnpm/action-setup@v4
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: TypeScript typecheck
+        run: pnpm --filter=@vtuanjsorg/web typecheck
+      - name: Bazel test
+        run: bazel test --config=ci //...
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
         with:
-          version: '9.15.4'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter=@vtuanjsorg/web typecheck
-      - run: bazel test --config=ci //...
+          fetch-depth: 0
+      - uses: jdx/mise-action@v2
+      - uses: bazelbuild/setup-bazelisk@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE }}
+          aws-region: us-east-1
+
+      - id: affected
+        run: |
+          LAST_SHA=$(gh api /repos/${{ github.repository }}/deployments \
+            --jq '.[0].sha' 2>/dev/null || echo "${{ github.event.before }}")
+          SERVICES=$(./scripts/affected-services.sh "$LAST_SHA" HEAD)
+          echo "services=$SERVICES" >> $GITHUB_OUTPUT
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Push images
+        if: steps.affected.outputs.services != '[]' && steps.affected.outputs.services != ''
+        run: |
+          SERVICES='${{ steps.affected.outputs.services }}'
+          echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
+            bazel run --config=ci "//apps/${svc}:push" -- --tag="${{ github.sha }}"
+          done
+
+      - name: Deploy services
+        if: steps.affected.outputs.services != '[]' && steps.affected.outputs.services != ''
+        run: |
+          SERVICES='${{ steps.affected.outputs.services }}'
+          echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
+            ./scripts/migrate-and-deploy.sh "$svc" "${{ github.sha }}" "prod"
+          done

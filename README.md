@@ -39,4 +39,26 @@ just check
 
 ## Teams
 
-See `docs/teams/` for per-team runbooks.
+| Team | Handle | Docs | Owns |
+|------|--------|------|------|
+| Platform | @vtuanjsorg/platform | — | api-gateway, build system, CI, shared libs |
+| Payments | @vtuanjsorg/payments | [docs/teams/payments.md](docs/teams/payments.md) | payments service, proto/payments/ |
+| Identity | @vtuanjsorg/identity | [docs/teams/identity.md](docs/teams/identity.md) | identity service, pkg-auth |
+| Frontend | @vtuanjsorg/frontend | [docs/teams/frontend.md](docs/teams/frontend.md) | web app, UI lib, TS client |
+
+### Quick start per team
+
+```bash
+# Platform
+just platform-dev
+
+# Payments
+just payments-dev
+
+# Identity
+just identity-dev
+
+# Frontend
+just frontend-dev
+cd apps/web && pnpm dev
+```

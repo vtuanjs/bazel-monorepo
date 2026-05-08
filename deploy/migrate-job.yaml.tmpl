@@ -1,0 +1,21 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${SERVICE_NAME}-migrate-${IMAGE_TAG}
+  namespace: ${NAMESPACE}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: migrate
+        image: ${REGISTRY}/${SERVICE_NAME}:${IMAGE_TAG}
+        args: ["migrate"]
+        env:
+        - name: DB_URL
+          valueFrom:
+            secretKeyRef:
+              name: ${SERVICE_NAME}-db
+              key: url

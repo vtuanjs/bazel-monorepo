@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package vtuanjsorg.payments.v1;
+
+option go_package = "github.com/vtuanjsorg/proto/payments/v1;paymentsv1";
+
+import "google/protobuf/timestamp.proto";
+
+service PaymentsService {
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+  rpc ListPayments(ListPaymentsRequest) returns (ListPaymentsResponse);
+}
+
+message Payment {
+  string id = 1;
+  int64 amount_cents = 2;
+  string currency = 3;
+  string status = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message GetPaymentRequest {
+  string id = 1;
+}
+
+message GetPaymentResponse {
+  Payment payment = 1;
+}
+
+message ListPaymentsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListPaymentsResponse {
+  repeated Payment payments = 1;
+  string next_page_token = 2;
+}

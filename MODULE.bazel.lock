@@ -875,7 +875,7 @@
     "@@rules_oci~//oci:extensions.bzl%oci": {
       "general": {
         "bzlTransitiveDigest": "FJtC2DOJU8GvsIgEgnWQ3C532knFJyJ+IU2LZDH9pEc=",
-        "usagesDigest": "mNxFAge8PvdXMsKrbzDGIhsP0Tz+IL2ajINPjBQWeLw=",
+        "usagesDigest": "4frcd/GNOhhXmcfOAzrMwY63CtFNPT+6xO4Ns4wOZgY=",
         "recordedFileInputs": {},
         "recordedDirentsInputs": {},
         "envVariables": {},

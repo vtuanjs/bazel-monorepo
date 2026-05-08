@@ -13,7 +13,8 @@
     "next": "^14",
     "react": "^18",
     "react-dom": "^18",
-    "@vtuanjsorg/ui": "workspace:*"
+    "@vtuanjsorg/ui": "workspace:*",
+    "@vtuanjsorg/api-client": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5",

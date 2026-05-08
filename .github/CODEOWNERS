@@ -18,4 +18,31 @@
 
 # Architecture docs (platform-gated)
 /docs/architecture.md                   @vtuanjsorg/platform
+
+# Proto contracts
+/proto/payments/                        @vtuanjsorg/payments @vtuanjsorg/frontend
+/libs/ts/api-client/                    @vtuanjsorg/platform
 /docs/adr/                              @vtuanjsorg/platform
+
+# Database & deploy
+/libs/go/pkg-database/                  @vtuanjsorg/platform
+/deploy/                                @vtuanjsorg/platform
+/docs/database-migrations.md            @vtuanjsorg/platform
+
+# Payments team
+/apps/payments/                         @vtuanjsorg/payments
+/infra/services/payments/               @vtuanjsorg/payments @vtuanjsorg/platform
+/docs/teams/payments.md                 @vtuanjsorg/payments
+
+# Identity team
+/apps/identity/                         @vtuanjsorg/identity
+/libs/go/pkg-auth/                      @vtuanjsorg/identity
+/infra/services/identity/               @vtuanjsorg/identity @vtuanjsorg/platform
+/docs/teams/identity.md                 @vtuanjsorg/identity
+
+# Frontend team
+/docs/teams/frontend.md                 @vtuanjsorg/frontend
+
+# Team docs (each team owns their own)
+/docs/teams/payments.md                 @vtuanjsorg/payments
+/docs/teams/identity.md                 @vtuanjsorg/identity
