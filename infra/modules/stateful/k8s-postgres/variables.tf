@@ -1,0 +1,38 @@
+variable "name" {
+  type        = string
+  description = "StatefulSet name."
+}
+
+variable "namespace" {
+  type        = string
+  description = "Kubernetes namespace."
+}
+
+variable "storage_class" {
+  type        = string
+  description = "StorageClass name for the PVC."
+  default     = "standard"
+}
+
+variable "storage_size" {
+  type        = string
+  description = "PVC storage request (e.g. 1Gi)."
+  default     = "1Gi"
+}
+
+variable "db_name" {
+  type        = string
+  description = "Initial database name."
+}
+
+variable "db_user" {
+  type        = string
+  description = "Postgres superuser name."
+  default     = "postgres"
+}
+
+variable "db_password" {
+  type        = string
+  description = "Postgres superuser password."
+  sensitive   = true
+}
