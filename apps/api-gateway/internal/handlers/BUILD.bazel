@@ -2,10 +2,16 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "handlers",
-    srcs = ["server.go"],
+    srcs = [
+        "payments_stub.go",
+        "server.go",
+    ],
     importpath = "github.com/vtuanjsorg/apps/api-gateway/internal/handlers",
     visibility = ["//apps/api-gateway:__subpackages__"],
-    deps = ["//apps/api-gateway/internal/config"],
+    deps = [
+        "//apps/api-gateway/internal/config",
+        "//proto:payments_go_proto",
+    ],
 )
 
 go_test(

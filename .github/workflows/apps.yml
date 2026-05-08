@@ -16,10 +16,25 @@ jobs:
           fetch-depth: 0
       - uses: jdx/mise-action@v2
       - uses: bazelbuild/setup-bazelisk@v3
+      - name: Cache Bazel
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/bazel-disk
+            ~/.cache/bazel-repo
+          key: bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel', '.bazelversion') }}
+          restore-keys: |
+            bazel-${{ runner.os }}-
       - name: pnpm install
         run: pnpm install --frozen-lockfile
       - name: TypeScript typecheck
         run: pnpm --filter=@vtuanjsorg/web typecheck
+      - name: Proto lint and breaking check
+        run: bazel test --config=ci //proto/...
+      - name: Verify TS proto codegen is up-to-date
+        run: |
+          cd proto && buf generate --template buf.gen.ts.yaml
+          git diff --exit-code libs/ts/api-client/src/gen/
       - name: Bazel test
         run: bazel test --config=ci //...
 

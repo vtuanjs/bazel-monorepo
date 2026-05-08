@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "migrations",
+    srcs = ["embed.go"],
+    embedsrcs = [
+        "sql/0001_initial.down.sql",
+        "sql/0001_initial.up.sql",
+    ],
+    importpath = "github.com/vtuanjsorg/apps/identity/internal/migrations",
+    visibility = ["//apps/identity:__subpackages__"],
+)

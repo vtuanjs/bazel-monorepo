@@ -8,6 +8,8 @@ go_library(
     deps = [
         "//apps/payments/internal/config",
         "//apps/payments/internal/handlers",
+        "//apps/payments/internal/migrations",
+        "//libs/go/pkg-database",
     ],
 )
 

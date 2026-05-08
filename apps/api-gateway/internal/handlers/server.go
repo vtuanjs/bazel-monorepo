@@ -20,6 +20,7 @@ func NewServer(cfg *config.Config) *Server {
 	}
 	s.mux.HandleFunc("GET /health", s.handleHealth)
 	s.mux.HandleFunc("GET /ready", s.handleReady)
+	s.mux.HandleFunc("GET /payments/{id}", s.handleGetPayment)
 	return s
 }
 

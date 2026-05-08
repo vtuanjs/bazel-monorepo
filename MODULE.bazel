@@ -24,7 +24,13 @@ go_sdk.download(version = "1.24.3")
 # Go deps from go.mod
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
 go_deps.from_file(go_mod = "//:go.mod")
-use_repo(go_deps, "com_github_lib_pq", "com_github_pressly_goose_v3")
+use_repo(
+    go_deps,
+    "com_github_lib_pq",
+    "com_github_pressly_goose_v3",
+    "org_golang_google_grpc",
+    "org_golang_google_protobuf",
+)
 
 # OCI base images
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")

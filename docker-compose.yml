@@ -74,5 +74,15 @@ services:
       DB_URL: postgresql://postgres:dev@postgres:5432/vtuanjsorg
       PORT: "8081"
 
+  identity-migrate:
+    image: vtuanjsorg/identity:local
+    command: ["/app/identity", "migrate"]
+    environment:
+      DB_URL: postgresql://postgres:dev@postgres:5432/vtuanjsorg
+    depends_on:
+      - postgres
+    profiles: ["migrate", "team-identity", "full"]
+    restart: "no"
+
 volumes:
   pgdata:
