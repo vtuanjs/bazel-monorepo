@@ -1,10 +1,13 @@
 common --enable_bzlmod
+common --@aspect_rules_ts//ts:skipLibCheck=honor_tsconfig
 
+build --symlink_prefix=.bazel/
 build --jobs=auto
 build --disk_cache=~/.cache/bazel-disk
 build --repository_cache=~/.cache/bazel-repo
 
-build --remote_cache=grpcs://cache.vtuanjsorg.internal
+# Remote cache is only active in CI; comment out locally if unreachable
+# build --remote_cache=grpcs://cache.vtuanjsorg.internal
 build --remote_upload_local_results=false
 
 build --nolegacy_external_runfiles

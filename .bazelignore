@@ -1,5 +1,8 @@
 infra/
 .terraform/
 node_modules/
+apps/web/node_modules
+libs/ts/api-client/node_modules
+libs/ts/ui/node_modules
 .next/
 dist/
