@@ -2,5 +2,8 @@
   "name": "vtuanjsorg-monorepo",
   "private": true,
   "workspaces": ["apps/*", "libs/ts/*"],
-  "packageManager": "pnpm@9.15.4"
+  "packageManager": "pnpm@9.15.4",
+  "pnpm": {
+    "onlyBuiltDependencies": []
+  }
 }

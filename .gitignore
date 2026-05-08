@@ -1,6 +1,6 @@
 # Bazel
+.bazel/
 bazel-*
-.bazel-cache/
 
 # Go
 *.test
@@ -15,8 +15,9 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# Terraform
+# Terraform / Terragrunt
 .terraform/
+.terragrunt-cache/
 *.tfstate
 *.tfstate.*
 *.tfplan
