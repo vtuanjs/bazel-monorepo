@@ -54,6 +54,35 @@ all-dev: deps build-all
     docker compose --profile full up -d
     @echo "All services running. Frontend: cd apps/web && pnpm dev"
 
-deploy-affected ENV:
-    @echo "DRY RUN — services that would be deployed to {{ENV}}:"
-    @./scripts/affected-services.sh HEAD~1 HEAD
+# ─── Terragrunt ────────────────────────────────────────────────────────────
+
+# Usage: just tg local networking/namespace plan
+#        just tg local apps/payments apply
+tg ENV SERVICE CMD:
+    terragrunt {{CMD}} --working-dir=infra/live/{{ENV}}/{{SERVICE}}
+
+tg-plan ENV:
+    terragrunt run-all plan --working-dir=infra/live/{{ENV}}
+
+tg-apply ENV:
+    terragrunt run-all apply --working-dir=infra/live/{{ENV}}
+
+tg-destroy ENV:
+    terragrunt run-all destroy --working-dir=infra/live/{{ENV}}
+
+# 'local' works without credentials; 'develop' requires AWS_PROFILE.
+tg-validate ENV:
+    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=infra/live/{{ENV}}
+
+tg-fmt:
+    terraform fmt -recursive infra/modules
+    terragrunt hclfmt --working-dir=infra/live
+
+# ─── kind (local Kubernetes) ───────────────────────────────────────────────
+
+kind-up:
+    kind create cluster --config deploy/kind.yaml || true
+    terragrunt run-all apply --working-dir=infra/live/local --auto-approve
+
+kind-down:
+    kind delete cluster --name vtuanjsorg
