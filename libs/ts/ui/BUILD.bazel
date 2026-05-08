@@ -1,3 +1,4 @@
+load("@aspect_rules_swc//swc:defs.bzl", "swc")
 load("@aspect_rules_ts//ts:defs.bzl", "ts_project")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 
@@ -9,8 +10,22 @@ ts_project(
         "src/**/*.ts",
         "src/**/*.tsx",
     ]),
+    composite = True,
     declaration = True,
-    tsconfig = "tsconfig.json",
+    transpiler = swc,
+    tsconfig = {
+        "compilerOptions": {
+            "target": "ES2022",
+            "module": "ESNext",
+            "moduleResolution": "bundler",
+            "jsx": "react-jsx",
+            "strict": True,
+            "skipLibCheck": True,
+            "declaration": True,
+            "composite": True,
+            "esModuleInterop": True,
+        },
+    },
     visibility = ["//visibility:public"],
     deps = [
         ":node_modules/@types/react",
