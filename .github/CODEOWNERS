@@ -31,13 +31,13 @@
 
 # Payments team
 /apps/payments/                         @vtuanjsorg/payments
-/infra/services/payments/               @vtuanjsorg/payments @vtuanjsorg/platform
+/deploy/terraform/services/payments/    @vtuanjsorg/payments @vtuanjsorg/platform
 /docs/teams/payments.md                 @vtuanjsorg/payments
 
 # Identity team
 /apps/identity/                         @vtuanjsorg/identity
 /libs/go/pkg-auth/                      @vtuanjsorg/identity
-/infra/services/identity/               @vtuanjsorg/identity @vtuanjsorg/platform
+/deploy/terraform/services/identity/    @vtuanjsorg/identity @vtuanjsorg/platform
 /docs/teams/identity.md                 @vtuanjsorg/identity
 
 # Frontend team

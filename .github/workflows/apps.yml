@@ -2,10 +2,10 @@ name: Apps (Bazel)
 
 on:
   pull_request:
-    paths-ignore: ['infra/**']
+    paths-ignore: ['deploy/terraform/**']
   push:
     branches: [main]
-    paths-ignore: ['infra/**']
+    paths-ignore: ['deploy/terraform/**']
 
 jobs:
   test:

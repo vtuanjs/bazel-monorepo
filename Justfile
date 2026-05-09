@@ -59,30 +59,30 @@ all-dev: deps build-all
 # Usage: just tg local networking/namespace plan
 #        just tg local apps/payments apply
 tg ENV SERVICE CMD:
-    terragrunt {{CMD}} --working-dir=infra/live/{{ENV}}/{{SERVICE}}
+    terragrunt {{CMD}} --working-dir=deploy/terraform/live/{{ENV}}/{{SERVICE}}
 
 tg-plan ENV:
-    terragrunt run-all plan --working-dir=infra/live/{{ENV}}
+    terragrunt run-all plan --working-dir=deploy/terraform/live/{{ENV}}
 
 tg-apply ENV:
-    terragrunt run-all apply --working-dir=infra/live/{{ENV}}
+    terragrunt run-all apply --working-dir=deploy/terraform/live/{{ENV}}
 
 tg-destroy ENV:
-    terragrunt run-all destroy --working-dir=infra/live/{{ENV}}
+    terragrunt run-all destroy --working-dir=deploy/terraform/live/{{ENV}}
 
 # 'local' works without credentials; 'develop' requires AWS_PROFILE.
 tg-validate ENV:
-    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=infra/live/{{ENV}}
+    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deploy/terraform/live/{{ENV}}
 
 tg-fmt:
-    terraform fmt -recursive infra/modules
-    terragrunt hclfmt --working-dir=infra/live
+    terraform fmt -recursive deploy/terraform/modules
+    terragrunt hclfmt --working-dir=deploy/terraform/live
 
 # ─── kind (local Kubernetes) ───────────────────────────────────────────────
 
 kind-up:
     kind create cluster --config deploy/kind.yaml || true
-    terragrunt run-all apply --working-dir=infra/live/local --auto-approve
+    terragrunt run-all apply --working-dir=deploy/terraform/live/local --auto-approve
 
 kind-down:
     kind delete cluster --name vtuanjsorg
