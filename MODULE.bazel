@@ -28,8 +28,10 @@ use_repo(
     go_deps,
     "com_github_lib_pq",
     "com_github_pressly_goose_v3",
+    "in_gopkg_yaml_v3",
     "org_golang_google_grpc",
     "org_golang_google_protobuf",
+    "com_github_getsops_sops_v3",
 )
 
 # OCI base images
