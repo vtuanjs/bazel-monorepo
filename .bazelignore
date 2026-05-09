@@ -1,5 +1,5 @@
 .bazel/
-infra/
+deploy/terraform/
 .terraform/
 node_modules/
 apps/web/node_modules
