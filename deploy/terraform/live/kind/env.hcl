@@ -1,5 +1,5 @@
 locals {
-  env              = "local"
+  env              = "kind"
   namespace        = "dev"
   image_registry   = "vtuanjsorg"
   image_tag        = "local"
