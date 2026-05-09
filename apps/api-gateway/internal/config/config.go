@@ -1,28 +1,22 @@
 package config
 
-import "os"
+import (
+	configs "github.com/vtuanjsorg/libs/go/pkg-config"
+)
 
 type Config struct {
-	ServiceName string
-	Port        string
-	LogLevel    string
-	Env         string
-	AutoMigrate string
+	Env         string         `yaml:"env"`
+	LogLevel    string         `yaml:"log_level"`
+	Port        string         `yaml:"port"`
+	IdentityURL string         `yaml:"identity_url"`
+	PaymentsURL string         `yaml:"payments_url"`
+	Database    DatabaseConfig `yaml:"database"`
 }
 
-func Load() *Config {
-	return &Config{
-		ServiceName: "api-gateway",
-		Port:        getEnv("PORT", "8080"),
-		LogLevel:    getEnv("LOG_LEVEL", "info"),
-		Env:         getEnv("ENV", "development"),
-		AutoMigrate: getEnv("AUTO_MIGRATE", "false"),
-	}
+type DatabaseConfig struct {
+	URL string `yaml:"url"`
 }
 
-func getEnv(key, defaultVal string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return defaultVal
+func Load() (*Config, error) {
+	return configs.Load[Config]([]string{"APP_COMMON", "APP_CONFIGS"}, nil, "APP_OVERRIDE")
 }

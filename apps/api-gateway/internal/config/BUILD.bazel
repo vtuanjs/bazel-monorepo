@@ -5,4 +5,5 @@ go_library(
     srcs = ["config.go"],
     importpath = "github.com/vtuanjsorg/apps/api-gateway/internal/config",
     visibility = ["//apps/api-gateway:__subpackages__"],
+    deps = ["//libs/go/pkg-config"],
 )
