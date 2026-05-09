@@ -2,36 +2,97 @@
 
 Configure these secrets and variables in your GitHub repository settings before the deploy pipeline will work.
 
+---
+
 ## Required secrets
 
-### `DEPLOY_ROLE`
-- **Type:** Repository variable (not secret)
-- **Value:** AWS IAM role ARN assumable by GitHub Actions OIDC
-- **Example:** `arn:aws:iam::123456789:role/github-actions-deploy`
-- **Permissions needed:** ECR push, EKS access (kubectl), SSM read
+### `GCP_WORKLOAD_IDENTITY_PROVIDER`
+- **Type:** Repository variable
+- **Value:** Workload Identity Provider resource name
+- **Example:** `projects/123456789/locations/global/workloadIdentityPools/github/providers/github`
+- **Used for:** Keyless authentication from GitHub Actions to GCP (no long-lived keys)
 
-### `REGISTRY_TOKEN`
+### `GCP_SERVICE_ACCOUNT`
+- **Type:** Repository variable
+- **Value:** GCP service account email used by CI/CD
+- **Example:** `github-actions@vtuanjsorg.iam.gserviceaccount.com`
+- **Permissions needed:** Artifact Registry Writer, GKE access
+
+### `SOPS_AGE_KEY`
 - **Type:** Repository secret
-- **Value:** Container registry credentials (if not using OIDC/ECR)
-- **Skip if using AWS ECR with OIDC** — credentials are handled by `aws-actions/configure-aws-credentials`
+- **Value:** The age private key string (`AGE-SECRET-KEY-1...`)
+- **Used for:** Encrypting/decrypting `secrets.enc.yaml` files in the deploy pipeline
+- **How to get:** Copy the private key line from `~/.config/sops/age/vtuanjsorg.txt`
 
-### `KUBECONFIG` or IRSA
-- For EKS: use IRSA (IAM Roles for Service Accounts) via the DEPLOY_ROLE
-- The role must have `eks:DescribeCluster` and appropriate K8s RBAC
+### `KUBECONFIG` or GKE access
+- Use `google-github-actions/get-gke-credentials` action with Workload Identity
+- The service account needs `roles/container.developer` on the GKE cluster
 
 ### `GITHUB_TOKEN`
 - Automatically provided by GitHub Actions
 - Needs `contents: read` and `id-token: write` scopes (set in the workflow)
 
-## Setting up AWS OIDC
+---
 
-1. Create an IAM OIDC provider for `token.actions.githubusercontent.com`
-2. Create a role with the condition: `repo:vtuanjsorg/bazel:ref:refs/heads/main`
-3. Attach the minimum required policies
+## Setting up GCP Workload Identity Federation
+
+Allows GitHub Actions to authenticate to GCP without storing a service account key.
+
+```bash
+PROJECT_ID=vtuanjsorg
+PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+
+# Create Workload Identity Pool
+gcloud iam workload-identity-pools create github \
+  --location=global \
+  --project=$PROJECT_ID \
+  --display-name="GitHub Actions"
+
+# Create Provider
+gcloud iam workload-identity-pools providers create-oidc github \
+  --location=global \
+  --project=$PROJECT_ID \
+  --workload-identity-pool=github \
+  --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
+  --attribute-condition="assertion.repository=='vtuanjsorg/bazel'"
+
+# Bind to service account
+gcloud iam service-accounts add-iam-policy-binding \
+  github-actions@$PROJECT_ID.iam.gserviceaccount.com \
+  --project=$PROJECT_ID \
+  --role="roles/iam.workloadIdentityUser" \
+  --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/vtuanjsorg/bazel"
+```
+
+The provider resource name to put in `GCP_WORKLOAD_IDENTITY_PROVIDER`:
+```
+projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/github
+```
+
+---
+
+## SOPS age key
+
+The `SOPS_AGE_KEY` secret is injected into K8s by the deploy script:
+
+```bash
+# deploy-service.sh / just helm-secret pushes the age key into the K8s Secret
+kubectl create secret generic payments-secrets \
+  --from-file=secrets.yaml=deploy/helm/values/develop/payments/secrets.enc.yaml \
+  --from-literal=age-key="${SOPS_AGE_KEY}" \
+  ...
+```
+
+The pod reads `SOPS_AGE_KEY` from the K8s Secret at startup and uses it to decrypt `APP_SECRETS` via the SOPS SDK. See [config-and-secrets.md](./config-and-secrets.md) for the full secrets flow.
+
+For SOPS developer setup (generating keypairs, encrypting files, adding team members), see [setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md).
+
+---
 
 ## Required GitHub environment
 
-The deploy job targets the `prod` environment. Create it in:
-**Settings → Environments → New environment → prod**
+The deploy job targets the `develop` environment. Create it in:
+**Settings → Environments → New environment → develop**
 
-Add manual approval gates as needed.
+Add manual approval gates for production deployments.

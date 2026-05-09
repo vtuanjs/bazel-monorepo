@@ -1,0 +1,3 @@
+creation_rules:
+  - path_regex: deploy/helm/values/.*\.enc\.yaml$
+    age: age1anhsepnnncv8fmlfdsx484kqrvealzdj7kv9wjscjcul9ml9kc7sxps2ju

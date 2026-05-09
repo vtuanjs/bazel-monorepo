@@ -1,0 +1,17 @@
+name: payments
+
+image:
+  repository: registry.vtuanjsorg.com
+  pullPolicy: Always
+
+port: 8082
+
+env:
+  PORT: "8082"
+  ENV: development
+  AUTO_MIGRATE: "true"
+
+envFromSecret:
+  DB_URL:
+    secretName: payments-db
+    key: url

@@ -1,0 +1,2 @@
+# kind secrets are plaintext locally — never commit them
+kind/*/secrets.enc.yaml

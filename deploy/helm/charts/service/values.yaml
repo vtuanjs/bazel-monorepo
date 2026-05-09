@@ -1,0 +1,43 @@
+name: ""
+
+image:
+  repository: ""
+  tag: local
+  pullPolicy: Never
+
+replicas: 1
+
+port: 8080
+
+service:
+  type: ClusterIP
+  nodePort: null
+
+env: {}
+
+envFromSecret: {}
+
+config:
+  common: ""
+  configs: ""
+
+secrets:
+  name: ""
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+probes:
+  liveness:
+    path: /health
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  readiness:
+    path: /ready
+    initialDelaySeconds: 3
+    periodSeconds: 5

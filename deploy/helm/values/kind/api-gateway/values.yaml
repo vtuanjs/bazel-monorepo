@@ -1,0 +1,18 @@
+name: api-gateway
+
+image:
+  repository: vtuanjsorg
+  tag: local
+  pullPolicy: Never
+
+port: 8080
+
+service:
+  type: NodePort
+  nodePort: 30080
+
+env:
+  PORT: "8080"
+  ENV: local
+  IDENTITY_URL: http://identity:8081
+  PAYMENTS_URL: http://payments:8082
