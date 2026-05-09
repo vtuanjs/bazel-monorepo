@@ -187,7 +187,7 @@ CODEOWNERS auto-assigns reviewers. CI runs build, test, and lint. Address review
 | Generate proto stubs | `bazel build //proto/...` for Go; `cd proto && buf generate --template buf.gen.ts.yaml` for TS |
 | Build a service image locally | `bazel run //apps/<service>:load` |
 | Rebuild dependency images | `just build-team-<team>` |
-| Format Terraform | `terraform fmt -recursive infra/` |
+| Format Terraform | `terraform fmt -recursive deploy/terraform/` |
 | Pre-flight check before pushing | `just check` |
 
 ---

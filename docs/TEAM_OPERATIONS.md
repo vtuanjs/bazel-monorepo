@@ -279,7 +279,7 @@ Owning team can self-serve:
 3. Add `oci_image`, `oci_load`, `oci_push` targets.
 4. Add to `docker-compose.yml` (team profile).
 5. Add to team's Justfile build recipe.
-6. Add Terraform service config in `infra/services/<service>/`.
+6. Add Terraform service config in `deploy/terraform/services/<service>/`.
 7. Update CODEOWNERS to claim the new directory.
 8. Open PR; team reviews; merge.
 

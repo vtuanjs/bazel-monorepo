@@ -77,7 +77,7 @@ vtuanjsorg/
 │   ├── buf.yaml
 │   └── buf.gen.ts.yaml
 │
-├── infra/                             # Terraform (NOT under Bazel)
+├── deploy/terraform/                             # Terraform (NOT under Bazel)
 │   ├── modules/
 │   │   ├── eks-cluster/
 │   │   ├── rds-postgres/
@@ -147,7 +147,7 @@ vtuanjsorg/
 | Proto package | `vtuanjsorg.<domain>.v<n>` | `vtuanjsorg.payments.v1` |
 | Local image tag | `vtuanjsorg/<service>:local` | `vtuanjsorg/payments:local` |
 | Production image | `registry.vtuanjsorg.com/<service>:<sha>` | `registry.vtuanjsorg.com/payments:abc123` |
-| Terraform module | kebab-case | `infra/modules/rds-postgres` |
+| Terraform module | kebab-case | `deploy/terraform/modules/rds-postgres` |
 | Team handle | `@vtuanjsorg/<team>` | `@vtuanjsorg/payments` |
 
 ### Architectural rules
@@ -156,7 +156,7 @@ vtuanjsorg/
 2. TS apps cannot import from `libs/go/`; Go apps cannot import from `libs/ts/`.
 3. All cross-team data exchange flows through `proto/`.
 4. Libraries may import other libraries within the same language. No cycles.
-5. Infrastructure code (`infra/`) is invisible to Bazel (must be in `.bazelignore`).
+5. Infrastructure code (`deploy/terraform/`) is invisible to Bazel (must be in `.bazelignore`).
 6. Service implementation details live in `apps/<name>/internal/` (Go's `internal` semantics enforce isolation).
 7. Generated code: TS proto stubs are committed (in `libs/ts/api-client/`); Go proto stubs are not (Bazel produces on demand).
 
@@ -282,7 +282,7 @@ gazelle(
 ### 4.4 .bazelignore
 
 ```
-infra/
+deploy/terraform/
 .terraform/
 node_modules/
 *.tfstate*
@@ -534,12 +534,12 @@ Run from `proto/` whenever protos change. Commit generated files to `libs/ts/api
 
 ## 7. Infrastructure (Terraform)
 
-Terraform lives in `infra/`. Bazel does not see it.
+Terraform lives in `deploy/terraform/`. Bazel does not see it.
 
 ### 7.1 Structure
 
 ```
-infra/
+deploy/terraform/
 ├── modules/                          # Reusable, parameterized modules
 │   ├── service-deployment/           # K8s deployment shape for any service
 │   ├── eks-cluster/
@@ -564,7 +564,7 @@ infra/
 ### 7.2 State backend (per environment)
 
 ```hcl
-# infra/envs/<env>/backend.tf
+# deploy/terraform/envs/<env>/backend.tf
 terraform {
   required_version = ">= 1.9.0"
   backend "s3" {
@@ -587,7 +587,7 @@ terraform {
 Defines K8s shape; image tag is updated by deploy pipeline, never Terraform.
 
 ```hcl
-# infra/modules/service-deployment/main.tf
+# deploy/terraform/modules/service-deployment/main.tf
 resource "kubernetes_deployment" "this" {
   metadata {
     name      = var.service_name
@@ -644,10 +644,10 @@ name: Apps (Bazel)
 
 on:
   pull_request:
-    paths-ignore: ['infra/**']
+    paths-ignore: ['deploy/terraform/**']
   push:
     branches: [main]
-    paths-ignore: ['infra/**']
+    paths-ignore: ['deploy/terraform/**']
 
 jobs:
   test:
@@ -713,10 +713,10 @@ name: Infrastructure
 
 on:
   pull_request:
-    paths: ['infra/**']
+    paths: ['deploy/terraform/**']
   push:
     branches: [main]
-    paths: ['infra/**']
+    paths: ['deploy/terraform/**']
 
 jobs:
   detect:
@@ -730,9 +730,9 @@ jobs:
         run: |
           CHANGED=$(git diff --name-only origin/main HEAD)
           ENVS=()
-          for env in infra/envs/*/; do
+          for env in deploy/terraform/envs/*/; do
             NAME=$(basename "$env")
-            if echo "$CHANGED" | grep -qE "^infra/envs/$NAME/|^infra/modules/|^infra/services/"; then
+            if echo "$CHANGED" | grep -qE "^deploy/terraform/envs/$NAME/|^deploy/terraform/modules/|^deploy/terraform/services/"; then
               ENVS+=("$NAME")
             fi
           done
@@ -746,12 +746,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
-      - run: terraform fmt -check -recursive infra/
-      - run: terraform -chdir=infra/envs/${{ matrix.env }} init -backend=false
-      - run: terraform -chdir=infra/envs/${{ matrix.env }} validate
-      - run: tflint --recursive --config=$(pwd)/infra/.tflint.hcl
+      - run: terraform fmt -check -recursive deploy/terraform/
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} init -backend=false
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} validate
+      - run: tflint --recursive --config=$(pwd)/deploy/terraform/.tflint.hcl
       - uses: aquasecurity/tfsec-action@v1
-        with: { working_directory: infra/envs/${{ matrix.env }} }
+        with: { working_directory: deploy/terraform/envs/${{ matrix.env }} }
 
   plan:
     needs: [detect, validate]
@@ -767,10 +767,10 @@ jobs:
         with:
           role-to-assume: ${{ vars.TF_PLAN_ROLE }}
           aws-region: us-east-1
-      - run: terraform -chdir=infra/envs/${{ matrix.env }} init
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} init
       - id: plan
         run: |
-          terraform -chdir=infra/envs/${{ matrix.env }} plan -no-color -out=tfplan | tee plan.txt
+          terraform -chdir=deploy/terraform/envs/${{ matrix.env }} plan -no-color -out=tfplan | tee plan.txt
           { echo "plan<<EOF"; cat plan.txt; echo "EOF"; } >> $GITHUB_OUTPUT
       - uses: actions/github-script@v7
         with:
@@ -799,8 +799,8 @@ jobs:
         with:
           role-to-assume: ${{ vars.TF_APPLY_ROLE }}
           aws-region: us-east-1
-      - run: terraform -chdir=infra/envs/${{ matrix.env }} init
-      - run: terraform -chdir=infra/envs/${{ matrix.env }} apply -auto-approve
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} init
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} apply -auto-approve
 ```
 
 ---
@@ -843,12 +843,12 @@ jobs:
 /proto/search/                          @vtuanjsorg/search @vtuanjsorg/frontend
 
 # Infrastructure
-/infra/modules/                         @vtuanjsorg/platform
-/infra/envs/                            @vtuanjsorg/platform
-/infra/services/payments/               @vtuanjsorg/payments @vtuanjsorg/platform
-/infra/services/identity/               @vtuanjsorg/identity @vtuanjsorg/platform
-/infra/services/notifications/          @vtuanjsorg/messaging @vtuanjsorg/platform
-/infra/services/search/                 @vtuanjsorg/search @vtuanjsorg/platform
+/deploy/terraform/modules/                         @vtuanjsorg/platform
+/deploy/terraform/envs/                            @vtuanjsorg/platform
+/deploy/terraform/services/payments/               @vtuanjsorg/payments @vtuanjsorg/platform
+/deploy/terraform/services/identity/               @vtuanjsorg/identity @vtuanjsorg/platform
+/deploy/terraform/services/notifications/          @vtuanjsorg/messaging @vtuanjsorg/platform
+/deploy/terraform/services/search/                 @vtuanjsorg/search @vtuanjsorg/platform
 
 # Build system & CI
 /MODULE.bazel                           @vtuanjsorg/platform
@@ -937,7 +937,7 @@ When AI tools generate code following this architecture, apply these rules.
 3. Use Go module path `github.com/vtuanjsorg/apps/<name>/...`.
 4. Run `bazel run //:gazelle` to generate Go BUILD targets.
 5. Manually add `oci_image`, `oci_load`, `oci_push` to `apps/<name>/BUILD.bazel` per §5.1.
-6. Add Terraform service config in `infra/services/<name>/`.
+6. Add Terraform service config in `deploy/terraform/services/<name>/`.
 7. Update CODEOWNERS with the owning team.
 8. Add to `docker-compose.yml` with appropriate profile.
 9. Add to `Justfile` team build recipe.

@@ -22,6 +22,22 @@ echo 'eval "$(~/.local/bin/mise activate zsh)"' >> ~/.zshrc && source ~/.zshrc
 just doctor            # verify everything is working
 ```
 
+### 3. Shell completion for `just` (optional)
+
+```bash
+mkdir -p ~/.zsh/completions
+just --completions zsh > ~/.zsh/completions/_just
+```
+
+Add to `~/.zshrc` if not already there:
+
+```zsh
+fpath=(~/.zsh/completions $fpath)
+autoload -U compinit && compinit
+```
+
+Then reload: `source ~/.zshrc`
+
 ## Running locally
 
 ### Option A — Docker Compose (full stack)
@@ -49,6 +65,20 @@ just kind-up   # create cluster + terragrunt apply (namespace → postgres → s
 ```
 
 Check everything is running:
+
+- Verify the context was set                                                                                  
+
+```bash
+kubectl config get-contexts
+```
+                                                                                                                
+- Switch to it if not already active                
+
+```bash
+kubectl config use-context kind-vtuanjsorg
+```
+
+- Check pods running
 
 ```bash
 kubectl get pods -n dev
@@ -94,10 +124,10 @@ bazel test //apps/payments/internal/persistence:persistence_test \
 
 ## Deploying (infrastructure)
 
-Infrastructure is managed with Terraform + Terragrunt under `infra/`.
+Infrastructure is managed with Terraform + Terragrunt under `deploy/terraform/`.
 
 ```
-infra/
+deploy/terraform/
   live/
     local/     # targets the kind cluster — no cloud credentials needed
     develop/   # targets AWS — requires AWS_PROFILE
@@ -156,8 +186,8 @@ just migrate-local <service>
 | `libs/go/` | Shared Go libraries |
 | `libs/ts/` | Shared TypeScript libraries |
 | `proto/` | Protocol Buffer contracts |
-| `infra/` | Terraform infrastructure |
-| `deploy/` | kind cluster config (`kind.yaml`) |
+| `deploy/terraform/` | Terraform infrastructure |
+| `deploy/` | kind cluster config + Terraform |
 | `docs/` | Architecture, runbooks, ADRs |
 
 ## Teams
