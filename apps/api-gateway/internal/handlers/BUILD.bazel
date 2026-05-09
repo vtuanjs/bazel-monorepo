@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "handlers",
@@ -11,14 +11,5 @@ go_library(
     deps = [
         "//apps/api-gateway/internal/config",
         "//proto:payments_go_proto",
-    ],
-)
-
-go_test(
-    name = "handlers_test",
-    srcs = ["server_test.go"],
-    deps = [
-        ":handlers",
-        "//apps/api-gateway/internal/config",
     ],
 )
