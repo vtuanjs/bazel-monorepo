@@ -52,31 +52,39 @@ eval "$(just env-local <service>)"     # export env vars for running a service n
 ```bash
 just kind-up                           # create kind cluster + terragrunt apply
 just kind-down                         # delete kind cluster
-kubectl get pods -n kind
-kubectl logs -f -n kind deployment/<service>
+kubectl get pods -n develop
+kubectl logs -f -n develop deployment/<service>
 ```
 
 ### Helm deployment
+`just helm-*` commands target the **local kind cluster** only (`deploy/helm/values/local/develop/<service>/values.yaml`):
 ```bash
-just helm-secret <env> <service>       # push decrypted .env.enc as a K8s Secret
-just helm-deploy <env> <service>       # first deploy or config change (env: kind | develop); works for all services including web
-just helm-rollout <env> <service> <tag> # roll out a new image tag
-just helm-rollback <env> <service>     # roll back to previous release
-just helm-deploy-all <env>             # deploy all services
-just helm-status <env>                 # list releases in environment
-just helm-render <env> <service>       # render templates locally without deploying (debugging)
+just helm-secret <service>        # push decrypted .env.enc as a K8s Secret
+just helm-deploy <service>        # build image, load into kind, first deploy or config change
+just helm-rollout <service> <tag> # roll out a new image tag
+just helm-rollback <service>      # roll back to previous release
+just helm-deploy-all              # deploy all services
+just helm-status                  # list releases
+just helm-render <service>        # render templates locally (debugging)
+```
+
+For **cloud** deployments (requires `CLOUD_KUBE_CONTEXT` + `SOPS_AGE_KEY`), use the script directly:
+```bash
+./scripts/deploy-service.sh <service> <tag> cloud <namespace>
+# namespace: develop | preprod | prod
+# values from: deploy/helm/values/cloud/<namespace>/<service>/values.yaml
 ```
 
 ### Terraform/Terragrunt (infra)
 ```bash
-just tg-validate <env>                 # validate configs (local: no credentials needed)
-just tg-plan <env>                     # preview changes
-just tg-apply <env>                    # apply all in dependency order
-just tg-destroy <env>                  # destroy all in dependency order
-just tg <env> <module> <cmd>           # run one module: just tg local apps/payments apply
-just tg-fmt                            # format all HCL
+just tg-validate <cluster>                              # validate configs (local: no credentials needed)
+just tg-plan <cluster>                                  # preview changes
+just tg-apply <cluster>                                 # apply all in dependency order
+just tg-destroy <cluster>                               # destroy all in dependency order
+just tg <cluster> <module> <cmd>                        # run one module: just tg local networking/namespace plan
+just tg-fmt                                             # format all HCL
 ```
-Environments: `local` (kind cluster, no cloud creds) | `develop` (AWS, requires `AWS_PROFILE`).
+Clusters: `local` (kind cluster, no cloud creds) | `cloud` (AWS, requires `AWS_PROFILE`).
 
 ### Code generation
 ```bash
@@ -187,10 +195,10 @@ apps/<service>/
 | `auth` | `Validator` interface, `NoOpValidator` (dev), `Claims` |
 
 ### Helm chart (`deploy/helm/charts/service`)
-One shared chart for all services. Pre-upgrade hooks: `migrate-configmap.yaml` (loads SQL files from `migration.files`) then `migrate-job.yaml` (runs goose against `DATABASE_URL`). Both hooks are skipped when `migrationEnabled: false` (default). Per-env values live in `deploy/helm/values/<env>/<service>/values.yaml`.
+One shared chart for all services. Pre-upgrade hooks: `migrate-configmap.yaml` (loads SQL files from `migration.files`) then `migrate-job.yaml` (runs goose against `DATABASE_URL`). Both hooks are skipped when `migrationEnabled: false` (default). Per-env values: `deploy/helm/values/local/develop/<service>/values.yaml` and `deploy/helm/values/cloud/{develop,preprod,prod}/<service>/values.yaml`.
 
 ### Adding new things (checklist)
-**New Go service**: create `apps/<name>/`, write main.go per service template, run gazelle, manually add `oci_image`/`oci_load`/`oci_push` to BUILD.bazel, add Terraform service config in `deploy/terraform/services/<name>/`, update CODEOWNERS and docker-compose.yml.
+**New Go service**: create `apps/<name>/`, write main.go per service template, run gazelle, manually add `oci_image`/`oci_load`/`oci_push` to BUILD.bazel, add Terraform module in `deploy/terraform/modules/<name>/` and wire it into `deploy/terraform/live/`, update CODEOWNERS and docker-compose.yml.
 
 **New proto contract**: create `proto/<domain>/v1/<domain>.proto` with package `vtuanjsorg.<domain>.v1` and `go_package` option, write BUILD.bazel with `proto_library`/`go_proto_library`/`buf_lint_test`/`buf_breaking_test`, run buf to generate TS stubs, commit TS stubs only, update CODEOWNERS with dual ownership (producer team + `@vtuanjsorg/frontend`).
 
