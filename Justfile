@@ -18,9 +18,10 @@ doctor:
     ./scripts/doctor.sh
 
 # Build OCI image for any app (required after every change)
+# Prefers load_linux (Linux binary for Docker) with fallback to load (native arch)
 # Usage: just build payments | just build web
 build APP:
-    bazel run //apps/{{APP}}:load
+    bazel run //apps/{{APP}}:load_linux 2>/dev/null || bazel run //apps/{{APP}}:load
 
 # Run natively with env loaded — no hot reload
 # Web: pnpm dev (Next.js has no separate native prod runner locally)
@@ -99,7 +100,9 @@ migrate-local SERVICE:
     #!/usr/bin/env bash
     set -euo pipefail
     eval "$(just env-local {{SERVICE}})"
-    goose -dir apps/{{SERVICE}}/migrations postgres "$DATABASE_URL" up
+    # Replace Docker service hostname with localhost for native execution
+    LOCAL_DB_URL="${DATABASE_URL//@postgres:/@localhost:}"
+    goose -dir apps/{{SERVICE}}/migrations postgres "$LOCAL_DB_URL" up
 
 check:
     bazel run //:gazelle
@@ -117,11 +120,12 @@ all-dev: deps build-all
     just decrypt-env api-gateway
     just decrypt-env payments
     just decrypt-env identity
+    just decrypt-env web
     just migrate-local api-gateway
     just migrate-local payments
     just migrate-local identity
     {{_dc}} --profile full up -d
-    @echo "All services running. Frontend: just dev web"
+    @echo "All services running at: web=:3000 api-gateway=:8080 payments=:8082 identity=:8081"
 
 # ─── Terragrunt ────────────────────────────────────────────────────────────
 # Clusters: local (kind, no credentials) | cloud (AWS, requires AWS_PROFILE)
