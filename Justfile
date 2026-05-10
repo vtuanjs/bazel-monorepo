@@ -157,6 +157,10 @@ kind-up:
 kind-down:
     kind delete cluster --name vtuanjsorg
 
+# Restart the kind control-plane container to rebind host ports (fixes port conflicts after killing a local dev server).
+kind-restart:
+    docker restart vtuanjsorg-control-plane
+
 # ─── Helm (local kind cluster, develop namespace) ──────────────────────────
 # Values: deploy/helm/values/local/develop/<service>/values.yaml
 
