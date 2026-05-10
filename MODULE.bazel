@@ -28,10 +28,15 @@ use_repo(
     go_deps,
     "com_github_lib_pq",
     "com_github_pressly_goose_v3",
-    "in_gopkg_yaml_v3",
+    "com_github_prometheus_client_golang",
+    "io_opentelemetry_go_contrib_instrumentation_net_http_otelhttp",
+    "io_opentelemetry_go_otel",
+    "io_opentelemetry_go_otel_exporters_otlp_otlptrace_otlptracegrpc",
+    "io_opentelemetry_go_otel_exporters_prometheus",
+    "io_opentelemetry_go_otel_sdk",
+    "io_opentelemetry_go_otel_sdk_metric",
     "org_golang_google_grpc",
     "org_golang_google_protobuf",
-    "com_github_getsops_sops_v3",
 )
 
 # OCI base images
@@ -49,19 +54,19 @@ oci.pull(
     name = "node_alpine",
     digest = "sha256:8ea2348b068a9544dae7317b4f3aafcdc032df1647bb7d768a05a5cad1a7683f",
     image = "node",
-    tag = "22-alpine",
     platforms = [
         "linux/amd64",
         "linux/arm64/v8",
     ],
+    tag = "22-alpine",
 )
 use_repo(oci, "distroless_base", "distroless_base_linux_amd64", "distroless_base_linux_arm64_v8", "node_alpine", "node_alpine_linux_amd64", "node_alpine_linux_arm64_v8")
 
 # TypeScript toolchain for aspect_rules_ts
 rules_ts_ext = use_extension("@aspect_rules_ts//ts:extensions.bzl", "ext")
 rules_ts_ext.deps(
-    ts_version = "5.9.3",
     ts_integrity = "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+    ts_version = "5.9.3",
 )
 use_repo(rules_ts_ext, "npm_typescript")
 
