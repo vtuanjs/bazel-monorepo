@@ -65,7 +65,31 @@ debug APP:
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env
 # Usage: just decrypt-env payments
 decrypt-env APP:
-    ./scripts/decrypt-env.sh {{APP}}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src="apps/{{APP}}/.env.enc"
+    dest="apps/{{APP}}/.env"
+    [[ -f "$src" ]] || { echo "Error: $src not found"; exit 1; }
+    if grep -q 'sops_version=' "$src"; then
+        sops --decrypt --input-type dotenv --output-type dotenv "$src" > "$dest"
+    else
+        cp "$src" "$dest"
+    fi
+    echo "Generated $dest"
+
+# Encrypt apps/<app>/.env → apps/<app>/.env.enc  (uses .sops.yaml for key selection)
+# Usage: just encrypt-env payments
+encrypt-env APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src="apps/{{APP}}/.env"
+    dest="apps/{{APP}}/.env.enc"
+    [[ -f "$src" ]] || { echo "Error: $src not found"; exit 1; }
+    # SOPS matches creation rules against the file path being encrypted; copy the
+    # plaintext to the .enc destination so the path matches .sops.yaml, then encrypt in-place.
+    cp "$src" "$dest"
+    sops --encrypt --in-place --input-type dotenv --output-type dotenv "$dest"
+    echo "Generated $dest"
 
 # Open a .env.enc file in $EDITOR decrypted. Re-encrypts automatically on save.
 # For apps/ paths, also regenerates the local .env after editing.
@@ -100,9 +124,7 @@ migrate-local SERVICE:
     #!/usr/bin/env bash
     set -euo pipefail
     eval "$(just env-local {{SERVICE}})"
-    # Replace Docker service hostname with localhost for native execution
-    LOCAL_DB_URL="${DATABASE_URL//@postgres:/@localhost:}"
-    goose -dir apps/{{SERVICE}}/migrations postgres "$LOCAL_DB_URL" up
+    goose -dir apps/{{SERVICE}}/migrations postgres "$DATABASE_URL" up
 
 check:
     bazel run //:gazelle
