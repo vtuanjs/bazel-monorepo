@@ -1,0 +1,10 @@
+name: web
+
+image:
+  repository: registry.vtuanjsorg.com
+  pullPolicy: Always
+
+port: 3000
+
+service:
+  type: ClusterIP

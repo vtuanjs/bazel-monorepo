@@ -1,0 +1,12 @@
+name: web
+
+image:
+  repository: vtuanjsorg
+  tag: local
+  pullPolicy: Never
+
+port: 3000
+
+service:
+  type: NodePort
+  nodePort: 30000
