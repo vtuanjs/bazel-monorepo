@@ -5,5 +5,4 @@ go_library(
     srcs = ["config.go"],
     importpath = "github.com/vtuanjsorg/apps/payments/internal/config",
     visibility = ["//apps/payments:__subpackages__"],
-    deps = ["//libs/go/pkg-config"],
 )

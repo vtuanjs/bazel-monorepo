@@ -12,12 +12,12 @@ js_library(
         "src/**/*.js",
         "src/**/*.d.ts",
     ]),
+    visibility = ["//visibility:public"],
     deps = [
         ":node_modules/@bufbuild/protobuf",
         ":node_modules/@connectrpc/connect",
         ":node_modules/@connectrpc/connect-web",
     ],
-    visibility = ["//visibility:public"],
 )
 
 npm_package(

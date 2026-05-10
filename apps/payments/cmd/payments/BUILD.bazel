@@ -10,6 +10,7 @@ go_library(
         "//apps/payments/internal/handlers",
         "//apps/payments/internal/migrations",
         "//libs/go/pkg-database",
+        "//libs/go/pkg-telemetry",
     ],
 )
 

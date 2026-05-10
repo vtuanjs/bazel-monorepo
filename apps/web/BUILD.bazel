@@ -8,13 +8,6 @@ npm_link_all_packages(name = "node_modules")
 # docker-entrypoint.sh replaces them at container start with real runtime values.
 next_bin.next(
     name = "next_build",
-    args = ["build"],
-    chdir = package_name(),
-    env = {
-        "NEXT_TELEMETRY_DISABLED": "1",
-    },
-    execution_requirements = {"no-sandbox": "1"},
-    out_dirs = [".next"],
     srcs = glob(
         ["**"],
         exclude = [
@@ -24,11 +17,18 @@ next_bin.next(
             "Dockerfile",
         ],
     ) + [
-        "//:tsconfig_base_json",
         ":node_modules",
-        "//libs/ts/ui:ui",
-        "//libs/ts/api-client:api-client",
+        "//:tsconfig_base_json",
+        "//libs/ts/api-client",
+        "//libs/ts/ui",
     ],
+    args = ["build"],
+    chdir = package_name(),
+    env = {
+        "NEXT_TELEMETRY_DISABLED": "1",
+    },
+    execution_requirements = {"no-sandbox": "1"},
+    out_dirs = [".next"],
 )
 
 # Package standalone output + static assets into a single OCI layer tar.
@@ -105,9 +105,9 @@ oci_image(
     name = "image",
     base = "@node_alpine",
     entrypoint = ["/app/entrypoint.sh"],
+    env = {"PORT": "3000"},
     tars = [":app_tar"],
     workdir = "/app",
-    env = {"PORT": "3000"},
 )
 
 oci_load(
