@@ -1,17 +1,15 @@
 # SOPS Setup Guide
 
-How to set up SOPS encryption for secrets files. This project uses **age** keys (free, no cloud account required). GCP KMS is documented as the migration path when you need centralized key management.
+How to set up SOPS encryption for `.env.enc` files. This project uses **age** keys (free, no cloud account required). GCP KMS is documented as the migration path when you need centralized key management.
 
 ---
 
 ## Option A — age (current)
 
-age is a simple, modern encryption tool. No cloud account or billing required.
-
 ### 0. Set your variables
 
 ```bash
-export KEYS_DIR=~/.config/sops/age   # store keys outside the repo
+export KEYS_DIR=~/.config/sops/age
 export KEY_FILE=$KEYS_DIR/vtuanjsorg.txt
 ```
 
@@ -28,27 +26,28 @@ mkdir -p $KEYS_DIR
 age-keygen -o $KEY_FILE
 ```
 
-Output looks like:
-
+Output:
 ```
 # created: 2025-01-01T00:00:00+00:00
-# public key: age1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-AGE-SECRET-KEY-1XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# public key: age1xxxxxxxx...
+AGE-SECRET-KEY-1XXXXXXXX...
 ```
 
-Keep the file safe — it contains your private key. Never commit it.
+Never commit this file.
 
 ### 3. Configure SOPS
 
-Update `.sops.yaml` with your public key:
+Add your public key to `.sops.yaml`:
 
 ```yaml
 creation_rules:
-  - path_regex: deploy/helm/values/.*\.enc\.yaml$
-    age: age1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  - path_regex: apps/.*\.env\.enc$
+    age: age1xxxxxxxx...
+  - path_regex: deploy/helm/values/.*\.env\.enc$
+    age: age1xxxxxxxx...
 ```
 
-Multiple developers: comma-separate their public keys so any of them can decrypt:
+Multiple developers — comma-separate their public keys:
 
 ```yaml
     age: >-
@@ -58,90 +57,63 @@ Multiple developers: comma-separate their public keys so any of them can decrypt
 
 ### 4. Set your private key in the environment
 
-SOPS reads the private key from `SOPS_AGE_KEY` or from a key file via `SOPS_AGE_KEY_FILE`:
-
 ```bash
-# Option A — env var (paste the AGE-SECRET-KEY-1... line)
-export SOPS_AGE_KEY=$(grep 'AGE-SECRET-KEY' $KEY_FILE)
-
-# Option B — key file (recommended for shell profile)
+# Recommended — add to shell profile
 export SOPS_AGE_KEY_FILE=$KEY_FILE
 ```
 
-Add one of these to your shell profile (`~/.zshrc` or `~/.bashrc`) so it persists across sessions.
-
-### 5. Encrypt your first secrets file
+### 5. Encrypt a new `.env.enc` file
 
 ```bash
-# Create plaintext, encrypt, commit the encrypted version
-cat > /tmp/secrets.yaml <<EOF
-database:
-  url: postgresql://user:password@host:5432/dbname
+# Write plaintext YAML, then encrypt in-place
+cat > apps/payments/.env.enc <<EOF
+ENV: local
+DATABASE_URL: postgresql://user:password@host:5432/dbname
 EOF
 
-sops --encrypt /tmp/secrets.yaml \
-  > deploy/helm/values/develop/payments/secrets.enc.yaml
-
-git add deploy/helm/values/develop/payments/secrets.enc.yaml
+sops --encrypt --input-type yaml --output-type yaml apps/payments/.env.enc \
+  > /tmp/enc.yaml && mv /tmp/enc.yaml apps/payments/.env.enc
 ```
 
 ### 6. Edit an encrypted file
 
 ```bash
-sops deploy/helm/values/develop/payments/secrets.enc.yaml
-# opens in $EDITOR, re-encrypts on save
+sops apps/payments/.env.enc
+# opens decrypted in $EDITOR, re-encrypts on save
 ```
 
 ### 7. Add a team member
 
-1. Get their age public key (`age1...`)
+1. Get their age public key
 2. Add it to `.sops.yaml` (comma-separated)
-3. Re-encrypt all secrets files so the new key can decrypt them:
+3. Re-encrypt all files so the new key can decrypt them:
 
 ```bash
-sops updatekeys deploy/helm/values/develop/payments/secrets.enc.yaml
-sops updatekeys deploy/helm/values/develop/identity/secrets.enc.yaml
+for f in apps/*/.env.enc deploy/helm/values/*/*/.env.enc; do
+  sops updatekeys "$f"
+done
 ```
 
-### 8. K8s and CI
+### 8. CI/CD
 
-Store the age private key as a CI secret variable named `SOPS_AGE_KEY`. The deploy script and `just helm-secret` read it automatically to create the K8s Secret.
-
-```bash
-# CI/CD stores the private key in the K8s Secret alongside the encrypted file
-just helm-secret develop payments   # requires SOPS_AGE_KEY in environment
-```
+Store the age private key as a GitHub Actions secret named `SOPS_AGE_KEY` (the full `AGE-SECRET-KEY-1...` line). The deploy script writes it to a temp file and sets `SOPS_AGE_KEY_FILE` automatically — no changes needed in the workflow.
 
 ---
 
 ## Option B — GCP KMS (migration path)
 
-Use when you want centralized key management, audit logs, and Workload Identity (no private key to distribute). Requires GCP billing (~$0.06/month per key).
+Use when you want centralized key management, audit logs, and Workload Identity.
 
-### Prerequisites
-
-- GCP project with billing enabled
-- `gcloud` CLI authenticated
-
-### 0. Set your variables
+### 1. Enable APIs and create the key
 
 ```bash
 export PROJECT_ID=vtuanjsorg
 export REGION=global
 export KEYRING=sops
 export KEY=sops-key
-export DEV_ACCOUNT=vantuan130393@gmail.com
-export CI_SA=github-actions@${PROJECT_ID}.iam.gserviceaccount.com
-```
 
-### 1. Enable APIs and create the key
-
-```bash
-gcloud services enable cloudkms.googleapis.com iam.googleapis.com \
-  iamcredentials.googleapis.com --project=$PROJECT_ID
-
+gcloud services enable cloudkms.googleapis.com --project=$PROJECT_ID
 gcloud kms keyrings create $KEYRING --location=$REGION --project=$PROJECT_ID
-
 gcloud kms keys create $KEY \
   --location=$REGION --keyring=$KEYRING \
   --purpose=encryption --project=$PROJECT_ID
@@ -153,13 +125,13 @@ gcloud kms keys create $KEY \
 # Developer
 gcloud kms keys add-iam-policy-binding $KEY \
   --location=$REGION --keyring=$KEYRING --project=$PROJECT_ID \
-  --member="user:$DEV_ACCOUNT" \
+  --member="user:you@example.com" \
   --role="roles/cloudkms.cryptoKeyEncrypterDecrypter"
 
 # CI service account
 gcloud kms keys add-iam-policy-binding $KEY \
   --location=$REGION --keyring=$KEYRING --project=$PROJECT_ID \
-  --member="serviceAccount:$CI_SA" \
+  --member="serviceAccount:github-actions@${PROJECT_ID}.iam.gserviceaccount.com" \
   --role="roles/cloudkms.cryptoKeyEncrypterDecrypter"
 ```
 
@@ -167,49 +139,40 @@ gcloud kms keys add-iam-policy-binding $KEY \
 
 ```yaml
 creation_rules:
-  - path_regex: deploy/helm/values/.*\.enc\.yaml$
+  - path_regex: apps/.*\.env\.enc$
+    gcp_kms: projects/vtuanjsorg/locations/global/keyRings/sops/cryptoKeys/sops-key
+  - path_regex: deploy/helm/values/.*\.env\.enc$
     gcp_kms: projects/vtuanjsorg/locations/global/keyRings/sops/cryptoKeys/sops-key
 ```
 
-### 4. Re-encrypt existing secrets files
+### 4. Re-encrypt existing files
 
 ```bash
-sops updatekeys deploy/helm/values/develop/payments/secrets.enc.yaml
-sops updatekeys deploy/helm/values/develop/identity/secrets.enc.yaml
+for f in apps/*/.env.enc deploy/helm/values/*/*/.env.enc; do
+  sops updatekeys "$f"
+done
 ```
 
-### 5. Remove age from Helm and CI
+### 5. Remove age from CI
 
-- Remove `SOPS_AGE_KEY` from `deploy/helm/charts/service/templates/deployment.yaml`
-- Remove `age-key` from the K8s Secret in `helm-secret` Justfile recipe and `deploy-service.sh`
-- Delete the `SOPS_AGE_KEY` CI secret variable
-- Configure Workload Identity for K8s pods (see `docs/setup-ci-secrets.md`)
-
-### Multi-org laptops
-
-If you have multiple GCP accounts, set `GOOGLE_APPLICATION_CREDENTIALS` to a project-specific service account key file rather than using the shared ADC:
-
-```bash
-export GOOGLE_APPLICATION_CREDENTIALS=~/.config/gcloud/keys/${PROJECT_ID}-dev.json
-```
+- Delete the `SOPS_AGE_KEY` GitHub Actions secret
+- The deploy script will pick up GCP credentials automatically via Workload Identity
 
 ---
 
-## Checklist — age setup (current)
+## Checklist — age setup
 
 - [ ] `mise install` (installs age)
 - [ ] `age-keygen -o ~/.config/sops/age/vtuanjsorg.txt`
 - [ ] Add public key to `.sops.yaml`
 - [ ] Add `export SOPS_AGE_KEY_FILE=~/.config/sops/age/vtuanjsorg.txt` to shell profile
-- [ ] Encrypt `develop/*/secrets.enc.yaml` files
+- [ ] Encrypt `apps/*/` and `deploy/helm/values/develop/*/` `.env.enc` files
 - [ ] Add `SOPS_AGE_KEY` (private key) to GitHub Actions secrets
 
-## Checklist — GCP KMS migration (when ready)
+## Checklist — GCP KMS migration
 
-- [ ] Enable billing on GCP project
-- [ ] Create KMS keyring and key
-- [ ] Grant IAM access to developers and CI SA
+- [ ] Enable billing and create KMS key
+- [ ] Grant IAM access to developers and CI service account
 - [ ] Update `.sops.yaml` to `gcp_kms`
-- [ ] `sops updatekeys` on all `secrets.enc.yaml` files
-- [ ] Remove age key from K8s Secrets and CI variables
-- [ ] Set up Workload Identity for K8s pods
+- [ ] `sops updatekeys` on all `.env.enc` files
+- [ ] Delete `SOPS_AGE_KEY` CI secret

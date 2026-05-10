@@ -74,17 +74,20 @@ projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/provider
 
 ## SOPS age key
 
-The `SOPS_AGE_KEY` secret is injected into K8s by the deploy script:
+The `SOPS_AGE_KEY` secret is used by the deploy script to decrypt `.env.enc` files at deploy time:
 
 ```bash
-# deploy-service.sh / just helm-secret pushes the age key into the K8s Secret
+# deploy-service.sh decrypts .env.enc → flat dotenv → K8s Secret
+sops --decrypt --input-type yaml --output-type yaml \
+  deploy/helm/values/develop/payments/.env.enc | yq -o=props | sed 's/ = /=/' > /tmp/secrets.env
+
 kubectl create secret generic payments-secrets \
-  --from-file=secrets.yaml=deploy/helm/values/develop/payments/secrets.enc.yaml \
-  --from-literal=age-key="${SOPS_AGE_KEY}" \
-  ...
+  --from-env-file=/tmp/secrets.env \
+  --namespace production \
+  --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-The pod reads `SOPS_AGE_KEY` from the K8s Secret at startup and uses it to decrypt `APP_SECRETS` via the SOPS SDK. See [config-and-secrets.md](./config-and-secrets.md) for the full secrets flow.
+Decryption happens in CI, not in the pod. The K8s Secret holds plain env vars; the age private key is never stored in the cluster. See [config-and-secrets.md](./config-and-secrets.md) for the full secrets flow.
 
 For SOPS developer setup (generating keypairs, encrypting files, adding team members), see [setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md).
 

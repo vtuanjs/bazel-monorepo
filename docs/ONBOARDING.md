@@ -67,7 +67,31 @@ Expected duration: 10–20 minutes the first time.
 
 If any step fails, the script stops and prints what to fix. Common issues are listed in §8 below.
 
-### Step 4: Verify the setup
+### Step 4: Set up the age decryption key
+
+All service config (including secrets) is stored encrypted in `.env.enc` files using [SOPS](https://github.com/getsops/sops) + [age](https://age-encryption.org). You need the team's age private key to decrypt them locally.
+
+**Get the key from your team lead** — they'll share the private key string (`AGE-SECRET-KEY-1...`) securely (1Password, Signal, etc.). Then save it to the SOPS default location:
+
+```bash
+mkdir -p ~/.config/sops/age
+# Paste the key string your team lead shared:
+echo "AGE-SECRET-KEY-1..." >> ~/.config/sops/age/keys.txt
+```
+
+SOPS reads this file automatically — no environment variables needed.
+
+Verify it works by decrypting your team's env config:
+
+```bash
+just decrypt-env payments   # or identity, api-gateway, web
+```
+
+You should see `Generated apps/payments/.env` with no errors.
+
+> If you're the first engineer setting this up, see [docs/setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md) to generate a keypair and configure `.sops.yaml`.
+
+### Step 5: Verify the setup
 
 ```bash
 just doctor
@@ -359,6 +383,7 @@ When asking, include:
 ## 11. First-week checklist
 
 - [ ] Bootstrap script ran successfully (`just doctor` shows green).
+- [ ] Age private key saved to `~/.config/sops/age/keys.txt` and `just decrypt-env payments` works.
 - [ ] Brought up your team's stack via `just <team>-dev`.
 - [ ] Ran your team's main service natively via Bazel.
 - [ ] Made a small change, ran tests, opened a PR, got it merged.
