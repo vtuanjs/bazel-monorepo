@@ -8,3 +8,22 @@ nodes:
       - containerPort: 30080
         hostPort: 8080
         protocol: TCP
+      # web accessible at localhost:3000
+      - containerPort: 30000
+        hostPort: 3000
+        protocol: TCP
+      # payments accessible at localhost:8081
+      - containerPort: 30081
+        hostPort: 8081
+        protocol: TCP
+      # identity accessible at localhost:8082
+      - containerPort: 30082
+        hostPort: 8082
+        protocol: TCP
+      # reserved for future services
+      - containerPort: 30083
+        hostPort: 8083
+        protocol: TCP
+      - containerPort: 30084
+        hostPort: 8084
+        protocol: TCP
