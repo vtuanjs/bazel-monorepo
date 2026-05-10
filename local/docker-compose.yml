@@ -58,5 +58,17 @@ services:
       - path: apps/identity/.env.local
         required: false
 
+  web:
+    image: vtuanjsorg/web:local
+    profiles: ["web", "team-frontend", "full"]
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+    env_file:
+      - apps/web/.env
+      - path: apps/web/.env.local
+        required: false
+
 volumes:
   pgdata:
