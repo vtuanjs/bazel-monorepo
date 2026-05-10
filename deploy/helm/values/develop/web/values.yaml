@@ -8,3 +8,13 @@ port: 3000
 
 service:
   type: ClusterIP
+
+probes:
+  liveness:
+    path: /api/healthz
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  readiness:
+    path: /api/healthz
+    initialDelaySeconds: 3
+    periodSeconds: 5

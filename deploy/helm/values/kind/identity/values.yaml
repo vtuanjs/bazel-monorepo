@@ -6,3 +6,10 @@ image:
   pullPolicy: Never
 
 port: 8081
+
+migrationEnabled: true
+dbCredentialsSecret: identity-db-credentials
+
+migration:
+  image: vtuanjsorg/goose:local
+  imagePullPolicy: Never

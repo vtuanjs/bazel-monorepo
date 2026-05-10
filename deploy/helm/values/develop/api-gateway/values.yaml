@@ -5,3 +5,5 @@ image:
   pullPolicy: Always
 
 port: 8080
+
+migrationEnabled: true

@@ -6,3 +6,10 @@ image:
   pullPolicy: Never
 
 port: 8082
+
+migrationEnabled: true
+dbCredentialsSecret: payments-db-credentials
+
+migration:
+  image: vtuanjsorg/goose:local
+  imagePullPolicy: Never

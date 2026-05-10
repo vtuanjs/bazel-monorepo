@@ -7,6 +7,13 @@ image:
 
 port: 8080
 
+migrationEnabled: true
+dbCredentialsSecret: api-gateway-db-credentials
+
+migration:
+  image: vtuanjsorg/goose:local
+  imagePullPolicy: Never
+
 service:
   type: NodePort
   nodePort: 30080
