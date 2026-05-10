@@ -24,7 +24,7 @@ func main() {
 	defer stop()
 
 	if len(os.Args) > 1 && os.Args[1] == "migrate" {
-		db, err := database.Connect(&database.Config{URL: cfg.Database.URL})
+		db, err := database.Connect(&database.Config{URL: cfg.DatabaseURL})
 		if err != nil {
 			slog.Error("failed to connect to database", "err", err)
 			os.Exit(1)
@@ -39,7 +39,7 @@ func main() {
 	}
 
 	if cfg.AutoMigrate {
-		db, err := database.Connect(&database.Config{URL: cfg.Database.URL})
+		db, err := database.Connect(&database.Config{URL: cfg.DatabaseURL})
 		if err != nil {
 			slog.Warn("auto-migrate: failed to connect, skipping", "err", err)
 		} else {
