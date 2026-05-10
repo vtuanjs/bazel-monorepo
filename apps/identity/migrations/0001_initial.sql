@@ -7,3 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 -- +goose StatementEnd
+
+-- +goose Down
+-- +goose StatementBegin
+DROP TABLE IF EXISTS users;
+-- +goose StatementEnd
