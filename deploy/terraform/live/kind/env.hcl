@@ -1,6 +1,6 @@
 locals {
   env              = "kind"
-  namespace        = "dev"
+  namespace        = "kind"
   image_registry   = "vtuanjsorg"
   image_tag        = "local"
   image_pull_policy = "Never"   # images are loaded into kind, never pulled

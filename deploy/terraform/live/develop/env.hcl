@@ -1,6 +1,6 @@
 locals {
-  env               = "development"
-  namespace         = "development"
+  env               = "develop"
+  namespace         = "develop"
   aws_region        = "us-east-1"
   image_registry    = "registry.vtuanjsorg.com"
   image_tag         = get_env("IMAGE_TAG", "latest")

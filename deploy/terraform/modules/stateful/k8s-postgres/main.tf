@@ -11,6 +11,19 @@ resource "kubernetes_secret_v1" "postgres" {
   }
 }
 
+resource "kubernetes_secret_v1" "service_db_credentials" {
+  for_each = toset(var.services)
+
+  metadata {
+    name      = "${each.key}-db-credentials"
+    namespace = var.namespace
+  }
+
+  data = {
+    DATABASE_URL = "postgresql://${var.db_user}:${var.db_password}@${var.name}.${var.namespace}.svc.cluster.local:5432/${var.db_name}"
+  }
+}
+
 resource "kubernetes_stateful_set_v1" "postgres" {
   metadata {
     name      = var.name

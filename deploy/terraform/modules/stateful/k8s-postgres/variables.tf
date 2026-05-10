@@ -36,3 +36,9 @@ variable "db_password" {
   description = "Postgres superuser password."
   sensitive   = true
 }
+
+variable "services" {
+  type        = list(string)
+  description = "Service names that need a DATABASE_URL secret pointing at this postgres instance."
+  default     = []
+}

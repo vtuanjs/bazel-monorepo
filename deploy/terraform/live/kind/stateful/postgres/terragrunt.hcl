@@ -33,4 +33,5 @@ inputs = {
   db_name       = "vtuanjsorg"
   db_user       = "postgres"
   db_password   = "dev"           # local-only; never use this value elsewhere
+  services      = ["api-gateway", "identity", "payments"]
 }
