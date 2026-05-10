@@ -13,6 +13,10 @@ build --remote_upload_local_results=false
 build --nolegacy_external_runfiles
 build --incompatible_strict_action_env
 
+# Use a project-level Docker config so Bazel's oci.pull doesn't hit
+# the rules_oci bug with empty "auths" entries triggering a missing "credsStore" key.
+build --repo_env=DOCKER_CONFIG=%workspace%/tools/bazel/docker_config
+
 test --test_output=errors
 test --test_summary=detailed
 
