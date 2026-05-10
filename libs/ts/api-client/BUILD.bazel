@@ -1,2 +1,27 @@
-# Bazel TS build for api-client deferred; pnpm is primary path.
-# Generated TS proto files are committed to gen/.
+load("@aspect_rules_js//js:defs.bzl", "js_library")
+load("@aspect_rules_js//npm:defs.bzl", "npm_package")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+
+npm_link_all_packages(name = "node_modules")
+
+# TS stubs are committed to src/gen/; expose as js_library for Bazel consumers.
+js_library(
+    name = "api-client",
+    srcs = glob([
+        "src/**/*.ts",
+        "src/**/*.js",
+        "src/**/*.d.ts",
+    ]),
+    deps = [
+        ":node_modules/@bufbuild/protobuf",
+        ":node_modules/@connectrpc/connect",
+        ":node_modules/@connectrpc/connect-web",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+npm_package(
+    name = "pkg",
+    srcs = [":api-client"],
+    visibility = ["//visibility:public"],
+)
