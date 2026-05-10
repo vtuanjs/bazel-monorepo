@@ -1,3 +1,0 @@
-port: 8080
-identity_url: http://localhost:8081
-payments_url: http://localhost:8082

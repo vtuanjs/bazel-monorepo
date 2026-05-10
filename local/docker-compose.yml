@@ -27,14 +27,10 @@ services:
     depends_on:
       - postgres
       - redis
-    environment:
-      APP_COMMON: |
-        env: local
-        log_level: info
-      APP_CONFIGS: |
-        port: 8080
-        identity_url: http://identity:8081
-        payments_url: http://payments:8082
+    env_file:
+      - apps/api-gateway/.env
+      - path: apps/api-gateway/.env.local
+        required: false
 
   api-gateway-migrate:
     image: vtuanjsorg/api-gateway:local
@@ -43,14 +39,10 @@ services:
       - postgres
     profiles: ["migrate", "platform", "full"]
     restart: "no"
-    environment:
-      APP_COMMON: |
-        env: local
-        log_level: info
-      APP_CONFIGS: |
-        port: 8080
-        identity_url: http://identity:8081
-        payments_url: http://payments:8082
+    env_file:
+      - apps/api-gateway/.env
+      - path: apps/api-gateway/.env.local
+        required: false
 
   payments:
     image: vtuanjsorg/payments:local
@@ -60,15 +52,10 @@ services:
     depends_on:
       - postgres
       - redis
-    environment:
-      APP_COMMON: |
-        env: local
-        log_level: info
-      APP_CONFIGS: |
-        port: 8082
-        auto_migrate: true
-        database:
-          url: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
+    env_file:
+      - apps/payments/.env
+      - path: apps/payments/.env.local
+        required: false
 
   payments-migrate:
     image: vtuanjsorg/payments:local
@@ -77,15 +64,10 @@ services:
       - postgres
     profiles: ["migrate", "team-payments", "full"]
     restart: "no"
-    environment:
-      APP_COMMON: |
-        env: local
-        log_level: info
-      APP_CONFIGS: |
-        port: 8082
-        auto_migrate: true
-        database:
-          url: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
+    env_file:
+      - apps/payments/.env
+      - path: apps/payments/.env.local
+        required: false
 
   identity:
     image: vtuanjsorg/identity:local
@@ -95,15 +77,10 @@ services:
     depends_on:
       - postgres
       - redis
-    environment:
-      APP_COMMON: |
-        env: local
-        log_level: info
-      APP_CONFIGS: |
-        port: 8081
-        auto_migrate: true
-        database:
-          url: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
+    env_file:
+      - apps/identity/.env
+      - path: apps/identity/.env.local
+        required: false
 
   identity-migrate:
     image: vtuanjsorg/identity:local
@@ -112,15 +89,10 @@ services:
       - postgres
     profiles: ["migrate", "team-identity", "full"]
     restart: "no"
-    environment:
-      APP_COMMON: |
-        env: local
-        log_level: info
-      APP_CONFIGS: |
-        port: 8081
-        auto_migrate: true
-        database:
-          url: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
+    env_file:
+      - apps/identity/.env
+      - path: apps/identity/.env.local
+        required: false
 
 volumes:
   pgdata:
