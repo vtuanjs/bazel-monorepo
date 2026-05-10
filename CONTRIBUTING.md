@@ -4,7 +4,7 @@ Thank you for contributing to the vtuanjsorg monorepo!
 
 ## PR workflow
 
-1. Create a branch from `main`: `git checkout -b <type>/<description>`
+1. Create a branch from `develop`: `git checkout -b <type>/<description>`
 2. Make your changes and commit using [Conventional Commits](#conventional-commits)
 3. Open a PR — CODEOWNERS will automatically request reviews from the right team(s)
 4. Address review feedback
