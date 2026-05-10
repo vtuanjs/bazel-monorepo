@@ -1,68 +1,77 @@
 #!/usr/bin/env bash
-# Usage: deploy-service.sh SERVICE_NAME SHA ENV
+# Usage: deploy-service.sh SERVICE_NAME IMAGE_TAG ENV [--smoke-test]
+# Deploys a service via Helm. Supports all environments:
+#   kind              — local kind cluster
+#   develop, staging, prod — remote clusters
+# Pass "-" as IMAGE_TAG to use the default from the Helm values file.
 set -euo pipefail
 
 SERVICE_NAME="${1:?SERVICE_NAME required}"
-SHA="${2:?SHA required}"
+IMAGE_TAG="${2:?IMAGE_TAG required}"
 ENV="${3:?ENV required}"
+SMOKE_TEST=false
+[[ "${4:-}" == "--smoke-test" ]] && SMOKE_TEST=true
 
+source "$(dirname "$0")/resolve-env.sh"
+
+echo "Deploying $SERVICE_NAME @ $IMAGE_TAG to $NAMESPACE"
+
+# Create K8s Secret from .env.enc (delegates to helm-secret.sh)
+"$(dirname "$0")/helm-secret.sh" "$ENV" "$SERVICE_NAME" || true
+
+# Build --set-file args for each SQL migration file.
+# Helm passes these into the migrate-configmap.yaml hook template.
+migration_args=()
+if [[ -d "apps/${SERVICE_NAME}/migrations" ]]; then
+  for f in apps/${SERVICE_NAME}/migrations/*.sql; do
+    [[ -f "$f" ]] || continue
+    fname=$(basename "$f")
+    key=$(echo "$fname" | sed 's/\./\\./g')
+    migration_args+=("--set-file" "migration.files.${key}=${f}")
+  done
+fi
+
+# Load goose image into kind when migrations exist
+if [[ "$ENV" == "kind" ]] && [[ ${#migration_args[@]} -gt 0 ]]; then
+  kind load docker-image vtuanjsorg/goose:local --name vtuanjsorg 2>/dev/null || true
+fi
+
+# Image tag override (skip when "-" to use values file default)
+tag_args=()
+if [[ "$IMAGE_TAG" != "-" ]]; then
+  tag_args=(--set "image.tag=$IMAGE_TAG")
+fi
+
+# Helm flags: --atomic for CI environments
+helm_flags=(--install --create-namespace)
 case "$ENV" in
-  prod)    NAMESPACE="production"; VALUES_ENV="develop" ;;
-  staging) NAMESPACE="staging";    VALUES_ENV="develop" ;;
-  dev)     NAMESPACE="dev";        VALUES_ENV="kind"    ;;
-  *)       echo "Unknown env: $ENV" >&2; exit 1 ;;
+  prod|staging) helm_flags+=(--atomic --timeout=300s) ;;
 esac
 
-REGISTRY="${REGISTRY:-registry.vtuanjsorg.com}"
-ENV_FILE="deploy/helm/values/${VALUES_ENV}/${SERVICE_NAME}/.env.enc"
-
-echo "Deploying $SERVICE_NAME @ $SHA to $NAMESPACE"
-
-# CI: SOPS_AGE_KEY secret (string) → written to a temp file for SOPS to read.
-# Local: SOPS uses its default key discovery (~/.config/sops/age/keys.txt).
-key_file=""
-if [[ -n "${SOPS_AGE_KEY:-}" && -z "${SOPS_AGE_KEY_FILE:-}" ]]; then
-  key_file=$(mktemp /tmp/age-key.XXXXXX.txt)
-  echo "$SOPS_AGE_KEY" > "$key_file"
-  export SOPS_AGE_KEY_FILE="$key_file"
-fi
-
-tmp=$(mktemp /tmp/deploy-secrets.XXXXXX.env)
-trap "rm -f $tmp ${key_file:-}" EXIT
-
-# Run migrations
-JOB_YAML=$(SERVICE_NAME="$SERVICE_NAME" IMAGE_TAG="$SHA" NAMESPACE="$NAMESPACE" REGISTRY="$REGISTRY" \
-  envsubst < "$(dirname "$0")/../deploy/migrate-job.yaml.tmpl")
-
-echo "$JOB_YAML" | kubectl apply -f -
-kubectl wait --for=condition=complete \
-  "job/${SERVICE_NAME}-migrate-${SHA}" \
-  -n "$NAMESPACE" \
-  --timeout=300s || {
-    kubectl logs -l "job-name=${SERVICE_NAME}-migrate-${SHA}" -n "$NAMESPACE"
-    exit 1
-  }
-
-# Decrypt .env.enc → K8s Secret with flat env vars.
-# SOPS_AGE_KEY (private key string) or SOPS_AGE_KEY_FILE must be set in CI.
-if grep -q 'sops_version=' "$ENV_FILE"; then
-  sops --decrypt --input-type dotenv --output-type dotenv "$ENV_FILE" > "$tmp"
-else
-  cp "$ENV_FILE" "$tmp"
-fi
-
-kubectl create secret generic "${SERVICE_NAME}-secrets" \
-  --from-env-file="$tmp" \
+# Roll out via Helm.
+# The pre-install/pre-upgrade hooks (ConfigMap weight=-1, Job weight=0) run first.
+helm upgrade "${helm_flags[@]}" "$SERVICE_NAME" deploy/helm/charts/service \
   --namespace "$NAMESPACE" \
-  --dry-run=client -o yaml | kubectl apply -f -
+  -f "deploy/helm/values/${ENV}/${SERVICE_NAME}/values.yaml" \
+  ${tag_args[@]+"${tag_args[@]}"} \
+  ${migration_args[@]+"${migration_args[@]}"}
 
-# Roll out new image via Helm.
-# --atomic: auto-rollback the release if the rollout fails.
-helm upgrade "$SERVICE_NAME" deploy/helm/charts/service \
-  --namespace "$NAMESPACE" \
-  -f "deploy/helm/values/${VALUES_ENV}/${SERVICE_NAME}/values.yaml" \
-  --set image.tag="$SHA" \
-  --atomic \
-  --timeout=300s
+echo "Deployed $SERVICE_NAME @ $IMAGE_TAG to $NAMESPACE successfully"
 
-echo "Deployed $SERVICE_NAME @ $SHA to $NAMESPACE successfully"
+# Smoke test (optional, typically used in CI)
+if $SMOKE_TEST; then
+  SVC_URL="http://${SERVICE_NAME}.${NAMESPACE}.svc.cluster.local/healthz"
+  echo "Smoke testing $SVC_URL ..."
+  MAX_RETRIES=5
+  for i in $(seq 1 $MAX_RETRIES); do
+    HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$SVC_URL" 2>/dev/null || echo "000")
+    if [[ "$HTTP_STATUS" == "200" ]]; then
+      echo "Smoke test passed for $SERVICE_NAME"
+      exit 0
+    fi
+    echo "Attempt $i/$MAX_RETRIES: got HTTP $HTTP_STATUS, retrying..."
+    sleep 5
+  done
+  echo "Smoke test FAILED for $SERVICE_NAME after $MAX_RETRIES attempts" >&2
+  exit 1
+fi
