@@ -11,5 +11,6 @@ go_library(
     deps = [
         "//apps/api-gateway/internal/config",
         "//proto:payments_go_proto",
+        "@io_opentelemetry_go_contrib_instrumentation_net_http_otelhttp//:otelhttp",
     ],
 )

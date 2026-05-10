@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
 	"github.com/vtuanjsorg/apps/api-gateway/internal/config"
 )
 
@@ -27,7 +29,7 @@ func NewServer(cfg *config.Config) *Server {
 func (s *Server) Run(ctx context.Context) error {
 	srv := &http.Server{
 		Addr:    ":" + s.cfg.Port,
-		Handler: s.mux,
+		Handler: otelhttp.NewHandler(s.mux, "api-gateway"),
 	}
 
 	errCh := make(chan error, 1)
