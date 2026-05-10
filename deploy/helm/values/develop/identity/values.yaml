@@ -5,13 +5,3 @@ image:
   pullPolicy: Always
 
 port: 8081
-
-env:
-  PORT: "8081"
-  ENV: development
-  AUTO_MIGRATE: "true"
-
-envFromSecret:
-  DB_URL:
-    secretName: identity-db
-    key: url

@@ -6,8 +6,3 @@ image:
   pullPolicy: Never
 
 port: 8082
-
-env:
-  PORT: "8082"
-  ENV: local
-  AUTO_MIGRATE: "true"

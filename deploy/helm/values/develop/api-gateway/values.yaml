@@ -5,12 +5,3 @@ image:
   pullPolicy: Always
 
 port: 8080
-
-service:
-  type: ClusterIP
-
-env:
-  PORT: "8080"
-  ENV: development
-  IDENTITY_URL: http://identity:8081
-  PAYMENTS_URL: http://payments:8082

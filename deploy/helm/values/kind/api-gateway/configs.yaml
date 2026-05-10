@@ -1,5 +1,0 @@
-port: 8080
-identity_url: http://identity:8081
-payments_url: http://payments:8082
-database:
-  url: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable

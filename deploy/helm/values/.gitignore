@@ -1,2 +1,2 @@
-# kind secrets are plaintext locally — never commit them
-kind/*/secrets.enc.yaml
+# Decrypted env files — generated at deploy time, never commit
+*/.env

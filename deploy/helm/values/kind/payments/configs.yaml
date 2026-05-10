@@ -1,4 +1,0 @@
-port: 8082
-auto_migrate: true
-database:
-  url: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
