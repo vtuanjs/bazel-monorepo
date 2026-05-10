@@ -16,7 +16,7 @@
     "skipLibCheck": true,
     "strict": true,
     "paths": {
-      "@/*": ["./src/*"],
+      "@vtuanjsorg/api-client": ["../../libs/ts/api-client/src/gen/payments/v1/payments_pb"],
       "@vtuanjsorg/*": ["../../libs/ts/*/src", "../../libs/ts/*/src/index.ts"]
     }
   },
@@ -24,9 +24,7 @@
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    ".next/types/**/*.ts",
-    "../../libs/ts/ui/src/**/*.ts",
-    "../../libs/ts/ui/src/**/*.tsx"
+    ".next/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }
