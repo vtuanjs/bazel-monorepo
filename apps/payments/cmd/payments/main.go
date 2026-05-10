@@ -11,6 +11,7 @@ import (
 	"github.com/vtuanjsorg/apps/payments/internal/handlers"
 	"github.com/vtuanjsorg/apps/payments/internal/migrations"
 	database "github.com/vtuanjsorg/libs/go/pkg-database"
+	telemetry "github.com/vtuanjsorg/libs/go/pkg-telemetry"
 )
 
 func main() {
@@ -22,6 +23,17 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+
+	shutdown, err := telemetry.Init(ctx, telemetry.Config{
+		ServiceName:  "payments",
+		OTLPEndpoint: cfg.OTLPEndpoint,
+		MetricsPort:  cfg.MetricsPort,
+	})
+	if err != nil {
+		slog.Error("failed to init telemetry", "err", err)
+		os.Exit(1)
+	}
+	defer shutdown(context.Background())
 
 	if len(os.Args) > 1 && os.Args[1] == "migrate" {
 		db, err := database.Connect(&database.Config{URL: cfg.DatabaseURL})

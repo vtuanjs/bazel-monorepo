@@ -11,6 +11,7 @@ import (
 	"github.com/vtuanjsorg/apps/api-gateway/internal/handlers"
 	"github.com/vtuanjsorg/apps/api-gateway/internal/migrations"
 	database "github.com/vtuanjsorg/libs/go/pkg-database"
+	telemetry "github.com/vtuanjsorg/libs/go/pkg-telemetry"
 )
 
 func main() {
@@ -37,6 +38,17 @@ func main() {
 		slog.Info("migrations applied successfully")
 		return
 	}
+
+	shutdown, err := telemetry.Init(ctx, telemetry.Config{
+		ServiceName:  "api-gateway",
+		OTLPEndpoint: cfg.OTLPEndpoint,
+		MetricsPort:  cfg.MetricsPort,
+	})
+	if err != nil {
+		slog.Error("failed to init telemetry", "err", err)
+		os.Exit(1)
+	}
+	defer shutdown(context.Background())
 
 	srv := handlers.NewServer(cfg)
 	if err := srv.Run(ctx); err != nil {
