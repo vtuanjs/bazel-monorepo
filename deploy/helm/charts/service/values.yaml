@@ -1,5 +1,16 @@
 name: ""
 
+migrationEnabled: false
+
+# If set, this secret is mounted alongside <name>-secrets in the Deployment and
+# used as the DATABASE_URL source for the migration Job.
+# Leave empty when DATABASE_URL lives inside <name>-secrets (e.g. develop/RDS).
+dbCredentialsSecret: ""
+
+migration:
+  image: ghcr.io/pressly/goose:latest
+  imagePullPolicy: IfNotPresent
+
 image:
   repository: ""
   tag: local
@@ -23,10 +34,10 @@ resources:
 
 probes:
   liveness:
-    path: /health
+    path: /healthz
     initialDelaySeconds: 5
     periodSeconds: 10
   readiness:
-    path: /ready
+    path: /healthz
     initialDelaySeconds: 3
     periodSeconds: 5

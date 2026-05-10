@@ -1,0 +1,19 @@
+{{- if and .Values.migrationEnabled .Values.migration.files }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.name }}-migrations
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Values.name }}
+    component: migrate
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-1"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+data:
+  {{- range $filename, $content := .Values.migration.files }}
+  {{ $filename }}: |-
+    {{ $content | nindent 4 | trim }}
+  {{- end }}
+{{- end }}

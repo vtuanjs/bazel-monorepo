@@ -24,6 +24,10 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Values.name }}-secrets
+            {{- if .Values.dbCredentialsSecret }}
+            - secretRef:
+                name: {{ .Values.dbCredentialsSecret }}
+            {{- end }}
           livenessProbe:
             httpGet:
               path: {{ .Values.probes.liveness.path }}
