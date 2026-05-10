@@ -70,7 +70,7 @@ decrypt-env APP:
 # For apps/ paths, also regenerates the local .env after editing.
 # Always pass the .env.enc path, not .env.
 # Usage: just edit-env apps/payments/.env.enc
-#        just edit-env deploy/helm/values/kind/payments/.env.enc
+#        just edit-env deploy/helm/values/local/develop/payments/.env.enc
 edit-env PATH:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -124,96 +124,86 @@ all-dev: deps build-all
     @echo "All services running. Frontend: just dev web"
 
 # ─── Terragrunt ────────────────────────────────────────────────────────────
+# Clusters: local (kind, no credentials) | cloud (AWS, requires AWS_PROFILE)
+# Usage: just tg local networking/namespace-develop plan
+#        just tg cloud stateful/postgres-preprod apply
 
-# Usage: just tg kind networking/namespace plan
-#        just tg develop apps/payments apply
-tg ENV SERVICE CMD:
-    terragrunt {{CMD}} --working-dir=deploy/terraform/live/{{ENV}}/{{SERVICE}}
+tg CLUSTER MODULE CMD:
+    terragrunt {{CMD}} --working-dir=deploy/terraform/live/{{CLUSTER}}/{{MODULE}}
 
-tg-plan ENV:
-    terragrunt run-all plan --working-dir=deploy/terraform/live/{{ENV}}
+tg-plan CLUSTER:
+    terragrunt run-all plan --working-dir=deploy/terraform/live/{{CLUSTER}}
 
-tg-apply ENV:
-    terragrunt run-all apply --working-dir=deploy/terraform/live/{{ENV}}
+tg-apply CLUSTER:
+    terragrunt run-all apply --working-dir=deploy/terraform/live/{{CLUSTER}}
 
-tg-destroy ENV:
-    terragrunt run-all destroy --working-dir=deploy/terraform/live/{{ENV}}
+tg-destroy CLUSTER:
+    terragrunt run-all destroy --working-dir=deploy/terraform/live/{{CLUSTER}}
 
-# 'kind' works without credentials; 'develop' requires AWS_PROFILE.
-tg-validate ENV:
-    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deploy/terraform/live/{{ENV}}
+# 'local' works without credentials; 'cloud' requires AWS_PROFILE.
+tg-validate CLUSTER:
+    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deploy/terraform/live/{{CLUSTER}}
 
 tg-fmt:
     terraform fmt -recursive deploy/terraform/modules
     terragrunt hclfmt --working-dir=deploy/terraform/live
 
-# ─── kind (local Kubernetes) ───────────────────────────────────────────────
+# ─── local Kubernetes (kind) ───────────────────────────────────────────────
 
 kind-up:
     kind create cluster --config deploy/kind.yaml || true
-    terragrunt run-all apply --working-dir=deploy/terraform/live/kind --auto-approve
+    terragrunt run-all apply --working-dir=deploy/terraform/live/local --auto-approve
 
 kind-down:
     kind delete cluster --name vtuanjsorg
 
-# ─── Helm ──────────────────────────────────────────────────────────────────
+# ─── Helm (local kind cluster, develop namespace) ──────────────────────────
+# Values: deploy/helm/values/local/develop/<service>/values.yaml
 
-# Namespace = env name (no mapping needed)
-_helm-ns ENV:
-    @echo "{{ENV}}"
+# Push decrypted .env.enc as a K8s Secret.
+# Usage: just helm-secret payments
+helm-secret SERVICE:
+    ./scripts/helm-secret.sh local develop {{SERVICE}}
 
-# Decrypt deploy/helm/values/<env>/<service>/.env.enc and store as a K8s Secret.
-# SOPS_AGE_KEY must be set in your environment when the file is SOPS-encrypted.
-# Usage: just helm-secret kind payments
-helm-secret ENV SERVICE:
-    ./scripts/helm-secret.sh {{ENV}} {{SERVICE}}
-
-# First deploy or config change.
-# Usage: just helm-deploy kind payments
-#        just helm-deploy develop payments
-#        just helm-deploy kind web
-helm-deploy ENV SERVICE:
+# First deploy or config change (builds and loads the image first).
+# Usage: just helm-deploy payments
+helm-deploy SERVICE:
     #!/usr/bin/env bash
     set -euo pipefail
-    TAG="-"
-    if [[ "{{ENV}}" == "kind" ]]; then
-        bazel run //apps/{{SERVICE}}:load_linux 2>/dev/null || bazel run //apps/{{SERVICE}}:load
-        kind load docker-image vtuanjsorg/{{SERVICE}}:local --name vtuanjsorg
-        TAG="local"
-    fi
-    ./scripts/deploy-service.sh {{SERVICE}} "$TAG" {{ENV}}
+    bazel run //apps/{{SERVICE}}:load_linux 2>/dev/null || bazel run //apps/{{SERVICE}}:load
+    kind load docker-image vtuanjsorg/{{SERVICE}}:local --name vtuanjsorg
+    ./scripts/deploy-service.sh {{SERVICE}} local local develop
 
-# Roll out a new image tag (CI/CD path).
-# Usage: just helm-rollout develop payments abc1234
-helm-rollout ENV SERVICE TAG:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    NS=$(just _helm-ns {{ENV}})
+# Roll out a new image tag.
+# Usage: just helm-rollout payments abc1234
+helm-rollout SERVICE TAG:
     helm upgrade {{SERVICE}} deploy/helm/charts/service \
-      --namespace "$NS" \
-      -f deploy/helm/values/{{ENV}}/{{SERVICE}}/values.yaml \
+      --kube-context kind-vtuanjsorg \
+      --namespace develop \
+      -f deploy/helm/values/local/develop/{{SERVICE}}/values.yaml \
       --set image.tag={{TAG}}
 
 # Roll back to the previous release.
-# Usage: just helm-rollback develop payments
-helm-rollback ENV SERVICE:
-    helm rollback {{SERVICE}} --namespace $(just _helm-ns {{ENV}})
+# Usage: just helm-rollback payments
+helm-rollback SERVICE:
+    helm rollback {{SERVICE}} --kube-context kind-vtuanjsorg --namespace develop
 
-# Deploy all services to an environment.
-# Usage: just helm-deploy-all kind
-helm-deploy-all ENV:
-    just helm-deploy {{ENV}} api-gateway
-    just helm-deploy {{ENV}} payments
-    just helm-deploy {{ENV}} identity
-    just helm-deploy {{ENV}} web
+# Deploy all services.
+# Usage: just helm-deploy-all
+helm-deploy-all:
+    just helm-deploy api-gateway
+    just helm-deploy payments
+    just helm-deploy identity
+    just helm-deploy web
 
-# Show status of all releases in an environment.
-helm-status ENV:
-    helm list --namespace $(just _helm-ns {{ENV}})
+# Show status of all releases.
+# Usage: just helm-status
+helm-status:
+    helm list --kube-context kind-vtuanjsorg --namespace develop
 
 # Render templates locally without deploying (useful for debugging).
-# Usage: just helm-render kind payments
-helm-render ENV SERVICE:
+# Usage: just helm-render payments
+helm-render SERVICE:
     helm template {{SERVICE}} deploy/helm/charts/service \
-      --namespace $(just _helm-ns {{ENV}}) \
-      -f deploy/helm/values/{{ENV}}/{{SERVICE}}/values.yaml
+      --namespace develop \
+      -f deploy/helm/values/local/develop/{{SERVICE}}/values.yaml
