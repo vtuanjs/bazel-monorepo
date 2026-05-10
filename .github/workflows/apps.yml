@@ -78,6 +78,8 @@ jobs:
 
       - name: Deploy services
         if: steps.affected.outputs.services != '[]' && steps.affected.outputs.services != ''
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
         run: |
           SERVICES='${{ steps.affected.outputs.services }}'
           echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
