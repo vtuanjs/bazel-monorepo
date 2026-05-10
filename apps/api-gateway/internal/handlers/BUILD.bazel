@@ -3,14 +3,12 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "handlers",
     srcs = [
-        "payments_stub.go",
         "server.go",
     ],
     importpath = "github.com/vtuanjsorg/apps/api-gateway/internal/handlers",
     visibility = ["//apps/api-gateway:__subpackages__"],
     deps = [
         "//apps/api-gateway/internal/config",
-        "//proto:payments_go_proto",
         "@io_opentelemetry_go_contrib_instrumentation_net_http_otelhttp//:otelhttp",
     ],
 )

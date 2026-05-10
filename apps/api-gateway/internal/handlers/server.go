@@ -20,9 +20,7 @@ func NewServer(cfg *config.Config) *Server {
 		cfg: cfg,
 		mux: http.NewServeMux(),
 	}
-	s.mux.HandleFunc("GET /health", s.handleHealth)
-	s.mux.HandleFunc("GET /ready", s.handleReady)
-	s.mux.HandleFunc("GET /payments/{id}", s.handleGetPayment)
+	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	return s
 }
 
@@ -50,12 +48,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
-}
-
-func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
