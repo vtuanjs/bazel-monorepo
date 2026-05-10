@@ -80,8 +80,9 @@ jobs:
         if: steps.affected.outputs.services != '[]' && steps.affected.outputs.services != ''
         env:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          CLOUD_KUBE_CONTEXT: ${{ vars.CLOUD_KUBE_CONTEXT }}
         run: |
           SERVICES='${{ steps.affected.outputs.services }}'
           echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
-            ./scripts/deploy-service.sh "$svc" "${{ github.sha }}" "prod" --smoke-test
+            ./scripts/deploy-service.sh "$svc" "${{ github.sha }}" "cloud" "prod" --smoke-test
           done
