@@ -1,22 +1,30 @@
 package config
 
-import (
-	configs "github.com/vtuanjsorg/libs/go/pkg-config"
-)
+import "os"
 
 type Config struct {
-	Env         string         `yaml:"env"`
-	LogLevel    string         `yaml:"log_level"`
-	Port        string         `yaml:"port"`
-	IdentityURL string         `yaml:"identity_url"`
-	PaymentsURL string         `yaml:"payments_url"`
-	Database    DatabaseConfig `yaml:"database"`
-}
-
-type DatabaseConfig struct {
-	URL string `yaml:"url"`
+	Env         string
+	LogLevel    string
+	Port        string
+	DatabaseURL string
+	IdentityURL string
+	PaymentsURL string
 }
 
 func Load() (*Config, error) {
-	return configs.Load[Config]([]string{"APP_COMMON", "APP_CONFIGS"}, nil, "APP_OVERRIDE")
+	return &Config{
+		Env:         getEnv("ENV", "local"),
+		LogLevel:    getEnv("LOG_LEVEL", "info"),
+		Port:        getEnv("PORT", "8080"),
+		DatabaseURL: os.Getenv("DATABASE_URL"),
+		IdentityURL: os.Getenv("IDENTITY_URL"),
+		PaymentsURL: os.Getenv("PAYMENTS_URL"),
+	}, nil
+}
+
+func getEnv(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
 }
