@@ -18,6 +18,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 # ---- builder ----
 FROM deps AS builder
 WORKDIR /app
+COPY tsconfig.base.json ./
 COPY apps/web ./apps/web
 COPY libs/ts ./libs/ts
 # Bake placeholder values so entrypoint.sh can substitute real values at container startup.
