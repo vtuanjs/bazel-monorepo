@@ -1,6 +1,6 @@
 // Package auth provides token validation primitives for services.
 // This is a stable public API — changes require coordination with all consumers.
-// See libs/go/pkg-auth/README.md for the stability commitment.
+// See libs/go/auth/README.md for the stability commitment.
 package auth
 
 import (

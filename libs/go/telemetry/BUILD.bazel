@@ -1,9 +1,9 @@
 load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
-    name = "pkg-telemetry",
+    name = "telemetry",
     srcs = ["telemetry.go"],
-    importpath = "github.com/vtuanjsorg/libs/go/pkg-telemetry",
+    importpath = "github.com/vtuanjsorg/libs/go/telemetry",
     visibility = ["//visibility:public"],
     deps = [
         "@com_github_prometheus_client_golang//prometheus/promhttp",
