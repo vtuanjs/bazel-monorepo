@@ -71,7 +71,7 @@ If any step fails, the script stops and prints what to fix. Common issues are li
 
 All service config (including secrets) is stored encrypted in `.env.enc` files using [SOPS](https://github.com/getsops/sops) + [age](https://age-encryption.org). You need the team's age private key to decrypt them locally.
 
-**Get the key from your team lead** — they'll share the private key string (`AGE-SECRET-KEY-1...`) securely (1Password, Signal, etc.). Then save it to the SOPS default location:
+**Get the key from your team lead** — they'll share the private key string (`AGE-SECRET-KEY-1...`) securely (1Password, Signal, etc.). Then save it:
 
 ```bash
 mkdir -p ~/.config/sops/age
@@ -79,7 +79,12 @@ mkdir -p ~/.config/sops/age
 echo "AGE-SECRET-KEY-1..." >> ~/.config/sops/age/keys.txt
 ```
 
-SOPS reads this file automatically — no environment variables needed.
+Add the environment variable to your shell profile:
+
+```bash
+# Add to ~/.zshrc or ~/.bashrc:
+export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt
+```
 
 Verify it works by decrypting your team's env config:
 
@@ -89,7 +94,7 @@ just decrypt-env payments   # or identity, api-gateway, web
 
 You should see `Generated apps/payments/.env` with no errors.
 
-> If you're the first engineer setting this up, see [docs/setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md) to generate a keypair and configure `.sops.yaml`.
+> If you're the first engineer setting this up, see [setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md) to generate a keypair and configure `.sops.yaml`.
 
 ### Step 5: Verify the setup
 
@@ -118,18 +123,15 @@ If you're a first-time monorepo developer, skim these in 30 minutes. Don't try t
 
 ### 4.1 Bring up your team's stack
 
-Each team has a Justfile recipe that brings up their services and dependencies.
-
 ```bash
-# Example: payments team
-just payments-dev
+just all-dev
 ```
 
 This runs:
 
-1. `docker compose up -d` for infrastructure (Postgres, Redis, NATS).
-2. `bazel run //apps/<team-services>:load` to build images for your team's services and their dependencies.
-3. `docker compose --profile team-payments up -d` to start them.
+1. `just deps` — starts infrastructure (Postgres, Redis, NATS).
+2. `just build-all` — builds OCI images for all services.
+3. Decrypts env files, runs migrations, starts all services in Docker.
 
 The first run is slower (downloading base images, building everything). Subsequent runs hit Bazel cache and start in seconds.
 
@@ -138,13 +140,13 @@ The first run is slower (downloading base images, building everything). Subseque
 The service you actively work on runs **natively** via Bazel, not in Docker. This gives you fast iteration and direct debugging.
 
 ```bash
-bazel run //apps/payments/cmd/payments
+just run payments
 ```
 
-Or with hot reload via `ibazel`:
+Or with hot reload:
 
 ```bash
-ibazel run //apps/payments/cmd/payments
+just dev payments
 ```
 
 The service starts on its configured port (e.g., 8082) on your laptop. Other services running in Docker call it via `host.docker.internal:8082`.
@@ -229,12 +231,6 @@ You don't run every team's service from source. The pattern:
 - When you hit unexpected behavior in a dependency.
 - Weekly habit: `git pull && just build-all`.
 
-### When to look at another team's code
-
-- You can read all code freely.
-- To make changes, open a PR against their directory; CODEOWNERS auto-routes to the right team.
-- For cross-cutting changes, open an ADR in `docs/adr/` first.
-
 ---
 
 ## 7. Pre-commit hooks (recommended)
@@ -259,73 +255,19 @@ If a hook fails on commit, the commit is blocked until fixed.
 
 ## 8. Troubleshooting
 
-### "bazel: command not found"
+Common setup issues and their fixes:
 
-`mise` activation hasn't kicked in. Either restart your shell or run:
+| Problem | Fix |
+|---|---|
+| `bazel: command not found` | Restart shell or `eval "$(mise activate zsh)"` |
+| `permission denied: docker login` | Get registry credentials from platform team |
+| `No such image: vtuanjsorg/<service>:local` | Run `just build <service>` or `just build-all` |
+| `host.docker.internal` not resolving (Linux) | See networking note in [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md#6-networking) |
+| Bazel says Go import doesn't exist | Run `bazel run //:gazelle` |
+| Tests pass locally, fail in CI | Run `just build-all && bazel test //...` |
+| ibazel restarts too often | Normal if editing shared libs; use `just run` for stability |
 
-```bash
-eval "$(mise activate bash)"   # or zsh
-```
-
-### "permission denied: docker login"
-
-Your registry credentials aren't set up. Get them from your platform team. Then:
-
-```bash
-docker login registry.vtuanjsorg.com
-```
-
-### "No such image: vtuanjsorg/identity:local"
-
-You haven't built the dependency image yet. Run:
-
-```bash
-just build-team-identity
-# or for everything
-just build-all
-```
-
-### "host.docker.internal" not resolving (Linux)
-
-Add this to `docker-compose.override.yml`:
-
-```yaml
-services:
-  api-gateway:
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-```
-
-### "Affected detection always returns everything"
-
-CI has a shallow checkout. Locally, this happens if you're not on a tracked branch or have un-fetched history. Run:
-
-```bash
-git fetch --all --depth=0
-```
-
-### "Bazel says my Go import doesn't exist"
-
-You added an import but didn't update BUILD files. Run:
-
-```bash
-bazel run //:gazelle
-```
-
-### "Tests pass locally, fail in CI"
-
-Most often: you have a stale dependency image locally. CI builds everything fresh. Try:
-
-```bash
-just build-all
-bazel test //...
-```
-
-If still mismatched, escalate to your platform team — there may be a hermeticity issue.
-
-### "ibazel restarts too often"
-
-`ibazel` watches all inputs of your target. If you're touching files outside the service (e.g., a shared lib), it'll restart for those too. Usually correct behavior; sometimes annoying. Use plain `bazel run` for stability.
+For more debugging tips, see [LOCAL_DEVELOPMENT.md §14](LOCAL_DEVELOPMENT.md).
 
 ---
 
@@ -383,14 +325,13 @@ When asking, include:
 ## 11. First-week checklist
 
 - [ ] Bootstrap script ran successfully (`just doctor` shows green).
-- [ ] Age private key saved to `~/.config/sops/age/keys.txt` and `just decrypt-env payments` works.
-- [ ] Brought up your team's stack via `just <team>-dev`.
-- [ ] Ran your team's main service natively via Bazel.
+- [ ] Age private key saved and `just decrypt-env payments` works.
+- [ ] Brought up services via `just all-dev`.
+- [ ] Ran a service natively via `just dev <service>`.
 - [ ] Made a small change, ran tests, opened a PR, got it merged.
 - [ ] Read your team's runbook (`docs/teams/<your-team>.md`).
 - [ ] Skimmed `docs/architecture.md`.
 - [ ] Joined relevant Slack channels.
-- [ ] Added yourself to CODEOWNERS for your team's areas (if not already).
 - [ ] Paired with a teammate on a real task.
 
 If you've checked all these in your first week, you're ramped up. Welcome aboard.

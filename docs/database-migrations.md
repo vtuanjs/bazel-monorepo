@@ -11,30 +11,24 @@ All migrations must be **backwards-compatible** with the running service:
 
 ## Local development
 
-Migrations run automatically via `AUTO_MIGRATE=true` (set by default in docker-compose).
-To run manually:
+Migrations are run via goose:
 
 ```bash
 just deps  # Start postgres
 just migrate-local api-gateway
 ```
 
-Or run natively:
-
-```bash
-bazel run //apps/api-gateway/cmd/api-gateway -- migrate
-```
-
 ## Production (K8s)
 
-Migrations run as a K8s Job before the Deployment rollout:
+Migrations run as a Helm pre-upgrade hook (K8s Job) before the Deployment rollout:
 
-1. Apply the migrate Job from `deploy/migrate-job.yaml.tmpl`
-2. Wait for Job completion
-3. Roll out the new Deployment image
-4. On Job failure: abort, do not roll out
+1. SQL files from `apps/<service>/migrations/` are passed to Helm via `--set-file`
+2. A ConfigMap is created with the SQL file contents
+3. A goose Job mounts the ConfigMap and runs `goose up`
+4. On Job success: new pods roll out
+5. On Job failure: `--atomic` triggers Helm rollback, old pods keep running
 
-Orchestrated by `scripts/deploy-service.sh`.
+Orchestrated by `helm upgrade --atomic` (see `Justfile` helm recipes).
 
 ## Dangerous migrations
 
@@ -46,5 +40,5 @@ For destructive operations (DROP TABLE, DROP COLUMN):
 ## Ownership
 
 Each service owns its own database, schema, and migration files:
-- `apps/<service>/internal/migrations/sql/`
+- `apps/<service>/migrations/`
 - Cross-service data flows through proto APIs only — never shared schemas

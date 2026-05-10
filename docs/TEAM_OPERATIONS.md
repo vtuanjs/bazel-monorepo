@@ -29,10 +29,8 @@ Each team has:
 
 | Team | Handle | Domain |
 |---|---|---|
-| Payments | `@vtuanjsorg/payments` | Payments processing, billing, refunds |
+| Payments | `@vtuanjsorg/payments` | Payments processing |
 | Identity | `@vtuanjsorg/identity` | Authentication, authorization, users |
-| Messaging | `@vtuanjsorg/messaging` | Notifications, email, push, SMS |
-| Search | `@vtuanjsorg/search` | Search service, indexing |
 | Frontend | `@vtuanjsorg/frontend` | Web apps, UI components, frontend infrastructure |
 | Platform | `@vtuanjsorg/platform` | Build system, CI, shared libraries, infrastructure, deployment |
 
@@ -40,7 +38,7 @@ Each team has:
 
 ## 3. Ownership via CODEOWNERS
 
-`.github/CODEOWNERS` is the single source of truth. PRs auto-route based on changed paths.
+`.github/CODEOWNERS` is the single source of truth. PRs auto-route based on changed paths. See [architecture.md §9.1](architecture.md) for the full CODEOWNERS file.
 
 Rules:
 
@@ -78,10 +76,9 @@ Used when one team produces a library other teams consume directly.
 
 | Library | Owner | Consumers |
 |---|---|---|
-| `libs/go/pkg-auth` | `@vtuanjsorg/identity` | All Go services needing token validation |
-| `libs/go/pkg-payments-client` | `@vtuanjsorg/payments` | Services needing payment operations |
-| `libs/go/pkg-telemetry` | `@vtuanjsorg/platform` | All Go services |
-| `libs/go/pkg-database` | `@vtuanjsorg/platform` | All Go services |
+| `libs/go/auth` | `@vtuanjsorg/identity` | All Go services needing token validation |
+| `libs/go/telemetry` | `@vtuanjsorg/platform` | All Go services |
+| `libs/go/database` | `@vtuanjsorg/platform` | All Go services |
 | `libs/ts/ui` | `@vtuanjsorg/frontend` | All TS apps |
 
 Each library's `README.md` declares its stability commitment:
@@ -219,16 +216,7 @@ Goal: surface coordination needs early. Not for status updates (those go in asyn
 
 ## 8. Platform team responsibilities
 
-The platform team owns:
-
-- **Build system**: Bazel, MODULE.bazel, .bazelrc, custom rules.
-- **CI/CD**: GitHub Actions workflows, deploy scripts.
-- **Infrastructure**: Terraform modules, environments.
-- **Shared platform libraries**: telemetry, database, testutil.
-- **API gateway**: cross-cutting service.
-- **Tooling**: Justfile, mise.toml, dev scripts.
-- **Documentation**: architecture, conventions, runbooks for platform concerns.
-- **Migration coordination**: when upgrades affect all teams.
+The platform team owns the build system, CI/CD, infrastructure, shared libraries (`telemetry`, `database`), API gateway, and tooling. See [architecture.md §9.3](architecture.md) for the summary.
 
 The platform team does NOT own:
 
@@ -277,11 +265,10 @@ Owning team can self-serve:
 1. Create `apps/<service>/` following the template in `architecture.md` §5.
 2. Run `bazel run //:gazelle`.
 3. Add `oci_image`, `oci_load`, `oci_push` targets.
-4. Add to `docker-compose.yml` (team profile).
-5. Add to team's Justfile build recipe.
-6. Add Terraform service config in `deploy/terraform/services/<service>/`.
-7. Update CODEOWNERS to claim the new directory.
-8. Open PR; team reviews; merge.
+4. Add to `local/docker-compose.yml` (team profile).
+5. Add Helm values in `deploy/helm/values/kind/<service>/` and `deploy/helm/values/develop/<service>/`.
+6. Update CODEOWNERS to claim the new directory.
+7. Open PR; team reviews; merge.
 
 No platform team approval required (CODEOWNERS doesn't gate this since it's within the team's already-owned area).
 

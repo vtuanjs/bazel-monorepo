@@ -85,11 +85,13 @@ sops apps/payments/.env.enc
 ### Required setup
 
 ```bash
-age-keygen -o ~/.config/sops/age/vtuanjsorg.txt
-export SOPS_AGE_KEY_FILE=~/.config/sops/age/vtuanjsorg.txt  # add to shell profile
+mkdir -p ~/.config/sops/age
+# Get the key from your team lead (see ONBOARDING.md §Step 4)
+echo "AGE-SECRET-KEY-1..." >> ~/.config/sops/age/keys.txt
+export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt  # add to shell profile
 ```
 
-See [setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md) for adding team members and the GCP KMS migration path.
+See [setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md) for generating new keypairs and the GCP KMS migration path.
 
 ---
 
@@ -107,9 +109,11 @@ docker-compose reads `apps/<service>/.env` and `apps/<service>/.env.local` (opti
 
 ```bash
 # Decrypt and load env vars into the shell
-eval "$(SOPS_AGE_KEY_FILE=~/.config/sops/age/vtuanjsorg.txt just env-local payments)"
+eval "$(just env-local payments)"
 
-bazel run //apps/payments/cmd/payments
+just run payments
+# or
+just dev payments
 ```
 
 Create `apps/<service>/.env.local` (gitignored) to override any value — e.g. swap `postgres` hostname to `localhost` when not running inside Docker:
@@ -138,8 +142,8 @@ No ConfigMap. No YAML blobs. No runtime decryption in the pod.
 ### Create/update the K8s Secret manually
 
 ```bash
-SOPS_AGE_KEY_FILE=~/.config/sops/age/vtuanjsorg.txt just helm-secret kind payments
-SOPS_AGE_KEY_FILE=~/.config/sops/age/vtuanjsorg.txt just helm-secret develop payments
+just helm-secret kind payments
+just helm-secret develop payments
 ```
 
 ---

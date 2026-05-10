@@ -10,7 +10,7 @@ How to set up SOPS encryption for `.env.enc` files. This project uses **age** ke
 
 ```bash
 export KEYS_DIR=~/.config/sops/age
-export KEY_FILE=$KEYS_DIR/vtuanjsorg.txt
+export KEY_FILE=$KEYS_DIR/keys.txt
 ```
 
 ### 1. Install age
@@ -163,9 +163,9 @@ done
 ## Checklist — age setup
 
 - [ ] `mise install` (installs age)
-- [ ] `age-keygen -o ~/.config/sops/age/vtuanjsorg.txt`
+- [ ] `age-keygen -o ~/.config/sops/age/keys.txt`
 - [ ] Add public key to `.sops.yaml`
-- [ ] Add `export SOPS_AGE_KEY_FILE=~/.config/sops/age/vtuanjsorg.txt` to shell profile
+- [ ] Add `export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt` to shell profile
 - [ ] Encrypt `apps/*/` and `deploy/helm/values/develop/*/` `.env.enc` files
 - [ ] Add `SOPS_AGE_KEY` (private key) to GitHub Actions secrets
 

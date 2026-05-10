@@ -7,7 +7,7 @@
 
 ## Shared library
 
-- `libs/go/pkg-auth` — Token validation primitives consumed by all services
+- `libs/go/auth` — Token validation primitives consumed by all services
   - Stable API — breaking changes require ADR
 
 ## Dependencies

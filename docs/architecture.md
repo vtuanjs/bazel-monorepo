@@ -45,14 +45,9 @@ A single repository housing TypeScript frontends, Go backend services, shared li
 vtuanjsorg/
 ├── apps/                              # All deployable applications
 │   ├── web/                           # TS: Next.js customer frontend
-│   ├── admin/                         # TS: Internal admin UI
 │   ├── api-gateway/                   # Go: HTTP gateway
 │   ├── payments/                      # Go: Payments service
-│   ├── billing/                       # Go: Billing service
-│   ├── identity/                      # Go: Identity service
-│   ├── auth-service/                  # Go: Auth/token service
-│   ├── notifications/                 # Go: Notification dispatcher
-│   └── search/                        # Go: Search service
+│   └── identity/                      # Go: Identity service
 │
 ├── libs/                              # Shared libraries (no entry points)
 │   ├── ts/
@@ -60,76 +55,74 @@ vtuanjsorg/
 │   │   ├── api-client/                # Generated TS client (committed)
 │   │   └── util/                      # Shared TS utilities
 │   └── go/
-│       ├── pkg-auth/                  # Auth primitives (consumed by services)
-│       ├── pkg-payments-client/       # Payments client wrapper
-│       ├── pkg-telemetry/             # Logging, tracing, metrics
-│       ├── pkg-database/              # DB connection helpers
-│       └── pkg-testutil/              # Test utilities
+│       ├── auth/                      # Auth primitives (consumed by services)
+│       ├── buf/                       # Buf/proto helpers
+│       ├── database/                  # DB connection helpers
+│       └── telemetry/                 # Logging, tracing, metrics
 │
 ├── proto/                             # Protocol Buffers contracts
 │   ├── payments/v1/
 │   │   ├── payments.proto
 │   │   └── BUILD.bazel
-│   ├── identity/v1/
-│   ├── notifications/v1/
-│   ├── search/v1/
 │   ├── BUILD.bazel
 │   ├── buf.yaml
+│   ├── buf.gen.go.yaml
 │   └── buf.gen.ts.yaml
 │
-├── deploy/terraform/                             # Terraform (NOT under Bazel)
-│   ├── modules/
-│   │   ├── eks-cluster/
-│   │   ├── rds-postgres/
-│   │   ├── service-deployment/
-│   │   └── vpc/
-│   ├── envs/
-│   │   ├── prod/
-│   │   ├── staging/
-│   │   └── dev/
-│   ├── services/                      # Per-service deployment configs
-│   │   ├── payments/
-│   │   ├── identity/
-│   │   └── notifications/
-│   ├── .terraform-version
-│   └── .tflint.hcl
+├── deploy/                            # Infrastructure (NOT under Bazel)
+│   ├── kind.yaml                      # Kind cluster config
+│   ├── helm/
+│   │   ├── charts/service/            # Shared Helm chart for all services
+│   │   └── values/                    # Per-env values
+│   │       ├── kind/<service>/        # Local (kind) values + .env.enc
+│   │       └── develop/<service>/     # Cloud values + .env.enc
+│   ├── platform/                      # Platform resources
+│   └── terraform/                     # Terragrunt-managed Terraform
+│       ├── live/
+│       │   ├── root.hcl              # Shared Terragrunt config
+│       │   ├── kind/                  # Local environment (no cloud creds)
+│       │   └── develop/              # AWS environment
+│       └── modules/
+│           ├── networking/
+│           └── stateful/
+│
+├── local/
+│   └── docker-compose.yml             # Local dev orchestration
 │
 ├── tools/                             # Build helpers, scripts, custom rules
 │   └── bazel/
 │
 ├── docs/
+│   ├── README.md                      # Documentation index
 │   ├── architecture.md                # This file
 │   ├── ONBOARDING.md
 │   ├── LOCAL_DEVELOPMENT.md
 │   ├── TEAM_OPERATIONS.md
+│   ├── config-and-secrets.md
+│   ├── database-migrations.md
+│   ├── go-production.md
+│   ├── setup-ci-secrets.md
+│   ├── setup-gcp-kms-sops.md
 │   ├── teams/                         # Per-team runbooks
 │   │   ├── payments.md
 │   │   ├── identity.md
-│   │   ├── messaging.md
-│   │   └── search.md
+│   │   └── frontend.md
 │   └── adr/                           # Architecture Decision Records
 │
 ├── scripts/
 │   ├── onboard.sh
-│   └── deploy.sh
-│
-├── .github/
-│   ├── workflows/
-│   │   ├── apps.yml                   # Bazel build/test/deploy
-│   │   └── infra.yml                  # Terraform plan/apply
-│   └── CODEOWNERS
+│   ├── deploy-service.sh
+│   ├── decrypt-env.sh
+│   ├── affected-services.sh
+│   └── helm-secret.sh
 │
 ├── MODULE.bazel                       # Bzlmod dependencies
 ├── BUILD.bazel                        # Root, with gazelle config
-├── .bazelrc
-├── .bazelversion
-├── .bazelignore
 ├── go.mod
 ├── go.sum
 ├── package.json                       # pnpm workspace root
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
-├── docker-compose.yml                 # Local dev orchestration
 ├── mise.toml                          # Toolchain versions
 ├── Justfile                           # Daily commands
 ├── README.md
@@ -146,8 +139,7 @@ vtuanjsorg/
 | Bazel target | matches directory or purpose | `//apps/payments:image` |
 | Proto package | `vtuanjsorg.<domain>.v<n>` | `vtuanjsorg.payments.v1` |
 | Local image tag | `vtuanjsorg/<service>:local` | `vtuanjsorg/payments:local` |
-| Production image | `registry.vtuanjsorg.com/<service>:<sha>` | `registry.vtuanjsorg.com/payments:abc123` |
-| Terraform module | kebab-case | `deploy/terraform/modules/rds-postgres` |
+| Terraform module | kebab-case | `deploy/terraform/modules/networking` |
 | Team handle | `@vtuanjsorg/<team>` | `@vtuanjsorg/payments` |
 
 ### Architectural rules
@@ -532,276 +524,66 @@ Run from `proto/` whenever protos change. Commit generated files to `libs/ts/api
 
 ---
 
-## 7. Infrastructure (Terraform)
+## 7. Infrastructure (Terragrunt + Terraform)
 
-Terraform lives in `deploy/terraform/`. Bazel does not see it.
+Terraform lives in `deploy/terraform/`. Bazel does not see it. Terragrunt manages environment-specific configuration and module orchestration.
 
 ### 7.1 Structure
 
 ```
 deploy/terraform/
-├── modules/                          # Reusable, parameterized modules
-│   ├── service-deployment/           # K8s deployment shape for any service
-│   ├── eks-cluster/
-│   ├── rds-postgres/
-│   └── vpc/
-├── envs/
-│   ├── prod/
-│   │   ├── main.tf
-│   │   ├── variables.tf
-│   │   ├── outputs.tf
-│   │   ├── backend.tf
-│   │   └── terraform.tfvars
-│   ├── staging/
-│   └── dev/
-├── services/                         # Per-service overlays
-│   ├── payments/
-│   ├── identity/
-│   └── notifications/
-└── .terraform-version
+├── live/                             # Terragrunt environments
+│   ├── root.hcl                      # Shared config (provider, backend)
+│   ├── kind/                         # Local environment (no cloud creds)
+│   └── develop/                      # AWS environment (requires AWS_PROFILE)
+└── modules/                          # Reusable Terraform modules
+    ├── networking/
+    └── stateful/
 ```
 
-### 7.2 State backend (per environment)
+### 7.2 Environments
 
-```hcl
-# deploy/terraform/envs/<env>/backend.tf
-terraform {
-  required_version = ">= 1.9.0"
-  backend "s3" {
-    bucket         = "vtuanjsorg-tf-state-<env>"
-    key            = "<env>/terraform.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "vtuanjsorg-tf-locks"
-    encrypt        = true
-  }
-  required_providers {
-    aws        = { source = "hashicorp/aws",        version = "~> 5.0" }
-    kubernetes = { source = "hashicorp/kubernetes", version = "~> 2.0" }
-    helm       = { source = "hashicorp/helm",       version = "~> 2.0" }
-  }
-}
-```
+| Environment | Purpose | Credentials |
+|---|---|---|
+| `kind` | Local K8s cluster | None required |
+| `develop` | Cloud development | `AWS_PROFILE` required |
 
-### 7.3 Service deployment module
+### 7.3 Commands
 
-Defines K8s shape; image tag is updated by deploy pipeline, never Terraform.
-
-```hcl
-# deploy/terraform/modules/service-deployment/main.tf
-resource "kubernetes_deployment" "this" {
-  metadata {
-    name      = var.service_name
-    namespace = var.namespace
-  }
-  spec {
-    replicas = var.replicas
-    selector { match_labels = { app = var.service_name } }
-    template {
-      metadata { labels = { app = var.service_name } }
-      spec {
-        container {
-          name  = var.service_name
-          image = "${var.image_repo}:placeholder"
-          # ... ports, resources, env, probes ...
-          lifecycle {
-            ignore_changes = [image]   # CRITICAL: deploy pipeline owns this
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-### 7.4 Terraform → deploy pipeline handoff
-
-Terraform writes operational outputs to SSM Parameter Store. Deploy pipeline reads from SSM. No direct coupling between Bazel and Terraform.
-
-```hcl
-resource "aws_ssm_parameter" "registry_url" {
-  name  = "/vtuanjsorg/<env>/registry_url"
-  type  = "String"
-  value = aws_ecr_repository.main.repository_url
-}
-
-resource "aws_ssm_parameter" "cluster_name" {
-  name  = "/vtuanjsorg/<env>/cluster_name"
-  type  = "String"
-  value = module.eks.cluster_name
-}
+```bash
+just tg-validate kind               # validate without credentials
+just tg-plan develop                # preview changes
+just tg-apply develop               # apply all modules in dependency order
+just tg kind networking/namespace plan  # single module
+just tg-fmt                         # format all HCL
 ```
 
 ---
 
 ## 8. CI/CD
 
-Two parallel pipelines, triggered by path filters.
+Two concerns, handled separately:
 
-### 8.1 apps.yml — Bazel pipeline
+### 8.1 App pipeline (Bazel)
 
-```yaml
-name: Apps (Bazel)
+On every push to main:
+1. `bazel test --config=ci //...` — build and test everything.
+2. Affected detection: `bazel query "kind('oci_push', rdeps(//..., set($CHANGED_TARGETS)))"`.
+3. Push affected images to registry.
+4. Deploy via Helm: `helm upgrade --atomic` (runs migrations as pre-upgrade hooks).
 
-on:
-  pull_request:
-    paths-ignore: ['deploy/terraform/**']
-  push:
-    branches: [main]
-    paths-ignore: ['deploy/terraform/**']
+### 8.2 Infrastructure pipeline (Terraform)
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: jdx/mise-action@v2
-      - uses: bazelbuild/setup-bazelisk@v3
-      - run: bazel test --config=ci //...
+On changes to `deploy/terraform/**`:
+1. `terragrunt run-all validate` + `tflint` + `tfsec`.
+2. On PR: `terragrunt run-all plan` posted as PR comment.
+3. On merge to main: `terragrunt run-all apply` per environment.
 
-  deploy:
-    needs: test
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions: { contents: read, id-token: write }
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: jdx/mise-action@v2
-      - uses: bazelbuild/setup-bazelisk@v3
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.DEPLOY_ROLE }}
-          aws-region: us-east-1
+### 8.3 Deploy strategy
 
-      - id: affected
-        run: |
-          LAST_SHA=$(gh api /repos/${{ github.repository }}/deployments \
-            --jq '.[0].sha' || echo "${{ github.event.before }}")
-          CHANGED=$(git diff --name-only $LAST_SHA HEAD)
-          CHANGED_TARGETS=$(echo "$CHANGED" \
-            | xargs -I{} bazel query "{}" 2>/dev/null \
-            | sort -u | tr '\n' ' ')
-          AFFECTED=$(bazel query \
-            "kind('oci_push', rdeps(//..., set($CHANGED_TARGETS)))" \
-            --output=label 2>/dev/null | tr '\n' ' ')
-          echo "targets=$AFFECTED" >> $GITHUB_OUTPUT
+Deployments use Helm with `--atomic` (auto-rollback on failure). One shared chart (`deploy/helm/charts/service`) for all services. Migrations run as Helm pre-upgrade hooks.
 
-      - name: Push images
-        if: steps.affected.outputs.targets != ''
-        run: |
-          for target in ${{ steps.affected.outputs.targets }}; do
-            bazel run --config=ci "$target" -- --tag=${{ github.sha }}
-          done
-
-      - name: Deploy services
-        if: steps.affected.outputs.targets != ''
-        run: |
-          for target in ${{ steps.affected.outputs.targets }}; do
-            SERVICE=$(echo "$target" | sed 's|//apps/\([^:]*\):.*|\1|')
-            kubectl set image deployment/$SERVICE \
-              $SERVICE=registry.vtuanjsorg.com/$SERVICE:${{ github.sha }} \
-              -n production
-            kubectl rollout status deployment/$SERVICE -n production --timeout=5m
-          done
-```
-
-### 8.2 infra.yml — Terraform pipeline
-
-```yaml
-name: Infrastructure
-
-on:
-  pull_request:
-    paths: ['deploy/terraform/**']
-  push:
-    branches: [main]
-    paths: ['deploy/terraform/**']
-
-jobs:
-  detect:
-    runs-on: ubuntu-latest
-    outputs:
-      envs: ${{ steps.changed.outputs.envs }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - id: changed
-        run: |
-          CHANGED=$(git diff --name-only origin/main HEAD)
-          ENVS=()
-          for env in deploy/terraform/envs/*/; do
-            NAME=$(basename "$env")
-            if echo "$CHANGED" | grep -qE "^deploy/terraform/envs/$NAME/|^deploy/terraform/modules/|^deploy/terraform/services/"; then
-              ENVS+=("$NAME")
-            fi
-          done
-          echo "envs=$(printf '%s\n' "${ENVS[@]}" | jq -R . | jq -sc .)" >> $GITHUB_OUTPUT
-
-  validate:
-    needs: detect
-    runs-on: ubuntu-latest
-    strategy:
-      matrix: { env: ${{ fromJson(needs.detect.outputs.envs) }} }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
-      - run: terraform fmt -check -recursive deploy/terraform/
-      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} init -backend=false
-      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} validate
-      - run: tflint --recursive --config=$(pwd)/deploy/terraform/.tflint.hcl
-      - uses: aquasecurity/tfsec-action@v1
-        with: { working_directory: deploy/terraform/envs/${{ matrix.env }} }
-
-  plan:
-    needs: [detect, validate]
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions: { contents: read, pull-requests: write, id-token: write }
-    strategy:
-      matrix: { env: ${{ fromJson(needs.detect.outputs.envs) }} }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.TF_PLAN_ROLE }}
-          aws-region: us-east-1
-      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} init
-      - id: plan
-        run: |
-          terraform -chdir=deploy/terraform/envs/${{ matrix.env }} plan -no-color -out=tfplan | tee plan.txt
-          { echo "plan<<EOF"; cat plan.txt; echo "EOF"; } >> $GITHUB_OUTPUT
-      - uses: actions/github-script@v7
-        with:
-          script: |
-            const plan = `${{ steps.plan.outputs.plan }}`;
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `### Terraform Plan: \`${{ matrix.env }}\`\n\n\`\`\`\n${plan}\n\`\`\``
-            });
-
-  apply:
-    needs: detect
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    environment: ${{ matrix.env }}
-    permissions: { contents: read, id-token: write }
-    strategy:
-      max-parallel: 1
-      matrix: { env: ${{ fromJson(needs.detect.outputs.envs) }} }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.TF_APPLY_ROLE }}
-          aws-region: us-east-1
-      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} init
-      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} apply -auto-approve
-```
+See [go-production.md](go-production.md) for full production deployment details.
 
 ---
 
@@ -817,54 +599,35 @@ jobs:
 
 # Apps
 /apps/web/                              @vtuanjsorg/frontend
-/apps/admin/                            @vtuanjsorg/frontend
 /apps/api-gateway/                      @vtuanjsorg/platform
 /apps/payments/                         @vtuanjsorg/payments
-/apps/billing/                          @vtuanjsorg/payments
 /apps/identity/                         @vtuanjsorg/identity
-/apps/auth-service/                     @vtuanjsorg/identity
-/apps/notifications/                    @vtuanjsorg/messaging
-/apps/search/                           @vtuanjsorg/search
 
 # Shared libraries
 /libs/ts/ui/                            @vtuanjsorg/frontend
 /libs/ts/api-client/                    @vtuanjsorg/platform
-/libs/ts/util/                          @vtuanjsorg/platform
-/libs/go/pkg-auth/                      @vtuanjsorg/identity
-/libs/go/pkg-payments-client/           @vtuanjsorg/payments
-/libs/go/pkg-telemetry/                 @vtuanjsorg/platform
-/libs/go/pkg-database/                  @vtuanjsorg/platform
-/libs/go/pkg-testutil/                  @vtuanjsorg/platform
+/libs/go/auth/                          @vtuanjsorg/identity
+/libs/go/database/                      @vtuanjsorg/platform
+/libs/go/telemetry/                     @vtuanjsorg/platform
 
 # Proto: dual ownership (producer + frontend consumer)
 /proto/payments/                        @vtuanjsorg/payments @vtuanjsorg/frontend
-/proto/identity/                        @vtuanjsorg/identity @vtuanjsorg/frontend
-/proto/notifications/                   @vtuanjsorg/messaging @vtuanjsorg/frontend
-/proto/search/                          @vtuanjsorg/search @vtuanjsorg/frontend
 
 # Infrastructure
-/deploy/terraform/modules/                         @vtuanjsorg/platform
-/deploy/terraform/envs/                            @vtuanjsorg/platform
-/deploy/terraform/services/payments/               @vtuanjsorg/payments @vtuanjsorg/platform
-/deploy/terraform/services/identity/               @vtuanjsorg/identity @vtuanjsorg/platform
-/deploy/terraform/services/notifications/          @vtuanjsorg/messaging @vtuanjsorg/platform
-/deploy/terraform/services/search/                 @vtuanjsorg/search @vtuanjsorg/platform
+/deploy/terraform/                      @vtuanjsorg/platform
+/deploy/helm/                           @vtuanjsorg/platform
 
 # Build system & CI
 /MODULE.bazel                           @vtuanjsorg/platform
-/.bazelrc                               @vtuanjsorg/platform
-/.bazelversion                          @vtuanjsorg/platform
 /.github/workflows/                     @vtuanjsorg/platform
 /tools/                                 @vtuanjsorg/platform
 /mise.toml                              @vtuanjsorg/platform
 /Justfile                               @vtuanjsorg/platform
-/docker-compose.yml                     @vtuanjsorg/platform
 
 # Team docs (each team owns their own)
 /docs/teams/payments.md                 @vtuanjsorg/payments
 /docs/teams/identity.md                 @vtuanjsorg/identity
-/docs/teams/messaging.md                @vtuanjsorg/messaging
-/docs/teams/search.md                   @vtuanjsorg/search
+/docs/teams/frontend.md                 @vtuanjsorg/frontend
 
 # Architecture (platform-gated)
 /docs/architecture.md                   @vtuanjsorg/platform
@@ -878,34 +641,33 @@ Branch protection requires:
 
 ### 9.2 Cross-team contracts
 
-- All cross-team in-process dependencies are **shared libraries** with documented stability commitments (`libs/go/pkg-auth`, `libs/go/pkg-payments-client`).
+- All cross-team in-process dependencies are **shared libraries** with documented stability commitments (`libs/go/auth/`, `libs/go/database/`).
 - All cross-team **runtime** communication is via gRPC defined in `proto/`.
 - Breaking changes in shared libs or proto require coordinated migration.
 - ADRs in `docs/adr/` document cross-cutting decisions.
 
+See [TEAM_OPERATIONS.md](TEAM_OPERATIONS.md) for the full cross-team workflow.
+
 ### 9.3 Platform team responsibilities
 
-- Build system (Bazel), CI workflows, deploy infrastructure.
-- Shared platform libraries (`pkg-telemetry`, `pkg-database`, `pkg-testutil`).
+- Build system (Bazel), CI workflows, deploy infrastructure (Helm + Terraform).
+- Shared platform libraries (`telemetry`, `database`).
 - API gateway and cross-cutting concerns.
 - Architectural conventions and ADR review.
-- Removing themselves from the critical path via tooling and self-service.
 
-The platform team is **not** a gatekeeper for product work. Product teams own their domain and ship independently.
+The platform team is **not** a gatekeeper for product work. Product teams own their domain and ship independently. See [TEAM_OPERATIONS.md](TEAM_OPERATIONS.md) for detailed team operations.
 
 ---
 
 ## 10. Local Development Model
 
-Three layers, run differently:
+See [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) for full details. Summary:
 
-| Layer | What | How | Frequency of change |
-|---|---|---|---|
-| Infrastructure | Postgres, Redis, NATS | Docker Compose, always on | Rare |
-| Dependency services | Other teams' services you don't edit today | Docker Compose with locally-built images | Daily/weekly rebuilds |
-| Work-in-progress | The 1–2 services you're editing | Bazel native | Every code change |
-
-Detailed setup in `LOCAL_DEVELOPMENT.md`.
+| Layer | What | How |
+|---|---|---|
+| Infrastructure | Postgres, Redis, NATS | Docker Compose (`local/docker-compose.yml`), always on |
+| Dependency services | Other teams' services | Docker Compose with locally-built OCI images |
+| Work-in-progress | The 1–2 services you're editing | Bazel native (`just run`/`just dev`) |
 
 ---
 
@@ -937,10 +699,10 @@ When AI tools generate code following this architecture, apply these rules.
 3. Use Go module path `github.com/vtuanjsorg/apps/<name>/...`.
 4. Run `bazel run //:gazelle` to generate Go BUILD targets.
 5. Manually add `oci_image`, `oci_load`, `oci_push` to `apps/<name>/BUILD.bazel` per §5.1.
-6. Add Terraform service config in `deploy/terraform/services/<name>/`.
+6. Add Helm values in `deploy/helm/values/kind/<name>/` and `deploy/helm/values/develop/<name>/`.
 7. Update CODEOWNERS with the owning team.
-8. Add to `docker-compose.yml` with appropriate profile.
-9. Add to `Justfile` team build recipe.
+8. Add to `local/docker-compose.yml` with appropriate profile.
+9. Add to `Justfile` build and deploy recipes.
 
 ### 12.2 New TS app
 
@@ -970,8 +732,8 @@ When AI tools generate code following this architecture, apply these rules.
 
 Never write deploy logic in BUILD files or Terraform.
 - CI runs `bazel run //apps/<name>:push` to push images.
-- CI runs `kubectl set image` to roll out.
-- Terraform owns deployment shape; never updates image tag.
+- CI deploys via Helm: `helm upgrade --atomic` with values from `deploy/helm/values/<env>/<service>/`.
+- Terraform owns cluster infrastructure; Helm owns service deployment.
 
 ### 12.6 Universal conventions
 

@@ -83,7 +83,7 @@ sops --decrypt --input-type yaml --output-type yaml \
 
 kubectl create secret generic payments-secrets \
   --from-env-file=/tmp/secrets.env \
-  --namespace production \
+  --namespace prod \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 

@@ -7,13 +7,13 @@
 
 ## Dependencies
 
-- **identity** — token validation via `libs/go/pkg-auth`
+- **identity** — token validation via `libs/go/auth`
 - **platform infra** — shared database, NATS for events
 
 ## Database
 
 - **Schema:** `payments` (in shared postgres DB; each service uses schema isolation)
-- **Migrations:** `apps/payments/internal/migrations/sql/`
+- **Migrations:** `apps/payments/migrations/`
 
 ## Local dev
 

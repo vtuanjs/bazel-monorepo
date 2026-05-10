@@ -19,7 +19,7 @@ This separation is the key insight. Don't run everything in Docker; don't run ev
 
 ## 2. The Compose file
 
-`docker-compose.yml` defines all services. Profiles let you start subsets.
+`local/docker-compose.yml` defines all services. Profiles let you start subsets.
 
 ```yaml
 services:
@@ -40,21 +40,27 @@ services:
     image: nats:latest
     ports: ["4222:4222"]
 
+  # ─── @platform team services ───
+  api-gateway:
+    image: vtuanjsorg/api-gateway:local
+    profiles: ["gateway", "platform", "full"]
+    ports: ["8080:8080"]
+    depends_on: [postgres, redis]
+    env_file:
+      - apps/api-gateway/.env
+      - path: apps/api-gateway/.env.local
+        required: false
+
   # ─── @payments team services ───
   payments:
     image: vtuanjsorg/payments:local
     profiles: ["payments", "team-payments", "full"]
     ports: ["8082:8082"]
-    environment:
-      DB_HOST: postgres
-      IDENTITY_URL: http://identity:8081
-    depends_on: [postgres, identity]
-
-  billing:
-    image: vtuanjsorg/billing:local
-    profiles: ["billing", "team-payments", "full"]
-    ports: ["8085:8085"]
-    depends_on: [postgres, payments]
+    depends_on: [postgres, redis]
+    env_file:
+      - apps/payments/.env
+      - path: apps/payments/.env.local
+        required: false
 
   # ─── @identity team services ───
   identity:
@@ -62,37 +68,10 @@ services:
     profiles: ["identity", "team-identity", "full"]
     ports: ["8081:8081"]
     depends_on: [postgres, redis]
-
-  auth-service:
-    image: vtuanjsorg/auth-service:local
-    profiles: ["auth", "team-identity", "full"]
-    ports: ["8086:8086"]
-    depends_on: [identity, redis]
-
-  # ─── @messaging team services ───
-  notifications:
-    image: vtuanjsorg/notifications:local
-    profiles: ["notifications", "team-messaging", "full"]
-    ports: ["8083:8083"]
-    depends_on: [postgres, nats]
-
-  # ─── @search team services ───
-  search:
-    image: vtuanjsorg/search:local
-    profiles: ["search", "team-search", "full"]
-    ports: ["8084:8084"]
-
-  # ─── @platform team services ───
-  api-gateway:
-    image: vtuanjsorg/api-gateway:local
-    profiles: ["gateway", "platform", "full"]
-    ports: ["8080:8080"]
-    environment:
-      IDENTITY_URL: http://identity:8081
-      PAYMENTS_URL: http://payments:8082
-      NOTIFICATIONS_URL: http://notifications:8083
-      SEARCH_URL: http://search:8084
-    depends_on: [identity, payments, notifications, search]
+    env_file:
+      - apps/identity/.env
+      - path: apps/identity/.env.local
+        required: false
 
 volumes:
   pgdata:
@@ -102,10 +81,7 @@ Profile naming convention:
 
 - **Single-service** (`payments`, `identity`) — for "I just need this one service."
 - **Team** (`team-payments`, `team-identity`) — for "everything my team owns."
-- **Functional** (`platform`) — for "the gateway and what it needs."
 - **`full`** — everything.
-
-Profiles are additive: `--profile team-payments --profile identity` brings up both groups.
 
 ---
 
@@ -135,149 +111,70 @@ First build takes a minute or two. Subsequent builds (cache hits) take seconds.
 
 ## 4. The Justfile
 
-`Justfile` at the repo root provides daily commands. Read it once; you'll memorize the few you use most.
+`Justfile` at the repo root provides daily commands. Run `just --list` to see all recipes. Key commands:
 
-```makefile
-# Justfile
-
-# ─── Universal ───
-
-deps:
-    docker compose up -d
-
-down:
-    docker compose --profile full down
-
-ps:
-    docker compose ps
-
-logs SERVICE:
-    docker compose logs -f {{SERVICE}}
-
-doctor:
-    ./scripts/doctor.sh
-
-check:
-    bazel run //:gazelle
-    bazel build //...
-    bazel test //...
+```bash
+# ─── Infrastructure ───
+just deps                    # Start Postgres, Redis, NATS
+just down                    # Stop all Compose services
+just ps                      # Show running services
+just logs <service>          # Tail logs
 
 # ─── Build images ───
+just build <app>             # Build OCI image (e.g., just build payments)
+just build-all               # Build all service images
 
-build SERVICE:
-    bazel run //apps/{{SERVICE}}:load
+# ─── Run services ───
+just run <app>               # Run natively with env loaded
+just dev <app>               # Run with hot reload (ibazel for Go, pnpm dev for web)
+just debug <app>             # Attach dlv debugger (Go only)
 
-build-team-payments:
-    bazel run //apps/payments:load
-    bazel run //apps/billing:load
-
-build-team-identity:
-    bazel run //apps/identity:load
-    bazel run //apps/auth-service:load
-
-build-team-messaging:
-    bazel run //apps/notifications:load
-
-build-team-search:
-    bazel run //apps/search:load
-
-build-platform:
-    bazel run //apps/api-gateway:load
-
-build-all: build-team-payments build-team-identity build-team-messaging build-team-search build-platform
-
-# ─── Team workflows ───
-
-payments-dev: deps build-team-payments build-team-identity
-    docker compose --profile team-payments --profile identity up -d
-    @echo "Payments stack running."
-    @echo "Now: bazel run //apps/payments/cmd/payments"
-
-identity-dev: deps build-team-identity
-    docker compose --profile team-identity up -d
-    @echo "Identity stack running."
-
-messaging-dev: deps build-team-messaging build-team-identity
-    docker compose --profile team-messaging --profile identity up -d
-
-search-dev: deps build-team-search
-    docker compose --profile team-search up -d
-
-frontend-dev: deps build-all
-    docker compose --profile full up -d
-    @echo "Backend up. Now: cd apps/web && pnpm dev"
-
-platform-dev: deps build-all
-    docker compose --profile full up -d
+# ─── Full stack ───
+just all-dev                 # Build all images, decrypt env, migrate, start full stack
 
 # ─── Testing ───
+just check                   # gazelle + build all + test all (pre-push)
 
-test:
-    bazel test //...
+# ─── Secrets ───
+just decrypt-env <app>       # Decrypt .env.enc → .env
+just edit-env <path>         # Edit encrypted env file
+just env-local <app>         # Print export statements for native run
 
-test-affected:
-    #!/usr/bin/env bash
-    set -e
-    LAST=$(git merge-base origin/main HEAD)
-    CHANGED=$(git diff --name-only $LAST HEAD | xargs -I{} bazel query "{}" 2>/dev/null | sort -u | tr '\n' ' ')
-    [ -z "$CHANGED" ] && { echo "No affected targets"; exit 0; }
-    AFFECTED=$(bazel query "kind('.*_test', rdeps(//..., set($CHANGED)))" --output=label 2>/dev/null)
-    [ -z "$AFFECTED" ] && { echo "No tests affected"; exit 0; }
-    bazel test $AFFECTED
+# ─── Database ───
+just migrate-local <app>     # Run goose migrations locally
 
-# ─── Maintenance ───
-
-morning:
-    git pull
-    mise install
-    pnpm install
-    bazel run //:gazelle
-    just build-all
-
-clean:
-    bazel clean
-    docker compose --profile full down -v
-    rm -rf node_modules
+# ─── Helm ───
+just helm-deploy <env> <svc> # Deploy to kind or develop
+just helm-rollout <env> <svc> <tag>
+just helm-rollback <env> <svc>
+just helm-deploy-all <env>   # Deploy all services
 ```
 
+See the `Justfile` directly for the complete list.
 ---
 
-## 5. Daily workflows by team
+## 5. Daily workflows
 
-### Payments team
+### Start your team's services
 
 ```bash
-# Morning routine (once per day or when out of date)
-just morning
-
-# Bring up dependencies
-just payments-dev
-
-# Run the service you're editing
-bazel run //apps/payments/cmd/payments
-
-# In another terminal: edit, save, restart, test
+just deps              # Infrastructure
+just build <service>   # Build your team's service image
+just all-dev           # Or start everything at once
 ```
 
-### Identity team
+### Run the service you're editing natively
 
 ```bash
-just identity-dev
-bazel run //apps/identity/cmd/identity
+just dev payments      # hot reload via ibazel
+# or
+just run payments      # no hot reload, single run
 ```
 
-### Frontend team
+### Frontend
 
 ```bash
-just frontend-dev
-cd apps/web && pnpm dev
-```
-
-### Platform team
-
-```bash
-just platform-dev
-# Run whatever you're building/changing
+just dev web           # Next.js with HMR
 ```
 
 ---
@@ -429,12 +326,19 @@ Recommended GUI: TablePlus, Postico, DBeaver, or `pgcli` for the terminal.
 
 ### Running migrations locally
 
-Your service should run migrations on startup. If you need to reset:
+Run goose migrations manually:
 
 ```bash
-docker compose down -v       # removes volumes (destroys data)
-docker compose up -d
-# Restart your service; migrations run automatically
+just deps
+just migrate-local payments
+```
+
+To reset the database completely:
+
+```bash
+just down                    # removes volumes (destroys data)
+just deps                    # recreate fresh
+just migrate-local payments  # re-run migrations
 ```
 
 ---
