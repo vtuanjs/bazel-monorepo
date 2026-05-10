@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_go//go:def.bzl", "go_binary", "go_cross_binary", "go_library")
 
 go_library(
     name = "payments_lib",
@@ -8,14 +8,19 @@ go_library(
     deps = [
         "//apps/payments/internal/config",
         "//apps/payments/internal/handlers",
-        "//apps/payments/internal/migrations",
-        "//libs/go/pkg-database",
-        "//libs/go/pkg-telemetry",
+        "//libs/go/telemetry",
     ],
 )
 
 go_binary(
     name = "payments",
     embed = [":payments_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_cross_binary(
+    name = "payments_linux",
+    platform = "@rules_go//go/toolchain:linux_arm64",
+    target = ":payments",
     visibility = ["//visibility:public"],
 )

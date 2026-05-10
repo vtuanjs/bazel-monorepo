@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_go//go:def.bzl", "go_binary", "go_cross_binary", "go_library")
 
 go_library(
     name = "api-gateway_lib",
@@ -8,14 +8,19 @@ go_library(
     deps = [
         "//apps/api-gateway/internal/config",
         "//apps/api-gateway/internal/handlers",
-        "//apps/api-gateway/internal/migrations",
-        "//libs/go/pkg-database",
-        "//libs/go/pkg-telemetry",
+        "//libs/go/telemetry",
     ],
 )
 
 go_binary(
     name = "api-gateway",
     embed = [":api-gateway_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_cross_binary(
+    name = "api-gateway_linux",
+    platform = "@rules_go//go/toolchain:linux_arm64",
+    target = ":api-gateway",
     visibility = ["//visibility:public"],
 )
