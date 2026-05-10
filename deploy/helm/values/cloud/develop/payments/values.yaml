@@ -1,0 +1,9 @@
+name: payments
+
+image:
+  repository: registry.vtuanjsorg.com
+  pullPolicy: Always
+
+port: 8082
+
+migrationEnabled: true

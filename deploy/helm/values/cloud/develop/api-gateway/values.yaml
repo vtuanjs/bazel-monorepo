@@ -1,0 +1,9 @@
+name: api-gateway
+
+image:
+  repository: registry.vtuanjsorg.com
+  pullPolicy: Always
+
+port: 8080
+
+migrationEnabled: true
