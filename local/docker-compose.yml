@@ -31,6 +31,10 @@ services:
       - apps/api-gateway/.env
       - path: apps/api-gateway/.env.local
         required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
+      IDENTITY_URL: http://identity:8081
+      PAYMENTS_URL: http://payments:8082
 
   payments:
     image: vtuanjsorg/payments:local
@@ -44,6 +48,8 @@ services:
       - apps/payments/.env
       - path: apps/payments/.env.local
         required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
 
   identity:
     image: vtuanjsorg/identity:local
@@ -57,6 +63,8 @@ services:
       - apps/identity/.env
       - path: apps/identity/.env.local
         required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
 
   web:
     image: vtuanjsorg/web:local
