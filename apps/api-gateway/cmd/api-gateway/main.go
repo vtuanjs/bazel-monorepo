@@ -9,9 +9,7 @@ import (
 
 	"github.com/vtuanjsorg/apps/api-gateway/internal/config"
 	"github.com/vtuanjsorg/apps/api-gateway/internal/handlers"
-	"github.com/vtuanjsorg/apps/api-gateway/internal/migrations"
-	database "github.com/vtuanjsorg/libs/go/pkg-database"
-	telemetry "github.com/vtuanjsorg/libs/go/pkg-telemetry"
+	telemetry "github.com/vtuanjsorg/libs/go/telemetry"
 )
 
 func main() {
@@ -23,21 +21,6 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
-
-	if len(os.Args) > 1 && os.Args[1] == "migrate" {
-		db, err := database.Connect(&database.Config{URL: cfg.DatabaseURL})
-		if err != nil {
-			slog.Error("failed to connect to database", "err", err)
-			os.Exit(1)
-		}
-		defer db.Close()
-		if err := database.Migrate(db, migrations.FS, "sql"); err != nil {
-			slog.Error("migration failed", "err", err)
-			os.Exit(1)
-		}
-		slog.Info("migrations applied successfully")
-		return
-	}
 
 	shutdown, err := telemetry.Init(ctx, telemetry.Config{
 		ServiceName:  "api-gateway",
