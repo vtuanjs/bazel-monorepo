@@ -1,0 +1,28 @@
+name: Infra
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/terraform/**'
+      - 'deploy/helm/**'
+
+jobs:
+  terraform-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Validate local cluster (no cloud creds needed)
+        run: just tg-validate local
+
+  helm-render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Render local/develop templates
+        run: |
+          for svc in api-gateway payments identity web; do
+            helm template "$svc" deploy/helm/charts/service \
+              -f "deploy/helm/values/local/develop/${svc}/values.yaml"
+          done
