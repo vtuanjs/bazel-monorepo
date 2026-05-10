@@ -1,0 +1,14 @@
+**/.git
+**/.next
+**/node_modules
+**/.env
+**/.env.local
+**/.env.*.local
+bazel-*
+deploy/
+docs/
+proto/
+apps/api-gateway/
+apps/payments/
+apps/identity/
+libs/go/
