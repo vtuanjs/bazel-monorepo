@@ -1,3 +1,0 @@
-locals {
-  group = "networking"
-}
