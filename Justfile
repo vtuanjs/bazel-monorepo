@@ -17,33 +17,49 @@ logs SERVICE:
 doctor:
     ./scripts/doctor.sh
 
-build-platform:
-    bazel run //apps/api-gateway:load
+# Build OCI image for any app (required after every change)
+# Usage: just build payments | just build web
+build APP:
+    bazel run //apps/{{APP}}:load
 
-build-team-payments:
-    bazel run //apps/payments:load
+# Run natively with env loaded — no hot reload
+# Web: pnpm dev (Next.js has no separate native prod runner locally)
+# Usage: just run payments
+run APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ "{{APP}}" == "web" ]]; then
+        just decrypt-env web
+        cd apps/web && pnpm dev
+    else
+        just migrate-local {{APP}}
+        eval "$(just env-local {{APP}})"
+        bazel run //apps/{{APP}}/cmd/{{APP}}
+    fi
 
-payments-dev: deps build-team-payments
-    just decrypt-env payments
-    {{_dc}} --profile team-payments up -d
-    @echo "Payments service running at http://localhost:8082"
+# Run with hot reload — rebuilds on file changes
+# Web: pnpm dev (HMR always on)  |  Go: ibazel run
+# Usage: just dev payments
+dev APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ "{{APP}}" == "web" ]]; then
+        just decrypt-env web
+        cd apps/web && pnpm dev
+    else
+        just migrate-local {{APP}}
+        eval "$(just env-local {{APP}})"
+        ibazel run //apps/{{APP}}/cmd/{{APP}}
+    fi
 
-build-team-identity:
-    bazel run //apps/identity:load
-
-identity-dev: deps build-team-identity
-    just decrypt-env identity
-    {{_dc}} --profile team-identity up -d
-    @echo "Identity service running at http://localhost:8081"
-
-platform-dev: deps build-platform
-    just decrypt-env api-gateway
-    {{_dc}} --profile platform up -d
-    @echo "Service built. Run: bazel run //apps/api-gateway/cmd/api-gateway"
-
-frontend-dev: deps
-    just decrypt-env web
-    @echo "Config generated. Now run: cd apps/web && pnpm dev"
+# Debug a Go service with dlv (Go services only)
+# Usage: just debug payments
+debug APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bazel build //apps/{{APP}}/cmd/{{APP}}
+    eval "$(just env-local {{APP}})"
+    dlv exec ./bazel-bin/apps/{{APP}}/cmd/{{APP}}_/{{APP}}
 
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env
 # Usage: just decrypt-env payments
@@ -77,26 +93,35 @@ env-local SERVICE:
         [[ -f apps/{{SERVICE}}/.env.local ]] && cat apps/{{SERVICE}}/.env.local || true
     )
 
+# Run goose migrations locally for a service (requires: just deps)
+# Usage: just migrate-local payments
 migrate-local SERVICE:
-    {{_dc}} run --rm {{SERVICE}}-migrate
+    #!/usr/bin/env bash
+    set -euo pipefail
+    eval "$(just env-local {{SERVICE}})"
+    goose -dir apps/{{SERVICE}}/migrations postgres "$DATABASE_URL" up
 
 check:
     bazel run //:gazelle
     bazel build //...
     bazel test //...
 
-build-web:
-    bazel run //apps/web:load
-
-build-all: build-platform build-team-payments build-team-identity build-web
+build-all:
+    just build api-gateway
+    just build payments
+    just build identity
+    just build web
     @echo "All service images built"
 
 all-dev: deps build-all
     just decrypt-env api-gateway
     just decrypt-env payments
     just decrypt-env identity
+    just migrate-local api-gateway
+    just migrate-local payments
+    just migrate-local identity
     {{_dc}} --profile full up -d
-    @echo "All services running. Frontend: cd apps/web && pnpm dev"
+    @echo "All services running. Frontend: just dev web"
 
 # ─── Terragrunt ────────────────────────────────────────────────────────────
 
@@ -133,45 +158,39 @@ kind-down:
 
 # ─── Helm ──────────────────────────────────────────────────────────────────
 
-# Namespaces per environment
+# Namespace = env name (no mapping needed)
 _helm-ns ENV:
-    @case "{{ENV}}" in kind) echo dev ;; develop) echo development ;; *) echo "{{ENV}}" ;; esac
+    @echo "{{ENV}}"
 
 # Decrypt deploy/helm/values/<env>/<service>/.env.enc and store as a K8s Secret.
 # SOPS_AGE_KEY must be set in your environment when the file is SOPS-encrypted.
 # Usage: just helm-secret kind payments
 helm-secret ENV SERVICE:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    NS=$(just _helm-ns {{ENV}})
-    SRC="deploy/helm/values/{{ENV}}/{{SERVICE}}/.env.enc"
-    tmp=$(mktemp /tmp/helm-secrets.XXXXXX.env)
-    trap "rm -f $tmp" EXIT
-    if grep -q 'sops_version=' "$SRC"; then
-        sops --decrypt --input-type dotenv --output-type dotenv "$SRC" > "$tmp"
-    else
-        cp "$SRC" "$tmp"
-    fi
-    kubectl create secret generic {{SERVICE}}-secrets \
-      --from-env-file="$tmp" \
-      --namespace "$NS" \
-      --dry-run=client -o yaml | kubectl apply -f -
+    ./scripts/helm-secret.sh {{ENV}} {{SERVICE}}
 
 # First deploy or config change.
 # Usage: just helm-deploy kind payments
 #        just helm-deploy develop payments
+#        just helm-deploy kind web
 helm-deploy ENV SERVICE:
-    just helm-secret {{ENV}} {{SERVICE}} || true
-    helm upgrade --install {{SERVICE}} deploy/helm/charts/service \
-      --namespace $(just _helm-ns {{ENV}}) \
-      --create-namespace \
-      -f deploy/helm/values/{{ENV}}/{{SERVICE}}/values.yaml
+    #!/usr/bin/env bash
+    set -euo pipefail
+    TAG="-"
+    if [[ "{{ENV}}" == "kind" ]]; then
+        bazel run //apps/{{SERVICE}}:load_linux 2>/dev/null || bazel run //apps/{{SERVICE}}:load
+        kind load docker-image vtuanjsorg/{{SERVICE}}:local --name vtuanjsorg
+        TAG="local"
+    fi
+    ./scripts/deploy-service.sh {{SERVICE}} "$TAG" {{ENV}}
 
 # Roll out a new image tag (CI/CD path).
 # Usage: just helm-rollout develop payments abc1234
 helm-rollout ENV SERVICE TAG:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    NS=$(just _helm-ns {{ENV}})
     helm upgrade {{SERVICE}} deploy/helm/charts/service \
-      --namespace $(just _helm-ns {{ENV}}) \
+      --namespace "$NS" \
       -f deploy/helm/values/{{ENV}}/{{SERVICE}}/values.yaml \
       --set image.tag={{TAG}}
 
@@ -186,37 +205,7 @@ helm-deploy-all ENV:
     just helm-deploy {{ENV}} api-gateway
     just helm-deploy {{ENV}} payments
     just helm-deploy {{ENV}} identity
-    just helm-deploy-web {{ENV}}
-
-# Web uses individual Secret keys — decrypts .env.enc at deploy time.
-# Usage: just helm-secret-web kind
-#        just helm-secret-web develop
-helm-secret-web ENV:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    NS=$(just _helm-ns {{ENV}})
-    SRC="deploy/helm/values/{{ENV}}/web/.env.enc"
-    tmp=$(mktemp /tmp/web-secrets.XXXXXX.env)
-    trap "rm -f $tmp" EXIT
-    if grep -q 'sops_version=' "$SRC"; then
-        sops --decrypt --input-type dotenv --output-type dotenv "$SRC" > "$tmp"
-    else
-        cp "$SRC" "$tmp"
-    fi
-    kubectl create secret generic web-secrets \
-      --from-env-file="$tmp" \
-      --namespace "$NS" \
-      --dry-run=client -o yaml | kubectl apply -f -
-
-# Web has no configmap layers — all config is in envFrom: secretRef in values.yaml.
-# Usage: just helm-deploy-web kind
-#        just helm-deploy-web develop
-helm-deploy-web ENV:
-    just helm-secret-web {{ENV}} || true
-    helm upgrade --install web deploy/helm/charts/service \
-      --namespace $(just _helm-ns {{ENV}}) \
-      --create-namespace \
-      -f deploy/helm/values/{{ENV}}/web/values.yaml
+    just helm-deploy {{ENV}} web
 
 # Show status of all releases in an environment.
 helm-status ENV:

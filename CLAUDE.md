@@ -8,36 +8,75 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 ./scripts/onboard.sh   # first-time setup (installs all toolchains via mise)
 just doctor            # verify everything is working
-just morning           # daily: git pull, mise install, pnpm install, gazelle, build-all
 ```
 
 ### Build and test
+Always use Bazel to build — never `pnpm build` or `go build` directly, even for the web app.
+
 ```bash
-just check                              # gazelle + build all + test all (pre-push)
 bazel build //...                       # build everything
+bazel run //apps/web:load               # build web OCI image (required after any apps/web change)
+bazel run //apps/<service>:load         # build a Go service OCI image
+just check                              # gazelle + build all + test all (pre-push)
 bazel test //...                        # run all tests
 bazel test //apps/payments/...          # test a single service
-just test-affected                      # test only targets affected by changes vs origin/main
-bazel test //apps/payments/internal/persistence:persistence_test --test_env=DB_URL=postgresql://postgres:dev@localhost:5432/vtuanjsorg  # integration test with real DB
+bazel test //apps/payments/internal/persistence:persistence_test --test_env=DB_URL=postgresql://postgres:dev@localhost:5432/app  # integration test with real DB
+pnpm --filter=@vtuanjsorg/web typecheck # TypeScript type-check only (not a substitute for bazel build)
 ```
 
 ### Run services
 ```bash
-bazel run //apps/<service>/cmd/<service>        # run a Go service natively
-ibazel run //apps/<service>/cmd/<service>       # with hot reload on file changes
-cd apps/web && pnpm dev                         # run the Next.js frontend
+just build <app>    # build OCI image (web | payments | identity | api-gateway)
+just run <app>      # run natively with env loaded
+just dev <app>      # run with hot reload (ibazel for Go, pnpm dev for web)
+just debug <app>    # attach dlv debugger (Go services only)
 ```
 
 ### Local dev (three-layer model)
 ```bash
 just deps                              # start infra (Postgres :5432, Redis :6379, NATS :4222)
-just payments-dev                      # infra + payments/billing images in Docker
-just identity-dev                      # infra + identity/auth-service images in Docker
-just frontend-dev                      # full backend stack; then cd apps/web && pnpm dev
-just platform-dev                      # full stack
+just all-dev                           # build all images, decrypt env, migrate, start full stack in Docker
 just down                              # stop all Compose services
 just ps / just logs <service>
 ```
+
+### Secrets (SOPS-encrypted .env files)
+```bash
+just decrypt-env <service>             # decrypt apps/<service>/.env.enc → apps/<service>/.env
+just edit-env apps/<service>/.env.enc  # edit encrypted env file (re-encrypts on save)
+eval "$(just env-local <service>)"     # export env vars for running a service natively
+```
+`apps/<service>/.env.local` (gitignored) overrides any value for personal dev config.
+
+### Kind (local Kubernetes)
+```bash
+just kind-up                           # create kind cluster + terragrunt apply
+just kind-down                         # delete kind cluster
+kubectl get pods -n kind
+kubectl logs -f -n kind deployment/<service>
+```
+
+### Helm deployment
+```bash
+just helm-secret <env> <service>       # push decrypted .env.enc as a K8s Secret
+just helm-deploy <env> <service>       # first deploy or config change (env: kind | develop); works for all services including web
+just helm-rollout <env> <service> <tag> # roll out a new image tag
+just helm-rollback <env> <service>     # roll back to previous release
+just helm-deploy-all <env>             # deploy all services
+just helm-status <env>                 # list releases in environment
+just helm-render <env> <service>       # render templates locally without deploying (debugging)
+```
+
+### Terraform/Terragrunt (infra)
+```bash
+just tg-validate <env>                 # validate configs (local: no credentials needed)
+just tg-plan <env>                     # preview changes
+just tg-apply <env>                    # apply all in dependency order
+just tg-destroy <env>                  # destroy all in dependency order
+just tg <env> <module> <cmd>           # run one module: just tg local apps/payments apply
+just tg-fmt                            # format all HCL
+```
+Environments: `local` (kind cluster, no cloud creds) | `develop` (AWS, requires `AWS_PROFILE`).
 
 ### Code generation
 ```bash
@@ -49,21 +88,21 @@ cd proto && buf generate --template buf.gen.ts.yaml              # generate TS p
 ### Images
 ```bash
 bazel run //apps/<service>:load        # build OCI image into local Docker as vtuanjsorg/<service>:local
-just build-team-payments               # build payments + billing images
 just build-all                         # build all service images
 ```
 
 ### Debugging a Go service
 ```bash
+just debug <app>                                                 # attach dlv debugger interactively
 bazel build //apps/payments/cmd/payments
 dlv exec ./bazel-bin/apps/payments/cmd/payments_/payments
 ```
 
 ### Database migrations
 ```bash
-just deps && just migrate-local <service>   # run migrations locally
-bazel run //apps/<service>/cmd/<service> -- migrate
+just deps && just migrate-local <service>   # run migrations locally with goose
 ```
+SQL files live at `apps/<service>/migrations/` and are passed to the Helm pre-upgrade Job via `--set-file` at deploy time. They are **not** embedded in the Go binary.
 
 ## Architecture
 
@@ -71,13 +110,17 @@ This is a **polyglot monorepo** — Go backend services, TypeScript frontends, P
 
 ### Repository layout
 ```
-apps/          # Deployable services: api-gateway, payments, identity (Go); web, admin (TS)
-libs/go/       # Shared Go libs: pkg-auth, pkg-database, pkg-telemetry, pkg-testutil, pkg-payments-client
+apps/          # Deployable services: api-gateway, payments, identity (Go); web (TS)
+libs/go/       # Shared Go libs: auth, database, telemetry, pkg-testutil, pkg-payments-client
 libs/ts/       # Shared TS libs: ui (React components), api-client (committed TS proto stubs), util
 proto/         # Protocol Buffer contracts, versioned by domain (payments/v1, identity/v1, …)
-deploy/terraform/ # Terraform only — NOT under Bazel (listed in .bazelignore)
-scripts/       # onboard.sh, deploy.sh, affected-services.sh
+deploy/        # Infrastructure — NOT under Bazel (.bazelignore)
+  terraform/   # Terragrunt-managed Terraform (live/local, live/develop; modules/)
+  helm/        # Helm chart (charts/service) + per-env values (values/<env>/<service>/)
+local/         # Docker Compose config
+scripts/       # onboard.sh, deploy-service.sh, helm-secret.sh, affected-services.sh
 tools/bazel/   # Custom Bazel rules/helpers
+docs/          # Architecture spec, runbooks, ADRs
 ```
 
 ### Naming conventions
@@ -121,19 +164,30 @@ CODEOWNERS auto-assigns reviewers on every PR. Platform team doesn't gate produc
 - CI runs with `--config=ci` which enables remote cache writes (`build:ci --remote_upload_local_results=true`).
 - Local builds use read-only remote cache (`--remote_upload_local_results=false`) + disk cache at `~/.cache/bazel-disk`.
 - Affected-only deploys: CI uses `bazel query "kind('oci_push', rdeps(//..., set($CHANGED_TARGETS)))"`.
+- Each service BUILD.bazel has both `:load` (native arch) and `:load_linux` (cross-compiled for kind) targets; `oci_image`/`oci_load`/`oci_push` are added manually, Go targets by gazelle.
 
 ### Go service structure
 ```
 apps/<service>/
-├── cmd/<service>/main.go     # entrypoint: signal handling, config, telemetry, srv.Run(ctx)
+├── cmd/<service>/main.go     # entrypoint: config.Load → telemetry.Init → handlers.NewServer → srv.Run(ctx)
+├── migrations/               # goose SQL migrations — passed to Helm Job via --set-file at deploy time
 ├── internal/
-│   ├── handlers/             # HTTP/gRPC handlers
+│   ├── handlers/             # HTTP/gRPC handlers (stdlib ServeMux + otelhttp middleware)
 │   ├── domain/               # business logic
-│   ├── persistence/          # DB layer
-│   ├── config/               # env-var config
-│   └── migrations/sql/       # goose SQL migrations (embedded)
+│   ├── persistence/          # DB layer (database/sql + lib/pq via libs/go/database)
+│   └── config/               # env-var config loaded via config.Load()
 └── BUILD.bazel               # oci_image + oci_load + oci_push manually added; Go targets by gazelle
 ```
+
+### Shared Go libraries (`libs/go/`)
+| Library | Key exports |
+|---|---|
+| `telemetry` | `Init(ctx, Config) (shutdown, error)` — OTLP gRPC traces + Prometheus metrics on MetricsPort |
+| `database` | `Connect(*Config) (*sql.DB, error)` — wraps lib/pq |
+| `auth` | `Validator` interface, `NoOpValidator` (dev), `Claims` |
+
+### Helm chart (`deploy/helm/charts/service`)
+One shared chart for all services. Pre-upgrade hooks: `migrate-configmap.yaml` (loads SQL files from `migration.files`) then `migrate-job.yaml` (runs goose against `DATABASE_URL`). Both hooks are skipped when `migrationEnabled: false` (default). Per-env values live in `deploy/helm/values/<env>/<service>/values.yaml`.
 
 ### Adding new things (checklist)
 **New Go service**: create `apps/<name>/`, write main.go per service template, run gazelle, manually add `oci_image`/`oci_load`/`oci_push` to BUILD.bazel, add Terraform service config in `deploy/terraform/services/<name>/`, update CODEOWNERS and docker-compose.yml.
@@ -142,7 +196,16 @@ apps/<service>/
 
 **Proto versioning**: never edit a released version's contracts. New directory (`v2/`) for breaking changes. `buf_breaking_test` gates every PR and cannot be bypassed.
 
-**Database migrations**: use goose (`apps/<service>/internal/migrations/sql/`). Follow expand-contract: add nullable columns before code references them; only drop columns after code no longer references them and is deployed.
+**Database migrations**: add goose SQL files to `apps/<service>/migrations/`. Follow expand-contract: add nullable columns before code references them; only drop columns after code no longer references them and is deployed.
+
+### PR workflow
+Branch naming: `feat/<desc>`, `fix/<desc>`, `chore/<desc>`, `docs/<desc>`, `refactor/<desc>`.
+
+Commit format (Conventional Commits): `<type>(<scope>): <description>` — e.g. `feat(payments): add refund endpoint`. Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`. Squash-and-merge after approval.
+
+For changes that touch multiple teams (proto changes, shared library updates): open an ADR in `docs/adr/` first and get CODEOWNERS approval from all affected teams.
+
+Run `just check` before pushing.
 
 ### Toolchain (managed by mise)
 Go 1.24.3, Node 22.14.0, pnpm 9.15.4, Bazelisk 1.25.0, Terraform 1.12.1, Buf 1.50.0, golangci-lint 1.64.8, just 1.40.0. Changes to `mise.toml` require platform team approval.

@@ -47,6 +47,18 @@ For changes that affect multiple teams (proto changes, shared library updates):
 
 See [TEAM_OPERATIONS.md](docs/TEAM_OPERATIONS.md) for detailed cross-team coordination.
 
+## Build rule
+
+**Always build with Bazel** — never `pnpm build`, `next build`, or `go build` directly.
+
+```bash
+bazel run //apps/web:load              # after any apps/web change
+bazel run //apps/<service>:load        # after any Go service change
+bazel build //...                      # build everything
+```
+
+`pnpm --filter=@vtuanjsorg/web typecheck` is acceptable for TypeScript-only checks but is not a substitute for a Bazel build.
+
 ## Local verification before PR
 
 ```bash

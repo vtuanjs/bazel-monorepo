@@ -183,7 +183,7 @@ just migrate-local <service>
 | Path | What |
 |---|---|
 | `apps/` | Deployable services and frontends |
-| `libs/go/` | Shared Go libraries |
+| `libs/go/` | Shared Go libraries (auth, database, telemetry, …) |
 | `libs/ts/` | Shared TypeScript libraries |
 | `proto/` | Protocol Buffer contracts |
 | `deploy/terraform/` | Terraform infrastructure |
