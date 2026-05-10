@@ -32,18 +32,6 @@ services:
       - path: apps/api-gateway/.env.local
         required: false
 
-  api-gateway-migrate:
-    image: vtuanjsorg/api-gateway:local
-    command: ["/app/api-gateway", "migrate"]
-    depends_on:
-      - postgres
-    profiles: ["migrate", "platform", "full"]
-    restart: "no"
-    env_file:
-      - apps/api-gateway/.env
-      - path: apps/api-gateway/.env.local
-        required: false
-
   payments:
     image: vtuanjsorg/payments:local
     profiles: ["payments", "team-payments", "full"]
@@ -57,18 +45,6 @@ services:
       - path: apps/payments/.env.local
         required: false
 
-  payments-migrate:
-    image: vtuanjsorg/payments:local
-    command: ["/app/payments", "migrate"]
-    depends_on:
-      - postgres
-    profiles: ["migrate", "team-payments", "full"]
-    restart: "no"
-    env_file:
-      - apps/payments/.env
-      - path: apps/payments/.env.local
-        required: false
-
   identity:
     image: vtuanjsorg/identity:local
     profiles: ["identity", "team-identity", "full"]
@@ -77,18 +53,6 @@ services:
     depends_on:
       - postgres
       - redis
-    env_file:
-      - apps/identity/.env
-      - path: apps/identity/.env.local
-        required: false
-
-  identity-migrate:
-    image: vtuanjsorg/identity:local
-    command: ["/app/identity", "migrate"]
-    depends_on:
-      - postgres
-    profiles: ["migrate", "team-identity", "full"]
-    restart: "no"
     env_file:
       - apps/identity/.env
       - path: apps/identity/.env.local

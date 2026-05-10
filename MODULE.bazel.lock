@@ -382,7 +382,7 @@
     "@@aspect_rules_ts~//ts:extensions.bzl%ext": {
       "general": {
         "bzlTransitiveDigest": "hKk1ITs57kswBvRLUpXxI39BoSeZhXyh2Cje/BVaxDE=",
-        "usagesDigest": "W2AI9ord6FGo+uNobRh7SeekjS7j+ZYJaBn2BLH0dKo=",
+        "usagesDigest": "GkN79H81ODpQqwNDk6TTi5D0i1jaisEJgdK1oqc/N8M=",
         "recordedFileInputs": {},
         "recordedDirentsInputs": {},
         "envVariables": {},
