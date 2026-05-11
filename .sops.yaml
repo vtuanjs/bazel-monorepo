@@ -1,5 +1,12 @@
 creation_rules:
+  # Local app secrets and local Helm values — local AGE key
   - path_regex: apps/.*\.env\.enc$
     age: age1jspm94djzcq2704u9tc2wt8m5dyhh8y4dzfzaf29u2dxnuc0xamqvqm97y
-  - path_regex: deploy/helm/values/.*\.env\.enc$
+  - path_regex: deploy/helm/values/local/.*
     age: age1jspm94djzcq2704u9tc2wt8m5dyhh8y4dzfzaf29u2dxnuc0xamqvqm97y
+
+  # Cloud Helm values — cloud AGE key
+  - path_regex: deploy/helm/values/cloud/.*
+    age: 
+      age10gvu3f3xekttt7kp0v4dl4aughrqemh64zjfskqys8snxr93rdpsnaqyrq,
+      age1jspm94djzcq2704u9tc2wt8m5dyhh8y4dzfzaf29u2dxnuc0xamqvqm97y
