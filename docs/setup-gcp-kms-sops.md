@@ -19,35 +19,55 @@ export KEY_FILE=$KEYS_DIR/keys.txt
 mise install   # age is in mise.toml
 ```
 
-### 2. Generate a keypair
+### 2. Generate keypairs
+
+This project uses **two keys**: one for local dev and one for cloud. Generate both, or add a second key if you already have one.
 
 ```bash
 mkdir -p $KEYS_DIR
-age-keygen -o $KEY_FILE
+
+# Local dev key (used for apps/*.env.enc and local Helm values)
+age-keygen -o $KEYS_DIR/local.txt
+
+# Cloud key (used for cloud Helm values and CI/CD)
+age-keygen -o $KEYS_DIR/cloud.txt
 ```
 
-Output:
+Output from each:
 ```
 # created: 2025-01-01T00:00:00+00:00
 # public key: age1xxxxxxxx...
 AGE-SECRET-KEY-1XXXXXXXX...
 ```
 
-Never commit this file.
+Never commit these files.
+
+**Admin setup — combine both keys into one file** so a single `SOPS_AGE_KEY_FILE` can decrypt everything:
+
+```bash
+cat $KEYS_DIR/local.txt $KEYS_DIR/cloud.txt > $KEY_FILE
+```
+
+SOPS tries each key in the file until one succeeds, so the combined file works for all paths.
 
 ### 3. Configure SOPS
 
-Add your public key to `.sops.yaml`:
+`.sops.yaml` is already configured with path-based rules. If you generated new keys, update the public keys:
 
 ```yaml
 creation_rules:
+  # Local app secrets and local Helm values — local key
   - path_regex: apps/.*\.env\.enc$
-    age: age1xxxxxxxx...
-  - path_regex: deploy/helm/values/.*\.env\.enc$
-    age: age1xxxxxxxx...
+    age: age1<local-pubkey>
+  - path_regex: deploy/helm/values/local/.*
+    age: age1<local-pubkey>
+
+  # Cloud Helm values — cloud key
+  - path_regex: deploy/helm/values/cloud/.*
+    age: age1<cloud-pubkey>
 ```
 
-Multiple developers — comma-separate their public keys:
+Multiple developers — comma-separate their public keys under the same rule:
 
 ```yaml
     age: >-
@@ -59,7 +79,12 @@ Multiple developers — comma-separate their public keys:
 
 ```bash
 # Recommended — add to shell profile
+# Use the combined file if you need access to both local and cloud secrets (admin)
 export SOPS_AGE_KEY_FILE=$KEY_FILE
+
+# Or use a single key file if you only need one environment
+export SOPS_AGE_KEY_FILE=$KEYS_DIR/local.txt   # local dev only
+export SOPS_AGE_KEY_FILE=$KEYS_DIR/cloud.txt   # cloud only
 ```
 
 ### 5. Encrypt a new `.env.enc` file
@@ -96,7 +121,21 @@ done
 
 ### 8. CI/CD
 
-Store the age private key as a GitHub Actions secret named `SOPS_AGE_KEY` (the full `AGE-SECRET-KEY-1...` line). The deploy script writes it to a temp file and sets `SOPS_AGE_KEY_FILE` automatically — no changes needed in the workflow.
+Store each private key as a separate GitHub Actions secret:
+
+| Secret name | Key file | Used for |
+|---|---|---|
+| `SOPS_AGE_KEY_LOCAL` | `local.txt` | Decrypting `apps/*.env.enc` and local Helm values |
+| `SOPS_AGE_KEY_CLOUD` | `cloud.txt` | Decrypting cloud Helm values during deploy |
+
+The deploy script reads `SOPS_AGE_KEY` (the full `AGE-SECRET-KEY-1...` line) and sets `SOPS_AGE_KEY_FILE` automatically. Pass whichever key the job needs:
+
+```yaml
+- name: Decrypt cloud secrets
+  env:
+    SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY_CLOUD }}
+  run: just decrypt-env payments
+```
 
 ---
 
@@ -163,11 +202,14 @@ done
 ## Checklist — age setup
 
 - [ ] `mise install` (installs age)
-- [ ] `age-keygen -o ~/.config/sops/age/keys.txt`
-- [ ] Add public key to `.sops.yaml`
+- [ ] `age-keygen -o ~/.config/sops/age/local.txt` (local dev key)
+- [ ] `age-keygen -o ~/.config/sops/age/cloud.txt` (cloud key)
+- [ ] `cat ~/.config/sops/age/local.txt ~/.config/sops/age/cloud.txt > ~/.config/sops/age/keys.txt` (admin combined file)
+- [ ] Add public keys to `.sops.yaml` under the correct path rules
 - [ ] Add `export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt` to shell profile
-- [ ] Encrypt `apps/*/` and `deploy/helm/values/develop/*/` `.env.enc` files
-- [ ] Add `SOPS_AGE_KEY` (private key) to GitHub Actions secrets
+- [ ] Encrypt `apps/*/` `.env.enc` files with the local key
+- [ ] Encrypt `deploy/helm/values/cloud/*/` files with the cloud key
+- [ ] Add `SOPS_AGE_KEY_LOCAL` and `SOPS_AGE_KEY_CLOUD` to GitHub Actions secrets
 
 ## Checklist — GCP KMS migration
 

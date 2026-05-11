@@ -6,27 +6,11 @@ Configure these secrets and variables in your GitHub repository settings before 
 
 ## Required secrets
 
-### `GCP_WORKLOAD_IDENTITY_PROVIDER`
-- **Type:** Repository variable
-- **Value:** Workload Identity Provider resource name
-- **Example:** `projects/123456789/locations/global/workloadIdentityPools/github/providers/github`
-- **Used for:** Keyless authentication from GitHub Actions to GCP (no long-lived keys)
-
-### `GCP_SERVICE_ACCOUNT`
-- **Type:** Repository variable
-- **Value:** GCP service account email used by CI/CD
-- **Example:** `github-actions@vtuanjsorg.iam.gserviceaccount.com`
-- **Permissions needed:** Artifact Registry Writer, GKE access
-
 ### `SOPS_AGE_KEY`
 - **Type:** Repository secret
 - **Value:** The age private key string (`AGE-SECRET-KEY-1...`)
-- **Used for:** Encrypting/decrypting `secrets.enc.yaml` files in the deploy pipeline
+- **Used for:** Decrypting `.env.enc` files at deploy time via `helm-secret.sh`
 - **How to get:** Copy the private key line from `~/.config/sops/age/vtuanjsorg.txt`
-
-### `KUBECONFIG` or GKE access
-- Use `google-github-actions/get-gke-credentials` action with Workload Identity
-- The service account needs `roles/container.developer` on the GKE cluster
 
 ### `GITHUB_TOKEN`
 - Automatically provided by GitHub Actions
@@ -34,52 +18,83 @@ Configure these secrets and variables in your GitHub repository settings before 
 
 ---
 
-## Setting up GCP Workload Identity Federation
+## Required variables
 
-Allows GitHub Actions to authenticate to GCP without storing a service account key.
+### `DEPLOY_ROLE`
+- **Type:** Repository variable
+- **Value:** AWS IAM role ARN assumed by GitHub Actions via OIDC
+- **Example:** `arn:aws:iam::123456789012:role/github-actions-deploy`
+- **Permissions needed:** ECR push, EKS access (`eks:DescribeCluster`)
+
+### `CLOUD_KUBE_CONTEXT`
+- **Type:** Repository variable
+- **Value:** The kubectl context name for the cloud cluster
+- **Example:** `arn:aws:eks:us-east-1:123456789012:cluster/vtuanjsorg`
+- **Used for:** `deploy-service.sh` and `helm-secret.sh` to target the correct cluster
+
+---
+
+## Setting up AWS OIDC for GitHub Actions
+
+Allows GitHub Actions to authenticate to AWS without storing long-lived credentials.
 
 ```bash
-PROJECT_ID=vtuanjsorg
-PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+REPO="vtuanjsorg/bazel"
 
-# Create Workload Identity Pool
-gcloud iam workload-identity-pools create github \
-  --location=global \
-  --project=$PROJECT_ID \
-  --display-name="GitHub Actions"
+# Create OIDC identity provider (one-time per account)
+aws iam create-open-id-connect-provider \
+  --url https://token.actions.githubusercontent.com \
+  --client-id-list sts.amazonaws.com \
+  --thumbprint-list 6938fd4d98bab03faadb97b34396831e3780aea1
 
-# Create Provider
-gcloud iam workload-identity-pools providers create-oidc github \
-  --location=global \
-  --project=$PROJECT_ID \
-  --workload-identity-pool=github \
-  --issuer-uri="https://token.actions.githubusercontent.com" \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
-  --attribute-condition="assertion.repository=='vtuanjsorg/bazel'"
+# Create trust policy
+cat > /tmp/trust-policy.json <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "Federated": "arn:aws:iam::${AWS_ACCOUNT_ID}:oidc-provider/token.actions.githubusercontent.com" },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringLike": { "token.actions.githubusercontent.com:sub": "repo:${REPO}:*" },
+      "StringEquals": { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" }
+    }
+  }]
+}
+EOF
 
-# Bind to service account
-gcloud iam service-accounts add-iam-policy-binding \
-  github-actions@$PROJECT_ID.iam.gserviceaccount.com \
-  --project=$PROJECT_ID \
-  --role="roles/iam.workloadIdentityUser" \
-  --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/vtuanjsorg/bazel"
+# Create role
+aws iam create-role \
+  --role-name github-actions-deploy \
+  --assume-role-policy-document file:///tmp/trust-policy.json
+
+# Attach permissions (ECR push + EKS access)
+aws iam attach-role-policy \
+  --role-name github-actions-deploy \
+  --policy-arn arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPowerUser
+
+aws iam attach-role-policy \
+  --role-name github-actions-deploy \
+  --policy-arn arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
 ```
 
-The provider resource name to put in `GCP_WORKLOAD_IDENTITY_PROVIDER`:
+The role ARN to put in `DEPLOY_ROLE`:
 ```
-projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/github
+arn:aws:iam::<AWS_ACCOUNT_ID>:role/github-actions-deploy
 ```
 
 ---
 
 ## SOPS age key
 
-The `SOPS_AGE_KEY` secret is used by the deploy script to decrypt `.env.enc` files at deploy time:
+The `SOPS_AGE_KEY` secret is used by `helm-secret.sh` to decrypt `.env.enc` files and push them as K8s Secrets at deploy time:
 
 ```bash
-# deploy-service.sh decrypts .env.enc → flat dotenv → K8s Secret
-sops --decrypt --input-type yaml --output-type yaml \
-  deploy/helm/values/develop/payments/.env.enc | yq -o=props | sed 's/ = /=/' > /tmp/secrets.env
+# helm-secret.sh decrypts deploy/helm/values/<cluster>/<namespace>/<service>/.env.enc
+# → K8s Secret named <service>-secrets in the target namespace
+sops --decrypt --input-type dotenv --output-type dotenv \
+  deploy/helm/values/cloud/prod/payments/.env.enc > /tmp/secrets.env
 
 kubectl create secret generic payments-secrets \
   --from-env-file=/tmp/secrets.env \
@@ -95,7 +110,7 @@ For SOPS developer setup (generating keypairs, encrypting files, adding team mem
 
 ## Required GitHub environment
 
-The deploy job targets the `develop` environment. Create it in:
-**Settings → Environments → New environment → develop**
+The deploy job targets the `prod` namespace by default. Create a `prod` environment in:
+**Settings → Environments → New environment → prod**
 
 Add manual approval gates for production deployments.
