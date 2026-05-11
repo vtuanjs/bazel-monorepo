@@ -1,22 +1,14 @@
 #!/bin/sh
 set -e
 
-# Locate server.js — it lives at a platform-specific depth inside /app
-# because Bazel's output path (bazel-out/<config>/bin/apps/web/) is embedded
-# by Next.js standalone into the directory structure.
-SERVER=$(find /app -name "server.js" ! -path "*/node_modules/*" 2>/dev/null | head -1)
-if [ -z "$SERVER" ]; then
-    echo "ERROR: server.js not found under /app" >&2
-    exit 1
-fi
-SERVERDIR=$(dirname "$SERVER")
-
 # Replace __NEXT_PUBLIC_*__ placeholders baked at build time with runtime env values.
+# The app lives inside the js_binary runfiles tree under /app, so we search broadly.
 # Use @ as sed delimiter so URLs with slashes don't break the substitution.
 printenv | grep '^NEXT_PUBLIC_' | while IFS='=' read -r key value; do
-    find "$SERVERDIR/.next" -type f -name "*.js" \
+    find /app -path "*/.next/static*" -name "*.js" -type f \
         -exec sed -i "s@__${key}__@${value}@g" {} +
 done
 
-cd "$SERVERDIR"
-exec node server.js
+# Execute the standalone server via the js_binary wrapper at /app/server.
+# The wrapper sets up NODE_PATH and the runfiles tree before starting node.
+exec /app/server "$@"

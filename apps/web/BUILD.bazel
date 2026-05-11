@@ -1,13 +1,24 @@
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//apps/web:next/package_json.bzl", next_bin = "bin")
+load("@aspect_rules_js//contrib/nextjs:defs.bzl", "nextjs_standalone_build", "nextjs_standalone_server")
+load("@aspect_rules_js//js:defs.bzl", "js_image_layer")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
 
 npm_link_all_packages(name = "node_modules")
 
-# Run `next build`. NEXT_PUBLIC_* vars are set to placeholders here;
+# js_binary that the nextjs macros use to invoke the `next` CLI.
+next_bin.next_binary(
+    name = "next_js_binary",
+)
+
+# Run `next build` in standalone mode.
+# NEXT_PUBLIC_* vars are set to placeholders here;
 # docker-entrypoint.sh replaces them at container start with real runtime values.
-next_bin.next(
+# next.config.js is excluded from srcs (passed as `config`) so the rule's generated
+# next.config.mjs wrapper is loaded by Next.js instead.
+nextjs_standalone_build(
     name = "next_build",
+    config = "next.config.js",
     srcs = glob(
         ["**"],
         exclude = [
@@ -15,6 +26,7 @@ next_bin.next(
             ".next/**",
             "BUILD.bazel",
             "Dockerfile",
+            "next.config.js",
         ],
     ) + [
         ":node_modules",
@@ -22,82 +34,45 @@ next_bin.next(
         "//libs/ts/api-client",
         "//libs/ts/ui",
     ],
-    args = ["build"],
-    chdir = package_name(),
+    next_js_binary = ":next_js_binary",
     env = {
         "NEXT_TELEMETRY_DISABLED": "1",
     },
     execution_requirements = {"no-sandbox": "1"},
-    out_dirs = [".next"],
 )
 
-# Package standalone output + static assets into a single OCI layer tar.
-# Layout in the container:
-#   /app/           — standalone server (server.js + minimal node_modules)
-#   /app/.next/static/ — client-side JS/CSS chunks
-#   /app/entrypoint.sh — replaces __NEXT_PUBLIC_*__ placeholders then starts server
-genrule(
-    name = "app_tar",
-    srcs = [
-        ":next_build",
-        "docker-entrypoint.sh",
+# Wrap the standalone build in a js_binary for use as an OCI entrypoint.
+# Requires next and react at runtime (not included in the standalone output).
+nextjs_standalone_server(
+    name = "server",
+    app = ":next_build",
+    data = [
+        ":node_modules/next",
+        ":node_modules/react",
     ],
-    outs = ["app.tar"],
+)
+
+# Produce layered OCI tars from the server binary.
+# js_image_layer creates up to 5 layers: node toolchain, 3p npm store,
+# 1p npm store, node_modules symlinks, app — and handles the .aspect_rules_js
+# package store layout so node_modules symlinks are preserved correctly.
+js_image_layer(
+    name = "app_layers",
+    binary = ":server",
+    root = "/app",
+)
+
+# Minimal tar that places docker-entrypoint.sh at /app/entrypoint.sh.
+genrule(
+    name = "entrypoint_tar",
+    srcs = ["docker-entrypoint.sh"],
+    outs = ["entrypoint.tar"],
     cmd = """
-        NEXT=$(location :next_build)
-        TMPDIR=$$(mktemp -d)
-        trap "rm -rf $$TMPDIR" EXIT
-
-        mkdir -p $$TMPDIR/app
-        # Copy standalone — uses -rL to follow the absolute Bazel-execroot symlinks
-        # that Next.js output file tracing creates for node_modules packages.
-        cp -rL $$NEXT/standalone/. $$TMPDIR/app/
-
-        # After -rL, packages are physically in .aspect_rules_js/ but there are no
-        # top-level node_modules/<pkg> symlinks, so Node.js can't resolve transitive
-        # deps (e.g. styled-jsx required by next/dist/server/require-hook.js).
-        # Recreate flat symlinks: node_modules/<pkg> -> .aspect_rules_js/<ver>/node_modules/<pkg>
-        STORE=$$(find $$TMPDIR/app -type d -name ".aspect_rules_js" | head -1)
-        if [ -n "$$STORE" ]; then
-            python3 - "$$STORE" << 'LINKPY'
-import os, sys
-store = sys.argv[1]
-nm = os.path.dirname(store)
-for versioned in sorted(os.listdir(store)):
-    inner = os.path.join(store, versioned, "node_modules")
-    if not os.path.isdir(inner):
-        continue
-    for name in os.listdir(inner):
-        if name.startswith("."):
-            continue
-        full = os.path.join(inner, name)
-        if name.startswith("@"):
-            scope_dir = os.path.join(nm, name)
-            os.makedirs(scope_dir, exist_ok=True)
-            if os.path.isdir(full):
-                for pkg in os.listdir(full):
-                    link = os.path.join(scope_dir, pkg)
-                    # scope_dir is nm/@scope/, so one .. reaches nm/
-                    tgt = os.path.join("..", ".aspect_rules_js", versioned, "node_modules", name, pkg)
-                    if not os.path.lexists(link):
-                        os.symlink(tgt, link)
-        else:
-            link = os.path.join(nm, name)
-            tgt = os.path.join(".aspect_rules_js", versioned, "node_modules", name)
-            if not os.path.lexists(link):
-                os.symlink(tgt, link)
-LINKPY
-        fi
-
-        SERVER=$$(find $$TMPDIR/app -name "server.js" ! -path "*/node_modules/*" | head -1)
-        SERVERDIR=$$(dirname $$SERVER)
-        mkdir -p $$SERVERDIR/.next/static
-        cp -rL $$NEXT/static/. $$SERVERDIR/.next/static/
-
-        cp $(location docker-entrypoint.sh) $$TMPDIR/app/entrypoint.sh
-        chmod +x $$TMPDIR/app/entrypoint.sh
-
-        tar -cf $@ -C $$TMPDIR .
+        mkdir -p $(@D)/_ep/app
+        cp $(location docker-entrypoint.sh) $(@D)/_ep/app/entrypoint.sh
+        chmod +x $(@D)/_ep/app/entrypoint.sh
+        tar -cf $@ -C $(@D)/_ep .
+        rm -rf $(@D)/_ep
     """,
 )
 
@@ -106,7 +81,10 @@ oci_image(
     base = "@node_alpine",
     entrypoint = ["/app/entrypoint.sh"],
     env = {"PORT": "3000"},
-    tars = [":app_tar"],
+    tars = [
+        ":app_layers",
+        ":entrypoint_tar",
+    ],
     workdir = "/app",
 )
 
