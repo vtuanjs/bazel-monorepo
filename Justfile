@@ -91,12 +91,56 @@ encrypt-env APP:
     sops --encrypt --in-place --input-type dotenv --output-type dotenv "$dest"
     echo "Generated $dest"
 
-# Open a .env.enc file in $EDITOR decrypted. Re-encrypts automatically on save.
-# For apps/ paths, also regenerates the local .env after editing.
-# Always pass the .env.enc path, not .env.
-# Usage: just edit-env apps/payments/.env.enc
-#        just edit-env deploy/helm/values/local/develop/payments/.env.enc
-edit-env PATH:
+# Decrypt an arbitrary .env.enc file to its .env counterpart (strips .enc suffix).
+# Usage: just decrypt-env-path apps/payments/.env.enc
+#        just decrypt-env-path deploy/helm/values/local/develop/payments/.env.enc
+decrypt-env-path PATH:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src="{{PATH}}"
+    dest="${src%.enc}"
+    [[ "$dest" != "$src" ]] || { echo "Error: PATH must end in .enc"; exit 1; }
+    [[ -f "$src" ]] || { echo "Error: $src not found"; exit 1; }
+    if grep -q 'sops_version=' "$src"; then
+        sops --decrypt --input-type dotenv --output-type dotenv "$src" > "$dest"
+    else
+        cp "$src" "$dest"
+    fi
+    echo "Generated $dest"
+
+# Encrypt an arbitrary .env file to its .env.enc counterpart (appends .enc suffix).
+# Usage: just encrypt-env-path apps/payments/.env
+#        just encrypt-env-path deploy/helm/values/local/develop/payments/.env
+encrypt-env-path PATH:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src="{{PATH}}"
+    dest="${src}.enc"
+    [[ -f "$src" ]] || { echo "Error: $src not found"; exit 1; }
+    cp "$src" "$dest"
+    sops --encrypt --in-place --input-type dotenv --output-type dotenv "$dest"
+    echo "Generated $dest"
+
+# Re-encrypt all .env.enc files with the current recipients in .sops.yaml.
+# Run this after adding or removing an age key from .sops.yaml.
+# Requires a private key that can decrypt all files (admin with combined keys.txt).
+update-sops-keys:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    files=$(find apps deploy/helm/values -name '*.env.enc' | sort)
+    total=$(echo "$files" | wc -l | tr -d ' ')
+    echo "Updating keys for $total .env.enc files..."
+    n=0
+    while IFS= read -r f; do
+        n=$((n + 1))
+        printf "[%d/%d] %s\n" "$n" "$total" "$f"
+        sops updatekeys --yes --input-type dotenv "$f"
+    done <<< "$files"
+    echo "Done."
+
+# Usage: just edit-env-path apps/payments/.env.enc
+#        just edit-env-path deploy/helm/values/local/develop/payments/.env.enc
+edit-env-path PATH:
     #!/usr/bin/env bash
     set -euo pipefail
     sops --input-type dotenv --output-type dotenv {{PATH}}
