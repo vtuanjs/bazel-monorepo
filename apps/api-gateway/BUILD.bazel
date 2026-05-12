@@ -4,7 +4,7 @@ load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files")
 
 pkg_tar(
     name = "binary_layer",
-    srcs = ["//apps/api-gateway/cmd/api-gateway"],
+    srcs = ["//apps/api-gateway/cmd/api"],
     package_dir = "/app",
 )
 
@@ -29,9 +29,9 @@ oci_push(
 
 pkg_files(
     name = "binary_files_linux",
-    srcs = ["//apps/api-gateway/cmd/api-gateway:api-gateway_linux"],
+    srcs = ["//apps/api-gateway/cmd/api:api-gateway_linux"],
     prefix = "/app",
-    renames = {"//apps/api-gateway/cmd/api-gateway:api-gateway_linux": "api-gateway"},
+    renames = {"//apps/api-gateway/cmd/api:api-gateway_linux": "api-gateway"},
     attributes = pkg_attributes(mode = "0755"),
 )
 

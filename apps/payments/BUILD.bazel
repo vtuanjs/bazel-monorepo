@@ -4,7 +4,7 @@ load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files")
 
 pkg_tar(
     name = "binary_layer",
-    srcs = ["//apps/payments/cmd/payments"],
+    srcs = ["//apps/payments/cmd/api"],
     package_dir = "/app",
 )
 
@@ -29,9 +29,9 @@ oci_push(
 
 pkg_files(
     name = "binary_files_linux",
-    srcs = ["//apps/payments/cmd/payments:payments_linux"],
+    srcs = ["//apps/payments/cmd/api:payments_linux"],
     prefix = "/app",
-    renames = {"//apps/payments/cmd/payments:payments_linux": "payments"},
+    renames = {"//apps/payments/cmd/api:payments_linux": "payments"},
     attributes = pkg_attributes(mode = "0755"),
 )
 
