@@ -206,7 +206,7 @@ Your locally-running payments needs to call identity (in Docker):
 ```bash
 # In your shell or .env
 IDENTITY_URL=http://localhost:8081
-bazel run //apps/payments/cmd/payments
+bazel run //apps/payments/cmd/api
 ```
 
 ### Linux-specific note
@@ -297,7 +297,7 @@ Always-fresh, but requires internet and registry access. Trade-off your team can
 `ibazel` watches inputs and restarts your service on change:
 
 ```bash
-ibazel run //apps/payments/cmd/payments
+ibazel run //apps/payments/cmd/api
 ```
 
 When to use it:
@@ -401,8 +401,8 @@ Runs only tests whose targets are affected by your changes. Fast feedback on PRs
 Run with Delve:
 
 ```bash
-bazel build //apps/payments/cmd/payments
-dlv exec ./bazel-bin/apps/payments/cmd/payments_/payments
+bazel build //apps/payments/cmd/api
+dlv exec ./bazel-bin/apps/payments/cmd/api_/payments
 ```
 
 Or use VS Code with the Go extension; configure `launch.json` to point at the Bazel-built binary.

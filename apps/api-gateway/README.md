@@ -18,7 +18,7 @@ API Gateway service — entry point for all inbound HTTP traffic. Routes request
 just deps
 
 # Run the service directly
-bazel run //apps/api-gateway/cmd/api-gateway
+bazel run //apps/api-gateway/cmd/api
 
 # Build and load container image
 just build-platform

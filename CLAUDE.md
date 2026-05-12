@@ -102,8 +102,8 @@ just build-all                         # build all service images
 ### Debugging a Go service
 ```bash
 just debug <app>                                                 # attach dlv debugger interactively
-bazel build //apps/payments/cmd/payments
-dlv exec ./bazel-bin/apps/payments/cmd/payments_/payments
+bazel build //apps/payments/cmd/api
+dlv exec ./bazel-bin/apps/payments/cmd/api_/payments
 ```
 
 ### Database migrations

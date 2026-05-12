@@ -35,7 +35,7 @@ run APP:
     else
         just migrate-local {{APP}}
         eval "$(just env-local {{APP}})"
-        bazel run //apps/{{APP}}/cmd/{{APP}}
+        bazel run //apps/{{APP}}/cmd/api:{{APP}}
     fi
 
 # Run with hot reload — rebuilds on file changes
@@ -50,17 +50,22 @@ dev APP:
     else
         just migrate-local {{APP}}
         eval "$(just env-local {{APP}})"
-        ibazel run //apps/{{APP}}/cmd/{{APP}}
+        ibazel run //apps/{{APP}}/cmd/api:{{APP}}
     fi
 
-# Debug a Go service with dlv (Go services only)
+# Debug a Go service with dlv in headless mode (Go services only)
+# Listens on :40000 — connect with VS Code / GoLand / dlv connect localhost:40000
 # Usage: just debug payments
 debug APP:
     #!/usr/bin/env bash
     set -euo pipefail
-    bazel build //apps/{{APP}}/cmd/{{APP}}
+    bazel build //apps/{{APP}}/cmd/api:{{APP}}
     eval "$(just env-local {{APP}})"
-    dlv exec ./bazel-bin/apps/{{APP}}/cmd/{{APP}}_/{{APP}}
+    dlv exec .bazel/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}} \
+        --listen=:40000 --headless --api-version=2 --accept-multiclient --continue --log &
+    DLV_PID=$!
+    trap "kill $DLV_PID 2>/dev/null; wait $DLV_PID 2>/dev/null; exit 0" INT TERM
+    wait $DLV_PID
 
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env
 # Usage: just decrypt-env payments
