@@ -1,8 +1,14 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "domain",
     srcs = ["user.go"],
     importpath = "github.com/vtuanjsorg/apps/identity/internal/domain",
     visibility = ["//apps/identity:__subpackages__"],
+)
+
+go_test(
+    name = "domain_test",
+    srcs = ["user_test.go"],
+    embed = [":domain"],
 )
