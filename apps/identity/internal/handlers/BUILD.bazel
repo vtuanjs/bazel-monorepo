@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "handlers",
@@ -8,5 +8,14 @@ go_library(
     deps = [
         "//apps/identity/internal/config",
         "@io_opentelemetry_go_contrib_instrumentation_net_http_otelhttp//:otelhttp",
+    ],
+)
+
+go_test(
+    name = "handlers_test",
+    srcs = ["server_test.go"],
+    embed = [":handlers"],
+    deps = [
+        "//apps/identity/internal/config",
     ],
 )
