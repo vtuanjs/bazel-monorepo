@@ -1,7 +1,7 @@
-load("@npm//:defs.bzl", "npm_link_all_packages")
-load("@npm//apps/web:next/package_json.bzl", next_bin = "bin")
 load("@aspect_rules_js//contrib/nextjs:defs.bzl", "nextjs_standalone_build", "nextjs_standalone_server")
 load("@aspect_rules_js//js:defs.bzl", "js_image_layer")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@npm//apps/web:next/package_json.bzl", next_bin = "bin")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
 
 npm_link_all_packages(name = "node_modules")
@@ -18,7 +18,6 @@ next_bin.next_binary(
 # next.config.mjs wrapper is loaded by Next.js instead.
 nextjs_standalone_build(
     name = "next_build",
-    config = "next.config.js",
     srcs = glob(
         ["**"],
         exclude = [
@@ -34,11 +33,12 @@ nextjs_standalone_build(
         "//libs/ts/api-client",
         "//libs/ts/ui",
     ],
-    next_js_binary = ":next_js_binary",
+    config = "next.config.js",
     env = {
         "NEXT_TELEMETRY_DISABLED": "1",
     },
     execution_requirements = {"no-sandbox": "1"},
+    next_js_binary = ":next_js_binary",
 )
 
 # Wrap the standalone build in a js_binary for use as an OCI entrypoint.

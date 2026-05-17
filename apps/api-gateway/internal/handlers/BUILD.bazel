@@ -2,9 +2,7 @@ load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "handlers",
-    srcs = [
-        "server.go",
-    ],
+    srcs = ["server.go"],
     importpath = "github.com/vtuanjsorg/apps/api-gateway/internal/handlers",
     visibility = ["//apps/api-gateway:__subpackages__"],
     deps = [

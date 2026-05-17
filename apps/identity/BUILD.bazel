@@ -4,7 +4,7 @@ load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files")
 
 pkg_tar(
     name = "binary_layer",
-    srcs = ["//apps/identity/cmd/api"],
+    srcs = ["//apps/identity/cmd/api:identity"],
     package_dir = "/app",
 )
 
@@ -30,9 +30,9 @@ oci_push(
 pkg_files(
     name = "binary_files_linux",
     srcs = ["//apps/identity/cmd/api:identity_linux"],
+    attributes = pkg_attributes(mode = "0755"),
     prefix = "/app",
     renames = {"//apps/identity/cmd/api:identity_linux": "identity"},
-    attributes = pkg_attributes(mode = "0755"),
 )
 
 pkg_tar(
