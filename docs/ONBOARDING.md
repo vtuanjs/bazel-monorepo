@@ -30,60 +30,41 @@ git clone git@github.com:vtuanjsorg/bazel.git vtuanjsorg
 cd vtuanjsorg
 ```
 
-### Step 2: Install `mise` (one-time per machine)
-
-`mise` is our polyglot toolchain manager. It installs and switches between versions of Go, Node, Bazel, Terraform, etc., per project.
-
-```bash
-curl https://mise.run | sh
-
-# Add to your shell (one-time)
-# bash:
-echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
-source ~/.bashrc
-
-# zsh:
-echo 'eval "$(~/.local/bin/mise activate zsh)"' >> ~/.zshrc
-source ~/.zshrc
-```
-
-### Step 3: Run the bootstrap script
+### Step 2: Run the bootstrap script
 
 ```bash
 ./scripts/onboard.sh
 ```
 
-This script:
+This script handles everything in one shot:
 
-1. Installs all toolchains pinned in `mise.toml` (Go, Node, pnpm, Bazel, Terraform, Buf, golangci-lint, just).
-2. Installs JS/TS dependencies via `pnpm install`.
-3. Initializes Bazel caches.
-4. Generates Go BUILD files via `bazel run //:gazelle`.
-5. Generates initial proto stubs.
-6. Logs you into the container registry.
-7. Pulls base Docker images for local infrastructure.
+1. Installs `mise` (our polyglot toolchain manager) if not already present, and wires it into your shell profile.
+2. Installs all toolchains pinned in `mise.toml` via `mise install`:
+   - Go, Node, pnpm
+   - **Bazelisk** (Bazel version manager) + ibazel (hot-reload watcher)
+   - Terraform, Terragrunt
+   - Buf, SOPS, age, golangci-lint, just, yq, Helm, kind, kubectl
+3. Installs JS/TS dependencies via `pnpm install`.
+4. Initializes Bazel by running `bazel info` (downloads the pinned Bazel binary on first run).
+5. Generates Go BUILD files via `bazel run //:gazelle`.
+6. Pulls base Docker images for local infrastructure.
+7. Installs pre-commit hooks.
+8. Scaffolds the SOPS age key directory and sets `SOPS_AGE_KEY_FILE` in your shell profile.
 
 Expected duration: 10–20 minutes the first time.
 
 If any step fails, the script stops and prints what to fix. Common issues are listed in §8 below.
 
-### Step 4: Set up the age decryption key
+### Step 3: Set up the age decryption key
 
 All service config (including secrets) is stored encrypted in `.env.enc` files using [SOPS](https://github.com/getsops/sops) + [age](https://age-encryption.org). You need the team's age private key to decrypt them locally.
 
-**Get the key from your team lead** — they'll share the private key string (`AGE-SECRET-KEY-1...`) securely (1Password, Signal, etc.). Then save it:
+The bootstrap script already created `~/.config/sops/age/` and set `SOPS_AGE_KEY_FILE` in your shell profile.
+
+**Get the private key from your team lead** — they'll share the string (`AGE-SECRET-KEY-1...`) securely (1Password, Signal, etc.). Then save it:
 
 ```bash
-mkdir -p ~/.config/sops/age
-# Paste the key string your team lead shared:
 echo "AGE-SECRET-KEY-1..." >> ~/.config/sops/age/keys.txt
-```
-
-Add the environment variable to your shell profile:
-
-```bash
-# Add to ~/.zshrc or ~/.bashrc:
-export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt
 ```
 
 Verify it works by decrypting your team's env config:
@@ -96,7 +77,7 @@ You should see `Generated apps/payments/.env` with no errors.
 
 > If you're the first engineer setting this up, see [setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md) to generate a keypair and configure `.sops.yaml`.
 
-### Step 5: Verify the setup
+### Step 4: Verify the setup
 
 ```bash
 just doctor
@@ -233,12 +214,11 @@ You don't run every team's service from source. The pattern:
 
 ---
 
-## 7. Pre-commit hooks (recommended)
+## 7. Pre-commit hooks
 
-Save yourself review-cycle pain by setting up local pre-commit checks:
+The bootstrap script installs pre-commit hooks automatically. If you skipped that step or need to reinstall:
 
 ```bash
-# Install pre-commit framework (one-time)
 pre-commit install
 ```
 
