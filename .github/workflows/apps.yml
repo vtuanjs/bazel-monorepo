@@ -27,6 +27,8 @@ jobs:
           key: bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', '.bazelversion') }}
           restore-keys: |
             bazel-${{ runner.os }}-
+      - name: Configure BuildBuddy
+        run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
       - name: pnpm install
         run: pnpm install --frozen-lockfile
       - name: TypeScript typecheck
@@ -61,6 +63,8 @@ jobs:
           key: bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', '.bazelversion') }}
           restore-keys: |
             bazel-${{ runner.os }}-
+      - name: Configure BuildBuddy
+        run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.DEPLOY_ROLE }}

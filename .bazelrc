@@ -21,8 +21,10 @@ build --repo_env=DOCKER_CONFIG=%workspace%/tools/bazel/docker_config
 test --test_output=errors
 test --test_summary=detailed
 
-build:ci --remote_cache=grpcs://cache.vtuanjsorg.internal
+build:ci --remote_cache=grpcs://remote.buildbuddy.io
 build:ci --remote_upload_local_results=true
 build:ci --build_metadata=ROLE=CI
+
+try-import %workspace%/.bazelrc.local
 
 test:debug --test_output=streamed --nocache_test_results

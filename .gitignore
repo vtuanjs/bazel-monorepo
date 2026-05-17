@@ -34,6 +34,7 @@ Thumbs.db
 
 # Local dev overrides
 docker-compose.override.yml
+.bazelrc.local
 
 # Secrets
 .env
