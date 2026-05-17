@@ -18,6 +18,13 @@ jobs:
         with:
           fetch-depth: 0
       - uses: jdx/mise-action@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/bazel-disk
+            ~/.cache/bazel-repo
+          key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
+          restore-keys: bazel-${{ runner.os }}-
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
       - name: pnpm install
@@ -45,6 +52,13 @@ jobs:
         with:
           fetch-depth: 0
       - uses: jdx/mise-action@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/bazel-disk
+            ~/.cache/bazel-repo
+          key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
+          restore-keys: bazel-${{ runner.os }}-
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
       - uses: aws-actions/configure-aws-credentials@v4
