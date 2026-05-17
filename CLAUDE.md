@@ -36,6 +36,9 @@ just debug <app>    # attach dlv debugger (Go services only)
 ```bash
 just deps                              # start infra (Postgres :5432, Redis :6379, NATS :4222)
 just all-dev                           # build all images, decrypt env, migrate, start full stack in Docker
+just payments-dev                      # infra + payments only
+just identity-dev                      # infra + identity only
+just platform-dev                      # infra + api-gateway only
 just down                              # stop all Compose services
 just ps / just logs <service>
 ```
@@ -119,9 +122,9 @@ This is a **polyglot monorepo** — Go backend services, TypeScript frontends, P
 ### Repository layout
 ```
 apps/          # Deployable services: api-gateway, payments, identity (Go); web (TS)
-libs/go/       # Shared Go libs: auth, database, telemetry, pkg-testutil, pkg-payments-client
-libs/ts/       # Shared TS libs: ui (React components), api-client (committed TS proto stubs), util
-proto/         # Protocol Buffer contracts, versioned by domain (payments/v1, identity/v1, …)
+libs/go/       # Shared Go libs: auth, buf (generated proto stubs), database, telemetry
+libs/ts/       # Shared TS libs: ui (React components), api-client (committed TS proto stubs)
+proto/         # Protocol Buffer contracts, versioned by domain (payments/v1; identity/v1 not yet added)
 deploy/        # Infrastructure — NOT under Bazel (.bazelignore)
   terraform/   # Terragrunt-managed Terraform (live/local, live/develop; modules/)
   helm/        # Helm chart (charts/service) + per-env values (values/<env>/<service>/)
@@ -161,9 +164,9 @@ Container → your laptop: use `host.docker.internal:<port>`. Your laptop → co
 | Team | Owns |
 |---|---|
 | Platform (`@vtuanjsorg/platform`) | api-gateway, build system, CI, shared platform libs, CODEOWNERS default |
-| Payments (`@vtuanjsorg/payments`) | apps/payments, apps/billing, pkg-payments-client, proto/payments/ |
-| Identity (`@vtuanjsorg/identity`) | apps/identity, apps/auth-service, pkg-auth, proto/identity/ |
-| Frontend (`@vtuanjsorg/frontend`) | apps/web, apps/admin, libs/ts/ui |
+| Payments (`@vtuanjsorg/payments`) | apps/payments, proto/payments/, libs/go/buf |
+| Identity (`@vtuanjsorg/identity`) | apps/identity, libs/go/auth |
+| Frontend (`@vtuanjsorg/frontend`) | apps/web, libs/ts/ui |
 
 CODEOWNERS auto-assigns reviewers on every PR. Platform team doesn't gate product work; they own tooling/infra.
 
@@ -177,12 +180,12 @@ CODEOWNERS auto-assigns reviewers on every PR. Platform team doesn't gate produc
 ### Go service structure
 ```
 apps/<service>/
-├── cmd/<service>/main.go     # entrypoint: config.Load → telemetry.Init → handlers.NewServer → srv.Run(ctx)
+├── cmd/api/main.go           # entrypoint: config.Load → telemetry.Init → handlers.NewServer → srv.Run(ctx)
 ├── migrations/               # goose SQL migrations — passed to Helm Job via --set-file at deploy time
 ├── internal/
 │   ├── handlers/             # HTTP/gRPC handlers (stdlib ServeMux + otelhttp middleware)
-│   ├── domain/               # business logic
-│   ├── persistence/          # DB layer (database/sql + lib/pq via libs/go/database)
+│   ├── domain/               # business logic (absent in api-gateway — it is a pure gateway)
+│   ├── persistence/          # DB layer (database/sql + lib/pq via libs/go/database; absent in api-gateway)
 │   └── config/               # env-var config loaded via config.Load()
 └── BUILD.bazel               # oci_image + oci_load + oci_push manually added; Go targets by gazelle
 ```
@@ -193,6 +196,10 @@ apps/<service>/
 | `telemetry` | `Init(ctx, Config) (shutdown, error)` — OTLP gRPC traces + Prometheus metrics on MetricsPort |
 | `database` | `Connect(*Config) (*sql.DB, error)` — wraps lib/pq |
 | `auth` | `Validator` interface, `NoOpValidator` (dev), `Claims` |
+| `buf` | Generated Go gRPC stubs (payments/v1); not committed, built by Bazel from `proto/` |
+
+### Go dependency constraints
+Current toolchain: Go **1.24.3** / rules_go **0.50.1** (does not support Go 1.25+). Before upgrading any package: check its `go.mod` directive is ≤ 1.24.3 and run `bazel build //libs/go/...` after `go get`. Known-safe ceiling versions are documented in `.claude/rules/go-deps.md`.
 
 ### Helm chart (`deploy/helm/charts/service`)
 One shared chart for all services. Pre-upgrade hooks: `migrate-configmap.yaml` (loads SQL files from `migration.files`) then `migrate-job.yaml` (runs goose against `DATABASE_URL`). Both hooks are skipped when `migrationEnabled: false` (default). Per-env values: `deploy/helm/values/local/develop/<service>/values.yaml` and `deploy/helm/values/cloud/{develop,preprod,prod}/<service>/values.yaml`.
