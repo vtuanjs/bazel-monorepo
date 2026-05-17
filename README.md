@@ -4,39 +4,14 @@ Polyglot monorepo: Go services · TypeScript apps · Protocol Buffers · Bazel �
 
 ## Setup
 
-### 1. Install mise
+New engineer? See [docs/ONBOARDING.md](docs/ONBOARDING.md) for the full first-time setup guide (prerequisites, mise install, age key, troubleshooting).
 
-[mise](https://mise.jdx.dev) manages all toolchain versions (Go, Node, Bazel, Terraform, etc.).
-
-```bash
-curl https://mise.run | sh
-
-# Add to your shell:
-echo 'eval "$(~/.local/bin/mise activate zsh)"' >> ~/.zshrc && source ~/.zshrc
-```
-
-### 2. Bootstrap
+**Quick start (if toolchain already installed):**
 
 ```bash
 ./scripts/onboard.sh   # installs all pinned toolchains, pnpm, primes Bazel cache
 just doctor            # verify everything is working
 ```
-
-### 3. Shell completion for `just` (optional)
-
-```bash
-mkdir -p ~/.zsh/completions
-just --completions zsh > ~/.zsh/completions/_just
-```
-
-Add to `~/.zshrc` if not already there:
-
-```zsh
-fpath=(~/.zsh/completions $fpath)
-autoload -U compinit && compinit
-```
-
-Then reload: `source ~/.zshrc`
 
 ## Running locally
 
