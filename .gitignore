@@ -1,6 +1,7 @@
 # Bazel
 .bazel/
 bazel-*
+.bazel-dbg/
 
 # Go
 *.test

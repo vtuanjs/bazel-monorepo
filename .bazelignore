@@ -1,4 +1,5 @@
 .bazel/
+.bazel-dbg/
 deploy/terraform/
 .terraform/
 node_modules/

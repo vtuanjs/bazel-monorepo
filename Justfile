@@ -59,20 +59,21 @@ dev APP:
     fi
 
 # Debug a Go service with dlv in headless mode (Go services only)
+# Watches .go files and rebuilds on change; Ctrl+C exits cleanly via reflex
 # All services share port 40000 — debug one at a time
+# Uses a separate Bazel output base (~/.cache/bazel-debug) so --compilation_mode=dbg
+# does not invalidate the fastbuild analysis cache used by dev/run.
 # Usage: just debug payments
 debug APP:
     #!/usr/bin/env bash
     set -euo pipefail
-    lsof -ti tcp:40000 | xargs kill -9 2>/dev/null || true
-    lsof -ti tcp:8082 | xargs kill -9 2>/dev/null || true
-    bazel build --compilation_mode=dbg //apps/{{APP}}/cmd/api:{{APP}}
     eval "$(just env-local {{APP}})"
-    dlv exec .bazel/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}} \
-        --listen=:40000 --headless --api-version=2 --accept-multiclient --continue --log &
-    DLV_PID=$!
-    trap "pkill -9 -P $DLV_PID 2>/dev/null; kill -9 $DLV_PID 2>/dev/null; wait $DLV_PID 2>/dev/null; exit 0" INT TERM EXIT
-    wait $DLV_PID
+    reflex -r 'apps/{{APP}}/.*\.go$' -d none -s -- bash -c '
+        lsof -ti tcp:40000 | xargs kill -9 2>/dev/null || true
+        bazel --output_base="$HOME/.cache/bazel-debug" build --compilation_mode=dbg --symlink_prefix=.bazel-dbg/ //apps/{{APP}}/cmd/api:{{APP}}
+        dlv exec .bazel-dbg/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}} \
+            --listen=:40000 --headless --api-version=2 --accept-multiclient --continue --log
+    '
 
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env
 # Usage: just decrypt-env payments
