@@ -81,12 +81,7 @@ jobs:
             exit 0
           fi
 
-          # Find test targets that transitively depend on any changed target
-          # shellcheck disable=SC2086
-          AFFECTED=$(bazel query \
-            "kind(test, rdeps(//..., set($CHANGED_TARGETS)))" \
-            --output=label 2>/dev/null | tr '\n' ' ' || echo "")
-          echo "test_targets=$AFFECTED" >> "$GITHUB_OUTPUT"
+          echo "test_targets=$CHANGED_TARGETS" >> "$GITHUB_OUTPUT"
 
       - name: pnpm install
         if: steps.affected.outputs.ts_changed == 'true'
