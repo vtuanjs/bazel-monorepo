@@ -9,7 +9,7 @@ import (
 
 	"github.com/vtuanjsorg/apps/payments/internal/config"
 	"github.com/vtuanjsorg/apps/payments/internal/handlers"
-	telemetry "github.com/vtuanjsorg/libs/go/telemetry"
+	"github.com/vtuanjsorg/libs/go/telemetry"
 )
 
 func main() {
