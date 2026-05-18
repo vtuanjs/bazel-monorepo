@@ -54,7 +54,7 @@ dev APP:
     fi
 
 # Debug a Go service with dlv in headless mode (Go services only)
-# Listens on :40000 — connect with VS Code / GoLand / dlv connect localhost:40000
+# All services share port 40000 — debug one at a time
 # Usage: just debug payments
 debug APP:
     #!/usr/bin/env bash
@@ -66,6 +66,27 @@ debug APP:
     DLV_PID=$!
     trap "kill $DLV_PID 2>/dev/null; wait $DLV_PID 2>/dev/null; exit 0" INT TERM
     wait $DLV_PID
+
+# Debug a Go service with hot-reload — ibazel watches for changes, restarts dlv on each rebuild
+# VS Code will auto-reconnect (restart: true in launch.json)
+# Usage: just debug-dev payments
+debug-dev APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    eval "$(just env-local {{APP}})"
+    BINARY=".bazel-bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}}"
+    DLV_PID=""
+    trap 'kill "$DLV_PID" 2>/dev/null; exit 0' INT TERM
+    while IFS= read -r line; do
+        echo "$line"
+        if [[ "$line" == *"Build completed successfully"* ]]; then
+            kill "$DLV_PID" 2>/dev/null || true
+            wait "$DLV_PID" 2>/dev/null || true
+            dlv exec "$BINARY" \
+                --listen=:40000 --headless --api-version=2 --accept-multiclient --continue --log &
+            DLV_PID=$!
+        fi
+    done < <(ibazel build //apps/{{APP}}/cmd/api:{{APP}} 2>&1)
 
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env
 # Usage: just decrypt-env payments
