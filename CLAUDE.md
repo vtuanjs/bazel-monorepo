@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> **IMPORTANT: Every change must be tested before shipping. Do not consider a task complete until the relevant tests pass. If no test exists for the changed behavior, write one.**
+
 ## Commands
 
 ### Setup and health
