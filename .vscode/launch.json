@@ -2,22 +2,19 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug Golang",
+      "name": "Attach to Golang Debug Server",
       "type": "go",
       "request": "attach",
       "mode": "remote",
       "port": 40000,
       "host": "127.0.0.1",
       "debugAdapter": "dlv-dap",
-      "preLaunchTask": "go: start debug server"
-    }
-  ],
-  "inputs": [
-    {
-      "id": "debugApp",
-      "type": "pickString",
-      "description": "Select service to debug",
-      "options": ["api-gateway", "identity", "payments"]
+      "substitutePath": [
+        {
+          "from": "${workspaceFolder}/",
+          "to": ""
+        }
+      ]
     }
   ]
 }
