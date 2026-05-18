@@ -31,8 +31,10 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: TypeScript typecheck
         run: pnpm --filter=@vtuanjsorg/web typecheck
-      # - name: Proto lint and breaking check
-      #   run: bazel test --config=ci //proto/...
+      - name: Proto lint
+        run: bazel test --config=ci //proto/...
+      - name: Proto breaking change check
+        run: cd proto && buf breaking --against ".git#branch=develop,subdir=proto"
       # - name: Verify TS proto codegen is up-to-date
       #   run: |
       #     cd proto && buf generate --template buf.gen.ts.yaml
