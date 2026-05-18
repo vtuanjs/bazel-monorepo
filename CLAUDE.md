@@ -28,7 +28,7 @@ pnpm --filter=@vtuanjsorg/web typecheck # TypeScript type-check only (not a subs
 ```bash
 just build <app>    # build OCI image (web | payments | identity | api-gateway)
 just run <app>      # run natively with env loaded
-just dev <app>      # run with hot reload (ibazel for Go, pnpm dev for web)
+just dev <app>      # run with hot reload (reflex for Go, pnpm dev for web)
 just debug <app>    # attach dlv debugger (Go services only)
 ```
 
