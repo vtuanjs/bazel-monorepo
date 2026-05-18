@@ -10,6 +10,7 @@ build --remote_upload_local_results=false
 
 build --nolegacy_external_runfiles
 build --incompatible_strict_action_env
+build --experimental_proto_descriptor_sets_include_source_info
 
 # Suppress deprecated-builtins warning in external host tools (abseil-cpp/protobuf)
 build --host_cxxopt=-Wno-deprecated-builtins

@@ -2,6 +2,10 @@ version: v2
 modules:
   - path: .
 lint:
-  use: [STANDARD]
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_DIRECTORY_MATCH
 breaking:
-  use: [FILE]
+  use:
+    - FILE
