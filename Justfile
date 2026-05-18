@@ -41,7 +41,7 @@ run APP:
     fi
 
 # Run with hot reload — rebuilds on file changes
-# Web: pnpm dev (HMR always on)  |  Go: reflex watches .go files → gazelle → build → restart
+# Web: pnpm dev (HMR always on)  |  Go: reflex watches .go files, updates BUILD files if imports change, then rebuilds and restarts
 # Usage: just dev payments
 dev APP:
     #!/usr/bin/env bash
@@ -51,8 +51,11 @@ dev APP:
         cd apps/web && pnpm dev
     else
         eval "$(just env-local {{APP}})"
-        reflex -r 'apps/{{APP}}/.*\.go$' -s -d none -- bash -c \
-            'bazel run //:gazelle -- update apps/{{APP}} && bazel build //apps/{{APP}}/cmd/api:{{APP}} && exec ./.bazel/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}}'
+        reflex -r 'apps/{{APP}}/.*\.go$' -d none -s -- bash -c '
+            bazel run //:gazelle -- update apps/{{APP}}
+            bazel build //apps/{{APP}}/cmd/api:{{APP}}
+            .bazel/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}}
+        '
     fi
 
 # Debug a Go service with dlv in headless mode (Go services only)
@@ -157,7 +160,7 @@ edit-env-path PATH:
         just decrypt-env "${BASH_REMATCH[1]}"
     fi
 
-# Print env var exports for running a service natively (bazel run / ibazel).
+# Print env var exports for running a service natively.
 # Eval the output: eval "$(just env-local payments)"   ← quotes required to preserve newlines
 # apps/<service>/.env.local overrides all config when present (gitignored, personal overrides).
 env-local SERVICE:
