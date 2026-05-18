@@ -17,6 +17,9 @@ logs SERVICE:
 doctor:
     ./scripts/doctor.sh
 
+generate:
+    bazel run //:gazelle
+
 # Build OCI image for any app (required after every change)
 # Prefers load_linux (Linux binary for Docker) with fallback to load (native arch)
 # Usage: just build payments | just build web
@@ -33,13 +36,12 @@ run APP:
         just decrypt-env web
         cd apps/web && pnpm dev
     else
-        just migrate-local {{APP}}
         eval "$(just env-local {{APP}})"
         bazel run //apps/{{APP}}/cmd/api:{{APP}}
     fi
 
 # Run with hot reload — rebuilds on file changes
-# Web: pnpm dev (HMR always on)  |  Go: ibazel run
+# Web: pnpm dev (HMR always on)  |  Go: reflex watches .go files → gazelle → build → restart
 # Usage: just dev payments
 dev APP:
     #!/usr/bin/env bash
@@ -48,9 +50,9 @@ dev APP:
         just decrypt-env web
         cd apps/web && pnpm dev
     else
-        just migrate-local {{APP}}
         eval "$(just env-local {{APP}})"
-        ibazel run //apps/{{APP}}/cmd/api:{{APP}}
+        reflex -r 'apps/{{APP}}/.*\.go$' -s -d none -- bash -c \
+            'bazel run //:gazelle -- update apps/{{APP}} && bazel build //apps/{{APP}}/cmd/api:{{APP}} && exec ./.bazel/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}}'
     fi
 
 # Debug a Go service with dlv in headless mode (Go services only)
@@ -59,34 +61,15 @@ dev APP:
 debug APP:
     #!/usr/bin/env bash
     set -euo pipefail
-    bazel build //apps/{{APP}}/cmd/api:{{APP}}
+    lsof -ti tcp:40000 | xargs kill -9 2>/dev/null || true
+    lsof -ti tcp:8082 | xargs kill -9 2>/dev/null || true
+    bazel build --compilation_mode=dbg //apps/{{APP}}/cmd/api:{{APP}}
     eval "$(just env-local {{APP}})"
     dlv exec .bazel/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}} \
         --listen=:40000 --headless --api-version=2 --accept-multiclient --continue --log &
     DLV_PID=$!
-    trap "kill $DLV_PID 2>/dev/null; wait $DLV_PID 2>/dev/null; exit 0" INT TERM
+    trap "pkill -9 -P $DLV_PID 2>/dev/null; kill -9 $DLV_PID 2>/dev/null; wait $DLV_PID 2>/dev/null; exit 0" INT TERM EXIT
     wait $DLV_PID
-
-# Debug a Go service with hot-reload — ibazel watches for changes, restarts dlv on each rebuild
-# VS Code will auto-reconnect (restart: true in launch.json)
-# Usage: just debug-dev payments
-debug-dev APP:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    eval "$(just env-local {{APP}})"
-    BINARY=".bazel-bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}}"
-    DLV_PID=""
-    trap 'kill "$DLV_PID" 2>/dev/null; exit 0' INT TERM
-    while IFS= read -r line; do
-        echo "$line"
-        if [[ "$line" == *"Build completed successfully"* ]]; then
-            kill "$DLV_PID" 2>/dev/null || true
-            wait "$DLV_PID" 2>/dev/null || true
-            dlv exec "$BINARY" \
-                --listen=:40000 --headless --api-version=2 --accept-multiclient --continue --log &
-            DLV_PID=$!
-        fi
-    done < <(ibazel build //apps/{{APP}}/cmd/api:{{APP}} 2>&1)
 
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env
 # Usage: just decrypt-env payments
