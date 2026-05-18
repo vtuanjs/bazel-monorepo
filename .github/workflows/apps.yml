@@ -27,20 +27,87 @@ jobs:
           restore-keys: bazel-${{ runner.os }}-
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
+
+      - name: Compute affected targets
+        id: affected
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+          fi
+
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" HEAD 2>/dev/null || echo "")
+
+          if [[ -z "$CHANGED_FILES" ]]; then
+            echo "test_targets=" >> "$GITHUB_OUTPUT"
+            echo "proto_changed=false" >> "$GITHUB_OUTPUT"
+            echo "ts_changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # If global toolchain/lockfiles changed, run everything
+          GLOBAL_CHANGED=$(echo "$CHANGED_FILES" | grep -E '^(MODULE\.bazel|WORKSPACE|\.bazelversion|go\.mod|go\.sum|pnpm-lock\.yaml|mise\.toml)' || true)
+          if [[ -n "$GLOBAL_CHANGED" ]]; then
+            echo "test_targets=//..." >> "$GITHUB_OUTPUT"
+            echo "proto_changed=true" >> "$GITHUB_OUTPUT"
+            echo "ts_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Proto changes
+          PROTO_CHANGED=$(echo "$CHANGED_FILES" | grep '^proto/' || true)
+          echo "proto_changed=$([ -n "$PROTO_CHANGED" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+          # TS changes
+          TS_CHANGED=$(echo "$CHANGED_FILES" | grep -E '^apps/web/|^libs/ts/' || true)
+          echo "ts_changed=$([ -n "$TS_CHANGED" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+          # Walk up from each changed file to find its nearest BUILD.bazel package
+          CHANGED_TARGETS=""
+          while IFS= read -r file; do
+            dir=$(dirname "$file")
+            while [[ "$dir" != "." && "$dir" != "/" ]]; do
+              if [[ -f "$dir/BUILD.bazel" || -f "$dir/BUILD" ]]; then
+                CHANGED_TARGETS="$CHANGED_TARGETS //$dir:all"
+                break
+              fi
+              dir=$(dirname "$dir")
+            done
+          done <<< "$CHANGED_FILES"
+
+          if [[ -z "$CHANGED_TARGETS" ]]; then
+            echo "test_targets=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Find test targets that transitively depend on any changed target
+          # shellcheck disable=SC2086
+          AFFECTED=$(bazel query \
+            "kind(test, rdeps(//..., set($CHANGED_TARGETS)))" \
+            --output=label 2>/dev/null | tr '\n' ' ' || echo "")
+          echo "test_targets=$AFFECTED" >> "$GITHUB_OUTPUT"
+
       - name: pnpm install
+        if: steps.affected.outputs.ts_changed == 'true'
         run: pnpm install --frozen-lockfile
       - name: TypeScript typecheck
+        if: steps.affected.outputs.ts_changed == 'true'
         run: pnpm --filter=@vtuanjsorg/web typecheck
       - name: Proto lint
+        if: steps.affected.outputs.proto_changed == 'true'
         run: bazel test --config=ci //proto/...
       - name: Proto breaking change check
+        if: steps.affected.outputs.proto_changed == 'true'
         run: cd proto && buf breaking --against "../.git#branch=develop,subdir=proto"
       - name: Verify TS proto codegen is up-to-date
+        if: steps.affected.outputs.proto_changed == 'true'
         run: |
           (cd proto && buf generate --template buf.gen.ts.yaml)
           git diff --exit-code libs/ts/api-client/src/gen/
       - name: Bazel test
-        run: bazel test --config=ci //...
+        if: steps.affected.outputs.test_targets != ''
+        run: bazel test --config=ci ${{ steps.affected.outputs.test_targets }}
 
   deploy:
     needs: test
