@@ -48,7 +48,6 @@ just ps / just logs <service>
 ```bash
 just decrypt-env <service>             # decrypt apps/<service>/.env.enc → apps/<service>/.env
 just edit-env apps/<service>/.env.enc  # edit encrypted env file (re-encrypts on save)
-eval "$(just env-local <service>)"     # export env vars for running a service natively
 ```
 `apps/<service>/.env.local` (gitignored) overrides any value for personal dev config.
 
@@ -74,7 +73,7 @@ just helm-render <service>        # render templates locally (debugging)
 
 For **cloud** deployments (requires `CLOUD_KUBE_CONTEXT` + `SOPS_AGE_KEY`), use the script directly:
 ```bash
-./scripts/deploy-service.sh <service> <tag> cloud <namespace>
+./scripts/deploy/service.sh <service> <tag> cloud <namespace>
 # namespace: develop | preprod | prod
 # values from: deploy/helm/values/cloud/<namespace>/<service>/values.yaml
 ```
@@ -130,7 +129,7 @@ deploy/        # Infrastructure — NOT under Bazel (.bazelignore)
   terraform/   # Terragrunt-managed Terraform (live/local, live/develop; modules/)
   helm/        # Helm chart (charts/service) + per-env values (values/<env>/<service>/)
 local/         # Docker Compose config
-scripts/       # onboard.sh, deploy-service.sh, helm-secret.sh, affected-services.sh
+scripts/       # onboard.sh, doctor.sh; deploy/ (service.sh, secret.sh, resolve-env.sh); ci/ (affected-services.sh)
 tools/bazel/   # Custom Bazel rules/helpers
 docs/          # Architecture spec, runbooks, ADRs
 ```
