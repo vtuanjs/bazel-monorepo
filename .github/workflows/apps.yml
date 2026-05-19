@@ -30,58 +30,9 @@ jobs:
 
       - name: Compute affected targets
         id: affected
-        run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BASE_SHA="${{ github.event.pull_request.base.sha }}"
-          else
-            BASE_SHA="${{ github.event.before }}"
-          fi
-
-          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" HEAD 2>/dev/null || echo "")
-
-          if [[ -z "$CHANGED_FILES" ]]; then
-            echo "test_targets=" >> "$GITHUB_OUTPUT"
-            echo "proto_changed=false" >> "$GITHUB_OUTPUT"
-            echo "ts_changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # If global toolchain/lockfiles changed, run everything
-          GLOBAL_CHANGED=$(echo "$CHANGED_FILES" | grep -E '^(MODULE\.bazel|WORKSPACE|\.bazelversion|go\.mod|go\.sum|pnpm-lock\.yaml|mise\.toml)' || true)
-          if [[ -n "$GLOBAL_CHANGED" ]]; then
-            echo "test_targets=//..." >> "$GITHUB_OUTPUT"
-            echo "proto_changed=true" >> "$GITHUB_OUTPUT"
-            echo "ts_changed=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Proto changes
-          PROTO_CHANGED=$(echo "$CHANGED_FILES" | grep '^proto/' || true)
-          echo "proto_changed=$([ -n "$PROTO_CHANGED" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
-          # TS changes
-          TS_CHANGED=$(echo "$CHANGED_FILES" | grep -E '^apps/web/|^libs/ts/' || true)
-          echo "ts_changed=$([ -n "$TS_CHANGED" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
-          # Walk up from each changed file to find its nearest BUILD.bazel package
-          CHANGED_TARGETS=""
-          while IFS= read -r file; do
-            dir=$(dirname "$file")
-            while [[ "$dir" != "." && "$dir" != "/" ]]; do
-              if [[ -f "$dir/BUILD.bazel" || -f "$dir/BUILD" ]]; then
-                CHANGED_TARGETS="$CHANGED_TARGETS //$dir:all"
-                break
-              fi
-              dir=$(dirname "$dir")
-            done
-          done <<< "$CHANGED_FILES"
-
-          if [[ -z "$CHANGED_TARGETS" ]]; then
-            echo "test_targets=" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "test_targets=$CHANGED_TARGETS" >> "$GITHUB_OUTPUT"
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: ./scripts/ci/affected-targets.sh
 
       - name: pnpm install
         if: steps.affected.outputs.ts_changed == 'true'
@@ -138,7 +89,7 @@ jobs:
         run: |
           LAST_SHA=$(gh api /repos/${{ github.repository }}/deployments \
             --jq '.[0].sha' 2>/dev/null || echo "${{ github.event.before }}")
-          SERVICES=$(./scripts/affected-services.sh "$LAST_SHA" HEAD)
+          SERVICES=$(./scripts/ci/affected-services.sh "$LAST_SHA" HEAD)
           echo "services=$SERVICES" >> $GITHUB_OUTPUT
         env:
           GH_TOKEN: ${{ github.token }}
@@ -159,5 +110,5 @@ jobs:
         run: |
           SERVICES='${{ steps.affected.outputs.services }}'
           echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
-            ./scripts/deploy-service.sh "$svc" "${{ github.sha }}" "cloud" "prod"
+            ./scripts/deploy/service.sh "$svc" "${{ github.sha }}" "cloud" "prod"
           done
