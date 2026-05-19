@@ -29,7 +29,6 @@ pnpm --filter=@vtuanjsorg/web typecheck # TypeScript type-check only (not a subs
 ### Run services
 ```bash
 just build <app>    # build OCI image (web | payments | identity | api-gateway)
-just run <app>      # run natively with env loaded
 just dev <app>      # run with hot reload (reflex for Go, pnpm dev for web)
 just debug <app>    # attach dlv debugger (Go services only)
 ```
@@ -37,7 +36,7 @@ just debug <app>    # attach dlv debugger (Go services only)
 ### Local dev (three-layer model)
 ```bash
 just deps                              # start infra (Postgres :5432, Redis :6379, NATS :4222)
-just all-dev                           # build all images, decrypt env, migrate, start full stack in Docker
+just run-all                           # build all images, decrypt env, migrate, start full stack in Docker
 just payments-dev                      # infra + payments only
 just identity-dev                      # infra + identity only
 just platform-dev                      # infra + api-gateway only
