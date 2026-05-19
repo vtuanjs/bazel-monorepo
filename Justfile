@@ -26,26 +26,13 @@ generate:
 build APP:
     bazel run //apps/{{APP}}:load_linux 2>/dev/null || bazel run //apps/{{APP}}:load
 
-# Run natively with env loaded — no hot reload
-# Web: pnpm dev (Next.js has no separate native prod runner locally)
-# Usage: just run payments
-run APP:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [[ "{{APP}}" == "web" ]]; then
-        just decrypt-env web
-        cd apps/web && pnpm dev
-    else
-        eval "$(just env-local {{APP}})"
-        bazel run //apps/{{APP}}/cmd/api:{{APP}}
-    fi
-
 # Run with hot reload — rebuilds on file changes
 # Web: pnpm dev (HMR always on)  |  Go: reflex watches .go files, updates BUILD files if imports change, then rebuilds and restarts
 # Usage: just dev payments
 dev APP:
     #!/usr/bin/env bash
     set -euo pipefail
+    {{_dc}} stop {{APP}} 2>/dev/null || true
     if [[ "{{APP}}" == "web" ]]; then
         just decrypt-env web
         cd apps/web && pnpm dev
@@ -67,6 +54,7 @@ dev APP:
 debug APP:
     #!/usr/bin/env bash
     set -euo pipefail
+    {{_dc}} stop {{APP}} 2>/dev/null || true
     eval "$(just env-local {{APP}})"
     reflex -r 'apps/{{APP}}/.*\.go$' -d none -s -- bash -c '
         lsof -ti tcp:40000 | xargs kill -9 2>/dev/null || true
@@ -195,7 +183,7 @@ build-all:
     just build web
     @echo "All service images built"
 
-all-dev: deps build-all
+run-all: deps build-all
     just decrypt-env api-gateway
     just decrypt-env payments
     just decrypt-env identity
