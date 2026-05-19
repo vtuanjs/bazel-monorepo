@@ -2,6 +2,8 @@
 
 _dc := "docker compose -f local/docker-compose.yml --project-directory ."
 
+# ─── Local dev (Docker Compose) ───────────────────────────────────────────────
+
 deps:
     {{_dc}} up -d
 
@@ -28,6 +30,8 @@ logs SERVICE:
 doctor:
     ./scripts/doctor.sh
 
+# ─── Build & development ──────────────────────────────────────────────────────
+
 generate:
     bazel run //:gazelle
 
@@ -36,6 +40,18 @@ generate:
 # Usage: just build payments | just build web
 build APP:
     bazel run //apps/{{APP}}:load_linux 2>/dev/null || bazel run //apps/{{APP}}:load
+
+build-all:
+    just build api-gateway
+    just build payments
+    just build identity
+    just build web
+    @echo "All service images built"
+
+check:
+    just generate
+    bazel build //...
+    bazel test //...
 
 # Run with hot reload — rebuilds on file changes
 # Web: pnpm dev (HMR always on)  |  Go: reflex watches .go files, updates BUILD files if imports change, then rebuilds and restarts
@@ -48,7 +64,8 @@ dev APP:
         just decrypt-env web
         cd apps/web && pnpm dev
     else
-        eval "$(just env-local {{APP}})"
+        just decrypt-env {{APP}}
+        set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
         reflex -r 'apps/{{APP}}/.*\.go$' -d none -s -- bash -c '
             bazel run //:gazelle -- update apps/{{APP}}
             bazel build //apps/{{APP}}/cmd/api:{{APP}}
@@ -66,7 +83,8 @@ debug APP:
     #!/usr/bin/env bash
     set -euo pipefail
     {{_dc}} stop {{APP}} 2>/dev/null || true
-    eval "$(just env-local {{APP}})"
+    just decrypt-env {{APP}}
+    set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
     reflex -r 'apps/{{APP}}/.*\.go$' -d none -s -- bash -c '
         lsof -ti tcp:40000 | xargs kill -9 2>/dev/null || true
         bazel --output_base="$HOME/.cache/bazel-debug" build --compilation_mode=dbg --symlink_prefix=.bazel-dbg/ //apps/{{APP}}/cmd/api:{{APP}}
@@ -74,34 +92,17 @@ debug APP:
             --listen=:40000 --headless --api-version=2 --accept-multiclient --continue --log
     '
 
+# ─── Secrets (SOPS) ───────────────────────────────────────────────────────────
+
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env
 # Usage: just decrypt-env payments
 decrypt-env APP:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    src="apps/{{APP}}/.env.enc"
-    dest="apps/{{APP}}/.env"
-    [[ -f "$src" ]] || { echo "Error: $src not found"; exit 1; }
-    if grep -q 'sops_version=' "$src"; then
-        sops --decrypt --input-type dotenv --output-type dotenv "$src" > "$dest"
-    else
-        cp "$src" "$dest"
-    fi
-    echo "Generated $dest"
+    just decrypt-env-path apps/{{APP}}/.env.enc
 
 # Encrypt apps/<app>/.env → apps/<app>/.env.enc  (uses .sops.yaml for key selection)
 # Usage: just encrypt-env payments
 encrypt-env APP:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    src="apps/{{APP}}/.env"
-    dest="apps/{{APP}}/.env.enc"
-    [[ -f "$src" ]] || { echo "Error: $src not found"; exit 1; }
-    # SOPS matches creation rules against the file path being encrypted; copy the
-    # plaintext to the .enc destination so the path matches .sops.yaml, then encrypt in-place.
-    cp "$src" "$dest"
-    sops --encrypt --in-place --input-type dotenv --output-type dotenv "$dest"
-    echo "Generated $dest"
+    just encrypt-env-path apps/{{APP}}/.env
 
 # Decrypt an arbitrary .env.enc file to its .env counterpart (strips .enc suffix).
 # Usage: just decrypt-env-path apps/payments/.env.enc
@@ -133,6 +134,16 @@ encrypt-env-path PATH:
     sops --encrypt --in-place --input-type dotenv --output-type dotenv "$dest"
     echo "Generated $dest"
 
+# Usage: just edit-env-path apps/payments/.env.enc
+#        just edit-env-path deploy/helm/values/local/develop/payments/.env.enc
+edit-env-path PATH:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    sops --input-type dotenv --output-type dotenv {{PATH}}
+    if [[ "{{PATH}}" =~ ^apps/([^/]+)/\.env\.enc$ ]]; then
+        just decrypt-env "${BASH_REMATCH[1]}"
+    fi
+
 # Re-encrypt all .env.enc files with the current recipients in .sops.yaml.
 # Run this after adding or removing an age key from .sops.yaml.
 # Requires a private key that can decrypt all files (admin with combined keys.txt).
@@ -150,51 +161,18 @@ update-sops-keys:
     done <<< "$files"
     echo "Done."
 
-# Usage: just edit-env-path apps/payments/.env.enc
-#        just edit-env-path deploy/helm/values/local/develop/payments/.env.enc
-edit-env-path PATH:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    sops --input-type dotenv --output-type dotenv {{PATH}}
-    if [[ "{{PATH}}" =~ ^apps/([^/]+)/\.env\.enc$ ]]; then
-        just decrypt-env "${BASH_REMATCH[1]}"
-    fi
-
-# Print env var exports for running a service natively.
-# Eval the output: eval "$(just env-local payments)"   ← quotes required to preserve newlines
-# apps/<service>/.env.local overrides all config when present (gitignored, personal overrides).
-env-local SERVICE:
-    #!/usr/bin/env bash
-    just decrypt-env {{SERVICE}} >&2
-    while IFS='=' read -r key val; do
-        [[ -z "$key" || "$key" == \#* ]] && continue
-        printf 'export %s=%s\n' "$key" "$val"
-    done < <(
-        cat apps/{{SERVICE}}/.env
-        [[ -f apps/{{SERVICE}}/.env.local ]] && cat apps/{{SERVICE}}/.env.local || true
-    )
+# ─── Database ─────────────────────────────────────────────────────────────────
 
 # Run goose migrations locally for a service (requires: just deps)
 # Usage: just migrate-local payments
 migrate-local SERVICE:
     #!/usr/bin/env bash
     set -euo pipefail
-    eval "$(just env-local {{SERVICE}})"
+    just decrypt-env {{SERVICE}}
+    set -a; source apps/{{SERVICE}}/.env; [[ -f apps/{{SERVICE}}/.env.local ]] && source apps/{{SERVICE}}/.env.local || true; set +a
     goose -dir apps/{{SERVICE}}/migrations postgres "$DATABASE_URL" up
 
-check:
-    bazel run //:gazelle
-    bazel build //...
-    bazel test //...
-
-build-all:
-    just build api-gateway
-    just build payments
-    just build identity
-    just build web
-    @echo "All service images built"
-
-# ─── Terragrunt ────────────────────────────────────────────────────────────
+# ─── Terragrunt ────────────────────────────────────────────────────────────────
 # Clusters: local (kind, no credentials) | cloud (AWS, requires AWS_PROFILE)
 # Usage: just tg local networking/namespace-develop plan
 #        just tg cloud stateful/postgres-preprod apply
@@ -219,7 +197,7 @@ tg-fmt:
     terraform fmt -recursive deploy/terraform/modules
     terragrunt hclfmt --working-dir=deploy/terraform/live
 
-# ─── local Kubernetes (kind) ───────────────────────────────────────────────
+# ─── Kubernetes (kind) ────────────────────────────────────────────────────────
 
 kind-up:
     kind create cluster --config deploy/kind.yaml || true
@@ -232,22 +210,20 @@ kind-down:
 kind-restart:
     docker restart vtuanjsorg-control-plane
 
-# ─── Helm (local kind cluster, develop namespace) ──────────────────────────
+# ─── Helm (local kind cluster, develop namespace) ─────────────────────────────
 # Values: deploy/helm/values/local/develop/<service>/values.yaml
 
 # Push decrypted .env.enc as a K8s Secret.
 # Usage: just helm-secret payments
 helm-secret SERVICE:
-    ./scripts/helm-secret.sh local develop {{SERVICE}}
+    ./scripts/deploy/secret.sh local develop {{SERVICE}}
 
 # First deploy or config change (builds and loads the image first).
 # Usage: just helm-deploy payments
 helm-deploy SERVICE:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    bazel run //apps/{{SERVICE}}:load_linux 2>/dev/null || bazel run //apps/{{SERVICE}}:load
+    just build {{SERVICE}}
     kind load docker-image vtuanjsorg/{{SERVICE}}:local --name vtuanjsorg
-    ./scripts/deploy-service.sh {{SERVICE}} local local develop
+    ./scripts/deploy/service.sh {{SERVICE}} local local develop
 
 # Roll out a new image tag.
 # Usage: just helm-rollout payments abc1234
