@@ -17,8 +17,8 @@ source "$(dirname "$0")/resolve-env.sh"
 
 echo "Deploying $SERVICE_NAME @ $IMAGE_TAG to $CLUSTER/$NAMESPACE"
 
-# Create K8s Secret from .env.enc (delegates to helm-secret.sh)
-"$(dirname "$0")/helm-secret.sh" "$CLUSTER" "$NAMESPACE" "$SERVICE_NAME" || true
+# Create K8s Secret from .env.enc (delegates to secret.sh)
+"$(dirname "$0")/secret.sh" "$CLUSTER" "$NAMESPACE" "$SERVICE_NAME" || true
 
 # Build --set-file args for each SQL migration file.
 migration_args=()
