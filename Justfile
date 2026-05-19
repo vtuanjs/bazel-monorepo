@@ -8,6 +8,17 @@ deps:
 down:
     {{_dc}} --profile full down
 
+run: deps build-all
+    just decrypt-env api-gateway
+    just decrypt-env payments
+    just decrypt-env identity
+    just decrypt-env web
+    just migrate-local api-gateway
+    just migrate-local payments
+    just migrate-local identity
+    {{_dc}} --profile full up -d
+    @echo "All services running at: web=:3000 api-gateway=:8080 payments=:8082 identity=:8081"
+
 ps:
     {{_dc}} ps
 
@@ -182,17 +193,6 @@ build-all:
     just build identity
     just build web
     @echo "All service images built"
-
-run-all: deps build-all
-    just decrypt-env api-gateway
-    just decrypt-env payments
-    just decrypt-env identity
-    just decrypt-env web
-    just migrate-local api-gateway
-    just migrate-local payments
-    just migrate-local identity
-    {{_dc}} --profile full up -d
-    @echo "All services running at: web=:3000 api-gateway=:8080 payments=:8082 identity=:8081"
 
 # ─── Terragrunt ────────────────────────────────────────────────────────────
 # Clusters: local (kind, no credentials) | cloud (AWS, requires AWS_PROFILE)

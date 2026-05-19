@@ -36,7 +36,7 @@ just debug <app>    # attach dlv debugger (Go services only)
 ### Local dev (three-layer model)
 ```bash
 just deps                              # start infra (Postgres :5432, Redis :6379, NATS :4222)
-just run-all                           # build all images, decrypt env, migrate, start full stack in Docker
+just run                               # build all images, decrypt env, migrate, start full stack in Docker
 just payments-dev                      # infra + payments only
 just identity-dev                      # infra + identity only
 just platform-dev                      # infra + api-gateway only
