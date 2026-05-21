@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"go.opentelemetry.io/otel"
+	"github.com/vtuanjsorg/libs/go/telemetry"
 )
 
 const countOrganizations = `-- name: CountOrganizations :one
@@ -17,7 +17,7 @@ SELECT COUNT(*) FROM organizations
 `
 
 func (q *Queries) CountOrganizations(ctx context.Context) (int64, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.CountOrganizations")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.CountOrganizations")
 	defer span.End()
 	row := q.db.QueryRow(ctx, countOrganizations)
 	var count int64
@@ -37,7 +37,7 @@ type DeleteOrganizationParams struct {
 }
 
 func (q *Queries) DeleteOrganization(ctx context.Context, arg DeleteOrganizationParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.DeleteOrganization")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.DeleteOrganization")
 	defer span.End()
 	_, err := q.db.Exec(ctx, deleteOrganization, arg.ID)
 	return err
@@ -52,7 +52,7 @@ type DeleteOrganizationMemberParams struct {
 }
 
 func (q *Queries) DeleteOrganizationMember(ctx context.Context, arg DeleteOrganizationMemberParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.DeleteOrganizationMember")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.DeleteOrganizationMember")
 	defer span.End()
 	_, err := q.db.Exec(ctx, deleteOrganizationMember, arg.ID)
 	return err
@@ -67,7 +67,7 @@ type ExistsOrganizationBySlugParams struct {
 }
 
 func (q *Queries) ExistsOrganizationBySlug(ctx context.Context, arg ExistsOrganizationBySlugParams) (bool, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.ExistsOrganizationBySlug")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.ExistsOrganizationBySlug")
 	defer span.End()
 	row := q.db.QueryRow(ctx, existsOrganizationBySlug, arg.Slug)
 	var exists bool
@@ -90,7 +90,7 @@ type GetOrganizationByIDParams struct {
 }
 
 func (q *Queries) GetOrganizationByID(ctx context.Context, arg GetOrganizationByIDParams) (*Organization, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetOrganizationByID")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetOrganizationByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getOrganizationByID, arg.ID)
 	var i Organization
@@ -123,7 +123,7 @@ type GetOrganizationBySlugParams struct {
 }
 
 func (q *Queries) GetOrganizationBySlug(ctx context.Context, arg GetOrganizationBySlugParams) (*Organization, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetOrganizationBySlug")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetOrganizationBySlug")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getOrganizationBySlug, arg.Slug)
 	var i Organization
@@ -157,7 +157,7 @@ type GetOrganizationInvitationByEmailAndOrgParams struct {
 }
 
 func (q *Queries) GetOrganizationInvitationByEmailAndOrg(ctx context.Context, arg GetOrganizationInvitationByEmailAndOrgParams) (*OrganizationInvitation, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetOrganizationInvitationByEmailAndOrg")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetOrganizationInvitationByEmailAndOrg")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getOrganizationInvitationByEmailAndOrg, arg.Email, arg.OrganizationID)
 	var i OrganizationInvitation
@@ -191,7 +191,7 @@ type GetOrganizationInvitationByIDParams struct {
 }
 
 func (q *Queries) GetOrganizationInvitationByID(ctx context.Context, arg GetOrganizationInvitationByIDParams) (*OrganizationInvitation, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetOrganizationInvitationByID")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetOrganizationInvitationByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getOrganizationInvitationByID, arg.ID)
 	var i OrganizationInvitation
@@ -225,7 +225,7 @@ type GetOrganizationInvitationByTokenParams struct {
 }
 
 func (q *Queries) GetOrganizationInvitationByToken(ctx context.Context, arg GetOrganizationInvitationByTokenParams) (*OrganizationInvitation, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetOrganizationInvitationByToken")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetOrganizationInvitationByToken")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getOrganizationInvitationByToken, arg.Token)
 	var i OrganizationInvitation
@@ -259,7 +259,7 @@ type GetOrganizationMemberByIDParams struct {
 }
 
 func (q *Queries) GetOrganizationMemberByID(ctx context.Context, arg GetOrganizationMemberByIDParams) (*OrganizationMember, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetOrganizationMemberByID")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetOrganizationMemberByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getOrganizationMemberByID, arg.ID)
 	var i OrganizationMember
@@ -292,7 +292,7 @@ type GetOrganizationMemberByUserAndOrgParams struct {
 }
 
 func (q *Queries) GetOrganizationMemberByUserAndOrg(ctx context.Context, arg GetOrganizationMemberByUserAndOrgParams) (*OrganizationMember, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetOrganizationMemberByUserAndOrg")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetOrganizationMemberByUserAndOrg")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getOrganizationMemberByUserAndOrg, arg.UserID, arg.OrganizationID)
 	var i OrganizationMember
@@ -328,7 +328,7 @@ type InsertOrganizationParams struct {
 }
 
 func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganizationParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.InsertOrganization")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.InsertOrganization")
 	defer span.End()
 	_, err := q.db.Exec(ctx, insertOrganization,
 		arg.ID,
@@ -359,7 +359,7 @@ type InsertOrganizationInvitationParams struct {
 }
 
 func (q *Queries) InsertOrganizationInvitation(ctx context.Context, arg InsertOrganizationInvitationParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.InsertOrganizationInvitation")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.InsertOrganizationInvitation")
 	defer span.End()
 	_, err := q.db.Exec(ctx, insertOrganizationInvitation,
 		arg.ID,
@@ -389,7 +389,7 @@ type InsertOrganizationMemberParams struct {
 }
 
 func (q *Queries) InsertOrganizationMember(ctx context.Context, arg InsertOrganizationMemberParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.InsertOrganizationMember")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.InsertOrganizationMember")
 	defer span.End()
 	_, err := q.db.Exec(ctx, insertOrganizationMember,
 		arg.ID,
@@ -414,7 +414,7 @@ type ListOrganizationInvitationsParams struct {
 }
 
 func (q *Queries) ListOrganizationInvitations(ctx context.Context, arg ListOrganizationInvitationsParams) ([]*OrganizationInvitation, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.ListOrganizationInvitations")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.ListOrganizationInvitations")
 	defer span.End()
 	rows, err := q.db.Query(ctx, listOrganizationInvitations, arg.OrganizationID)
 	if err != nil {
@@ -458,7 +458,7 @@ type ListOrganizationMembersParams struct {
 }
 
 func (q *Queries) ListOrganizationMembers(ctx context.Context, arg ListOrganizationMembersParams) ([]*OrganizationMember, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.ListOrganizationMembers")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.ListOrganizationMembers")
 	defer span.End()
 	rows, err := q.db.Query(ctx, listOrganizationMembers, arg.OrganizationID)
 	if err != nil {
@@ -501,7 +501,7 @@ type ListOrganizationsParams struct {
 }
 
 func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsParams) ([]*Organization, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.ListOrganizations")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.ListOrganizations")
 	defer span.End()
 	rows, err := q.db.Query(ctx, listOrganizations, arg.Limit, arg.Offset)
 	if err != nil {
@@ -544,7 +544,7 @@ type ListOrganizationsByOwnerIDParams struct {
 }
 
 func (q *Queries) ListOrganizationsByOwnerID(ctx context.Context, arg ListOrganizationsByOwnerIDParams) ([]*Organization, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.ListOrganizationsByOwnerID")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.ListOrganizationsByOwnerID")
 	defer span.End()
 	rows, err := q.db.Query(ctx, listOrganizationsByOwnerID, arg.OwnerID)
 	if err != nil {
@@ -591,7 +591,7 @@ type UpdateOrganizationParams struct {
 }
 
 func (q *Queries) UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.UpdateOrganization")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.UpdateOrganization")
 	defer span.End()
 	_, err := q.db.Exec(ctx, updateOrganization,
 		arg.ID,
@@ -617,7 +617,7 @@ type UpdateOrganizationInvitationParams struct {
 }
 
 func (q *Queries) UpdateOrganizationInvitation(ctx context.Context, arg UpdateOrganizationInvitationParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.UpdateOrganizationInvitation")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.UpdateOrganizationInvitation")
 	defer span.End()
 	_, err := q.db.Exec(ctx, updateOrganizationInvitation, arg.ID, arg.Status, arg.UpdatedAt)
 	return err
@@ -637,7 +637,7 @@ type UpdateOrganizationMemberParams struct {
 }
 
 func (q *Queries) UpdateOrganizationMember(ctx context.Context, arg UpdateOrganizationMemberParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.UpdateOrganizationMember")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.UpdateOrganizationMember")
 	defer span.End()
 	_, err := q.db.Exec(ctx, updateOrganizationMember,
 		arg.ID,
