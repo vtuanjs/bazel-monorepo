@@ -1,0 +1,20 @@
+name: iam
+
+image:
+  repository: vtuanjsorg
+  tag: local
+  pullPolicy: Never
+
+port: 8083
+
+migrationEnabled: true
+dbCredentialsSecret: iam-db-credentials
+
+migration:
+  image: vtuanjsorg/goose:local
+  imagePullPolicy: Never
+
+env:
+  ENV: develop
+  JWT_ACCESS_TTL: 15m
+  JWT_REFRESH_TTL: 7d
