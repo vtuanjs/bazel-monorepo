@@ -172,6 +172,24 @@ migrate-local SERVICE:
     set -a; source apps/{{SERVICE}}/.env; [[ -f apps/{{SERVICE}}/.env.local ]] && source apps/{{SERVICE}}/.env.local || true; set +a
     goose -dir apps/{{SERVICE}}/migrations postgres "$DATABASE_URL" up
 
+# Run goose migrations for iam (uses sql/migration/ not migrations/)
+# Usage: just iam-migrate
+iam-migrate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just decrypt-env iam
+    set -a; source apps/iam/.env; [[ -f apps/iam/.env.local ]] && source apps/iam/.env.local || true; set +a
+    goose -dir apps/iam/sql/migration postgres "$DATABASE_URL" up
+
+# Run goose seed files for iam (uses separate goose_seed_revisions table)
+# Usage: just iam-seed
+iam-seed:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just decrypt-env iam
+    set -a; source apps/iam/.env; [[ -f apps/iam/.env.local ]] && source apps/iam/.env.local || true; set +a
+    GOOSE_TABLE=goose_seed_revisions goose -dir apps/iam/sql/seed postgres "$DATABASE_URL" up
+
 # ─── Terragrunt ────────────────────────────────────────────────────────────────
 # Clusters: local (kind, no credentials) | cloud (AWS, requires AWS_PROFILE)
 # Usage: just tg local networking/namespace-develop plan
