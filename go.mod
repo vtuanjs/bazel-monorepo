@@ -1,6 +1,6 @@
 module github.com/vtuanjsorg
 
-go 1.24.3
+go 1.25.8
 
 require (
 	github.com/lib/pq v1.12.3

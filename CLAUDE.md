@@ -223,4 +223,4 @@ For changes that touch multiple teams (proto changes, shared library updates): o
 Run `just check` before pushing.
 
 ### Toolchain (managed by mise)
-Go 1.24.3, Node 22.14.0, pnpm 9.15.4, Bazelisk 1.25.0, Terraform 1.12.1, Buf 1.50.0, golangci-lint 1.64.8, just 1.40.0. Changes to `mise.toml` require platform team approval.
+go 1.25.8, Node 22.14.0, pnpm 9.15.4, Bazelisk 1.25.0, Terraform 1.12.1, Buf 1.50.0, golangci-lint 1.64.8, just 1.40.0. Changes to `mise.toml` require platform team approval.
