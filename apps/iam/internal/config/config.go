@@ -15,7 +15,7 @@ type ServerConfig struct {
 }
 
 type DatabaseConfig struct {
-	DSN string
+	URL string
 }
 
 type JWTConfig struct {
@@ -30,7 +30,7 @@ func Load() (*Config, error) {
 			Port: getEnv("SERVER_PORT", "8083"),
 		},
 		Database: DatabaseConfig{
-			DSN: os.Getenv("DATABASE_DSN"),
+			URL: os.Getenv("DATABASE_URL"),
 		},
 		JWT: JWTConfig{
 			Secret:     os.Getenv("JWT_SECRET"),

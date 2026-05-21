@@ -23,7 +23,7 @@ func TestLoad_defaults(t *testing.T) {
 
 func TestLoad_envOverride(t *testing.T) {
 	t.Setenv("SERVER_PORT", "9999")
-	t.Setenv("DATABASE_DSN", "postgres://user:pass@localhost/iam")
+	t.Setenv("DATABASE_URL", "postgres://user:pass@localhost/iam")
 	t.Setenv("JWT_SECRET", "supersecret")
 	t.Setenv("JWT_ACCESS_TTL", "30m")
 	t.Setenv("JWT_REFRESH_TTL", "14d")
@@ -35,8 +35,8 @@ func TestLoad_envOverride(t *testing.T) {
 	if cfg.Server.Port != "9999" {
 		t.Errorf("Server.Port = %q, want %q", cfg.Server.Port, "9999")
 	}
-	if cfg.Database.DSN != "postgres://user:pass@localhost/iam" {
-		t.Errorf("Database.DSN = %q, want %q", cfg.Database.DSN, "postgres://user:pass@localhost/iam")
+	if cfg.Database.URL != "postgres://user:pass@localhost/iam" {
+		t.Errorf("Database.DSN = %q, want %q", cfg.Database.URL, "postgres://user:pass@localhost/iam")
 	}
 	if cfg.JWT.Secret != "supersecret" {
 		t.Errorf("JWT.Secret = %q, want %q", cfg.JWT.Secret, "supersecret")
