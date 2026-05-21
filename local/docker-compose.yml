@@ -1,6 +1,17 @@
 services:
   postgres:
     image: postgres:16
+    entrypoint:
+      - sh
+      - -c
+      - |
+        docker-entrypoint.sh postgres &
+        PG_PID=$$!
+        until pg_isready -U postgres; do sleep 1; done
+        for db in iam identity payments api_gateway; do
+          psql -U postgres -c "CREATE DATABASE \"$$db\"" 2>/dev/null || true
+        done
+        wait $$PG_PID
     environment:
       POSTGRES_PASSWORD: dev
       POSTGRES_DB: vtuanjsorg
@@ -8,7 +19,11 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./local/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7
@@ -26,8 +41,10 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
     env_file:
       - apps/api-gateway/.env
       - path: apps/api-gateway/.env.local
@@ -43,8 +60,10 @@ services:
     ports:
       - "8082:8082"
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
     env_file:
       - apps/payments/.env
       - path: apps/payments/.env.local
@@ -58,8 +77,10 @@ services:
     ports:
       - "8081:8081"
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
     env_file:
       - apps/identity/.env
       - path: apps/identity/.env.local
@@ -73,7 +94,8 @@ services:
     ports:
       - "8083:8083"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     env_file:
       - apps/iam/.env
       - path: apps/iam/.env.local

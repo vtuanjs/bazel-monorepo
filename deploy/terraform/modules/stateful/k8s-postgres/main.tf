@@ -2,21 +2,15 @@ locals {
   # Combine explicit databases + one per service, deduplicated.
   all_databases = toset(concat(var.databases, var.services))
 
-  init_sql = join("\n", [
-    for db in local.all_databases :
-    "SELECT 'CREATE DATABASE ${db}' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '${db}')\\gexec"
-  ])
-}
-
-resource "kubernetes_config_map_v1" "init_dbs" {
-  metadata {
-    name      = "${var.name}-init-dbs"
-    namespace = var.namespace
-  }
-
-  data = {
-    "init-dbs.sql" = local.init_sql
-  }
+  init_script = join("\n", concat(
+    [
+      "docker-entrypoint.sh postgres &",
+      "PG_PID=$!",
+      "until pg_isready -U ${var.db_user}; do sleep 1; done",
+    ],
+    [for db in local.all_databases : "psql -U ${var.db_user} -c \"CREATE DATABASE \\\"${db}\\\"\" 2>/dev/null || true"],
+    ["wait $PG_PID"]
+  ))
 }
 
 resource "kubernetes_secret_v1" "postgres" {
@@ -67,8 +61,10 @@ resource "kubernetes_stateful_set_v1" "postgres" {
 
       spec {
         container {
-          name  = "postgres"
-          image = "postgres:16-alpine"
+          name    = "postgres"
+          image   = "postgres:16-alpine"
+          command = ["sh", "-c"]
+          args    = [local.init_script]
 
           port {
             container_port = 5432
@@ -86,12 +82,6 @@ resource "kubernetes_stateful_set_v1" "postgres" {
             sub_path   = "pgdata"
           }
 
-          volume_mount {
-            name       = "init-dbs"
-            mount_path = "/docker-entrypoint-initdb.d"
-            read_only  = true
-          }
-
           liveness_probe {
             exec {
               command = ["pg_isready", "-U", var.db_user]
@@ -106,13 +96,6 @@ resource "kubernetes_stateful_set_v1" "postgres" {
             }
             initial_delay_seconds = 5
             period_seconds        = 5
-          }
-        }
-
-        volume {
-          name = "init-dbs"
-          config_map {
-            name = kubernetes_config_map_v1.init_dbs.metadata[0].name
           }
         }
       }

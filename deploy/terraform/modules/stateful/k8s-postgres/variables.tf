@@ -45,6 +45,6 @@ variable "services" {
 
 variable "databases" {
   type        = list(string)
-  description = "Extra databases to create on first start (idempotent). Each service in var.services also gets its own database."
+  description = "Extra databases to create on startup (idempotent). Each service in var.services also gets its own database."
   default     = []
 }
