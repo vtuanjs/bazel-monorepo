@@ -1,0 +1,189 @@
+version: "2"
+
+plugins:
+  - name: golang
+    wasm:
+      url: https://github.com/vtuanjs/sqlc-gen-go/releases/download/v1.7.4/sqlc-gen-go.wasm
+      sha256: 2ab2608c832c0cded17f0e679ae8209c7bb6ba9fd1c53f7e46a882d2a1986307
+
+options:
+  golang:
+    overrides:
+      - db_type: "pg_catalog.timestamptz"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
+      - db_type: "pg_catalog.timestamptz"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+      - db_type: "pg_catalog.timestamp"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
+      - db_type: "pg_catalog.timestamp"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+      - db_type: "timestamp"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
+      - db_type: "timestamp"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+      - db_type: "timestamptz"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
+      - db_type: "timestamptz"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+      - db_type: "jsonb"
+        go_type:
+          type: "[]byte"
+          pointer: false
+      - db_type: "jsonb"
+        nullable: true
+        go_type:
+          pointer: true
+          type: "[]byte"
+      - db_type: "pg_catalog.numeric"
+        nullable: true
+        go_type:
+          import: "github.com/shopspring/decimal"
+          package: "decimal"
+          type: "Decimal"
+          pointer: true
+      - db_type: "pg_catalog.numeric"
+        go_type:
+          import: "github.com/shopspring/decimal"
+          package: "decimal"
+          type: "Decimal"
+
+sql:
+  - schema: sql/migration
+    queries: internal/modules/organization/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/organization/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: true
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/libs/go/telemetry"
+            package: "telemetry"
+            code:
+              - "ctx, span := telemetry.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+
+  - schema: sql/migration
+    queries: internal/modules/role/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/role/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: true
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/libs/go/telemetry"
+            package: "telemetry"
+            code:
+              - "ctx, span := telemetry.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+
+  - schema: sql/migration
+    queries: internal/modules/token/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/token/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: true
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/libs/go/telemetry"
+            package: "telemetry"
+            code:
+              - "ctx, span := telemetry.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+
+  - schema: sql/migration
+    queries: internal/modules/user/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/user/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: true
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/libs/go/telemetry"
+            package: "telemetry"
+            code:
+              - "ctx, span := telemetry.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
