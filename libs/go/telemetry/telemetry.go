@@ -14,6 +14,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
+	oteltrace "go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
@@ -30,6 +31,12 @@ type Config struct {
 	// MetricsPort is the address for the Prometheus scrape endpoint,
 	// e.g. ":9090". Leave empty to disable metrics export.
 	MetricsPort string
+}
+
+// StartTracing starts a new span using the global tracer and returns the
+// child context and span. Call span.End() when the operation completes.
+func StartTracing(ctx context.Context, name string) (context.Context, oteltrace.Span) {
+	return otel.Tracer("").Start(ctx, name)
 }
 
 // Init sets up the global OpenTelemetry trace and metrics providers.
