@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/vtuanjsorg/libs/go/telemetry"
+	"github.com/vtuanjsorg/libs/go/tracing"
 )
 
 const deleteExpiredTokens = `-- name: DeleteExpiredTokens :exec
@@ -17,7 +17,7 @@ DELETE FROM tokens WHERE expires_at < NOW()
 `
 
 func (q *Queries) DeleteExpiredTokens(ctx context.Context) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.DeleteExpiredTokens")
+	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteExpiredTokens")
 	defer span.End()
 	_, err := q.db.Exec(ctx, deleteExpiredTokens)
 	return err
@@ -35,7 +35,7 @@ type GetTokenByJTIParams struct {
 }
 
 func (q *Queries) GetTokenByJTI(ctx context.Context, arg GetTokenByJTIParams) (*Token, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.GetTokenByJTI")
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetTokenByJTI")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getTokenByJTI, arg.Jti)
 	var i Token
@@ -64,7 +64,7 @@ type RevokeAllUserTokensParams struct {
 }
 
 func (q *Queries) RevokeAllUserTokens(ctx context.Context, arg RevokeAllUserTokensParams) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.RevokeAllUserTokens")
+	ctx, span := tracing.StartTracing(ctx, "Queries.RevokeAllUserTokens")
 	defer span.End()
 	_, err := q.db.Exec(ctx, revokeAllUserTokens, arg.UserID)
 	return err
@@ -87,7 +87,7 @@ type UpsertTokenParams struct {
 }
 
 func (q *Queries) UpsertToken(ctx context.Context, arg UpsertTokenParams) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.UpsertToken")
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpsertToken")
 	defer span.End()
 	_, err := q.db.Exec(ctx, upsertToken,
 		arg.ID,

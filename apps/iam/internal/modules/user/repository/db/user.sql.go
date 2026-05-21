@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/vtuanjsorg/libs/go/telemetry"
+	"github.com/vtuanjsorg/libs/go/tracing"
 )
 
 const countUsers = `-- name: CountUsers :one
@@ -25,7 +25,7 @@ type CountUsersParams struct {
 }
 
 func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.CountUsers")
+	ctx, span := tracing.StartTracing(ctx, "Queries.CountUsers")
 	defer span.End()
 	row := q.db.QueryRow(ctx, countUsers, arg.Status)
 	var count int64
@@ -45,7 +45,7 @@ type DeleteUserParams struct {
 }
 
 func (q *Queries) DeleteUser(ctx context.Context, arg DeleteUserParams) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.DeleteUser")
+	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteUser")
 	defer span.End()
 	_, err := q.db.Exec(ctx, deleteUser, arg.ID)
 	return err
@@ -63,7 +63,7 @@ type GetUserByEmailParams struct {
 }
 
 func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) (*User, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.GetUserByEmail")
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByEmail")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getUserByEmail, arg.Email)
 	var i User
@@ -95,7 +95,7 @@ type GetUserByIDParams struct {
 }
 
 func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.GetUserByID")
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getUserByID, arg.ID)
 	var i User
@@ -130,7 +130,7 @@ type InsertUserParams struct {
 }
 
 func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.InsertUser")
+	ctx, span := tracing.StartTracing(ctx, "Queries.InsertUser")
 	defer span.End()
 	_, err := q.db.Exec(ctx, insertUser,
 		arg.ID,
@@ -160,7 +160,7 @@ type ListUsersParams struct {
 }
 
 func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*User, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.ListUsers")
+	ctx, span := tracing.StartTracing(ctx, "Queries.ListUsers")
 	defer span.End()
 	dynQuery, dynArgs := DynamicSQL(listUsers, []any{arg.Status, arg.Off, arg.Lmt})
 	rows, err := q.db.Query(ctx, dynQuery, dynArgs...)
@@ -206,7 +206,7 @@ type UpdateUserParams struct {
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.UpdateUser")
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateUser")
 	defer span.End()
 	_, err := q.db.Exec(ctx, updateUser,
 		arg.FirstName,

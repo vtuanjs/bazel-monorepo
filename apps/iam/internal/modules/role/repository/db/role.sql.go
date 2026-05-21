@@ -8,7 +8,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/vtuanjsorg/libs/go/telemetry"
+	"github.com/vtuanjsorg/libs/go/tracing"
 )
 
 const deleteRole = `-- name: DeleteRole :exec
@@ -20,7 +20,7 @@ type DeleteRoleParams struct {
 }
 
 func (q *Queries) DeleteRole(ctx context.Context, arg DeleteRoleParams) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.DeleteRole")
+	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteRole")
 	defer span.End()
 	_, err := q.db.Exec(ctx, deleteRole, arg.ID)
 	return err
@@ -38,7 +38,7 @@ type GetPermissionsByRoleIDParams struct {
 }
 
 func (q *Queries) GetPermissionsByRoleID(ctx context.Context, arg GetPermissionsByRoleIDParams) ([]*Permission, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.GetPermissionsByRoleID")
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetPermissionsByRoleID")
 	defer span.End()
 	rows, err := q.db.Query(ctx, getPermissionsByRoleID, arg.RoleID)
 	if err != nil {
@@ -71,7 +71,7 @@ type GetRoleByIDParams struct {
 }
 
 func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*Role, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.GetRoleByID")
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getRoleByID, arg.ID)
 	var i Role
@@ -101,7 +101,7 @@ type GetRoleByNameParams struct {
 }
 
 func (q *Queries) GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*Role, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.GetRoleByName")
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByName")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getRoleByName, arg.Name)
 	var i Role
@@ -130,7 +130,7 @@ type InsertRoleParams struct {
 }
 
 func (q *Queries) InsertRole(ctx context.Context, arg InsertRoleParams) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.InsertRole")
+	ctx, span := tracing.StartTracing(ctx, "Queries.InsertRole")
 	defer span.End()
 	_, err := q.db.Exec(ctx, insertRole, arg.ID, arg.Name, arg.Description)
 	return err
@@ -143,7 +143,7 @@ ORDER BY name
 `
 
 func (q *Queries) ListRoles(ctx context.Context) ([]*Role, error) {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.ListRoles")
+	ctx, span := tracing.StartTracing(ctx, "Queries.ListRoles")
 	defer span.End()
 	rows, err := q.db.Query(ctx, listRoles)
 	if err != nil {
@@ -182,7 +182,7 @@ type UpdateRoleParams struct {
 }
 
 func (q *Queries) UpdateRole(ctx context.Context, arg UpdateRoleParams) error {
-	ctx, span := telemetry.StartTracing(ctx, "Queries.UpdateRole")
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateRole")
 	defer span.End()
 	_, err := q.db.Exec(ctx, updateRole, arg.ID, arg.Name, arg.Description)
 	return err
