@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"go.opentelemetry.io/otel"
+	"github.com/vtuanjsorg/libs/go/telemetry"
 )
 
 const deleteExpiredTokens = `-- name: DeleteExpiredTokens :exec
@@ -17,14 +17,17 @@ DELETE FROM tokens WHERE expires_at < NOW()
 `
 
 func (q *Queries) DeleteExpiredTokens(ctx context.Context) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.DeleteExpiredTokens")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.DeleteExpiredTokens")
 	defer span.End()
 	_, err := q.db.Exec(ctx, deleteExpiredTokens)
 	return err
 }
 
 const getTokenByJTI = `-- name: GetTokenByJTI :one
-SELECT id, user_id, jti, kind, expires_at, revoked_at, created_at FROM tokens WHERE jti = $1 LIMIT 1
+SELECT id, user_id, jti, kind, expires_at, revoked_at, created_at
+FROM tokens
+WHERE jti = $1
+LIMIT 1
 `
 
 type GetTokenByJTIParams struct {
@@ -32,7 +35,7 @@ type GetTokenByJTIParams struct {
 }
 
 func (q *Queries) GetTokenByJTI(ctx context.Context, arg GetTokenByJTIParams) (*Token, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetTokenByJTI")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetTokenByJTI")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getTokenByJTI, arg.Jti)
 	var i Token
@@ -61,7 +64,7 @@ type RevokeAllUserTokensParams struct {
 }
 
 func (q *Queries) RevokeAllUserTokens(ctx context.Context, arg RevokeAllUserTokensParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.RevokeAllUserTokens")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.RevokeAllUserTokens")
 	defer span.End()
 	_, err := q.db.Exec(ctx, revokeAllUserTokens, arg.UserID)
 	return err
@@ -84,7 +87,7 @@ type UpsertTokenParams struct {
 }
 
 func (q *Queries) UpsertToken(ctx context.Context, arg UpsertTokenParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.UpsertToken")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.UpsertToken")
 	defer span.End()
 	_, err := q.db.Exec(ctx, upsertToken,
 		arg.ID,
