@@ -8,7 +8,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
-	"go.opentelemetry.io/otel"
+	"github.com/vtuanjsorg/libs/go/telemetry"
 )
 
 const deleteRole = `-- name: DeleteRole :exec
@@ -20,14 +20,15 @@ type DeleteRoleParams struct {
 }
 
 func (q *Queries) DeleteRole(ctx context.Context, arg DeleteRoleParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.DeleteRole")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.DeleteRole")
 	defer span.End()
 	_, err := q.db.Exec(ctx, deleteRole, arg.ID)
 	return err
 }
 
 const getPermissionsByRoleID = `-- name: GetPermissionsByRoleID :many
-SELECT p.id, p.action FROM permissions p
+SELECT p.id, p.action
+FROM permissions p
 JOIN role_permissions rp ON rp.permission_id = p.id
 WHERE rp.role_id = $1
 `
@@ -37,7 +38,7 @@ type GetPermissionsByRoleIDParams struct {
 }
 
 func (q *Queries) GetPermissionsByRoleID(ctx context.Context, arg GetPermissionsByRoleIDParams) ([]*Permission, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetPermissionsByRoleID")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetPermissionsByRoleID")
 	defer span.End()
 	rows, err := q.db.Query(ctx, getPermissionsByRoleID, arg.RoleID)
 	if err != nil {
@@ -59,7 +60,10 @@ func (q *Queries) GetPermissionsByRoleID(ctx context.Context, arg GetPermissions
 }
 
 const getRoleByID = `-- name: GetRoleByID :one
-SELECT id, name, description, created_at, updated_at, organization_id FROM roles WHERE id = $1 LIMIT 1
+SELECT id, name, description, created_at, updated_at, organization_id
+FROM roles
+WHERE id = $1
+LIMIT 1
 `
 
 type GetRoleByIDParams struct {
@@ -67,7 +71,7 @@ type GetRoleByIDParams struct {
 }
 
 func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*Role, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetRoleByID")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetRoleByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getRoleByID, arg.ID)
 	var i Role
@@ -86,7 +90,10 @@ func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*Role
 }
 
 const getRoleByName = `-- name: GetRoleByName :one
-SELECT id, name, description, created_at, updated_at, organization_id FROM roles WHERE name = $1 LIMIT 1
+SELECT id, name, description, created_at, updated_at, organization_id
+FROM roles
+WHERE name = $1
+LIMIT 1
 `
 
 type GetRoleByNameParams struct {
@@ -94,7 +101,7 @@ type GetRoleByNameParams struct {
 }
 
 func (q *Queries) GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*Role, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetRoleByName")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetRoleByName")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getRoleByName, arg.Name)
 	var i Role
@@ -123,18 +130,20 @@ type InsertRoleParams struct {
 }
 
 func (q *Queries) InsertRole(ctx context.Context, arg InsertRoleParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.InsertRole")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.InsertRole")
 	defer span.End()
 	_, err := q.db.Exec(ctx, insertRole, arg.ID, arg.Name, arg.Description)
 	return err
 }
 
 const listRoles = `-- name: ListRoles :many
-SELECT id, name, description, created_at, updated_at, organization_id FROM roles ORDER BY name
+SELECT id, name, description, created_at, updated_at, organization_id
+FROM roles
+ORDER BY name
 `
 
 func (q *Queries) ListRoles(ctx context.Context) ([]*Role, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.ListRoles")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.ListRoles")
 	defer span.End()
 	rows, err := q.db.Query(ctx, listRoles)
 	if err != nil {
@@ -173,7 +182,7 @@ type UpdateRoleParams struct {
 }
 
 func (q *Queries) UpdateRole(ctx context.Context, arg UpdateRoleParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.UpdateRole")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.UpdateRole")
 	defer span.End()
 	_, err := q.db.Exec(ctx, updateRole, arg.ID, arg.Name, arg.Description)
 	return err
