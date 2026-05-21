@@ -27,7 +27,7 @@ import (
 	roletransport "github.com/vtuanjsorg/apps/iam/internal/modules/role/transport"
 	roleusecase "github.com/vtuanjsorg/apps/iam/internal/modules/role/usecase"
 	sharedjwt "github.com/vtuanjsorg/libs/go/jwt"
-	"github.com/vtuanjsorg/libs/go/telemetry"
+	"github.com/vtuanjsorg/libs/go/tracing"
 	tokenrepo "github.com/vtuanjsorg/apps/iam/internal/modules/token/repository"
 	tokendb "github.com/vtuanjsorg/apps/iam/internal/modules/token/repository/db"
 	userrepo "github.com/vtuanjsorg/apps/iam/internal/modules/user/repository"
@@ -45,7 +45,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 
-	shutdown, err := telemetry.Init(ctx, telemetry.Config{
+	shutdown, err := tracing.Init(ctx, tracing.Config{
 		ServiceName:  "iam",
 		OTLPEndpoint: cfg.OTLPEndpoint,
 		MetricsPort:  cfg.MetricsPort,
@@ -56,7 +56,7 @@ func main() {
 	}
 	defer shutdown(context.Background())
 
-	pool, err := pgxpool.New(ctx, cfg.Database.DSN)
+	pool, err := pgxpool.New(ctx, cfg.Database.URL)
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}

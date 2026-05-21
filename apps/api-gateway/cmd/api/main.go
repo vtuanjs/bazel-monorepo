@@ -9,7 +9,7 @@ import (
 
 	"github.com/vtuanjsorg/apps/api-gateway/internal/config"
 	"github.com/vtuanjsorg/apps/api-gateway/internal/handlers"
-	telemetry "github.com/vtuanjsorg/libs/go/telemetry"
+	"github.com/vtuanjsorg/libs/go/tracing"
 )
 
 func main() {
@@ -22,7 +22,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 
-	shutdown, err := telemetry.Init(ctx, telemetry.Config{
+	shutdown, err := tracing.Init(ctx, tracing.Config{
 		ServiceName:  "api-gateway",
 		OTLPEndpoint: cfg.OTLPEndpoint,
 		MetricsPort:  cfg.MetricsPort,
