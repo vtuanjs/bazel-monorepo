@@ -24,7 +24,7 @@ go_library(
         "//apps/iam/internal/modules/user/usecase",
         "//libs/go/buf/iam/v1/iamv1connect",
         "//libs/go/jwt",
-        "//libs/go/telemetry",
+        "//libs/go/tracing",
         "@com_connectrpc_connect//:connect",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@org_golang_x_net//http2",

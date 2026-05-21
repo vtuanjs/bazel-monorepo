@@ -8,7 +8,7 @@ go_library(
     deps = [
         "//apps/identity/internal/config",
         "//apps/identity/internal/handlers",
-        "//libs/go/telemetry",
+        "//libs/go/tracing",
     ],
 )
 
