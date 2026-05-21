@@ -50,6 +50,8 @@ build-all:
 
 check:
     just generate
+    go mod tidy
+    bazel mod tidy
     bazel build //...
     bazel test //...
 
