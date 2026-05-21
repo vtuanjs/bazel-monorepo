@@ -174,6 +174,11 @@ migrate-local SERVICE:
     set -a; source apps/{{SERVICE}}/.env; [[ -f apps/{{SERVICE}}/.env.local ]] && source apps/{{SERVICE}}/.env.local || true; set +a
     goose -dir apps/{{SERVICE}}/migrations postgres "$DATABASE_URL" up
 
+# Regenerate sqlc db packages for an app
+# Usage: just sqlc iam
+sqlc APP:
+    cd apps/{{APP}} && sqlc generate && go generate ./...
+
 # Run goose migrations for iam (uses sql/migration/ not migrations/)
 # Usage: just iam-migrate
 iam-migrate:
