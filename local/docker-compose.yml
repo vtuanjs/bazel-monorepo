@@ -8,6 +8,7 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./local/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql
 
   redis:
     image: redis:7
@@ -32,7 +33,7 @@ services:
       - path: apps/api-gateway/.env.local
         required: false
     environment:
-      DATABASE_URL: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/api_gateway?sslmode=disable
       IDENTITY_URL: http://identity:8081
       PAYMENTS_URL: http://payments:8082
 
@@ -49,7 +50,7 @@ services:
       - path: apps/payments/.env.local
         required: false
     environment:
-      DATABASE_URL: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/payments?sslmode=disable
 
   identity:
     image: vtuanjsorg/identity:local
@@ -64,7 +65,21 @@ services:
       - path: apps/identity/.env.local
         required: false
     environment:
-      DATABASE_URL: postgresql://postgres:dev@postgres:5432/vtuanjsorg?sslmode=disable
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/identity?sslmode=disable
+
+  iam:
+    image: vtuanjsorg/iam:local
+    profiles: ["iam", "team-iam", "full"]
+    ports:
+      - "8083:8083"
+    depends_on:
+      - postgres
+    env_file:
+      - apps/iam/.env
+      - path: apps/iam/.env.local
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/iam?sslmode=disable
 
   web:
     image: vtuanjsorg/web:local
