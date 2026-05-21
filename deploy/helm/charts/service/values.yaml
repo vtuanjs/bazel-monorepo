@@ -32,6 +32,10 @@ resources:
     cpu: 500m
     memory: 256Mi
 
+# Non-sensitive env vars injected via ConfigMap. Secrets (DATABASE_URL, JWT_SECRET, etc.)
+# belong in the <name>-secrets Kubernetes Secret.
+env: {}
+
 probes:
   liveness:
     path: /healthz

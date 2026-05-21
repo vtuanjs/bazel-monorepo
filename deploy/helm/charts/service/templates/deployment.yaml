@@ -28,6 +28,10 @@ spec:
             - secretRef:
                 name: {{ .Values.dbCredentialsSecret }}
             {{- end }}
+            {{- if .Values.env }}
+            - configMapRef:
+                name: {{ .Values.name }}-env
+            {{- end }}
           livenessProbe:
             httpGet:
               path: {{ .Values.probes.liveness.path }}
