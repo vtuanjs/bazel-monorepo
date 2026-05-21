@@ -26,9 +26,9 @@ just deps                     # start infra (Postgres :5432, Redis :6379, NATS :
 just dev <app>                # hot reload
 just decrypt-env <service>    # decrypt apps/<service>/.env.enc → .env
 
-# Migrations
-just deps && just migrate-local <service>
-just deps && just iam-migrate  # iam uses sql/migration/ not migrations/
+# Migrations (direct goose scripts — no Go migration code)
+just deps && just migrate <app>   # auto-detects apps/<app>/sql/migration/ or apps/<app>/migrations/
+just deps && just seed <app>      # uses apps/<app>/sql/seed/ (goose_seed_revisions table)
 ```
 
 ## Architecture
@@ -37,7 +37,7 @@ Polyglot monorepo (Go services, TypeScript frontend, Protocol Buffers, Terraform
 
 ```
 apps/      # api-gateway, payments, identity, iam (Go); web (TS)
-libs/go/   # auth, database, telemetry, errs, api, buf (generated stubs), val, retry, chunk, must
+libs/go/   # auth, database, tracing, errs, api, buf (generated stubs), val, retry, chunk, must
 libs/ts/   # ui (React), api-client (committed TS proto stubs)
 proto/     # contracts versioned by domain (payments/v1, iam/v1)
 deploy/    # Helm + Terraform — NOT under Bazel (.bazelignore)
@@ -56,8 +56,8 @@ deploy/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 
 | Library | Key exports |
 |---|---|
-| `database` | `Connect`, `Migrate`, `Seed` |
-| `telemetry` | `Init` — OTLP traces + Prometheus metrics; `StartTracing(ctx, name)` — start a span |
+| `database` | `Connect` |
+| `tracing` | `Init` — OTLP traces + Prometheus metrics; `StartTracing(ctx, name)` — start a span |
 | `auth` | `Validator`, `NoOpValidator`, `Claims` |
 | `errs` | Typed error codes, `NewXxxError()`, `Check()`, `IsCode()` |
 | `api` | `NewRPCError(err)`, `ResOK[T](msg)` |
