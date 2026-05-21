@@ -42,3 +42,9 @@ variable "services" {
   description = "Service names that need a DATABASE_URL secret pointing at this postgres instance."
   default     = []
 }
+
+variable "databases" {
+  type        = list(string)
+  description = "Extra databases to create on first start (idempotent). Each service in var.services also gets its own database."
+  default     = []
+}
