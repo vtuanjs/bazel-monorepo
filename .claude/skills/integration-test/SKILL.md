@@ -4,108 +4,114 @@ description: Write an integration test for a usecase method, appending to temp_t
 argument-hint: "<usecase method to test>"
 ---
 
-Write an integration test for **$ARGUMENTS** — calls usecase directly against real DB, no gRPC/HTTP layer. Lives in `temp_test.go` (gitignored) in the usecase package.
+Write an integration test for **$ARGUMENTS** — calls usecase directly against real DB, no gRPC/HTTP layer. Lives in `temp_test.go` in the usecase package.
 
 ## Steps
 
 ### 1. Read the usecase
-Find the usecase struct name, which fields the method touches, and the interfaces each field satisfies (check `repository/storage.go`).
+
+Find which struct (`Command` or `Query`) owns the method, and which `domain.Repository` fields it accesses. Check `abtraction.go` in the module's `usecase/` package:
+
+```
+apps/iam/internal/modules/<module>/usecase/abtraction.go
+```
 
 ### 2. Find or create temp_test.go
 
 ```bash
-grep -rl "database.NewPool\|PostgresDatabaseConfig" ./internal/eureka/v2/modules/<module>/usecase/
+ls apps/iam/internal/modules/<module>/usecase/temp_test.go 2>/dev/null
 ```
 
-- **Found**: reuse its DB config, JWT claim setup, and no-op types already defined
-- **Not found**: create `temp_test.go` with the structure below; ask user for DB credentials (user, port, host, DBName, resource_path, userID)
+- **Found**: reuse the existing `pool` setup already defined in the file
+- **Not found**: create with the structure below; ask the user for the Postgres DSN (e.g. `postgresql://postgres:dev@localhost:5432/app`)
 
 ### 3. Map fields to concrete implementations
 
-```bash
-grep -rn "func.*<MethodName>" internal/eureka/v2/modules/ --include="*.go" | grep -v "_test.go\|mock"
+Each `Command`/`Query` field is a `domain.Repository` interface. Wire it from the module's `repository/` package using `NewPostgres(<module>db.New(pool))`:
+
+| Field type | Constructor | Import aliases |
+|---|---|---|
+| `user/domain.Repository` | `userrepo.NewPostgres(userdb.New(pool))` | `userrepo`, `userdb` |
+| `role/domain.Repository` | `rolerepo.NewPostgres(roledb.New(pool))` | `rolerepo`, `roledb` |
+| `token/domain.Repository` | `tokenrepo.NewPostgres(tokendb.New(pool))` | `tokenrepo`, `tokendb` |
+| `org/domain.Repository` | `orgrepo.NewPostgres(orgdb.New(pool))` | `orgrepo`, `orgdb` |
+
+For `auth.Command`, also wire a `sharedjwt.Config`:
+```go
+jwtCfg, _ := sharedjwt.NewConfig("dev-secret", "15m", "7d")
 ```
 
-- `module/repository/postgres/<repo>.go` — always use constructor (`postgres.NewSubmissionRepo()`), never bare struct literal (leaves internal `querier` nil → panic)
-- `module/repository/postgres/db/` — sqlc querier; init with `db.New()` aliased as `module_db`
-- Cross-module: another module's `repository/postgres/` (e.g. `book_postgres.NewLearningSubmissionRepo()`)
-- External services (Kafka, HTTP): no-op struct returning `nil`
+Wire **only** the fields the target method actually uses; leave others nil.
 
 ### 4. Write the test
 
 ```go
-// no-op for external services only
-type NoopSubmissionPublisher struct{}
+package usecase_test
 
-func (n *NoopSubmissionPublisher) PublishSubmissionRemoval(_ context.Context, _ domain.SubmissionRemoval) error {
-	return nil
-}
+import (
+	"context"
+	"fmt"
+	"testing"
 
-func TestAssessmentUsecaseImpl_ResetStudentStudyPlan(t *testing.T) {
-	cfg := configs.PostgresDatabaseConfig{
-		MaxConns: 1,
-		User:     "<db-user>",
-		Password: "",
-		Host:     "127.0.0.1",
-		Port:     "<proxy-port>",
-		DBName:   "eureka",
-	}
+	"github.com/jackc/pgx/v5/pgxpool"
 
-	zapLogger := logger.NewZapLogger(zap.DebugLevel.String(), true)
-	pool, _, _ := database.NewPool(context.Background(), zapLogger, cfg)
-	eurekaDB := &database.DBTrace{DB: pool}
+	rolerepo "github.com/vtuanjsorg/apps/iam/internal/modules/role/repository"
+	roledb   "github.com/vtuanjsorg/apps/iam/internal/modules/role/repository/db"
+	domain   "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain"
+	userusecase "github.com/vtuanjsorg/apps/iam/internal/modules/user/usecase"
+	userrepo "github.com/vtuanjsorg/apps/iam/internal/modules/user/repository"
+	userdb   "github.com/vtuanjsorg/apps/iam/internal/modules/user/repository/db"
+)
 
+func TestUserCommand_Create(t *testing.T) {
 	ctx := context.Background()
-	claim := interceptors.CustomClaims{
-		Manabie: &interceptors.ManabieClaims{
-			ResourcePath: "<resource-path>",
-			DefaultRole:  constants.RoleMarkingStaff,
-			UserGroup:    entities.UserGroupSchoolAdmin,
-			UserID:       "<user-id>",
-		},
-	}
-	ctx = interceptors.ContextWithJWTClaims(ctx, &claim)
-	ctx = interceptors.ContextWithUserRoles(ctx, []string{constants.RoleMarkingStaff})
-	ctx = interceptors.ContextWithUserID(ctx, "<user-id>")
 
-	sut := &AssessmentUsecaseImpl{
-		DB:                            eurekaDB,
-		AssessmentQuerier:             assessment_db.New(),
-		SubmissionRemoverRepo:         postgres.NewSubmissionRepo(),
-		SessionRemoverRepo:            postgres.NewAssessmentSessionRepo(),
-		FeedbackSessionRemoverRepo:    postgres.NewFeedbackSessionRepo(),
-		LearningTimeWriterRepo:        learning_time_postgres.NewLearningTimePostgresRepo(),
-		LearningSubmissionRemoverRepo: book_postgres.NewLearningSubmissionRepo(),
-		SubmissionRemovalPublisher:    &NoopSubmissionPublisher{},
+	pool, err := pgxpool.New(ctx, "postgresql://postgres:dev@localhost:5432/app")
+	if err != nil {
+		t.Fatal(err)
 	}
+	defer pool.Close()
 
-	t.Run("ResetStudentStudyPlan", func(t *testing.T) {
-		err := sut.ResetStudentStudyPlan(ctx, "TODO: course-id", []string{"TODO: student-id"})
+	sut := userusecase.NewCommand(
+		userrepo.NewPostgres(userdb.New(pool)),
+		rolerepo.NewPostgres(roledb.New(pool)),
+	)
+
+	t.Run("Create", func(t *testing.T) {
+		out, err := sut.Create(ctx, domain.CreateInput{
+			Email:     "TODO: test@example.com",
+			Password:  "TODO: password",
+			FirstName: "TODO: First",
+			LastName:  "TODO: Last",
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Println("ResetStudentStudyPlan OK")
+		fmt.Printf("Create OK: %+v\n", out)
 	})
 }
 ```
 
-- Wire only fields the method actually uses; leave others zero/nil
-- External services (Kafka, Unleash) → no-op structs returning `nil`
-- Leave domain IDs as `"TODO: ..."` — user fills in before running
-- Define no-op types above the test function; skip if already defined in file
+- `package usecase_test` (black-box) is preferred; use `package usecase` only when accessing unexported fields
+- Leave domain IDs / emails / inputs as `"TODO: ..."` — user fills in before running
+- No JWT context injection needed — auth is enforced at the HTTP middleware layer, not inside usecases
+- Define no-op types only if the usecase takes an interface for an external service (Kafka, email, etc.)
 
 ### 5. Verify and run
 
 ```bash
-# Verify compilation
-go build ./internal/eureka/v2/modules/<module>/usecase/...
+# Regenerate BUILD.bazel after adding imports
+bazel run //:gazelle -- update apps/iam
 
-# Run test (requires cloud SQL proxy running locally)
-go test ./internal/eureka/v2/modules/<module>/usecase/... -run ^Test<Struct>_<Method>$ -v
+# Verify compilation
+bazel build //apps/iam/internal/modules/<module>/usecase/...
+
+# Run against local Postgres (just deps must be running)
+go test ./apps/iam/internal/modules/<module>/usecase/... -run ^Test<Struct>_<Method>$ -v
 ```
 
-## Import ordering (gci enforced)
+## Import ordering (goimports enforced)
 
-`stdlib → github.com/manabie-com (alphabetical) → third-party`
+`stdlib → third-party (github.com/jackc, connectrpc, …) → internal (github.com/vtuanjsorg/…)`
 
-Use module-scoped aliases to avoid collision with `db database.Ext`: `assessment_db`, `book_postgres`, `learning_time_postgres`
+Use module-scoped aliases to avoid base-name collisions between packages: `userrepo`/`userdb`, `rolerepo`/`roledb`, etc.
