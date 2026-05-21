@@ -11,7 +11,6 @@ import (
 type Querier interface {
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)
 	DeleteUser(ctx context.Context, arg DeleteUserParams) error
-	ExistsUserByEmail(ctx context.Context, arg ExistsUserByEmailParams) (bool, error)
 	GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) (*User, error)
 	GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User, error)
 	InsertUser(ctx context.Context, arg InsertUserParams) error

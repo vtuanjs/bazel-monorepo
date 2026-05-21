@@ -12,8 +12,8 @@ go_library(
     importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/user/repository/db",
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
+        "//libs/go/telemetry",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
-        "@io_opentelemetry_go_otel//:otel",
     ],
 )

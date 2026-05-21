@@ -64,7 +64,11 @@ func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User,
 }
 
 func (r *userRepo) ExistsByEmail(ctx context.Context, email string) (bool, error) {
-	return r.q.ExistsUserByEmail(ctx, userdb.ExistsUserByEmailParams{Email: email})
+	row, err := r.q.GetUserByEmail(ctx, userdb.GetUserByEmailParams{Email: email})
+	if err != nil {
+		return false, err
+	}
+	return row != nil, nil
 }
 
 func (r *userRepo) Update(ctx context.Context, u *domain.User) error {
@@ -89,13 +93,17 @@ func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domai
 	}
 	rows, err := r.q.ListUsers(ctx, userdb.ListUsersParams{
 		Status: status,
-		Limit:  int32(params.Limit),
-		Offset: int32((params.Page - 1) * params.Limit),
+		Off:    int32((params.Page - 1) * params.Limit),
+		Lmt:    int32(params.Limit),
 	})
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := r.q.CountUsers(ctx, userdb.CountUsersParams{Status: status})
+	var statusStr string
+	if status != nil {
+		statusStr = *status
+	}
+	total, err := r.q.CountUsers(ctx, userdb.CountUsersParams{Status: statusStr})
 	if err != nil {
 		return nil, 0, err
 	}

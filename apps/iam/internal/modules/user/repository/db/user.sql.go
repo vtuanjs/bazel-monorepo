@@ -9,26 +9,25 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"go.opentelemetry.io/otel"
+	"github.com/vtuanjsorg/libs/go/telemetry"
 )
 
 const countUsers = `-- name: CountUsers :one
 SELECT COUNT(*)
 FROM users
 WHERE
-	1 = 1
-	AND status = $1 -- :if $1
+    1 = 1
+    AND status = $1
 `
 
 type CountUsersParams struct {
-	Status *string
+	Status string
 }
 
 func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.CountUsers")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.CountUsers")
 	defer span.End()
-	dynQuery, dynArgs := DynamicSQL(countUsers, []any{arg.Status})
-	row := q.db.QueryRow(ctx, dynQuery, dynArgs...)
+	row := q.db.QueryRow(ctx, countUsers, arg.Status)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -46,34 +45,17 @@ type DeleteUserParams struct {
 }
 
 func (q *Queries) DeleteUser(ctx context.Context, arg DeleteUserParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.DeleteUser")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.DeleteUser")
 	defer span.End()
 	_, err := q.db.Exec(ctx, deleteUser, arg.ID)
 	return err
 }
 
-const existsUserByEmail = `-- name: ExistsUserByEmail :one
-SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)
-`
-
-type ExistsUserByEmailParams struct {
-	Email string
-}
-
-func (q *Queries) ExistsUserByEmail(ctx context.Context, arg ExistsUserByEmailParams) (bool, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.ExistsUserByEmail")
-	defer span.End()
-	row := q.db.QueryRow(ctx, existsUserByEmail, arg.Email)
-	var exists bool
-	err := row.Scan(&exists)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return exists, nil
-	}
-	return exists, err
-}
-
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password, first_name, last_name, status, created_at, updated_at FROM users WHERE email = $1 LIMIT 1
+SELECT id, email, password, first_name, last_name, status, created_at, updated_at
+FROM users
+WHERE email = $1
+LIMIT 1
 `
 
 type GetUserByEmailParams struct {
@@ -81,7 +63,7 @@ type GetUserByEmailParams struct {
 }
 
 func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) (*User, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetUserByEmail")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetUserByEmail")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getUserByEmail, arg.Email)
 	var i User
@@ -102,7 +84,10 @@ func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) 
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password, first_name, last_name, status, created_at, updated_at FROM users WHERE id = $1 LIMIT 1
+SELECT id, email, password, first_name, last_name, status, created_at, updated_at
+FROM users
+WHERE id = $1
+LIMIT 1
 `
 
 type GetUserByIDParams struct {
@@ -110,7 +95,7 @@ type GetUserByIDParams struct {
 }
 
 func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.GetUserByID")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.GetUserByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getUserByID, arg.ID)
 	var i User
@@ -145,7 +130,7 @@ type InsertUserParams struct {
 }
 
 func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.InsertUser")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.InsertUser")
 	defer span.End()
 	_, err := q.db.Exec(ctx, insertUser,
 		arg.ID,
@@ -159,24 +144,25 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, email, password, first_name, last_name, status, created_at, updated_at FROM users
+SELECT id, email, password, first_name, last_name, status, created_at, updated_at
+FROM users
 WHERE
-	1 = 1
-	AND status = $1 -- :if $1
+    1 = 1
+    AND status = $1 -- :if $1
 ORDER BY created_at DESC
 LIMIT $3 OFFSET $2
 `
 
 type ListUsersParams struct {
 	Status *string
-	Offset int32
-	Limit  int32
+	Off    int32
+	Lmt    int32
 }
 
 func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*User, error) {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.ListUsers")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.ListUsers")
 	defer span.End()
-	dynQuery, dynArgs := DynamicSQL(listUsers, []any{arg.Status, arg.Offset, arg.Limit})
+	dynQuery, dynArgs := DynamicSQL(listUsers, []any{arg.Status, arg.Off, arg.Lmt})
 	rows, err := q.db.Query(ctx, dynQuery, dynArgs...)
 	if err != nil {
 		return nil, err
@@ -220,7 +206,7 @@ type UpdateUserParams struct {
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
-	ctx, span := otel.Tracer("iam").Start(ctx, "Queries.UpdateUser")
+	ctx, span := telemetry.StartTracing(ctx, "Queries.UpdateUser")
 	defer span.End()
 	_, err := q.db.Exec(ctx, updateUser,
 		arg.FirstName,
