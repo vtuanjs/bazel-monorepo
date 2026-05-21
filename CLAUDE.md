@@ -111,9 +111,11 @@ dlv exec ./bazel-bin/apps/payments/cmd/api_/payments
 
 ### Database migrations
 ```bash
-just deps && just migrate-local <service>   # run migrations locally with goose
+just deps && just migrate-local <service>   # run migrations locally with goose (apps/<service>/migrations/)
+just deps && just iam-migrate               # iam uses sql/migration/ not migrations/
+just deps && just iam-seed                  # iam seeds tracked in goose_seed_revisions table
 ```
-SQL files live at `apps/<service>/migrations/` and are passed to the Helm pre-upgrade Job via `--set-file` at deploy time. They are **not** embedded in the Go binary.
+SQL files live at `apps/<service>/migrations/` for most services. **Exception: apps/iam** uses `apps/iam/sql/migration/` for schema migrations and `apps/iam/sql/seed/` for seed data. Files are passed to the Helm pre-upgrade Job via `--set-file` at deploy time. They are **not** embedded in the Go binary.
 
 ## Architecture
 
@@ -166,6 +168,7 @@ Container → your laptop: use `host.docker.internal:<port>`. Your laptop → co
 | Platform (`@vtuanjsorg/platform`) | api-gateway, build system, CI, shared platform libs, CODEOWNERS default |
 | Payments (`@vtuanjsorg/payments`) | apps/payments, proto/payments/, libs/go/buf |
 | Identity (`@vtuanjsorg/identity`) | apps/identity, libs/go/auth |
+| IAM (`@vtuanjsorg/iam`) | apps/iam, proto/iam/, libs/go/buf/iam/ — ConnectRPC service (pgx/v5, viper, golang-jwt) |
 | Frontend (`@vtuanjsorg/frontend`) | apps/web, libs/ts/ui |
 
 CODEOWNERS auto-assigns reviewers on every PR. Platform team doesn't gate product work; they own tooling/infra.
@@ -194,9 +197,15 @@ apps/<service>/
 | Library | Key exports |
 |---|---|
 | `telemetry` | `Init(ctx, Config) (shutdown, error)` — OTLP gRPC traces + Prometheus metrics on MetricsPort |
-| `database` | `Connect(*Config) (*sql.DB, error)` — wraps lib/pq |
+| `database` | `Connect(*Config) (*sql.DB, error)` — wraps lib/pq; `Migrate(db, fs, dir)` goose migrations; `Seed(db, fs, dir)` goose seeds (table: `goose_seed_revisions`) |
 | `auth` | `Validator` interface, `NoOpValidator` (dev), `Claims` |
-| `buf` | Generated Go gRPC stubs (payments/v1); not committed, built by Bazel from `proto/` |
+| `buf` | Generated Go ConnectRPC stubs (payments/v1, iam/v1); not committed, built by Bazel from `proto/` |
+| `errs` | Typed error codes + `NewXxxError()` constructors, `Check()`, `IsCode()`, `IsKey()` |
+| `api` | `NewRPCError(err) *connect.Error` maps errs.Code → connect.Code; `ResOK[T](msg) response` |
+| `val` | `Or[T]()`, `Ptr[T]()`, `Deref[T]()` generic helpers |
+| `retry` | `Do(maxAttempts, baseDelay, fn)` exponential backoff |
+| `chunk` | `Of[T](slice, n)` slice chunker |
+| `must` | `Must[T](v, err)` and `OK(err)` panic helpers for init code |
 
 ### Go dependency constraints
 Current toolchain: Go **1.24.3** / rules_go **0.50.1** (does not support Go 1.25+). Before upgrading any package: check its `go.mod` directive is ≤ 1.24.3 and run `bazel build //libs/go/...` after `go get`. Known-safe ceiling versions are documented in `.claude/rules/go-deps.md`.
