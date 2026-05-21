@@ -14,12 +14,14 @@ run: deps build-all
     just decrypt-env api-gateway
     just decrypt-env payments
     just decrypt-env identity
+    just decrypt-env iam
     just decrypt-env web
-    just migrate-local api-gateway
-    just migrate-local payments
-    just migrate-local identity
+    just migrate api-gateway
+    just migrate payments
+    just migrate identity
+    just migrate iam
     {{_dc}} --profile full up -d
-    @echo "All services running at: web=:3000 api-gateway=:8080 payments=:8082 identity=:8081"
+    @echo "All services running at: web=:3000 api-gateway=:8080 payments=:8082 identity=:8081 iam=:8083"
 
 ps:
     {{_dc}} ps
@@ -45,6 +47,7 @@ build-all:
     just build api-gateway
     just build payments
     just build identity
+    just build iam
     just build web
     @echo "All service images built"
 
@@ -165,37 +168,33 @@ update-sops-keys:
 
 # ─── Database ─────────────────────────────────────────────────────────────────
 
-# Run goose migrations locally for a service (requires: just deps)
-# Usage: just migrate-local payments
-migrate-local SERVICE:
+# Run goose migrations for an app (requires: just deps)
+# Detects apps/<app>/sql/migration/ or apps/<app>/migrations/
+# Usage: just migrate payments
+migrate APP:
     #!/usr/bin/env bash
     set -euo pipefail
-    just decrypt-env {{SERVICE}}
-    set -a; source apps/{{SERVICE}}/.env; [[ -f apps/{{SERVICE}}/.env.local ]] && source apps/{{SERVICE}}/.env.local || true; set +a
-    goose -dir apps/{{SERVICE}}/migrations postgres "$DATABASE_URL" up
+    just decrypt-env {{APP}}
+    set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
+    if [[ -d apps/{{APP}}/sql/migration ]]; then
+        goose -dir apps/{{APP}}/sql/migration postgres "$DATABASE_URL" up
+    else
+        goose -dir apps/{{APP}}/migrations postgres "$DATABASE_URL" up
+    fi
 
 # Regenerate sqlc db packages for an app
 # Usage: just sqlc iam
 sqlc APP:
     cd apps/{{APP}} && sqlc generate && go generate ./...
 
-# Run goose migrations for iam (uses sql/migration/ not migrations/)
-# Usage: just iam-migrate
-iam-migrate:
+# Run goose seed files for an app (uses separate goose_seed_revisions table)
+# Usage: just seed iam
+seed APP:
     #!/usr/bin/env bash
     set -euo pipefail
-    just decrypt-env iam
-    set -a; source apps/iam/.env; [[ -f apps/iam/.env.local ]] && source apps/iam/.env.local || true; set +a
-    goose -dir apps/iam/sql/migration postgres "$DATABASE_URL" up
-
-# Run goose seed files for iam (uses separate goose_seed_revisions table)
-# Usage: just iam-seed
-iam-seed:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    just decrypt-env iam
-    set -a; source apps/iam/.env; [[ -f apps/iam/.env.local ]] && source apps/iam/.env.local || true; set +a
-    GOOSE_TABLE=goose_seed_revisions goose -dir apps/iam/sql/seed postgres "$DATABASE_URL" up
+    just decrypt-env {{APP}}
+    set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
+    GOOSE_TABLE=goose_seed_revisions goose -dir apps/{{APP}}/sql/seed postgres "$DATABASE_URL" up
 
 # ─── Terragrunt ────────────────────────────────────────────────────────────────
 # Clusters: local (kind, no credentials) | cloud (AWS, requires AWS_PROFILE)
@@ -270,6 +269,7 @@ helm-deploy-all:
     just helm-deploy api-gateway
     just helm-deploy payments
     just helm-deploy identity
+    just helm-deploy iam
     just helm-deploy web
 
 # Show status of all releases.
