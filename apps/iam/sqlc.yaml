@@ -95,10 +95,10 @@ sql:
           query_parameter_limit: 0
           emit_err_nil_if_no_rows: true
           emit_tracing:
-            import: "github.com/vtuanjsorg/libs/go/telemetry"
-            package: "telemetry"
+            import: "github.com/vtuanjsorg/libs/go/tracing"
+            package: "tracing"
             code:
-              - "ctx, span := telemetry.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -123,10 +123,10 @@ sql:
           query_parameter_limit: 0
           emit_err_nil_if_no_rows: true
           emit_tracing:
-            import: "github.com/vtuanjsorg/libs/go/telemetry"
-            package: "telemetry"
+            import: "github.com/vtuanjsorg/libs/go/tracing"
+            package: "tracing"
             code:
-              - "ctx, span := telemetry.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -151,10 +151,10 @@ sql:
           query_parameter_limit: 0
           emit_err_nil_if_no_rows: true
           emit_tracing:
-            import: "github.com/vtuanjsorg/libs/go/telemetry"
-            package: "telemetry"
+            import: "github.com/vtuanjsorg/libs/go/tracing"
+            package: "tracing"
             code:
-              - "ctx, span := telemetry.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -179,10 +179,10 @@ sql:
           query_parameter_limit: 0
           emit_err_nil_if_no_rows: true
           emit_tracing:
-            import: "github.com/vtuanjsorg/libs/go/telemetry"
-            package: "telemetry"
+            import: "github.com/vtuanjsorg/libs/go/tracing"
+            package: "tracing"
             code:
-              - "ctx, span := telemetry.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
