@@ -1,0 +1,26 @@
+purpose: Create ad-hoc bash scripts for one-off database changes in this monorepo following naming and template conventions.
+
+key_features:
+  - File path: scripts/ad-hoc/sql/{team}/{feature}/{YYYYMMDD}-{description}-{env}.bash
+  - Environment must be last filename segment (prod/preprod/stag/dorp/uat)
+  - Team-to-database mapping table (13 team entries)
+  - Bash template with psql heredoc and strict mode (set -euo pipefail)
+  - DB connection via injected env vars (DB_HOST, DB_USER, DB_PREFIX, DB_PORT) — never hardcoded
+  - Safety flags: ON_ERROR_STOP=1, single-transaction, echo-all
+  - Idempotency: ON CONFLICT DO NOTHING on INSERTs
+  - CLI argument documentation in comments
+  - Scaffold with TODO placeholder if SQL content unknown
+  - 4-step workflow: parse → path → write → confirm
+
+commands_tools:
+  - psql
+  - bash (heredoc)
+
+triggers:
+  - "create an ad-hoc script"
+  - "write a one-off SQL for prod"
+  - "ad-hoc for architect/eureka/usermgmt/etc."
+  - "I need to update data in prod/stag/preprod"
+  - "one-off SQL script"
+  - "database migration script for a specific environment"
+  - "scripts/ad-hoc/"
