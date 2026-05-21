@@ -7,6 +7,6 @@ go_library(
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
         "//apps/iam/internal/modules/user/repository/db",
-        "@org_uber_go_mock//gomock:go_default_library",
+        "@org_uber_go_mock//gomock",
     ],
 )
