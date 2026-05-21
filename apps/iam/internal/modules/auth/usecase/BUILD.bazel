@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abtraction.go",
+        "dto.go",
+        "issue_token_pair.go",
+        "login.go",
+        "logout.go",
+        "refresh.go",
+    ],
+    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/auth/usecase",
+    visibility = ["//apps/iam:__subpackages__"],
+    deps = [
+        "//apps/iam/internal/modules/token/domain",
+        "//apps/iam/internal/modules/user/domain",
+        "//libs/go/crypto",
+        "//libs/go/jwt",
+        "@com_github_google_uuid//:uuid",
+    ],
+)

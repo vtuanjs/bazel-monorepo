@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "transport",
+    srcs = ["handler.go"],
+    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/auth/transport",
+    visibility = ["//apps/iam:__subpackages__"],
+    deps = [
+        "//apps/iam/internal/modules/auth/usecase",
+        "//libs/go/api",
+        "//libs/go/buf/iam/v1:iamv1",
+        "//libs/go/buf/iam/v1/iamv1connect",
+        "//libs/go/cserver",
+        "@com_connectrpc_connect//:connect",
+    ],
+)
