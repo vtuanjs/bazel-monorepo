@@ -57,7 +57,7 @@ deploy/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 | Library | Key exports |
 |---|---|
 | `database` | `Connect`, `Migrate`, `Seed` |
-| `telemetry` | `Init` — OTLP traces + Prometheus metrics |
+| `telemetry` | `Init` — OTLP traces + Prometheus metrics; `StartTracing(ctx, name)` — start a span |
 | `auth` | `Validator`, `NoOpValidator`, `Claims` |
 | `errs` | Typed error codes, `NewXxxError()`, `Check()`, `IsCode()` |
 | `api` | `NewRPCError(err)`, `ResOK[T](msg)` |
@@ -69,3 +69,8 @@ deploy/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 - Run `bazel run //:gazelle` after any Go import change.
 - `oci_image`/`oci_load`/`oci_push` targets are added manually; Go targets are managed by Gazelle.
 - Never read or edit BUILD.bazel files directly — regenerate with `bazel run //:gazelle -- update apps/<app>`.
+- When adding a new Go package (new import not previously in the module), run both:
+  ```bash
+  go mod tidy
+  bazel mod tidy
+  ```
