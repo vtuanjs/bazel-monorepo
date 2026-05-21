@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package iam.v1;
+
+option go_package = "github.com/vtuanjsorg/libs/go/buf/iam/v1;iamv1";
+
+import "iam/v1/common.proto";
+
+message LoginRequest {
+  string email    = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  TokenPair tokens = 1;
+}
+
+message RefreshRequest {
+  string refresh_token = 1;
+}
+
+message RefreshResponse {
+  TokenPair tokens = 1;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message LogoutResponse {}
+
+service AuthService {
+  rpc Login(LoginRequest)     returns (LoginResponse);
+  rpc Refresh(RefreshRequest) returns (RefreshResponse);
+  rpc Logout(LogoutRequest)   returns (LogoutResponse);
+}

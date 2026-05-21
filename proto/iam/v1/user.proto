@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package iam.v1;
+
+option go_package = "github.com/vtuanjsorg/libs/go/buf/iam/v1;iamv1";
+
+import "iam/v1/common.proto";
+
+message CreateUserRequest {
+  string email      = 1;
+  string password   = 2;
+  string first_name = 3;
+  string last_name  = 4;
+}
+
+message CreateUserResponse {
+  UserMessage user = 1;
+}
+
+message ListUsersRequest {
+  int32 page  = 1;
+  int32 limit = 2;
+}
+
+message ListUsersResponse {
+  repeated UserMessage users = 1;
+  int64                total = 2;
+  int32                page  = 3;
+  int32                limit = 4;
+}
+
+message GetUserRequest {
+  string id = 1;
+}
+
+message GetUserResponse {
+  UserMessage user = 1;
+}
+
+message UpdateUserRequest {
+  string id         = 1;
+  string first_name = 2;
+  string last_name  = 3;
+}
+
+message UpdateUserResponse {
+  UserMessage user = 1;
+}
+
+message DeleteUserRequest {
+  string id = 1;
+}
+
+message DeleteUserResponse {}
+
+message AssignRoleRequest {
+  string user_id = 1;
+  string role_id = 2;
+}
+
+message AssignRoleResponse {
+  UserMessage user = 1;
+}
+
+service UserService {
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  rpc ListUsers(ListUsersRequest)   returns (ListUsersResponse);
+  rpc GetUser(GetUserRequest)       returns (GetUserResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+  rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
+  rpc AssignRole(AssignRoleRequest) returns (AssignRoleResponse);
+}

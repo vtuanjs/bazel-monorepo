@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package iam.v1;
+
+option go_package = "github.com/vtuanjsorg/libs/go/buf/iam/v1;iamv1";
+
+message TokenPair {
+  string access_token  = 1;
+  string refresh_token = 2;
+  string token_type    = 3;
+}
+
+message RoleSummary {
+  string id   = 1;
+  string name = 2;
+}
+
+message PermissionMessage {
+  uint32 id     = 1;
+  string action = 2;
+}
+
+message RoleMessage {
+  string             id          = 1;
+  string             name        = 2;
+  string             description = 3;
+  repeated PermissionMessage permissions = 4;
+  string             created_at  = 5;
+}
+
+message UserMessage {
+  string             id         = 1;
+  string             email      = 2;
+  string             first_name = 3;
+  string             last_name  = 4;
+  string             full_name  = 5;
+  string             status     = 6;
+  repeated RoleSummary roles    = 7;
+  string             created_at = 8;
+  string             updated_at = 9;
+}

@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package iam.v1;
+
+option go_package = "github.com/vtuanjsorg/libs/go/buf/iam/v1;iamv1";
+
+import "iam/v1/common.proto";
+
+message CreateRoleRequest {
+  string          name        = 1;
+  string          description = 2;
+  repeated string permissions = 3;
+}
+
+message CreateRoleResponse {
+  RoleMessage role = 1;
+}
+
+message ListRolesRequest {}
+
+message ListRolesResponse {
+  repeated RoleMessage roles = 1;
+}
+
+message GetRoleRequest {
+  string id = 1;
+}
+
+message GetRoleResponse {
+  RoleMessage role = 1;
+}
+
+message DeleteRoleRequest {
+  string id = 1;
+}
+
+message DeleteRoleResponse {}
+
+service RoleService {
+  rpc CreateRole(CreateRoleRequest) returns (CreateRoleResponse);
+  rpc ListRoles(ListRolesRequest)   returns (ListRolesResponse);
+  rpc GetRole(GetRoleRequest)       returns (GetRoleResponse);
+  rpc DeleteRole(DeleteRoleRequest) returns (DeleteRoleResponse);
+}
