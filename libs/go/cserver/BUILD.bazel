@@ -1,0 +1,8 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "cserver",
+    srcs = ["context.go"],
+    importpath = "github.com/vtuanjsorg/libs/go/cserver",
+    visibility = ["//visibility:public"],
+)

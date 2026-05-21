@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "api",
+    srcs = ["response.go"],
+    importpath = "github.com/vtuanjsorg/libs/go/api",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/errs",
+        "@com_connectrpc_connect//:connect",
+    ],
+)
