@@ -7,3 +7,8 @@ image:
 port: 8081
 
 migrationEnabled: true
+
+env:
+  ENV: develop
+  LOG_LEVEL: info
+  AUTO_MIGRATE: "true"

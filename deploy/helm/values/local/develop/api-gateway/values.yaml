@@ -17,3 +17,9 @@ migration:
 service:
   type: NodePort
   nodePort: 30080
+
+env:
+  ENV: develop
+  LOG_LEVEL: info
+  IDENTITY_URL: http://identity:8081
+  PAYMENTS_URL: http://payments:8082

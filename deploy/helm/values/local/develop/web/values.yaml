@@ -20,3 +20,7 @@ probes:
     path: /api/healthz
     initialDelaySeconds: 3
     periodSeconds: 5
+
+env:
+  NEXT_PUBLIC_API_URL: http://localhost:30080
+  NEXTAUTH_URL: http://localhost:30000
