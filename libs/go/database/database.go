@@ -1,35 +1,32 @@
 package database
 
 import (
-	"database/sql"
+	"context"
 	"fmt"
 	"os"
 
-	_ "github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Config holds database connection configuration.
 type Config struct {
 	URL string
 }
 
-// LoadConfig loads database config from environment variables.
 func LoadConfig() *Config {
 	return &Config{
 		URL: getEnv("DB_URL", "postgresql://postgres:dev@localhost:5432/vtuanjsorg"),
 	}
 }
 
-// Connect opens and verifies a database connection.
-func Connect(cfg *Config) (*sql.DB, error) {
-	db, err := sql.Open("postgres", cfg.URL)
+func Connect(ctx context.Context, cfg *Config) (*pgxpool.Pool, error) {
+	pool, err := pgxpool.New(ctx, cfg.URL)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
-	if err := db.Ping(); err != nil {
+	if err := pool.Ping(ctx); err != nil {
 		return nil, fmt.Errorf("ping db: %w", err)
 	}
-	return db, nil
+	return pool, nil
 }
 
 func getEnv(key, defaultVal string) string {
