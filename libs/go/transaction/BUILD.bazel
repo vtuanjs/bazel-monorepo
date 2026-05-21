@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "transaction",
+    srcs = ["transaction.go"],
+    importpath = "github.com/vtuanjsorg/libs/go/transaction",
+    visibility = ["//visibility:public"],
+    deps = ["@com_github_lib_pq//:pq"],
+)
+
+go_test(
+    name = "transaction_test",
+    srcs = ["transaction_test.go"],
+    deps = [":transaction"],
+)
