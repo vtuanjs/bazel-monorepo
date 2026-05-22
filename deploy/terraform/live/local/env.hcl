@@ -1,10 +1,10 @@
 locals {
   env               = "local"
   namespace         = "develop"
-  image_registry   = "vtuanjsorg"
-  image_tag        = "local"
-  image_pull_policy = "Never"   # images are loaded into kind, never pulled
-  k8s_context      = "kind-vtuanjsorg"
+  image_registry    = "vtuanjsorg"
+  image_tag         = "local"
+  image_pull_policy = "Never" # images are loaded into kind, never pulled
+  k8s_context       = "kind-vtuanjsorg"
 
   # Postgres runs as a StatefulSet inside kind (managed by Terragrunt).
   # Services in the same namespace reach it by the service name.

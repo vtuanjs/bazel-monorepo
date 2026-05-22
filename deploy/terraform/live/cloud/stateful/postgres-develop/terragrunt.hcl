@@ -16,7 +16,7 @@ dependency "vpc" {
   config_path = "../../networking/vpc"
 
   mock_outputs = {
-    private_subnet_ids    = ["subnet-mock1", "subnet-mock2"]
+    private_subnet_ids     = ["subnet-mock1", "subnet-mock2"]
     vpc_security_group_ids = []
   }
   mock_outputs_allowed_terraform_commands = ["validate", "plan"]

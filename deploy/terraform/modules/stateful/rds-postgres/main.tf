@@ -16,23 +16,23 @@ resource "aws_db_subnet_group" "this" {
 }
 
 resource "aws_db_instance" "this" {
-  identifier              = var.identifier
-  engine                  = "postgres"
-  engine_version          = "16"
-  instance_class          = var.instance_class
-  allocated_storage       = var.allocated_storage
-  storage_encrypted       = true
-  db_name                 = var.db_name
-  username                = var.db_username
-  password                = random_password.db.result
-  db_subnet_group_name    = aws_db_subnet_group.this.name
-  vpc_security_group_ids  = var.vpc_security_group_ids
-  skip_final_snapshot     = false
+  identifier                = var.identifier
+  engine                    = "postgres"
+  engine_version            = "16"
+  instance_class            = var.instance_class
+  allocated_storage         = var.allocated_storage
+  storage_encrypted         = true
+  db_name                   = var.db_name
+  username                  = var.db_username
+  password                  = random_password.db.result
+  db_subnet_group_name      = aws_db_subnet_group.this.name
+  vpc_security_group_ids    = var.vpc_security_group_ids
+  skip_final_snapshot       = false
   final_snapshot_identifier = "${var.identifier}-final"
-  deletion_protection     = true
+  deletion_protection       = true
 
   lifecycle {
-    ignore_changes = [password]  # rotated out-of-band via Secrets Manager
+    ignore_changes = [password] # rotated out-of-band via Secrets Manager
   }
 }
 

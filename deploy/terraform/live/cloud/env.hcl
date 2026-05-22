@@ -1,6 +1,6 @@
 locals {
   cluster           = "cloud"
-  env               = "develop"   # kept for AWS resource naming (VPC, RDS) — do not change
+  env               = "develop" # kept for AWS resource naming (VPC, RDS) — do not change
   aws_region        = "us-east-1"
   image_registry    = "registry.vtuanjsorg.com"
   image_tag         = get_env("IMAGE_TAG", "latest")
