@@ -196,26 +196,25 @@ seed APP:
     set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
     GOOSE_TABLE=goose_seed_revisions goose -dir apps/{{APP}}/sql/seed postgres "$DATABASE_URL" up
 
-# ─── Terragrunt ────────────────────────────────────────────────────────────────
-# Clusters: local (kind, no credentials) | cloud (AWS, requires AWS_PROFILE)
-# Usage: just tg local networking/namespace-develop plan
-#        just tg cloud stateful/postgres-preprod apply
+# ─── Terragrunt (local kind cluster) ──────────────────────────────────────────
+# Targets the local kind cluster only. For cloud, use the raw terragrunt CLI.
+# Usage: just kind-tg networking/namespace-develop plan
+#        just kind-tg stateful/postgres apply
 
-tg CLUSTER MODULE CMD:
-    terragrunt {{CMD}} --working-dir=deploy/terraform/live/{{CLUSTER}}/{{MODULE}}
+kind-tg MODULE CMD:
+    terragrunt {{CMD}} --working-dir=deploy/terraform/live/local/{{MODULE}}
 
-tg-plan CLUSTER:
-    terragrunt run-all plan --working-dir=deploy/terraform/live/{{CLUSTER}}
+kind-tg-plan:
+    terragrunt run-all plan --working-dir=deploy/terraform/live/local
 
-tg-apply CLUSTER:
-    terragrunt run-all apply --working-dir=deploy/terraform/live/{{CLUSTER}}
+kind-tg-apply:
+    terragrunt run-all apply --working-dir=deploy/terraform/live/local
 
-tg-destroy CLUSTER:
-    terragrunt run-all destroy --working-dir=deploy/terraform/live/{{CLUSTER}}
+kind-tg-destroy:
+    terragrunt run-all destroy --working-dir=deploy/terraform/live/local
 
-# 'local' works without credentials; 'cloud' requires AWS_PROFILE.
-tg-validate CLUSTER:
-    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deploy/terraform/live/{{CLUSTER}}
+kind-tg-validate:
+    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deploy/terraform/live/local
 
 tg-fmt:
     terraform fmt -recursive deploy/terraform/modules
@@ -238,20 +237,20 @@ kind-restart:
 # Values: deploy/helm/values/local/develop/<service>/values.yaml
 
 # Push decrypted .env.enc as a K8s Secret.
-# Usage: just helm-secret payments
-helm-secret SERVICE:
+# Usage: just kind-helm-secret payments
+kind-helm-secret SERVICE:
     ./scripts/deploy/secret.sh local develop {{SERVICE}}
 
 # First deploy or config change (builds and loads the image first).
-# Usage: just helm-deploy payments
-helm-deploy SERVICE:
+# Usage: just kind-helm-deploy payments
+kind-helm-deploy SERVICE:
     just build {{SERVICE}}
     kind load docker-image vtuanjsorg/{{SERVICE}}:local --name vtuanjsorg
     ./scripts/deploy/service.sh {{SERVICE}} local local develop
 
 # Roll out a new image tag.
-# Usage: just helm-rollout payments abc1234
-helm-rollout SERVICE TAG:
+# Usage: just kind-helm-rollout payments abc1234
+kind-helm-rollout SERVICE TAG:
     helm upgrade {{SERVICE}} deploy/helm/charts/service \
       --kube-context kind-vtuanjsorg \
       --namespace develop \
@@ -259,27 +258,27 @@ helm-rollout SERVICE TAG:
       --set image.tag={{TAG}}
 
 # Roll back to the previous release.
-# Usage: just helm-rollback payments
-helm-rollback SERVICE:
+# Usage: just kind-helm-rollback payments
+kind-helm-rollback SERVICE:
     helm rollback {{SERVICE}} --kube-context kind-vtuanjsorg --namespace develop
 
 # Deploy all services.
-# Usage: just helm-deploy-all
-helm-deploy-all:
-    just helm-deploy api-gateway
-    just helm-deploy payments
-    just helm-deploy identity
-    just helm-deploy iam
-    just helm-deploy web
+# Usage: just kind-helm-deploy-all
+kind-helm-deploy-all:
+    just kind-helm-deploy api-gateway
+    just kind-helm-deploy payments
+    just kind-helm-deploy identity
+    just kind-helm-deploy iam
+    just kind-helm-deploy web
 
 # Show status of all releases.
-# Usage: just helm-status
-helm-status:
+# Usage: just kind-helm-status
+kind-helm-status:
     helm list --kube-context kind-vtuanjsorg --namespace develop
 
 # Render templates locally without deploying (useful for debugging).
-# Usage: just helm-render payments
-helm-render SERVICE:
+# Usage: just kind-helm-render payments
+kind-helm-render SERVICE:
     helm template {{SERVICE}} deploy/helm/charts/service \
       --namespace develop \
       -f deploy/helm/values/local/develop/{{SERVICE}}/values.yaml

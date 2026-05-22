@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
       - name: Validate local cluster (no cloud creds needed)
-        run: just tg-validate local
+        run: just kind-tg-validate
 
   helm-render:
     runs-on: ubuntu-latest
@@ -22,7 +22,7 @@ jobs:
       - uses: jdx/mise-action@v2
       - name: Render local/develop templates
         run: |
-          for svc in api-gateway payments identity web; do
+          for svc in api-gateway iam identity payments web; do
             helm template "$svc" deploy/helm/charts/service \
               -f "deploy/helm/values/local/develop/${svc}/values.yaml"
           done
