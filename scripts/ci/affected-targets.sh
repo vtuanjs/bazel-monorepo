@@ -23,17 +23,21 @@ fi
 echo "proto_changed=$(echo "$CHANGED" | grep -q '^proto/'              && echo true || echo false)" >> "$OUT"
 echo "ts_changed=$(echo "$CHANGED"    | grep -qE '^(apps/web|libs/ts)/' && echo true || echo false)" >> "$OUT"
 
-# Walk up from each changed file to find its nearest Bazel package
+# Map each changed file to its top-level app or Go lib, then test the whole subtree.
+# Bazel's caching means unchanged packages won't re-run.
+declare -A SEEN
 TARGETS=""
 while IFS= read -r file; do
-  dir=$(dirname "$file")
-  while [[ "$dir" != "." && "$dir" != "/" ]]; do
-    if [[ -f "$dir/BUILD.bazel" || -f "$dir/BUILD" ]]; then
-      TARGETS="$TARGETS //$dir:all"
-      break
-    fi
-    dir=$(dirname "$dir")
-  done
+  case "$file" in
+    apps/web/*|libs/ts/*|proto/*) continue ;;
+    apps/*)  pkg=$(echo "$file" | cut -d/ -f1-2) ;;  # apps/<name>
+    libs/go/*) pkg=$(echo "$file" | cut -d/ -f1-3) ;; # libs/go/<name>
+    *) continue ;;
+  esac
+  if [[ -z "${SEEN[$pkg]+x}" ]]; then
+    SEEN[$pkg]=1
+    TARGETS="$TARGETS //$pkg/..."
+  fi
 done <<< "$CHANGED"
 
 echo "test_targets=${TARGETS# }" >> "$OUT"
