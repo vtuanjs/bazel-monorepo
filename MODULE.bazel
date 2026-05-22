@@ -19,7 +19,7 @@ bazel_dep(name = "aspect_rules_swc", version = "2.7.2")
 
 # Go toolchain
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
-go_sdk.download(version = "1.25.0")
+go_sdk.download(version = "1.25.10")
 
 # Go deps from go.mod
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
