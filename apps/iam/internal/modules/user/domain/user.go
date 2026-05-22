@@ -9,9 +9,9 @@ import (
 type Status string
 
 const (
-	StatusActive    Status = "active"
-	StatusSuspended Status = "suspended"
-	StatusInactive  Status = "inactive"
+	StatusActive    Status = "ACTIVE"
+	StatusSuspended Status = "SUSPENDED"
+	StatusInactive  Status = "INACTIVE"
 )
 
 type User struct {

@@ -16,8 +16,8 @@ var (
 type Kind string
 
 const (
-	KindAccess  Kind = "access"
-	KindRefresh Kind = "refresh"
+	KindAccess  Kind = "ACCESS"
+	KindRefresh Kind = "REFRESH"
 )
 
 type Token struct {

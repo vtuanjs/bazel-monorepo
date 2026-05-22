@@ -11,25 +11,25 @@ import (
 type OrgStatus string
 
 const (
-	OrgStatusActive    OrgStatus = "active"
-	OrgStatusSuspended OrgStatus = "suspended"
-	OrgStatusInactive  OrgStatus = "inactive"
+	OrgStatusActive    OrgStatus = "ACTIVE"
+	OrgStatusSuspended OrgStatus = "SUSPENDED"
+	OrgStatusInactive  OrgStatus = "INACTIVE"
 )
 
 type MemberStatus string
 
 const (
-	MemberStatusActive   MemberStatus = "active"
-	MemberStatusInactive MemberStatus = "inactive"
+	MemberStatusActive   MemberStatus = "ACTIVE"
+	MemberStatusInactive MemberStatus = "INACTIVE"
 )
 
 type InvitationStatus string
 
 const (
-	InvitationStatusPending  InvitationStatus = "pending"
-	InvitationStatusAccepted InvitationStatus = "accepted"
-	InvitationStatusExpired  InvitationStatus = "expired"
-	InvitationStatusRevoked  InvitationStatus = "revoked"
+	InvitationStatusPending  InvitationStatus = "PENDING"
+	InvitationStatusAccepted InvitationStatus = "ACCEPTED"
+	InvitationStatusExpired  InvitationStatus = "EXPIRED"
+	InvitationStatusRevoked  InvitationStatus = "REVOKED"
 )
 
 // ── Organization ──────────────────────────────────────────────────
