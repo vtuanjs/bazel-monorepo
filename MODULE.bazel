@@ -4,22 +4,22 @@ module(
 )
 
 # Core
-bazel_dep(name = "rules_go", version = "0.50.1")
-bazel_dep(name = "gazelle", version = "0.39.1")
+bazel_dep(name = "rules_go", version = "0.60.0")
+bazel_dep(name = "gazelle", version = "0.51.0")
 bazel_dep(name = "rules_oci", version = "2.3.0")
-bazel_dep(name = "rules_pkg", version = "1.0.1")
-bazel_dep(name = "rules_proto", version = "7.0.2")
-bazel_dep(name = "protobuf", version = "27.3")
-bazel_dep(name = "rules_buf", version = "0.4.0")
+bazel_dep(name = "rules_pkg", version = "1.2.0")
+bazel_dep(name = "rules_proto", version = "7.1.0")
+bazel_dep(name = "protobuf", version = "35.0")
+bazel_dep(name = "rules_buf", version = "0.5.4")
 
 # JS/TS (Aspect)
-bazel_dep(name = "aspect_rules_js", version = "3.1.1")
-bazel_dep(name = "aspect_rules_ts", version = "3.2.0")
-bazel_dep(name = "aspect_rules_swc", version = "2.0.1")
+bazel_dep(name = "aspect_rules_js", version = "3.1.2")
+bazel_dep(name = "aspect_rules_ts", version = "3.8.10")
+bazel_dep(name = "aspect_rules_swc", version = "2.7.2")
 
 # Go toolchain
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
-go_sdk.download(version = "1.24.3")
+go_sdk.download(version = "1.25.0")
 
 # Go deps from go.mod
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
