@@ -37,7 +37,7 @@ func Auth(secret string) func(http.Handler) http.Handler {
 				}
 				return key, nil
 			})
-			if err != nil || !tok.Valid || cl.Kind != "access" {
+			if err != nil || !tok.Valid || cl.Kind != "ACCESS" {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
@@ -76,7 +76,7 @@ func NewAuthWithPublicProcedures(secret string, publicProcedures ...string) conn
 				}
 				return key, nil
 			})
-			if err != nil || !tok.Valid || cl.Kind != "access" {
+			if err != nil || !tok.Valid || cl.Kind != "ACCESS" {
 				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 			}
 
