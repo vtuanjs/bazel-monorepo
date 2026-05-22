@@ -52,9 +52,9 @@ build-all:
     @echo "All service images built"
 
 check:
-    just generate
     go mod tidy
     bazel mod tidy
+    just generate
     bazel build //...
     bazel test //...
 
