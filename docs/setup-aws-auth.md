@@ -198,7 +198,14 @@ After `configure-aws-credentials` runs, the short-lived token is injected into t
 
 ## 3. Local usage
 
+This is short live token, only using to local testing
+
 Configure AWS credentials with `aws configure` (standard AWS CLI setup), then run Terragrunt directly — no login step needed:
+
+After that, run
+```
+eval $(aws configure export-credentials --format env)
+```
 
 ```bash
 cd deploy/terraform/live/workspace/access-control
