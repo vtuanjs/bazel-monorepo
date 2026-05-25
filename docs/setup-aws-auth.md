@@ -5,7 +5,7 @@ Two auth modes are supported — same Terraform code, different credential sourc
 | Context | Method | Credential lifetime |
 |---|---|---|
 | CI (GitHub Actions) | OIDC → `AssumeRoleWithWebIdentity` | 1 hour (auto-rotated) |
-| Local | IAM user access keys → named profile | Until rotated manually |
+| Local | `aws login` (browser) → STS token | ~1 hour |
 
 Install: `brew install awscli`
 
@@ -97,6 +97,19 @@ cat > /tmp/terraform-access-control-policy.json <<EOF
       "Resource": "arn:aws:dynamodb:us-east-1:*:table/vtuanjsorg-tf-locks"
     },
     {
+      "Sid": "IAMUsers",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateUser",
+        "iam:DeleteUser",
+        "iam:GetUser",
+        "iam:TagUser",
+        "iam:UntagUser",
+        "iam:ListUserTags"
+      ],
+      "Resource": "arn:aws:iam::*:user/access-control/*"
+    },
+    {
       "Sid": "IAMGroups",
       "Effect": "Allow",
       "Action": [
@@ -120,6 +133,7 @@ cat > /tmp/terraform-access-control-policy.json <<EOF
         "iam:RemoveUserFromGroup"
       ],
       "Resource": [
+        "arn:aws:iam::*:user/access-control/*",
         "arn:aws:iam::*:group/access-control/squads/*",
         "arn:aws:iam::*:group/access-control/functions/*"
       ]
@@ -198,21 +212,41 @@ After `configure-aws-credentials` runs, the short-lived token is injected into t
 
 ## 3. Local usage
 
-This is short live token, only using to local testing
-
-Configure AWS credentials with `aws configure` (standard AWS CLI setup), then run Terragrunt directly — no login step needed:
-
-After that, run
-```
-eval $(aws configure export-credentials --format env)
-```
+Authenticate via browser, then export the credentials into your shell before running Terragrunt:
 
 ```bash
+aws login   # opens browser — authenticate once per session
+
+# Extract the STS credentials directly from the login cache and export them
+eval $(python3 -c "
+import json, glob, os
+f = glob.glob(os.path.expanduser('~/.aws/login/cache/*.json'))[0]
+c = json.load(open(f))['accessToken']
+print('export AWS_ACCESS_KEY_ID=' + c['accessKeyId'])
+print('export AWS_SECRET_ACCESS_KEY=' + c['secretAccessKey'])
+print('export AWS_SESSION_TOKEN=' + c['sessionToken'])
+")
+
+aws sts get-caller-identity  # verify
+
 cd deploy/terraform/live/workspace/access-control
 terragrunt plan
 ```
 
-Terraform uses the default credential chain (`~/.aws/credentials`, env vars, etc.) automatically.
+Root-account `aws login` tokens last ~15 minutes and botocore's advisory refresh window is also 15 minutes, so `aws configure export-credentials` immediately tries to refresh the token and fails. Reading the STS credentials directly from the cache file bypasses the broken refresh path entirely.
+
+**If it fails after re-login**, the cache file is stale — clear it and start over:
+
+```bash
+rm ~/.aws/login/cache/*.json && aws login && eval $(python3 -c "
+import json, glob, os
+f = glob.glob(os.path.expanduser('~/.aws/login/cache/*.json'))[0]
+c = json.load(open(f))['accessToken']
+print('export AWS_ACCESS_KEY_ID=' + c['accessKeyId'])
+print('export AWS_SECRET_ACCESS_KEY=' + c['secretAccessKey'])
+print('export AWS_SESSION_TOKEN=' + c['sessionToken'])
+")
+```
 
 ---
 
