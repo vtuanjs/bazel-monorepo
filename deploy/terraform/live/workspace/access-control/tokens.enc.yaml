@@ -1,0 +1,23 @@
+github_token: ENC[AES256_GCM,data:OVdH,iv:LHptD0+FuI5TCTOteiyXFaAP5ASiOl0kVXwRIA7zpKM=,tag:vutq+j6fw06IxsJ976r+qg==,type:str]
+aws_access_key_id: ""
+aws_secret_access_key: ""
+sops:
+    kms: []
+    gcp_kms: []
+    azure_kv: []
+    hc_vault: []
+    age:
+        - recipient: age1jspm94djzcq2704u9tc2wt8m5dyhh8y4dzfzaf29u2dxnuc0xamqvqm97y
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBoS002QUdGTCtaRytjcDI4
+            WVJjUmhkYmtvUWRpZ1krdFNpREk3bjBUVEdFClc5a2pxMTA3MmlJUFRrNGg4UkYr
+            WVVtbGtpTkZscVJlYmhQK0lnYk1jczAKLS0tIHA0TERIdWF5N3hSWjVWeHpxU2RP
+            dGlIL3FGOFNaNjhCT0owRk96dUQvNkEKvutuefd+3RJMplXe9AJboI+KsSFlPscD
+            ujD7ikNDfpwajNYt6rIqLN+LRQH5q75rFjyG/WDXXQ3A2zi+jdo4qw==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-05-25T11:36:49Z"
+    mac: ENC[AES256_GCM,data:FoCcfE2Gr4ZnnkFklJYEP8oxGaQ+BEEH0yqvqXJoXZeAx3BOciTyTNZj9Gn2dNo3V7ic/OdQglc19xScBPfI0Ten2d+DzSTO0Mtxwl3yak3vT+bRXMovwLieh7ZGhWgz3NWKJVSRJl5hC5H8+yyasQ9WYgs4kwZbrC27+vMuQcc=,iv:MSfIIUS5gnZQPKP0XAXIx1R475/Vci0muSlrsWPBhH0=,tag:Ei8/bKqDlV9Twym6nM+k6Q==,type:str]
+    pgp: []
+    unencrypted_suffix: _unencrypted
+    version: 3.9.4
