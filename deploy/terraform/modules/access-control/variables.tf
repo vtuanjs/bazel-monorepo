@@ -1,3 +1,15 @@
+variable "aws_access_key_id" {
+  type        = string
+  sensitive   = true
+  description = "AWS access key ID for the S3/DynamoDB backend and provider"
+}
+
+variable "aws_secret_access_key" {
+  type        = string
+  sensitive   = true
+  description = "AWS secret access key"
+}
+
 variable "github_organization" {
   type        = string
   description = "GitHub organization name"
@@ -32,30 +44,6 @@ variable "members" {
       user                = optional(string)
       additional_policies = optional(list(string), [])
     }))
-    gcp_iam = optional(object({
-      roles = optional(map(list(string)), {})
-      bucket_roles = optional(list(object({
-        bucket_name = string
-        role        = string
-        condition = optional(object({
-          title       = string
-          description = string
-          expression  = string
-        }))
-      })), [])
-      kms_roles = optional(list(object({
-        crypto_key_id = string
-        role          = string
-        condition = optional(list(object({
-          title      = string
-          expression = string
-        })), [])
-      })), [])
-    }), {
-      roles        = {}
-      bucket_roles = []
-      kms_roles    = []
-    })
   }))
 }
 

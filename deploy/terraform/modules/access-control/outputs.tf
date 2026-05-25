@@ -25,10 +25,3 @@ output "aws_iam_function_group_arns" {
     for func, group in aws_iam_group.function : func => group.arn
   }
 }
-
-output "gcp_project_iam_members" {
-  description = "Map of key to GCP project IAM member binding"
-  value = {
-    for k, v in google_project_iam_member.this : k => v.id
-  }
-}
