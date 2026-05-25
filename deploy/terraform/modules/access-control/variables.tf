@@ -1,15 +1,3 @@
-variable "aws_access_key_id" {
-  type        = string
-  sensitive   = true
-  description = "AWS access key ID for the S3/DynamoDB backend and provider"
-}
-
-variable "aws_secret_access_key" {
-  type        = string
-  sensitive   = true
-  description = "AWS secret access key"
-}
-
 variable "github_organization" {
   type        = string
   description = "GitHub organization name"
