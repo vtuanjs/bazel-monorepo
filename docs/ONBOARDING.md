@@ -16,6 +16,7 @@ You need:
 - Docker Desktop (Mac/Windows) or Docker Engine (Linux) installed and running.
 - Access to the GitHub organization and the relevant team membership.
 - Access to the container registry (`registry.vtuanjsorg.com`) — your platform team provides credentials.
+- AWS CLI — install via `brew install awscli` (required for Terraform and `aws sso login`; not managed by the bootstrap script).
 
 That's it. Everything else (Go, Node, Bazel, Terraform, etc.) is installed by the bootstrap script.
 
@@ -75,9 +76,34 @@ just decrypt-env payments   # or identity, api-gateway, web
 
 You should see `Generated apps/payments/.env` with no errors.
 
-> If you're the first engineer setting this up, see [setup-gcp-kms-sops.md](./setup-gcp-kms-sops.md) to generate a keypair and configure `.sops.yaml`.
+> If you're the first engineer setting this up, see [setup-sops.md](./setup-sops.md) to generate a keypair and configure `.sops.yaml`.
 
-### Step 4: Verify the setup
+### Step 4: Configure AWS credentials
+
+AWS credentials are used locally for Terraform. Run this once:
+
+```bash
+aws configure
+```
+
+Enter the following when prompted:
+
+| Prompt | Value |
+|---|---|
+| AWS Access Key ID | Get from your team lead or AWS IAM console |
+| AWS Secret Access Key | Get from your team lead or AWS IAM console |
+| Default region name | `us-east-1` |
+| Default output format | `json` |
+
+Verify it works:
+
+```bash
+aws sts get-caller-identity   # should print your account + role
+```
+
+> For CI (GitHub Actions OIDC) setup, see [setup-aws-auth.md](./setup-aws-auth.md).
+
+### Step 5: Verify the setup
 
 ```bash
 just doctor
@@ -93,8 +119,7 @@ Read these in order:
 
 1. **`README.md`** — high-level overview.
 2. **`docs/architecture.md`** — the full specification of how everything fits together.
-3. **`docs/teams/<your-team>.md`** — your team's specific runbook (services owned, dependencies, daily workflow).
-4. **`docs/LOCAL_DEVELOPMENT.md`** — daily development patterns.
+3. **`docs/LOCAL_DEVELOPMENT.md`** — daily development patterns.
 
 If you're a first-time monorepo developer, skim these in 30 minutes. Don't try to memorize; come back as needed.
 
@@ -239,6 +264,8 @@ Common setup issues and their fixes:
 
 | Problem | Fix |
 |---|---|
+| `aws: command not found` | `brew install awscli` — not managed by mise |
+| `Unable to locate credentials` | Run `aws configure` (see Step 4 above) |
 | `bazel: command not found` | Restart shell or `eval "$(mise activate zsh)"` |
 | `permission denied: docker login` | Get registry credentials from platform team |
 | `No such image: vtuanjsorg/<service>:local` | Run `just build <service>` or `just build-all` |
@@ -309,7 +336,6 @@ When asking, include:
 - [ ] Brought up services via `just all-dev`.
 - [ ] Ran a service natively via `just dev <service>`.
 - [ ] Made a small change, ran tests, opened a PR, got it merged.
-- [ ] Read your team's runbook (`docs/teams/<your-team>.md`).
 - [ ] Skimmed `docs/architecture.md`.
 - [ ] Joined relevant Slack channels.
 - [ ] Paired with a teammate on a real task.
@@ -323,7 +349,6 @@ If you've checked all these in your first week, you're ramped up. Welcome aboard
 - `docs/architecture.md` — full spec.
 - `docs/LOCAL_DEVELOPMENT.md` — deeper development patterns.
 - `docs/TEAM_OPERATIONS.md` — how teams coordinate.
-- `docs/adr/` — past architectural decisions.
 
 ---
 
