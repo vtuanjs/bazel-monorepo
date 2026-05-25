@@ -25,6 +25,15 @@ locals {
   }
 }
 
+resource "aws_iam_user" "this" {
+  for_each = {
+    for m in local.iam_members : m.aws_iam.user => m
+  }
+
+  name = each.key
+  path = "/access-control/"
+}
+
 resource "aws_iam_group" "squad" {
   for_each = local.all_squads
 
@@ -48,6 +57,8 @@ resource "aws_iam_group_membership" "squad" {
   name  = "squad-${each.key}-membership"
   group = aws_iam_group.squad[each.key].name
   users = each.value
+
+  depends_on = [aws_iam_user.this]
 }
 
 resource "aws_iam_group_membership" "function" {
@@ -59,4 +70,6 @@ resource "aws_iam_group_membership" "function" {
   name  = "function-${each.key}-membership"
   group = aws_iam_group.function[each.key].name
   users = each.value
+
+  depends_on = [aws_iam_user.this]
 }
