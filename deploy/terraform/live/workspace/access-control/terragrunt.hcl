@@ -7,7 +7,7 @@ terraform {
 }
 
 # Override root.hcl's versions.tf — access-control needs github, not kubernetes.
-generate "versions" {
+generate "versions_override" {
   path      = "versions.tf"
   if_exists = "overwrite_terragrunt"
   contents  = <<-EOF
