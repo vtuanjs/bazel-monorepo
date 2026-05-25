@@ -155,7 +155,7 @@ In **Settings → Secrets and variables → Actions → Variables**, add:
 
 | Variable | Value |
 |---|---|
-| `TF_ACCESS_CONTROL_ROLE` | `arn:aws:iam::<ACCOUNT_ID>:role/github-actions-terraform-access-control` |
+| `TERRAFORM_ROLE` | `arn:aws:iam::<ACCOUNT_ID>:role/github-actions-terraform-access-control` |
 
 ### 2b. Workflow snippet
 
@@ -175,7 +175,7 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.TF_ACCESS_CONTROL_ROLE }}
+          role-to-assume: ${{ vars.TERRAFORM_ROLE }}
           aws-region: us-east-1
 
       - name: Decrypt SOPS tokens
