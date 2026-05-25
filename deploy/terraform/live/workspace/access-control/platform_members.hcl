@@ -33,21 +33,6 @@ locals {
         user                = "vtuanjs"
         additional_policies = []
       }
-
-      # gcp_iam = {
-      #   roles = {
-      #     my-gcp-project = ["roles/viewer", "roles/container.developer"]
-      #   }
-      #   bucket_roles = [
-      #     { bucket_name = "my-bucket", role = "roles/storage.objectUser" },
-      #   ]
-      #   kms_roles = [
-      #     {
-      #       crypto_key_id = "my-gcp-project/global/my-keyring/my-key"
-      #       role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
-      #     },
-      #   ]
-      # }
     },
   ]
 }

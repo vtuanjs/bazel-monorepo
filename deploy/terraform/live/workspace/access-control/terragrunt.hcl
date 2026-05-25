@@ -6,7 +6,7 @@ terraform {
   source = "../../..//modules/access-control"
 }
 
-# Override root.hcl's versions.tf — access-control needs github + google, not kubernetes.
+# Override root.hcl's versions.tf — access-control needs github, not kubernetes.
 generate "versions" {
   path      = "versions.tf"
   if_exists = "overwrite_terragrunt"
@@ -20,10 +20,6 @@ generate "versions" {
         }
         github = {
           source  = "integrations/github"
-          version = "~> 6.0"
-        }
-        google = {
-          source  = "hashicorp/google"
           version = "~> 6.0"
         }
       }
@@ -42,6 +38,8 @@ generate "backend" {
         region         = "us-east-1"
         dynamodb_table = "vtuanjsorg-tf-locks"
         encrypt        = true
+        access_key     = var.aws_access_key_id
+        secret_key     = var.aws_secret_access_key
       }
     }
   EOF
@@ -52,23 +50,22 @@ generate "provider" {
   if_exists = "overwrite_terragrunt"
   contents  = <<-EOF
     provider "aws" {
-      region = "us-east-1"
+      region     = "us-east-1"
+      access_key = var.aws_access_key_id
+      secret_key = var.aws_secret_access_key
     }
 
     provider "github" {
       token = var.github_token
       owner = var.github_organization
     }
-
-    # Credentials via GOOGLE_APPLICATION_CREDENTIALS env var or gcloud ADC.
-    # No default project — each resource specifies its own project.
-    provider "google" {}
   EOF
 }
 
 locals {
   platform = read_terragrunt_config("platform_members.hcl").locals
   backend  = read_terragrunt_config("backend_members.hcl").locals
+  tokens   = jsondecode(run_cmd("--terragrunt-quiet", "sops", "--decrypt", "--output-type", "json", "${get_terragrunt_dir()}/tokens.yaml.enc"))
 
   bots = [
     {
@@ -89,8 +86,10 @@ locals {
 }
 
 inputs = {
-  github_organization = "vtuanjsorg"
-  github_token        = get_env("GITHUB_TOKEN", "")
+  github_organization   = "vtuanjsorg"
+  github_token          = local.tokens.github_token
+  aws_access_key_id     = local.tokens.aws_access_key_id
+  aws_secret_access_key = local.tokens.aws_secret_access_key
 
   repositories = [
     { name = "bazel", squad = "platform", permission = "admin" },
