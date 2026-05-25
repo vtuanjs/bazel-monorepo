@@ -41,3 +41,4 @@ docker-compose.override.yml
 .env.local
 *.pem
 *.key
+deploy/terraform/live/**/tokens.yaml
