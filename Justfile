@@ -196,6 +196,33 @@ seed APP:
     set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
     GOOSE_TABLE=goose_seed_revisions goose -dir apps/{{APP}}/sql/seed postgres "$DATABASE_URL" up
 
+# ─── Secrets (Terraform live) ─────────────────────────────────────────────────
+
+# Encrypt tokens.yaml → tokens.enc.yaml  (pass the plain .yaml source path)
+# Usage: just encrypt-tf deploy/terraform/live/workspace/access-control/tokens.yaml
+encrypt-tf PATH:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src="{{PATH}}"
+    dest="${src%.yaml}.enc.yaml"
+    [[ -f "$src" ]] || { echo "Error: $src not found"; exit 1; }
+    cp "$src" "$dest"
+    sops --encrypt --in-place "$dest"
+    echo "Generated $dest"
+
+# Decrypt tokens.enc.yaml → tokens.yaml
+# Usage: just decrypt-tf deploy/terraform/live/workspace/access-control/tokens.enc.yaml
+decrypt-tf PATH:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    path="{{PATH}}"
+    sops --decrypt "$path" > "${path/.enc/}"
+
+# Edit tokens.enc.yaml in place (re-encrypts on save)
+# Usage: just edit-tf deploy/terraform/live/workspace/access-control/tokens.enc.yaml
+edit-tf PATH:
+    sops {{PATH}}
+
 # ─── Terragrunt (local kind cluster) ──────────────────────────────────────────
 # Targets the local kind cluster only. For cloud, use the raw terragrunt CLI.
 # Usage: just kind-tg networking/namespace-develop plan
