@@ -5,6 +5,10 @@ on:
     paths:
       - 'deploy/terraform/**'
       - 'deploy/helm/**'
+  push:
+    branches: [develop]
+    paths:
+      - 'deploy/terraform/live/workspace/**'
 
 jobs:
   terraform-validate:
@@ -26,3 +30,27 @@ jobs:
             helm template "$svc" deploy/helm/charts/service \
               -f "deploy/helm/values/local/develop/${svc}/values.yaml"
           done
+
+  access-control:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+        with:
+          mise_toml: |
+            [tools]
+            terraform = "1.12.1"
+            terragrunt = "0.75.0"
+            sops = "3.9.4"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TERRAFORM_ROLE }}
+          aws-region: us-east-1
+      - name: Apply access-control
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: terragrunt apply --auto-approve --working-dir=deploy/terraform/live/workspace/access-control
