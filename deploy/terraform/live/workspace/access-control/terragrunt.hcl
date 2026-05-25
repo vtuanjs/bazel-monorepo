@@ -9,7 +9,7 @@ terraform {
 # Override root.hcl's versions.tf — access-control needs github, not kubernetes.
 generate "versions_override" {
   path      = "versions.tf"
-  if_exists = "overwrite_terragrunt"
+  if_exists = "overwrite"
   contents  = <<-EOF
     terraform {
       required_version = ">= 1.12.0"
@@ -36,7 +36,7 @@ generate "backend" {
         bucket         = "vtuanjsorg-tf-state-development"
         key            = "workspace/access-control/terraform.tfstate"
         region         = "us-east-1"
-        dynamodb_table = "vtuanjsorg-tf-locks"
+        use_lockfile   = true
         encrypt        = true
       }
     }
@@ -66,10 +66,10 @@ locals {
   bots = [
     {
       name  = "vtuanjsorg-bot"
-      email = "bot@vtuanjsorg.com"
+      email = "vtuan.js@gmail.com"
       github = {
         account = "vtuanjsorg-bot"
-        role    = "member"
+        role    = "admin"
       }
       squads = [
         { name = "platform", role = "member" },

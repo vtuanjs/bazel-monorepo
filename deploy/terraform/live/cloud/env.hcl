@@ -20,7 +20,7 @@ generate "backend" {
         bucket         = "vtuanjsorg-tf-state-development"
         key            = "development/${path_relative_to_include()}/terraform.tfstate"
         region         = "us-east-1"
-        dynamodb_table = "vtuanjsorg-tf-locks"
+        use_lockfile = true
         encrypt        = true
       }
     }

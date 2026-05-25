@@ -5,7 +5,7 @@ locals {
 # Generate versions.tf in every module directory.
 generate "versions" {
   path      = "versions.tf"
-  if_exists = "overwrite_terragrunt"
+  if_exists = "overwrite"
   contents  = <<-EOF
     terraform {
       required_version = ">= 1.12.0"
