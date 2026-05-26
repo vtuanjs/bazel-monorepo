@@ -1,0 +1,78 @@
+name: Deploy from Tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to deploy (e.g. v2026.05.26.42)'
+        required: true
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options: [preprod, prod]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@v2
+        with:
+          mise_toml: |
+            [tools]
+            bazelisk = "1.25.0"
+            helm = "3.17.3"
+            sops = "3.9.4"
+
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/bazel-disk
+            ~/.cache/bazel-repo
+          key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
+          restore-keys: bazel-${{ runner.os }}-
+
+      - name: Configure BuildBuddy
+        run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE }}
+          aws-region: us-east-1
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Determine services to deploy
+        id: services
+        run: |
+          # Deploy all services when deploying from a tag (full release)
+          SERVICES=$(./scripts/ci/affected-services.sh "$(git rev-parse HEAD^)" HEAD)
+          echo "services=$SERVICES" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy services
+        if: steps.services.outputs.services != '[]' && steps.services.outputs.services != ''
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          CLOUD_KUBE_CONTEXT: ${{ vars.CLOUD_KUBE_CONTEXT }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          SERVICES='${{ steps.services.outputs.services }}'
+          echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
+            echo "Would deploy $svc @ ${{ inputs.tag }} to $ENVIRONMENT"
+          done
+          # TODO: replace echo with real deploy when ready
+          # echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
+          #   ./scripts/deploy/service.sh "$svc" "${{ inputs.tag }}" "$ENVIRONMENT"
+          # done

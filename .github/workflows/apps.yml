@@ -128,9 +128,27 @@ jobs:
           done
           echo "All checks passed or were skipped"
 
-  deploy:
+  release:
     needs: ci-gate
-    if: github.ref == 'refs/heads/develop' && vars.DEPLOY_ROLE != ''
+    if: github.ref == 'refs/heads/develop' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release tag
+        id: tag
+        run: |
+          TAG="v$(date -u +%Y.%m.%d).${{ github.run_number }}"
+          git tag "$TAG"
+          git push origin "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [ci-gate, release]
+    if: github.ref == 'refs/heads/develop' && github.event_name == 'push' && vars.DEPLOY_ROLE != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -174,7 +192,7 @@ jobs:
         run: |
           SERVICES='${{ steps.affected.outputs.services }}'
           echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
-            bazel run --config=ci "//apps/${svc}:push" -- --tag="${{ github.sha }}"
+            bazel run --config=ci "//apps/${svc}:push" -- --tag="${{ needs.release.outputs.tag }}"
           done
 
       - name: Deploy services
