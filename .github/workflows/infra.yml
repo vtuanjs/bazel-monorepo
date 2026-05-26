@@ -11,6 +11,7 @@ on:
         options:
           - terraform-validate
           - helm-render
+          - access-control
   pull_request:
     paths:
       - 'deploy/terraform/**'
@@ -44,7 +45,7 @@ jobs:
           done
 
   access-control:
-    if: github.ref == 'refs/heads/develop'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'workflow_dispatch' && inputs.job == 'access-control')
     runs-on: ubuntu-latest
     permissions:
       contents: read
