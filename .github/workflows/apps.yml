@@ -5,13 +5,42 @@ on:
     paths-ignore:
       - 'deploy/terraform/**'
       - 'deploy/helm/**'
+  merge_group:
   push:
     branches: [develop]
     paths-ignore:
       - 'deploy/terraform/**'
 
 jobs:
-  test:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      test_targets: ${{ steps.affected.outputs.test_targets }}
+      proto_changed: ${{ steps.affected.outputs.proto_changed }}
+      ts_changed: ${{ steps.affected.outputs.ts_changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set BASE_SHA
+        id: base
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            echo "sha=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+            echo "sha=${{ github.event.merge_group.base_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Compute affected targets
+        id: affected
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: ./scripts/ci/affected-targets.sh
+
+  test-proto:
+    needs: setup
+    if: needs.setup.outputs.proto_changed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +51,6 @@ jobs:
           mise_toml: |
             [tools]
             bazelisk = "1.25.0"
-            node = "22.14.0"
-            pnpm = "9.15.4"
             buf = "1.50.0"
       - uses: actions/cache@v5
         with:
@@ -34,36 +61,75 @@ jobs:
           restore-keys: bazel-${{ runner.os }}-
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
-
-      - name: Compute affected targets
-        id: affected
-        env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: ./scripts/ci/affected-targets.sh
-
-      - name: pnpm install
-        if: steps.affected.outputs.ts_changed == 'true'
-        run: pnpm install --frozen-lockfile
-      - name: TypeScript typecheck
-        if: steps.affected.outputs.ts_changed == 'true'
-        run: pnpm --filter=@vtuanjsorg/web typecheck
       - name: Proto lint
-        if: steps.affected.outputs.proto_changed == 'true'
         run: bazel test --config=ci //proto/...
       - name: Proto breaking change check
-        if: steps.affected.outputs.proto_changed == 'true'
         run: cd proto && buf breaking --against "../.git#branch=develop,subdir=proto"
       - name: Verify TS proto codegen is up-to-date
-        if: steps.affected.outputs.proto_changed == 'true'
         run: |
           (cd proto && buf generate --template buf.gen.ts.yaml)
           git diff --exit-code libs/ts/api-client/src/gen/
+
+  test-ts:
+    needs: setup
+    if: needs.setup.outputs.ts_changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+        with:
+          mise_toml: |
+            [tools]
+            node = "22.14.0"
+            pnpm = "9.15.4"
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: TypeScript typecheck
+        run: pnpm --filter=@vtuanjsorg/web typecheck
+
+  test-go:
+    needs: setup
+    if: needs.setup.outputs.test_targets != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@v2
+        with:
+          mise_toml: |
+            [tools]
+            bazelisk = "1.25.0"
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/bazel-disk
+            ~/.cache/bazel-repo
+          key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
+          restore-keys: bazel-${{ runner.os }}-
+      - name: Configure BuildBuddy
+        run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
       - name: Bazel test
-        if: steps.affected.outputs.test_targets != ''
-        run: bazel test --config=ci ${{ steps.affected.outputs.test_targets }}
+        run: bazel test --config=ci ${{ needs.setup.outputs.test_targets }}
+
+  ci-gate:
+    needs: [setup, test-proto, test-ts, test-go]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gate
+        run: |
+          results="${{ needs.setup.result }} ${{ needs.test-proto.result }} ${{ needs.test-ts.result }} ${{ needs.test-go.result }}"
+          for r in $results; do
+            if [[ "$r" == "failure" || "$r" == "cancelled" ]]; then
+              echo "A required job did not pass (result: $r)"
+              exit 1
+            fi
+          done
+          echo "All checks passed or were skipped"
 
   deploy:
-    needs: test
+    needs: ci-gate
     if: github.ref == 'refs/heads/develop' && vars.DEPLOY_ROLE != ''
     runs-on: ubuntu-latest
     permissions:
@@ -113,11 +179,16 @@ jobs:
 
       - name: Deploy services
         if: steps.affected.outputs.services != '[]' && steps.affected.outputs.services != ''
-        env:
-          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-          CLOUD_KUBE_CONTEXT: ${{ vars.CLOUD_KUBE_CONTEXT }}
+        # TODO: restore env block when deploy is ready
+        # env:
+        #   SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        #   CLOUD_KUBE_CONTEXT: ${{ vars.CLOUD_KUBE_CONTEXT }}
         run: |
           SERVICES='${{ steps.affected.outputs.services }}'
           echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
-            ./scripts/deploy/service.sh "$svc" "${{ github.sha }}" "cloud" "prod"
+            echo "Would deploy $svc @ ${{ github.sha }}"
           done
+          # TODO: replace echo with real deploy when ready
+          # echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
+          #   ./scripts/deploy/service.sh "$svc" "${{ github.sha }}" "cloud" "prod"
+          # done

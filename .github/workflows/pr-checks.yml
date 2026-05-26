@@ -1,0 +1,38 @@
+name: PR Checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  title-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            chore
+            docs
+            refactor
+            test
+            ci
+            build
+            perf
+
+  size-warn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Warn on large PR
+        run: |
+          INSERTIONS=$(git diff --stat "origin/${{ github.base_ref }}...HEAD" | tail -1 | grep -oE '[0-9]+ insertion' | grep -oE '[0-9]+' || echo 0)
+          echo "Insertions: $INSERTIONS"
+          if [[ "$INSERTIONS" -gt 400 ]]; then
+            echo "::warning::This PR adds $INSERTIONS lines. Consider splitting into smaller PRs (TBD guideline: <400 lines per PR)."
+          fi
