@@ -51,6 +51,9 @@ build-all:
     just build web
     @echo "All service images built"
 
+test APP:
+    bazel test //apps/{{APP}}/...
+
 check:
     go mod tidy
     bazel mod tidy
