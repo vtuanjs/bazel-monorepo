@@ -7,7 +7,7 @@ on:
       - 'deploy/helm/**'
   merge_group:
   push:
-    branches: [develop]
+    branches: [develop, 'hotfix/**']
     paths-ignore:
       - 'deploy/terraform/**'
 
@@ -112,14 +112,37 @@ jobs:
       - name: Bazel test
         run: bazel test --config=ci ${{ needs.setup.outputs.test_targets }}
 
+  warm-cache:
+    needs: setup
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/hotfix/')) && needs.setup.outputs.test_targets == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+        with:
+          mise_toml: |
+            [tools]
+            bazelisk = "1.25.0"
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/bazel-disk
+            ~/.cache/bazel-repo
+          key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
+          restore-keys: bazel-${{ runner.os }}-
+      - name: Configure BuildBuddy
+        run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
+      - name: Warm Bazel cache
+        run: bazel build --config=ci //...
+
   ci-gate:
-    needs: [setup, test-proto, test-ts, test-go]
+    needs: [setup, test-proto, test-ts, test-go, warm-cache]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Gate
         run: |
-          results="${{ needs.setup.result }} ${{ needs.test-proto.result }} ${{ needs.test-ts.result }} ${{ needs.test-go.result }}"
+          results="${{ needs.setup.result }} ${{ needs.test-proto.result }} ${{ needs.test-ts.result }} ${{ needs.test-go.result }} ${{ needs.warm-cache.result }}"
           for r in $results; do
             if [[ "$r" == "failure" || "$r" == "cancelled" ]]; then
               echo "A required job did not pass (result: $r)"
