@@ -79,7 +79,7 @@ GitHub Actions authenticates to AWS via OIDC — no long-lived credentials store
 aws iam create-open-id-connect-provider \
   --url https://token.actions.githubusercontent.com \
   --client-id-list sts.amazonaws.com \
-  --thumbprint-list 6938fd4d98bab03faadb97b34396831e3780aea1
+  --thumbprint-list 1c58a3a8518e8759bf075b76b750d4f2df264fcd
 ```
 
 ### 2b. Create the deploy role (ECR push + EKS deploy)
@@ -96,7 +96,7 @@ cat > /tmp/trust-policy.json <<EOF
     "Principal": { "Federated": "arn:aws:iam::${AWS_ACCOUNT_ID}:oidc-provider/token.actions.githubusercontent.com" },
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
-      "StringLike": { "token.actions.githubusercontent.com:sub": "repo:${REPO}:*" },
+      "StringLike": { "token.actions.githubusercontent.com:sub": "repo:${REPO}:ref:refs/heads/develop" },
       "StringEquals": { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" }
     }
   }]
@@ -123,6 +123,8 @@ aws iam attach-role-policy --role-name github-actions-deploy \
 ```
 
 > The EKS cluster must also grant the role access under **Access → IAM access entries** in the EKS console.
+
+> **How deploy authorization works**: `deploy-tag.yml` is a `workflow_dispatch` — when triggered from the GitHub UI the OIDC `sub` is always the *branch running the workflow* (`refs/heads/develop`), not the tag entered as input. The trust policy therefore allows `refs/heads/develop`. Access control comes from two layers: (1) only the `develop` branch can trigger the workflow, and (2) the job's `environment:` setting (preprod / prod) enforces GitHub Environment protection rules (required reviewers, wait timers). The tag input controls what code is checked out and deployed — it is not part of the OIDC claim.
 
 ### 2c. Create the Terraform access-control role
 

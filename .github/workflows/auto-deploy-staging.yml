@@ -1,0 +1,48 @@
+name: Auto Deploy Staging
+
+on:
+  schedule:
+    # Every 2 hours on weekdays, 07:00–20:00 GMT+7 (00:00–13:00 UTC)
+    - cron: '0 0,2,4,6,8,10,12 * * 1-5'
+
+jobs:
+  auto-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get latest release tag
+        id: latest
+        run: |
+          git fetch --tags
+          TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]{4}\.' | head -1)
+          if [[ -z "$TAG" ]]; then
+            echo "No release tags found"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          DEPLOYED=$(git rev-parse "refs/remotes/origin/deployed/staging" 2>/dev/null || echo "")
+          TAG_SHA=$(git rev-parse "${TAG}^{}" 2>/dev/null || echo "")
+          if [[ -n "$DEPLOYED" && "$DEPLOYED" == "$TAG_SHA" ]]; then
+            echo "Staging already at $TAG, skipping"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger staging deploy
+        if: steps.latest.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy-tag.yml \
+            --ref develop \
+            -f tag="${{ steps.latest.outputs.tag }}" \
+            -f environment=staging

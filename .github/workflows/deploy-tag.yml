@@ -10,7 +10,7 @@ on:
         description: 'Target environment'
         required: true
         type: choice
-        options: [preprod, prod]
+        options: [staging, preprod, prod]
 
 jobs:
   deploy:
