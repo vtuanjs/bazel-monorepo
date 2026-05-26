@@ -264,7 +264,7 @@ cloud-tg-destroy:
     terragrunt run-all destroy --working-dir=deploy/terraform/live/cloud
 
 cloud-tg-validate:
-    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deploy/terraform/live/cloud
+    TF_SKIP_BACKEND=1 terragrunt run-all validate --working-dir=deploy/terraform/live/cloud
 
 # access-control workspace
 ac-tg CMD:

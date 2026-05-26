@@ -14,7 +14,7 @@ locals {
 generate "backend" {
   path      = "backend.tf"
   if_exists = "overwrite_terragrunt"
-  contents  = <<-EOF
+  contents  = get_env("TF_SKIP_BACKEND", "") != "" ? "" : <<-EOF
     terraform {
       backend "s3" {
         bucket         = "vtuanjsorg-tf-state-development"
