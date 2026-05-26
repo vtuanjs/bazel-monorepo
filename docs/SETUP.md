@@ -97,6 +97,7 @@ cat > /tmp/trust-policy.json <<EOF
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
       "StringLike": { "token.actions.githubusercontent.com:sub": [
+        "repo:${REPO}:ref:refs/heads/develop",
         "repo:${REPO}:environment:staging",
         "repo:${REPO}:environment:preprod",
         "repo:${REPO}:environment:prod"
