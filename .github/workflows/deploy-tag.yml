@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
       - uses: actions/checkout@v4
@@ -57,8 +57,12 @@ jobs:
       - name: Determine services to deploy
         id: services
         run: |
-          # Deploy all services when deploying from a tag (full release)
-          SERVICES=$(./scripts/ci/affected-services.sh "$(git rev-parse HEAD^)" HEAD)
+          PREV=$(git rev-parse "deployed/${{ inputs.environment }}" 2>/dev/null || true)
+          if [[ -n "$PREV" ]]; then
+            SERVICES=$(./scripts/ci/affected-services.sh "$PREV" HEAD)
+          else
+            SERVICES=$(./scripts/ci/affected-services.sh "$(git rev-list --max-parents=0 HEAD)" HEAD)
+          fi
           echo "services=$SERVICES" >> "$GITHUB_OUTPUT"
 
       - name: Deploy services
@@ -76,3 +80,11 @@ jobs:
           # echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
           #   ./scripts/deploy/service.sh "$svc" "${{ inputs.tag }}" "$ENVIRONMENT"
           # done
+
+      - name: Mark deployed tag
+        if: steps.services.outputs.services != '[]' && steps.services.outputs.services != ''
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git tag -f "deployed/${{ inputs.environment }}" "${{ inputs.tag }}^{}"
+          git push origin "deployed/${{ inputs.environment }}" --force
