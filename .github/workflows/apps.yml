@@ -58,7 +58,6 @@ jobs:
             ~/.cache/bazel-disk
             ~/.cache/bazel-repo
           key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
-          restore-keys: bazel-${{ runner.os }}-
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
       - name: Proto lint
@@ -106,43 +105,19 @@ jobs:
             ~/.cache/bazel-disk
             ~/.cache/bazel-repo
           key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
-          restore-keys: bazel-${{ runner.os }}-
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
       - name: Bazel test
         run: bazel test --config=ci ${{ needs.setup.outputs.test_targets }}
 
-  warm-cache:
-    needs: setup
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/hotfix/')) && needs.setup.outputs.test_targets == ''
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
-        with:
-          mise_toml: |
-            [tools]
-            bazelisk = "1.25.0"
-      - uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cache/bazel-disk
-            ~/.cache/bazel-repo
-          key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
-          restore-keys: bazel-${{ runner.os }}-
-      - name: Configure BuildBuddy
-        run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
-      - name: Warm Bazel cache
-        run: bazel build --config=ci //...
-
   ci-gate:
-    needs: [setup, test-proto, test-ts, test-go, warm-cache]
+    needs: [setup, test-proto, test-ts, test-go]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Gate
         run: |
-          results="${{ needs.setup.result }} ${{ needs.test-proto.result }} ${{ needs.test-ts.result }} ${{ needs.test-go.result }} ${{ needs.warm-cache.result }}"
+          results="${{ needs.setup.result }} ${{ needs.test-proto.result }} ${{ needs.test-ts.result }} ${{ needs.test-go.result }}"
           for r in $results; do
             if [[ "$r" == "failure" || "$r" == "cancelled" ]]; then
               echo "A required job did not pass (result: $r)"
@@ -153,7 +128,7 @@ jobs:
 
   release:
     needs: ci-gate
-    if: github.ref == 'refs/heads/develop' && github.event_name == 'push' && needs.ci-gate.result == 'success'
+    if: always() && github.ref == 'refs/heads/develop' && github.event_name == 'push' && needs.ci-gate.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -173,7 +148,7 @@ jobs:
 
   deploy:
     needs: [ci-gate, release]
-    if: github.ref == 'refs/heads/develop' && github.event_name == 'push' && vars.DEPLOY_ROLE != ''
+    if: always() && github.ref == 'refs/heads/develop' && github.event_name == 'push' && vars.DEPLOY_ROLE != '' && needs.ci-gate.result == 'success' && needs.release.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -195,7 +170,6 @@ jobs:
             ~/.cache/bazel-disk
             ~/.cache/bazel-repo
           key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
-          restore-keys: bazel-${{ runner.os }}-
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
       - uses: aws-actions/configure-aws-credentials@v4

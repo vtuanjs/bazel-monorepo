@@ -39,7 +39,6 @@ jobs:
             ~/.cache/bazel-disk
             ~/.cache/bazel-repo
           key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
-          restore-keys: bazel-${{ runner.os }}-
 
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
