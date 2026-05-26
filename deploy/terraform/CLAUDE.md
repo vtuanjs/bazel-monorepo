@@ -27,18 +27,18 @@ deploy/terraform/
 
 ```bash
 # Plan/apply a single component
-terragrunt plan  --terragrunt-working-dir live/local/stateful/postgres
-terragrunt apply --terragrunt-working-dir live/local/stateful/postgres
+terragrunt plan  --working-dir=live/local/stateful/postgres
+terragrunt apply --working-dir=live/local/stateful/postgres
 
 # Apply an entire group (runs dependencies first)
-terragrunt run-all apply --terragrunt-working-dir live/local/stateful
-terragrunt run-all apply --terragrunt-working-dir live/cloud/stateful
+terragrunt run-all apply --working-dir=live/local/stateful
+terragrunt run-all apply --working-dir=live/cloud/stateful
 
 # Validate without real state (uses mock_outputs)
-terragrunt validate --terragrunt-working-dir live/cloud/stateful/postgres-develop
+terragrunt validate --working-dir=live/cloud/stateful/postgres-develop
 
 # Destroy a component
-terragrunt destroy --terragrunt-working-dir live/local/stateful/postgres
+terragrunt destroy --working-dir=live/local/stateful/postgres
 ```
 
 ## HCL Inheritance Chain

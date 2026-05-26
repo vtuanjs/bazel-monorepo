@@ -203,7 +203,7 @@ jobs:
       - name: Terragrunt plan
         run: |
           terragrunt plan \
-            --terragrunt-working-dir deploy/terraform/live/workspace/access-control
+            --working-dir=deploy/terraform/live/workspace/access-control
 ```
 
 After `configure-aws-credentials` runs, the short-lived token is injected into the environment as `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN`. Terraform picks these up automatically — no explicit `access_key`/`secret_key` needed in the provider block.

@@ -35,13 +35,13 @@ export GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
 
 ```bash
 # Preview changes
-terragrunt plan --terragrunt-working-dir deploy/terraform/live/workspace/access-control
+terragrunt plan --working-dir=deploy/terraform/live/workspace/access-control
 
 # Apply changes
-terragrunt apply --terragrunt-working-dir deploy/terraform/live/workspace/access-control
+terragrunt apply --working-dir=deploy/terraform/live/workspace/access-control
 
 # Validate config (uses mock outputs, no real credentials needed)
-terragrunt validate --terragrunt-working-dir deploy/terraform/live/workspace/access-control
+terragrunt validate --working-dir=deploy/terraform/live/workspace/access-control
 ```
 
 ---
