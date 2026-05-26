@@ -38,4 +38,6 @@ Quick reference:
 
 ## Reference
 
+**[TRUNK_BASED_DEVELOPMENT.md](TRUNK_BASED_DEVELOPMENT.md)** — branching model, PR workflow, feature flags, CI pipeline, branch protection
+
 **[TEAM_OPERATIONS.md](TEAM_OPERATIONS.md)** — multi-team coordination, ownership, ADRs, production reference
