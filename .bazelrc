@@ -25,6 +25,8 @@ test --test_summary=detailed
 build:ci --remote_cache=grpcs://remote.buildbuddy.io
 build:ci --remote_upload_local_results=true
 build:ci --build_metadata=ROLE=CI
+build:ci --local_ram_resources=4096
+build:ci --jobs=4
 
 try-import %workspace%/.bazelrc.local
 

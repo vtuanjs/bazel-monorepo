@@ -100,12 +100,8 @@ jobs:
 
       - id: affected
         run: |
-          LAST_SHA=$(gh api /repos/${{ github.repository }}/deployments \
-            --jq '.[0].sha' 2>/dev/null || echo "${{ github.event.before }}")
-          SERVICES=$(./scripts/ci/affected-services.sh "$LAST_SHA" HEAD)
+          SERVICES=$(./scripts/ci/affected-services.sh "${{ github.event.before }}" HEAD)
           echo "services=$SERVICES" >> $GITHUB_OUTPUT
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - name: Push images
         if: steps.affected.outputs.services != '[]' && steps.affected.outputs.services != ''

@@ -27,17 +27,35 @@ echo "ts_changed=$(echo "$CHANGED"    | grep -qE '^(apps/web|libs/ts)/' && echo 
 # Bazel's caching means unchanged packages won't re-run.
 declare -A SEEN
 TARGETS=""
+LIB_PKGS=""  # libs are tracked separately so we can expand to their rdeps below
 while IFS= read -r file; do
   case "$file" in
-    apps/web/*|libs/ts/*|proto/*) continue ;;
-    apps/*)  pkg=$(echo "$file" | cut -d/ -f1-2) ;;  # apps/<name>
-    libs/go/*) pkg=$(echo "$file" | cut -d/ -f1-3) ;; # libs/go/<name>
-    *) continue ;;
+    apps/web/*|libs/ts/*|proto/*) continue ;;  # handled by ts_changed / proto_changed flags
+    apps/*)    pkg=$(echo "$file" | cut -d/ -f1-2) ;;  # apps/<name>
+    libs/go/*) pkg=$(echo "$file" | cut -d/ -f1-3) ;;  # libs/go/<name>
+    *) continue ;;  # deploy/, scripts/, .github/ etc. don't have Bazel test targets
   esac
   if [[ -z "${SEEN[$pkg]+x}" ]]; then
     SEEN[$pkg]=1
-    TARGETS="$TARGETS //$pkg/..."
+    case "$file" in
+      libs/go/*) LIB_PKGS="$LIB_PKGS //$pkg/..." ;;
+      *)         TARGETS="$TARGETS //$pkg/..." ;;
+    esac
   fi
 done <<< "$CHANGED"
+
+# A lib change must also retest every app that imports it — testing only the lib
+# itself would miss breakages in callers. Bazel's rdeps() gives us the full
+# reverse-dependency set in one query, batching all changed libs into a single call.
+# Falls back to testing the lib subtree directly if the query fails (e.g. cold runner).
+if [[ -n "$LIB_PKGS" ]]; then
+  UNION=$(echo "$LIB_PKGS" | xargs | sed 's/ / + /g')  # "//a/... + //b/..." query union syntax
+  RDEP_TESTS=$(bazel query "tests(rdeps(//..., $UNION))" 2>/dev/null | tr '\n' ' ' || true)
+  if [[ -n "$RDEP_TESTS" ]]; then
+    TARGETS="$TARGETS $RDEP_TESTS"
+  else
+    TARGETS="$TARGETS $LIB_PKGS"
+  fi
+fi
 
 echo "test_targets=${TARGETS# }" >> "$OUT"
