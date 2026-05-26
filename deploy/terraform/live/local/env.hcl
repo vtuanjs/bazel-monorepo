@@ -9,6 +9,8 @@ locals {
   # Postgres runs as a StatefulSet inside kind (managed by Terragrunt).
   # Services in the same namespace reach it by the service name.
   db_host = "postgres"
+
+  tokens = yamldecode(sops_decrypt_file(find_in_parent_folders("tokens.enc.yaml")))
 }
 
 # Local state — no S3 needed for kind.

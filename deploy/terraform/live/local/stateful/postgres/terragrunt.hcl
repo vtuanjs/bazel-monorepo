@@ -32,6 +32,6 @@ inputs = {
   storage_size  = "1Gi"
   db_name       = "vtuanjsorg"
   db_user       = "postgres"
-  db_password   = "dev" # local-only; never use this value elsewhere
+  db_password   = include.env.locals.tokens.db_password
   services      = ["api-gateway", "identity", "iam", "payments"]
 }
