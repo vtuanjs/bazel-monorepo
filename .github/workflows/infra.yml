@@ -16,8 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
-      - name: Validate local cluster (no cloud creds needed)
-        run: just kind-tg-validate
+      - name: Validate cloud configs (no cloud creds needed)
+        run: just cloud-tg-validate
 
   helm-render:
     runs-on: ubuntu-latest

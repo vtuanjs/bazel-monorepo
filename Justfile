@@ -223,6 +223,53 @@ decrypt-tf PATH:
 edit-tf PATH:
     sops {{PATH}}
 
+# ─── AWS auth ─────────────────────────────────────────────────────────────────
+
+# Refresh AWS credentials via browser login.
+# Usage: eval $(just aws-login)
+aws-login:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rm -f ~/.aws/login/cache/*.json 2>/dev/null || true
+    aws login 1>&2
+    python3 -c "
+    import json, glob, os, sys
+    files = glob.glob(os.path.expanduser('~/.aws/login/cache/*.json'))
+    if not files:
+        sys.exit('No AWS login cache found — did aws login succeed?')
+    c = json.load(open(files[0]))['accessToken']
+    print('export AWS_ACCESS_KEY_ID=' + c['accessKeyId'])
+    print('export AWS_SECRET_ACCESS_KEY=' + c['secretAccessKey'])
+    print('export AWS_SESSION_TOKEN=' + c['sessionToken'])
+    "
+
+# ─── Terragrunt (cloud) ───────────────────────────────────────────────────────
+# Requires AWS credentials: eval $(just aws-login)
+# Usage: just cloud-tg networking/vpc plan
+#        just cloud-tg stateful/postgres-develop apply
+
+cloud-tg MODULE CMD:
+    terragrunt {{CMD}} --working-dir=deploy/terraform/live/cloud/{{MODULE}}
+
+cloud-tg-init:
+    terragrunt run-all init --working-dir=deploy/terraform/live/cloud
+
+cloud-tg-plan:
+    terragrunt run-all plan --working-dir=deploy/terraform/live/cloud
+
+cloud-tg-apply:
+    terragrunt run-all apply --working-dir=deploy/terraform/live/cloud
+
+cloud-tg-destroy:
+    terragrunt run-all destroy --working-dir=deploy/terraform/live/cloud
+
+cloud-tg-validate:
+    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deploy/terraform/live/cloud
+
+# access-control workspace
+ac-tg CMD:
+    terragrunt {{CMD}} --working-dir=deploy/terraform/live/workspace/access-control
+
 # ─── Terragrunt (local kind cluster) ──────────────────────────────────────────
 # Targets the local kind cluster only. For cloud, use the raw terragrunt CLI.
 # Usage: just kind-tg networking/namespace-develop plan

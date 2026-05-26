@@ -212,41 +212,19 @@ After `configure-aws-credentials` runs, the short-lived token is injected into t
 
 ## 3. Local usage
 
-Authenticate via browser, then export the credentials into your shell before running Terragrunt:
+Authenticate via browser, then export the credentials into your shell:
 
 ```bash
-aws login   # opens browser — authenticate once per session
+eval $(just aws-login)          # opens browser, exports AWS_* into current shell
+aws sts get-caller-identity     # verify
 
-# Extract the STS credentials directly from the login cache and export them
-eval $(python3 -c "
-import json, glob, os
-f = glob.glob(os.path.expanduser('~/.aws/login/cache/*.json'))[0]
-c = json.load(open(f))['accessToken']
-print('export AWS_ACCESS_KEY_ID=' + c['accessKeyId'])
-print('export AWS_SECRET_ACCESS_KEY=' + c['secretAccessKey'])
-print('export AWS_SESSION_TOKEN=' + c['sessionToken'])
-")
-
-aws sts get-caller-identity  # verify
-
-cd deploy/terraform/live/workspace/access-control
-terragrunt plan
+just cloud-tg-init              # or: just ac-tg init
+just cloud-tg-plan
 ```
 
-Root-account `aws login` tokens last ~15 minutes and botocore's advisory refresh window is also 15 minutes, so `aws configure export-credentials` immediately tries to refresh the token and fails. Reading the STS credentials directly from the cache file bypasses the broken refresh path entirely.
+`just aws-login` clears the stale cache, runs `aws login`, and prints `export` lines for `eval`. Re-run it whenever you see `ExpiredToken`.
 
-**If it fails after re-login**, the cache file is stale — clear it and start over:
-
-```bash
-rm ~/.aws/login/cache/*.json && aws login && eval $(python3 -c "
-import json, glob, os
-f = glob.glob(os.path.expanduser('~/.aws/login/cache/*.json'))[0]
-c = json.load(open(f))['accessToken']
-print('export AWS_ACCESS_KEY_ID=' + c['accessKeyId'])
-print('export AWS_SECRET_ACCESS_KEY=' + c['secretAccessKey'])
-print('export AWS_SESSION_TOKEN=' + c['sessionToken'])
-")
-```
+Root-account tokens last ~1 hour. `aws configure export-credentials` immediately tries to refresh and fails — reading the cache file directly bypasses that broken path.
 
 ---
 
