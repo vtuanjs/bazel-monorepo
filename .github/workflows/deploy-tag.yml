@@ -1,4 +1,5 @@
 name: Deploy from Tag
+run-name: "Deploy ${{ inputs.tag }} → ${{ inputs.environment }} (by @${{ github.actor }})"
 
 on:
   workflow_dispatch:
@@ -24,6 +25,18 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
+
+      - name: Write deploy summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## Deploy info
+          | Field       | Value |
+          |-------------|-------|
+          | Tag         | \`${{ inputs.tag }}\` |
+          | Environment | \`${{ inputs.environment }}\` |
+          | Triggered by | @${{ github.actor }} |
+          | Run         | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+          EOF
 
       - uses: jdx/mise-action@v2
         with:
