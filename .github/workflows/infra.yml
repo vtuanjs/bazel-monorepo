@@ -1,6 +1,16 @@
 name: Infra
 
 on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        required: true
+        default: terraform-validate
+        type: choice
+        options:
+          - terraform-validate
+          - helm-render
   pull_request:
     paths:
       - 'deploy/terraform/**'
@@ -12,6 +22,7 @@ on:
 
 jobs:
   terraform-validate:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'terraform-validate'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +31,7 @@ jobs:
         run: just cloud-tg-validate
 
   helm-render:
+    if: github.event_name != 'workflow_dispatch' || inputs.job == 'helm-render'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
