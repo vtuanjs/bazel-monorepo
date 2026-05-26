@@ -71,7 +71,6 @@ One chart (`charts/service/`) handles all services. Service-specific behaviour i
 |---|---|
 | `name` | Service name; drives all Kubernetes resource names |
 | `migrationEnabled` | Set `true` to create the pre-upgrade migration Job + ConfigMap |
-| `dbCredentialsSecret` | Name of an external Secret that holds `DATABASE_URL` for the migration Job. Leave empty when `DATABASE_URL` is in `<name>-secrets`. |
 | `env` | Non-sensitive vars → ConfigMap. Secrets belong in the `<name>-secrets` K8s Secret. |
 | `image.pullPolicy: Never` | Required for local kind images (never pulled from registry) |
 

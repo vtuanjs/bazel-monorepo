@@ -24,10 +24,6 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Values.name }}-secrets
-            {{- if .Values.dbCredentialsSecret }}
-            - secretRef:
-                name: {{ .Values.dbCredentialsSecret }}
-            {{- end }}
             {{- if .Values.env }}
             - configMapRef:
                 name: {{ .Values.name }}-env

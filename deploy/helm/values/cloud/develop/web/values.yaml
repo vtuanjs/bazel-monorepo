@@ -19,6 +19,3 @@ probes:
     initialDelaySeconds: 3
     periodSeconds: 5
 
-env:
-  NEXT_PUBLIC_API_URL: https://api.vtuanjsorg.com
-  NEXTAUTH_URL: https://app.vtuanjsorg.com

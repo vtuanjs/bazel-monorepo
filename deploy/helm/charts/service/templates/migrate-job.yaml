@@ -20,12 +20,13 @@ spec:
         - name: goose
           image: {{ .Values.migration.image }}
           imagePullPolicy: {{ .Values.migration.imagePullPolicy }}
-          args: ["-dir", "/migrations", "postgres", "$(DATABASE_URL)", "up"]
           env:
-            - name: DATABASE_URL
+            - name: GOOSE_DRIVER
+              value: postgres
+            - name: GOOSE_DBSTRING
               valueFrom:
                 secretKeyRef:
-                  name: {{ default (printf "%s-secrets" .Values.name) .Values.dbCredentialsSecret }}
+                  name: {{ .Values.name }}-secrets
                   key: DATABASE_URL
           volumeMounts:
             - name: migrations

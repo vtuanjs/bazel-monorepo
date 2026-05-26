@@ -302,6 +302,7 @@ tg-fmt:
 kind-up:
     kind create cluster --config deploy/kind.yaml || true
     terragrunt run-all apply --working-dir=deploy/terraform/live/local --auto-approve
+    just kind-helm-deploy-all
 
 kind-down:
     kind delete cluster --name vtuanjsorg

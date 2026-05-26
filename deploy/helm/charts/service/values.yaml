@@ -5,10 +5,8 @@ migrationEnabled: false
 # If set, this secret is mounted alongside <name>-secrets in the Deployment and
 # used as the DATABASE_URL source for the migration Job.
 # Leave empty when DATABASE_URL lives inside <name>-secrets (e.g. develop/RDS).
-dbCredentialsSecret: ""
-
 migration:
-  image: ghcr.io/pressly/goose:latest
+  image: kukymbr/goose-docker:latest
   imagePullPolicy: IfNotPresent
 
 image:

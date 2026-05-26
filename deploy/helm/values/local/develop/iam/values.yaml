@@ -8,13 +8,7 @@ image:
 port: 8083
 
 migrationEnabled: true
-dbCredentialsSecret: iam-db-credentials
-
 migration:
-  image: vtuanjsorg/goose:local
-  imagePullPolicy: Never
+  image: kukymbr/goose-docker:latest
+  imagePullPolicy: IfNotPresent
 
-env:
-  ENV: develop
-  JWT_ACCESS_TTL: 15m
-  JWT_REFRESH_TTL: 7d

@@ -20,20 +20,26 @@ echo "Deploying $SERVICE_NAME @ $IMAGE_TAG to $CLUSTER/$NAMESPACE"
 # Create K8s Secret from .env.enc (delegates to secret.sh)
 "$(dirname "$0")/secret.sh" "$CLUSTER" "$NAMESPACE" "$SERVICE_NAME" || true
 
-# Build --set-file args for each SQL migration file.
-migration_args=()
+# Auto-detect migrations directory: apps/<svc>/migrations/ or apps/<svc>/sql/migration/
+migration_dir=""
 if [[ -d "apps/${SERVICE_NAME}/migrations" ]]; then
-  for f in apps/${SERVICE_NAME}/migrations/*.sql; do
-    [[ -f "$f" ]] || continue
-    fname=$(basename "$f")
-    key=$(echo "$fname" | sed 's/\./\\./g')
-    migration_args+=("--set-file" "migration.files.${key}=${f}")
-  done
+  migration_dir="apps/${SERVICE_NAME}/migrations"
+elif [[ -d "apps/${SERVICE_NAME}/sql/migration" ]]; then
+  migration_dir="apps/${SERVICE_NAME}/sql/migration"
 fi
 
-# Load goose image into kind when migrations exist
-if [[ "$CLUSTER" == "local" ]] && [[ ${#migration_args[@]} -gt 0 ]]; then
-  kind load docker-image vtuanjsorg/goose:local --name vtuanjsorg 2>/dev/null || true
+if [[ -n "$migration_dir" ]]; then
+  kubectl --context "$KUBE_CONTEXT" create namespace "$NAMESPACE" --dry-run=client -o yaml \
+    | kubectl --context "$KUBE_CONTEXT" apply -f -
+  kubectl --context "$KUBE_CONTEXT" create configmap "${SERVICE_NAME}-migrations" \
+    --from-file="$migration_dir" \
+    --namespace "$NAMESPACE" \
+    --dry-run=client -o yaml \
+    | kubectl --context "$KUBE_CONTEXT" apply -f -
+  if [[ "$CLUSTER" == "local" ]]; then
+    docker pull --platform linux/amd64 kukymbr/goose-docker:latest
+    kind load docker-image kukymbr/goose-docker:latest --name vtuanjsorg
+  fi
 fi
 
 # Image tag override (skip when "-" to use values file default)
@@ -52,8 +58,7 @@ helm upgrade "${helm_flags[@]}" "$SERVICE_NAME" deploy/helm/charts/service \
   --kube-context "$KUBE_CONTEXT" \
   --namespace "$NAMESPACE" \
   -f "deploy/helm/values/${CLUSTER}/${NAMESPACE}/${SERVICE_NAME}/values.yaml" \
-  ${tag_args[@]+"${tag_args[@]}"} \
-  ${migration_args[@]+"${migration_args[@]}"}
+  ${tag_args[@]+"${tag_args[@]}"}
 
 echo "Deployed $SERVICE_NAME @ $IMAGE_TAG to $CLUSTER/$NAMESPACE successfully"
 

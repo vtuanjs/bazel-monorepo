@@ -5,11 +5,3 @@ image:
   pullPolicy: Always
 
 port: 8080
-
-migrationEnabled: true
-
-env:
-  ENV: develop
-  LOG_LEVEL: info
-  IDENTITY_URL: http://identity:8081
-  PAYMENTS_URL: http://payments:8082
