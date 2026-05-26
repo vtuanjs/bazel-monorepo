@@ -16,7 +16,7 @@ dependency "namespace" {
   config_path = "../../networking/namespace-preprod"
 
   mock_outputs                            = { name = "preprod" }
-  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
 }
 
 dependency "vpc" {
@@ -26,7 +26,7 @@ dependency "vpc" {
     private_subnet_ids     = ["subnet-mock1", "subnet-mock2"]
     vpc_security_group_ids = []
   }
-  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
 }
 
 terraform {

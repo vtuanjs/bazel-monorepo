@@ -19,7 +19,7 @@ dependency "vpc" {
     private_subnet_ids     = ["subnet-mock1", "subnet-mock2"]
     vpc_security_group_ids = []
   }
-  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
+  mock_outputs_allowed_terraform_commands = ["init", "validate", "plan"]
 }
 
 terraform {
