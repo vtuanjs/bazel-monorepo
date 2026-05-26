@@ -1,43 +1,41 @@
-# Documentation Index
+# Documentation
 
-## Getting Started
+Pick the section that matches where you are.
 
-| Document | Audience | Purpose |
-|---|---|---|
-| [ONBOARDING.md](ONBOARDING.md) | New engineers | First-time setup (~2 hours) |
-| [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) | All engineers | Day-to-day dev patterns |
+---
 
-## Architecture & Operations
+## New member setup
 
-| Document | Audience | Purpose |
-|---|---|---|
-| [architecture.md](architecture.md) | Tech leads, platform engineers | Authoritative spec for repo structure and conventions |
-| [TEAM_OPERATIONS.md](TEAM_OPERATIONS.md) | Tech leads, managers | Multi-team coordination, ownership, ADRs |
-| [go-production.md](go-production.md) | Engineers deploying/operating services | Production-specific concerns |
+Just joined the team? Start here.
 
-## Topic Guides
+**[ONBOARDING.md](ONBOARDING.md)** — environment bootstrap, first-day workflow, daily commands (~2 hours)
 
-| Document | Topic |
+---
+
+## One-time setup
+
+Done once when setting up a new environment or onboarding an additional developer.
+
+**[SETUP.md](SETUP.md)** — SOPS age keypairs, AWS OIDC roles, GitHub Actions secrets
+
+---
+
+## Daily usage
+
+Quick reference:
+
+| Task | Command |
 |---|---|
-| [config-and-secrets.md](config-and-secrets.md) | SOPS encryption, env var loading, K8s secret injection |
-| [database-migrations.md](database-migrations.md) | Goose migrations, expand-contract pattern |
-| [setup-gcp-kms-sops.md](setup-gcp-kms-sops.md) | Initial SOPS/age keypair setup, GCP KMS migration |
-| [setup-ci-secrets.md](setup-ci-secrets.md) | GitHub Actions secrets and GCP Workload Identity |
+| Start infra | `just deps` |
+| Start full stack | `just all-dev` |
+| Run a service (hot reload) | `just dev <service>` |
+| Run tests | `bazel test //apps/<service>/...` |
+| Pre-push check | `just check` |
+| Decrypt env | `just decrypt-env <service>` |
+| Regenerate BUILD files | `bazel run //:gazelle` |
 
-## Team Runbooks
+---
 
-| Team | Runbook |
-|---|---|
-| Payments | [teams/payments.md](teams/payments.md) |
-| Identity | [teams/identity.md](teams/identity.md) |
-| Frontend | [teams/frontend.md](teams/frontend.md) |
+## Reference
 
-## Architecture Decision Records
-
-See [adr/](adr/) for past decisions.
-
-## Reading Order
-
-1. **New engineer?** Start with [ONBOARDING.md](ONBOARDING.md), then [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md), then your [team runbook](teams/).
-2. **Understanding the system?** Read [architecture.md](architecture.md).
-3. **Working across teams?** Read [TEAM_OPERATIONS.md](TEAM_OPERATIONS.md).
+**[TEAM_OPERATIONS.md](TEAM_OPERATIONS.md)** — multi-team coordination, ownership, ADRs, production reference

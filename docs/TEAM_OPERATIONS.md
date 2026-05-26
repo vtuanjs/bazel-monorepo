@@ -313,7 +313,7 @@ Each team is responsible for onboarding their new hires:
 4. New engineer ships a small change end-to-end by end of week 1.
 5. Tech lead checks in at end of week 2 to address gaps.
 
-Platform team is responsible for keeping `ONBOARDING.md` and `LOCAL_DEVELOPMENT.md` accurate.
+Platform team is responsible for keeping `ONBOARDING.md` accurate.
 
 ---
 
@@ -351,6 +351,51 @@ Address the negative signals fast. They compound.
 | Architecture question with no clear precedent | Tech lead sync; ADR |
 | Performance / scale issue affecting multiple teams | Platform + relevant team tech leads |
 | Repeated friction points | Engineering manager + platform lead |
+
+---
+
+## 16. Production Reference
+
+### Services
+
+| Service | HTTP port | Metrics port |
+|---|---|---|
+| `api-gateway` | 8080 | 9090 |
+| `identity` | 8081 | 9091 |
+| `payments` | 8082 | 9092 |
+
+All services expose `GET /healthz` (K8s liveness/readiness probes) and `GET /metrics` (Prometheus).
+
+### Manual deploy and rollback
+
+```bash
+# Build and push image
+bazel run //apps/payments:push -- --tag=<sha>
+
+# Deploy (runs migrations + rollout, --atomic auto-rollbacks on failure)
+ENV=prod ./scripts/deploy-service.sh payments <sha> prod
+
+# Roll back to previous Helm revision
+just helm-rollback develop payments
+```
+
+### Database migrations (expand-contract)
+
+Migrations must be backwards-compatible with the currently running service:
+- **Expand**: add nullable columns, new tables, new indexes — always safe.
+- **Contract**: remove or rename columns only *after* all code references are removed and deployed.
+
+Never rename or drop a column in the same PR as the code change that stops using it.
+
+For destructive operations (DROP TABLE, DROP COLUMN): require `@vtuanjsorg/platform` review, staging deploy first, and a manual approval gate in CI before production.
+
+### Secrets injection (K8s)
+
+At deploy time, `.env.enc` is decrypted and stored as a K8s Secret. Pods read all vars via `envFrom: secretRef`. The age private key is never stored in the cluster.
+
+```bash
+just helm-secret kind payments     # apply manually to kind cluster
+```
 
 ---
 
