@@ -103,24 +103,23 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - id: apps
+        uses: ./.github/actions/resolve-apps
+        with:
+          apps: ${{ inputs.apps }}
+
       - name: Deploy services
         env:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
           CLOUD_KUBE_CONTEXT: ${{ needs.gate.outputs.kube_context }}
           ENVIRONMENT: ${{ inputs.environment }}
         run: |
-          APPS_INPUT="${{ inputs.apps }}"
-          if [[ -z "$APPS_INPUT" ]]; then
-            APPS=$(bazel query 'filter(":push$", //apps/...)' 2>/dev/null | sed 's|//apps/\(.*\):push|\1|')
-          else
-            APPS=$(echo "$APPS_INPUT" | tr ',' '\n' | tr -d ' ')
-          fi
-          echo "$APPS" | while read -r app; do
+          echo "${{ steps.apps.outputs.apps }}" | while read -r app; do
             [[ -z "$app" ]] && continue
             echo "Would deploy $app @ ${{ inputs.tag }} to $ENVIRONMENT"
           done
           # TODO: replace echo with real deploy when ready
-          # echo "$APPS" | while read -r app; do
+          # echo "${{ steps.apps.outputs.apps }}" | while read -r app; do
           #   [[ -z "$app" ]] && continue
           #   ./scripts/deploy/service.sh "$app" "${{ inputs.tag }}" "$ENVIRONMENT"
           # done

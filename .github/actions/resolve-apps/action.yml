@@ -1,0 +1,30 @@
+name: 'resolve-apps'
+description: 'Resolve app list from a comma-separated input or by querying Bazel push targets'
+
+inputs:
+  apps:
+    description: 'Comma-separated app names, or empty to discover all via Bazel query'
+    default: ''
+
+outputs:
+  apps:
+    description: 'Newline-separated list of resolved app names'
+    value: ${{ steps.resolve.outputs.apps }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Resolve
+      id: resolve
+      shell: bash
+      run: |
+        if [[ -z "${{ inputs.apps }}" ]]; then
+          APPS=$(bazel query 'filter(":push$", //apps/...)' 2>/dev/null | sed 's|//apps/\(.*\):push|\1|')
+        else
+          APPS=$(echo "${{ inputs.apps }}" | tr ',' '\n' | tr -d ' ')
+        fi
+        {
+          echo "apps<<EOF"
+          echo "$APPS"
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"

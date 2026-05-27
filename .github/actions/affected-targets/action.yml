@@ -1,0 +1,87 @@
+name: 'affected-targets'
+description: 'Compute Bazel test targets and changed-subsystem flags for the current push/PR/merge-group event'
+
+outputs:
+  test_targets:
+    description: 'Space-separated Bazel test targets (empty if nothing changed)'
+    value: ${{ steps.affected.outputs.test_targets }}
+  proto_changed:
+    description: '"true" if proto/ files changed'
+    value: ${{ steps.affected.outputs.proto_changed }}
+  ts_changed:
+    description: '"true" if apps/web or libs/ts files changed'
+    value: ${{ steps.affected.outputs.ts_changed }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set BASE_SHA
+      id: base
+      shell: bash
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+          echo "sha=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
+        elif [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+          echo "sha=${{ github.event.merge_group.base_sha }}" >> "$GITHUB_OUTPUT"
+        else
+          echo "sha=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Compute affected targets
+      id: affected
+      shell: bash
+      env:
+        BASE_SHA: ${{ steps.base.outputs.sha }}
+      run: |
+        set -euo pipefail
+        BASE_SHA="${BASE_SHA:?BASE_SHA required}"
+
+        CHANGED=$(git diff --name-only "$BASE_SHA" HEAD 2>/dev/null || true)
+
+        if [[ -z "$CHANGED" ]]; then
+          printf 'test_targets=\nproto_changed=false\nts_changed=false\n' >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        # Global toolchain change → run everything
+        if echo "$CHANGED" | grep -qE '^(MODULE\.bazel|WORKSPACE|\.bazelversion|go\.mod|go\.sum|pnpm-lock\.yaml|mise\.toml)'; then
+          printf 'test_targets=//...\nproto_changed=true\nts_changed=true\n' >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        echo "proto_changed=$(echo "$CHANGED" | grep -q '^proto/'               && echo true || echo false)" >> "$GITHUB_OUTPUT"
+        echo "ts_changed=$(echo "$CHANGED"    | grep -qE '^(apps/web|libs/ts)/' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+        # Map each changed file to its top-level app or Go lib, then test the whole subtree.
+        # Bazel's caching means unchanged packages won't re-run.
+        declare -A SEEN
+        TARGETS=""
+        LIB_PKGS=""
+        while IFS= read -r file; do
+          case "$file" in
+            apps/web/*|libs/ts/*|proto/*) continue ;;
+            apps/*)    pkg=$(echo "$file" | cut -d/ -f1-2) ;;
+            libs/go/*) pkg=$(echo "$file" | cut -d/ -f1-3) ;;
+            *) continue ;;
+          esac
+          if [[ -z "${SEEN[$pkg]+x}" ]]; then
+            SEEN[$pkg]=1
+            case "$file" in
+              libs/go/*) LIB_PKGS="$LIB_PKGS //$pkg/..." ;;
+              *)         TARGETS="$TARGETS //$pkg/..." ;;
+            esac
+          fi
+        done <<< "$CHANGED"
+
+        # A lib change must also retest every app that imports it.
+        if [[ -n "$LIB_PKGS" ]]; then
+          UNION=$(echo "$LIB_PKGS" | xargs | sed 's/ / + /g')
+          RDEP_TESTS=$(bazel query "tests(rdeps(//..., $UNION))" 2>/dev/null | tr '\n' ' ' || true)
+          if [[ -n "$RDEP_TESTS" ]]; then
+            TARGETS="$TARGETS $RDEP_TESTS"
+          else
+            TARGETS="$TARGETS $LIB_PKGS"
+          fi
+        fi
+
+        echo "test_targets=${TARGETS# }" >> "$GITHUB_OUTPUT"
