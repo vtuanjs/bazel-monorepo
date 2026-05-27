@@ -7,6 +7,10 @@ on:
       tag:
         description: 'Release tag to build (e.g. v2026.05.26.42)'
         required: true
+      apps:
+        description: 'Apps to build, comma-separated (e.g. api-gateway,payments,identity,iam,web). Leave empty to build all.'
+        required: false
+        default: ''
       auto_deploy:
         description: 'Auto-deploy to staging after build'
         type: boolean
@@ -51,25 +55,17 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Compute affected services
-        id: affected
-        run: |
-          git fetch --tags
-          PREV_TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]{4}\.' | grep -v "^${{ inputs.tag }}$" | head -1)
-          if [[ -n "$PREV_TAG" ]]; then
-            BASE=$(git rev-parse "${PREV_TAG}^{}")
-          else
-            BASE=$(git rev-list --max-parents=0 HEAD)
-          fi
-          SERVICES=$(./scripts/ci/affected-services.sh "$BASE" HEAD)
-          echo "services=$SERVICES" >> "$GITHUB_OUTPUT"
-
       - name: Push images
-        if: steps.affected.outputs.services != '[]' && steps.affected.outputs.services != ''
         run: |
-          SERVICES='${{ steps.affected.outputs.services }}'
-          echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
-            bazel run --config=ci "//apps/${svc}:push" -- --tag="${{ inputs.tag }}"
+          APPS_INPUT="${{ inputs.apps }}"
+          if [[ -z "$APPS_INPUT" ]]; then
+            APPS=$(bazel query 'filter(":push$", //apps/...)' 2>/dev/null | sed 's|//apps/\(.*\):push|\1|')
+          else
+            APPS=$(echo "$APPS_INPUT" | tr ',' '\n' | tr -d ' ')
+          fi
+          echo "$APPS" | while read -r app; do
+            [[ -z "$app" ]] && continue
+            bazel run --config=ci "//apps/${app}:push" -- --tag="${{ inputs.tag }}"
           done
 
       - name: Trigger staging deploy
@@ -80,19 +76,20 @@ jobs:
           gh workflow run tbd.deploy.yml \
             --ref develop \
             -f tag="${{ inputs.tag }}" \
-            -f environment=staging
+            -f environment=staging \
+            -f apps="${{ inputs.apps }}"
 
       - name: Summary
         if: always()
         run: |
           AUTO_DEPLOY="${{ inputs.auto_deploy == true && 'triggered' || 'disabled' }}"
-          SERVICES="${{ steps.affected.outputs.services || '[]' }}"
+          APPS="${{ inputs.apps || 'all' }}"
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## Build Summary
           | Field | Value |
           |-------|-------|
           | Tag | \`${{ inputs.tag }}\` |
-          | Services | \`$SERVICES\` |
+          | Apps | \`$APPS\` |
           | Auto-deploy | $AUTO_DEPLOY |
           | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
           EOF
