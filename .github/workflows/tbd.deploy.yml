@@ -16,49 +16,38 @@ on:
 jobs:
   gate:
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
     outputs:
-      deployment_id: ${{ steps.create_deployment.outputs.deployment_id }}
-      deploy_role: ${{ steps.config.outputs.deploy_role }}
-      kube_context: ${{ steps.config.outputs.kube_context }}
+      deployment_id: ${{ steps.find_deployment.outputs.deployment_id }}
+      deploy_role: ${{ vars.DEPLOY_ROLE }}
+      kube_context: ${{ vars.CLOUD_KUBE_CONTEXT }}
     permissions:
       deployments: write
     steps:
-      - name: Resolve environment config
-        id: config
-        env:
-          ENVIRONMENT: ${{ inputs.environment }}
-        run: |
-          case "$ENVIRONMENT" in
-            staging)
-              echo "deploy_role=${{ vars.STAGING_DEPLOY_ROLE }}" >> "$GITHUB_OUTPUT"
-              echo "kube_context=${{ vars.STAGING_KUBE_CONTEXT }}" >> "$GITHUB_OUTPUT"
-              ;;
-            preprod)
-              echo "deploy_role=${{ vars.PREPROD_DEPLOY_ROLE }}" >> "$GITHUB_OUTPUT"
-              echo "kube_context=${{ vars.PREPROD_KUBE_CONTEXT }}" >> "$GITHUB_OUTPUT"
-              ;;
-            prod)
-              echo "deploy_role=${{ vars.PROD_DEPLOY_ROLE }}" >> "$GITHUB_OUTPUT"
-              echo "kube_context=${{ vars.PROD_KUBE_CONTEXT }}" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
-
-      - name: Create deployment
-        id: create_deployment
+      - name: Find deployment
+        id: find_deployment
         uses: actions/github-script@v7
         with:
           script: |
             const { owner, repo } = context.repo;
-            const { data: deployment } = await github.rest.repos.createDeployment({
+            const tagRef = await github.rest.git.getRef({ owner, repo, ref: `tags/${{ inputs.tag }}` });
+            const obj = tagRef.data.object;
+            const tagSha = obj.type === 'tag'
+              ? (await github.rest.git.getTag({ owner, repo, tag_sha: obj.sha })).data.object.sha
+              : obj.sha;
+
+            const { data } = await github.rest.repos.listDeployments({
               owner,
               repo,
-              ref: '${{ inputs.tag }}',
-              auto_merge: false,
               environment: '${{ inputs.environment }}',
-              required_contexts: [],
-              description: '${{ inputs.tag }}',
+              sha: tagSha,
+              per_page: 5,
             });
-            core.setOutput('deployment_id', String(deployment.id));
+            if (data.length === 0) {
+              core.setFailed('No deployment found for tag ${{ inputs.tag }} in environment ${{ inputs.environment }}');
+              return;
+            }
+            core.setOutput('deployment_id', String(data[0].id));
 
   deploy:
     needs: gate
