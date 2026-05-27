@@ -30,21 +30,14 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const tagRef = await github.rest.git.getRef({ owner, repo, ref: `tags/${{ inputs.tag }}` });
-            const obj = tagRef.data.object;
-            const tagSha = obj.type === 'tag'
-              ? (await github.rest.git.getTag({ owner, repo, tag_sha: obj.sha })).data.object.sha
-              : obj.sha;
-
             const { data } = await github.rest.repos.listDeployments({
               owner,
               repo,
               environment: '${{ inputs.environment }}',
-              sha: tagSha,
-              per_page: 5,
+              per_page: 1,
             });
             if (data.length === 0) {
-              core.setFailed('No deployment found for tag ${{ inputs.tag }} in environment ${{ inputs.environment }}');
+              core.setFailed('No deployment found for environment ${{ inputs.environment }}');
               return;
             }
             core.setOutput('deployment_id', String(data[0].id));
