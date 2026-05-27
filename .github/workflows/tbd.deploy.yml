@@ -44,6 +44,25 @@ jobs:
       - name: Configure BuildBuddy
         run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
 
+      - name: Create GitHub release
+        if: inputs.environment == 'staging'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ inputs.tag }}" >/dev/null 2>&1 && echo "Release already exists, skipping." || \
+          gh release create "${{ inputs.tag }}" \
+            --title "${{ inputs.tag }}" \
+            --generate-notes
+
+      - name: Check GitHub release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ inputs.tag }}" >/dev/null 2>&1 || {
+            echo "::error::Release '${{ inputs.tag }}' does not exist. Create a GitHub release before deploying to ${{ inputs.environment }}."
+            exit 1
+          }
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.DEPLOY_ROLE }}
@@ -89,16 +108,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git tag -f "deployed/${{ inputs.environment }}" "${{ inputs.tag }}^{}"
           git push origin "deployed/${{ inputs.environment }}" --force
-
-      - name: Create GitHub release
-        if: inputs.environment == 'staging'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "${{ inputs.tag }}" >/dev/null 2>&1 && echo "Release already exists, skipping" || \
-          gh release create "${{ inputs.tag }}" \
-            --title "${{ inputs.tag }}" \
-            --generate-notes
 
       - name: Summary
         if: always()
