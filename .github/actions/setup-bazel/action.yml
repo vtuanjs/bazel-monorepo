@@ -1,0 +1,31 @@
+name: 'setup-bazel'
+description: 'Install tools via mise, restore Bazel disk/repo cache, and configure BuildBuddy'
+
+inputs:
+  extra-tools:
+    description: 'Additional mise [tools] entries to append, one per line (e.g. buf = "1.50.0")'
+    default: ''
+  buildbuddy-api-key:
+    description: 'BuildBuddy remote cache API key'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    - uses: jdx/mise-action@v2
+      with:
+        mise_toml: |
+          [tools]
+          bazelisk = "1.25.0"
+          ${{ inputs.extra-tools }}
+
+    - uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cache/bazel-disk
+          ~/.cache/bazel-repo
+        key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
+
+    - name: Configure BuildBuddy
+      shell: bash
+      run: echo "common --remote_header=x-buildbuddy-api-key=${{ inputs.buildbuddy-api-key }}" >> .bazelrc.local

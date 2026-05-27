@@ -20,7 +20,7 @@ jobs:
         id: latest
         run: |
           git fetch --tags
-          TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]{4}\.' | head -1)
+          TAG=$(git tag --sort=-creatordate | grep -E '^[0-9]{12}\.' | head -1)
           if [[ -z "$TAG" ]]; then
             echo "No release tags found"
             echo "skip=true" >> "$GITHUB_OUTPUT"
