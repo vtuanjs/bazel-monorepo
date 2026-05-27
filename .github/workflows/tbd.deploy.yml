@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     permissions:
-      contents: write
+      contents: read
       id-token: write
       deployments: write
     steps:
@@ -67,19 +67,14 @@ jobs:
       - name: Create deployment
         id: deployment
         uses: actions/github-script@v7
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          STATE: in_progress
         with:
           script: |
-            const { data } = await github.rest.repos.createDeployment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              ref: '${{ inputs.tag }}',
-              environment: '${{ inputs.environment }}',
-              description: 'Deploy ${{ inputs.tag }} to ${{ inputs.environment }}',
-              auto_merge: false,
-              required_contexts: [],
-            });
-            return data.id;
-          result-encoding: string
+            const { createDeploymentStatus } = require('./.github/scripts/create_deployment_status.js');
+            await createDeploymentStatus({ github, context, core });
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -93,9 +88,12 @@ jobs:
 
       - name: Determine services to deploy
         id: services
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch --tags --force origin
-          PREV=$(git rev-parse "refs/tags/deployed/${{ inputs.environment }}" 2>/dev/null || true)
+          PREV=$(gh api "repos/${{ github.repository }}/deployments?environment=${{ inputs.environment }}&per_page=10" \
+            | jq -r --argjson cur "${{ steps.deployment.outputs.deployment_id }}" \
+            'map(select(.id != ($cur | tonumber))) | .[0].sha // ""')
           if [[ -n "$PREV" ]]; then
             SERVICES=$(./scripts/ci/affected-services.sh "$PREV" HEAD)
           else
@@ -119,26 +117,18 @@ jobs:
           #   ./scripts/deploy/service.sh "$svc" "${{ inputs.tag }}" "$ENVIRONMENT"
           # done
 
-      - name: Mark deployed tag
-        if: steps.services.outputs.services != '[]' && steps.services.outputs.services != ''
-        run: |
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git config user.name "github-actions[bot]"
-          git tag -f "deployed/${{ inputs.environment }}" "${{ inputs.tag }}^{}"
-          git push origin "deployed/${{ inputs.environment }}" --force
-
       - name: Update deployment status
-        if: always() && steps.deployment.outputs.result != ''
+        if: always() && steps.deployment.outputs.deployment_id != ''
         uses: actions/github-script@v7
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          STATE: ${{ job.status }}
+          DEPLOYMENT_ID: ${{ steps.deployment.outputs.deployment_id }}
         with:
           script: |
-            await github.rest.repos.createDeploymentStatus({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              deployment_id: parseInt('${{ steps.deployment.outputs.result }}'),
-              state: '${{ job.status }}' === 'success' ? 'success' : 'failure',
-              log_url: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}',
-            });
+            const { createDeploymentStatus } = require('./.github/scripts/create_deployment_status.js');
+            await createDeploymentStatus({ github, context, core });
 
       - name: Summary
         if: always()
