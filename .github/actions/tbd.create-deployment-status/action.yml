@@ -1,0 +1,12 @@
+name: "tbd.create-deployment-status"
+description: "Update deployment status for an existing deployment"
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/github-script@v7
+      name: Update deployment status
+      with:
+        script: |
+          const { createDeploymentStatus } = require('${{ github.workspace }}/.github/scripts/create_deployment_status.js');
+          await createDeploymentStatus({ github, context, core });
