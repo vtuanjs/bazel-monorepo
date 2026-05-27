@@ -97,5 +97,5 @@ oci_load(
 oci_push(
     name = "push",
     image = ":image",
-    repository = "registry.vtuanjsorg.com/web",
+    repository = "docker.io/vantuan1303/web",
 )
