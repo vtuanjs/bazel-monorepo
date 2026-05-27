@@ -1,4 +1,4 @@
-name: Deploy
+name: tbd.deploy
 run-name: "Deploy ${{ inputs.tag }} → ${{ inputs.environment }} (by @${{ github.actor }})"
 
 on:

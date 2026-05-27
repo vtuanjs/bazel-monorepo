@@ -1,4 +1,4 @@
-name: Build
+name: tbd.build
 run-name: "Build ${{ inputs.tag }}${{ inputs.auto_deploy && ' → auto-deploy staging' || '' }}"
 
 on:
