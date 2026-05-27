@@ -21,7 +21,15 @@ async function createDeploymentStatus({ github, context, core }) {
             description: tag,
             required_contexts: [],
         });
-        core.setOutput("deployment_id", deployment.data.id);
+        const id = deployment.data.id;
+        core.setOutput("deployment_id", id);
+        await github.rest.repos.createDeploymentStatus({
+            owner,
+            repo,
+            deployment_id: id,
+            state: "in_progress",
+            log_url: `${process.env.GITHUB_SERVER_URL}/${owner}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+        });
     } else {
         if (!deploymentId) {
             core.setFailed("DEPLOYMENT_ID is required when STATE is not in_progress");
@@ -32,6 +40,7 @@ async function createDeploymentStatus({ github, context, core }) {
             repo,
             deployment_id: parseInt(deploymentId),
             state,
+            log_url: `${process.env.GITHUB_SERVER_URL}/${owner}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`,
         });
     }
 }
