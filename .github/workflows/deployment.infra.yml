@@ -12,6 +12,7 @@ on:
           - terraform-validate
           - helm-render
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'deploy/terraform/**'
       - 'deploy/helm/**'
@@ -21,8 +22,26 @@ on:
       - 'deploy/terraform/live/workspace/**'
 
 jobs:
+  remove-label:
+    if: github.event.action == 'labeled' && github.event.label.name == 'Ok to test'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.removeLabel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              name: 'Ok to test'
+            })
+
   terraform-validate:
-    if: github.event_name != 'workflow_dispatch' || inputs.job == 'terraform-validate'
+    if: |
+      (github.event_name != 'workflow_dispatch' || inputs.job == 'terraform-validate') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'Ok to test')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +50,9 @@ jobs:
         run: just cloud-tg-validate
 
   helm-render:
-    if: github.event_name != 'workflow_dispatch' || inputs.job == 'helm-render'
+    if: |
+      (github.event_name != 'workflow_dispatch' || inputs.job == 'helm-render') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'Ok to test')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
