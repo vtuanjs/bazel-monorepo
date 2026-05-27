@@ -58,7 +58,7 @@ jobs:
               required_contexts: [],
               description: '${{ inputs.tag }}',
             });
-            core.setOutput('deployment_id', String(deployment.data.id));
+            core.setOutput('deployment_id', String(deployment.id));
 
   deploy:
     needs: gate
