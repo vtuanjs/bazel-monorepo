@@ -22,7 +22,7 @@ jobs:
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          TAG="v$(date -u +%Y.%m.%d).${{ github.event.workflow_run.run_number }}"
+          TAG="$(date -u +%y%m%d%H%M%S).$(git rev-parse --short=8 HEAD)"
           git tag "$TAG"
           git push origin "$TAG"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
