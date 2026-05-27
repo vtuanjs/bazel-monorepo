@@ -1,4 +1,4 @@
-name: Deploy from Tag
+name: Deploy
 run-name: "Deploy ${{ inputs.tag }} → ${{ inputs.environment }} (by @${{ github.actor }})"
 
 on:
@@ -25,18 +25,6 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
-
-      - name: Write deploy summary
-        run: |
-          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
-          ## Deploy info
-          | Field       | Value |
-          |-------------|-------|
-          | Tag         | \`${{ inputs.tag }}\` |
-          | Environment | \`${{ inputs.environment }}\` |
-          | Triggered by | @${{ github.actor }} |
-          | Run         | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
-          EOF
 
       - uses: jdx/mise-action@v2
         with:
@@ -69,7 +57,8 @@ jobs:
       - name: Determine services to deploy
         id: services
         run: |
-          PREV=$(git rev-parse "deployed/${{ inputs.environment }}" 2>/dev/null || true)
+          git fetch --tags --force origin
+          PREV=$(git rev-parse "refs/tags/deployed/${{ inputs.environment }}" 2>/dev/null || true)
           if [[ -n "$PREV" ]]; then
             SERVICES=$(./scripts/ci/affected-services.sh "$PREV" HEAD)
           else
@@ -100,3 +89,28 @@ jobs:
           git config user.name "github-actions[bot]"
           git tag -f "deployed/${{ inputs.environment }}" "${{ inputs.tag }}^{}"
           git push origin "deployed/${{ inputs.environment }}" --force
+
+      - name: Create GitHub release
+        if: inputs.environment == 'staging'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ inputs.tag }}" >/dev/null 2>&1 && echo "Release already exists, skipping" || \
+          gh release create "${{ inputs.tag }}" \
+            --title "${{ inputs.tag }}" \
+            --generate-notes
+
+      - name: Summary
+        if: always()
+        run: |
+          SERVICES="${{ steps.services.outputs.services || '[]' }}"
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## Deploy Summary
+          | Field | Value |
+          |-------|-------|
+          | Tag | \`${{ inputs.tag }}\` |
+          | Environment | \`${{ inputs.environment }}\` |
+          | Services | \`$SERVICES\` |
+          | Triggered by | @${{ github.actor }} |
+          | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+          EOF

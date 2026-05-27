@@ -1,4 +1,4 @@
-name: Infra
+name: deployment.infra
 
 on:
   workflow_dispatch:
@@ -44,7 +44,7 @@ jobs:
           done
 
   access-control:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'workflow_dispatch' && inputs.job == 'access-control')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     permissions:
       contents: read

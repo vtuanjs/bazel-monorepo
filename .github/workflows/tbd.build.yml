@@ -1,0 +1,98 @@
+name: Build
+run-name: "Build ${{ inputs.tag }}${{ inputs.auto_deploy && ' → auto-deploy staging' || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build (e.g. v2026.05.26.42)'
+        required: true
+      auto_deploy:
+        description: 'Auto-deploy to staging after build'
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@v2
+        with:
+          mise_toml: |
+            [tools]
+            bazelisk = "1.25.0"
+
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/bazel-disk
+            ~/.cache/bazel-repo
+          key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
+
+      - name: Configure BuildBuddy
+        run: echo "common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }}" >> .bazelrc.local
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE }}
+          aws-region: us-east-1
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Compute affected services
+        id: affected
+        run: |
+          git fetch --tags
+          PREV_TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]{4}\.' | grep -v "^${{ inputs.tag }}$" | head -1)
+          if [[ -n "$PREV_TAG" ]]; then
+            BASE=$(git rev-parse "${PREV_TAG}^{}")
+          else
+            BASE=$(git rev-list --max-parents=0 HEAD)
+          fi
+          SERVICES=$(./scripts/ci/affected-services.sh "$BASE" HEAD)
+          echo "services=$SERVICES" >> "$GITHUB_OUTPUT"
+
+      - name: Push images
+        if: steps.affected.outputs.services != '[]' && steps.affected.outputs.services != ''
+        run: |
+          SERVICES='${{ steps.affected.outputs.services }}'
+          echo "$SERVICES" | jq -r '.[]' | while read -r svc; do
+            bazel run --config=ci "//apps/${svc}:push" -- --tag="${{ inputs.tag }}"
+          done
+
+      - name: Trigger staging deploy
+        if: inputs.auto_deploy == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run tbd.deploy.yml \
+            --ref develop \
+            -f tag="${{ inputs.tag }}" \
+            -f environment=staging
+
+      - name: Summary
+        if: always()
+        run: |
+          AUTO_DEPLOY="${{ inputs.auto_deploy == true && 'triggered' || 'disabled' }}"
+          SERVICES="${{ steps.affected.outputs.services || '[]' }}"
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## Build Summary
+          | Field | Value |
+          |-------|-------|
+          | Tag | \`${{ inputs.tag }}\` |
+          | Services | \`$SERVICES\` |
+          | Auto-deploy | $AUTO_DEPLOY |
+          | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+          EOF

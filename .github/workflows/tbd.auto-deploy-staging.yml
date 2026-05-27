@@ -1,4 +1,4 @@
-name: Auto Deploy Staging
+name: tbd.auto-deploy-staging
 
 on:
   schedule:
@@ -28,7 +28,7 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-          DEPLOYED=$(git rev-parse "refs/remotes/origin/deployed/staging" 2>/dev/null || echo "")
+          DEPLOYED=$(git rev-parse "refs/tags/deployed/staging" 2>/dev/null || echo "")
           TAG_SHA=$(git rev-parse "${TAG}^{}" 2>/dev/null || echo "")
           if [[ -n "$DEPLOYED" && "$DEPLOYED" == "$TAG_SHA" ]]; then
             echo "Staging already at $TAG, skipping"
@@ -37,12 +37,26 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Trigger staging deploy
+      - name: Trigger build and deploy
         if: steps.latest.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run deploy-tag.yml \
+          gh workflow run tbd.build.yml \
             --ref develop \
             -f tag="${{ steps.latest.outputs.tag }}" \
-            -f environment=staging
+            -f auto_deploy=true
+
+      - name: Summary
+        if: always()
+        run: |
+          STATUS="${{ steps.latest.outputs.skip == 'true' && 'skipped (staging already up to date)' || 'build triggered' }}"
+          TAG="${{ steps.latest.outputs.tag || 'none found' }}"
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## Auto-deploy Staging Summary
+          | Field | Value |
+          |-------|-------|
+          | Latest tag | \`$TAG\` |
+          | Status | $STATUS |
+          | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+          EOF
