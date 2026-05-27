@@ -24,30 +24,22 @@ jobs:
     permissions:
       deployments: write
     steps:
-      - name: Find deployment
+      - name: Create deployment
         id: find_deployment
         uses: actions/github-script@v7
         with:
           script: |
             const { owner, repo } = context.repo;
-            const tagRef = await github.rest.git.getRef({ owner, repo, ref: `tags/${{ inputs.tag }}` });
-            const obj = tagRef.data.object;
-            const tagSha = obj.type === 'tag'
-              ? (await github.rest.git.getTag({ owner, repo, tag_sha: obj.sha })).data.object.sha
-              : obj.sha;
-
-            const { data } = await github.rest.repos.listDeployments({
+            const deployment = await github.rest.repos.createDeployment({
               owner,
               repo,
+              ref: '${{ inputs.tag }}',
+              auto_merge: false,
               environment: '${{ inputs.environment }}',
-              sha: tagSha,
-              per_page: 5,
+              required_contexts: [],
+              description: '${{ inputs.tag }}',
             });
-            if (data.length === 0) {
-              core.setFailed('No deployment found for tag ${{ inputs.tag }} in environment ${{ inputs.environment }}');
-              return;
-            }
-            core.setOutput('deployment_id', String(data[0].id));
+            core.setOutput('deployment_id', String(deployment.data.id));
 
   deploy:
     needs: gate
