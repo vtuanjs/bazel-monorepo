@@ -35,31 +35,35 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const environment = '${{ inputs.environment }}';
-            const tag = '${{ inputs.tag }}';
-
-            // Find and delete the auto-created deployment for this environment
-            const { data } = await github.rest.repos.listDeployments({
-              owner, repo, environment, per_page: 1,
-            });
-            if (data.length > 0) {
-              await github.rest.repos.createDeploymentStatus({
-                owner, repo, deployment_id: data[0].id, state: 'inactive',
-              }).catch(() => {});
-              await github.rest.repos.deleteDeployment({
-                owner, repo, deployment_id: data[0].id,
-              }).catch(() => {});
-            }
-
-            // Create deployment with tag ref
             const { data: deployment } = await github.rest.repos.createDeployment({
               owner, repo,
-              ref: tag,
+              ref: '${{ inputs.tag }}',
               environment,
               auto_merge: false,
               required_contexts: [],
               production_environment: environment === 'prod',
             });
             core.setOutput('deployment_id', String(deployment.id));
+
+      - name: Delete auto-created deployment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const environment = '${{ inputs.environment }}';
+            const createdId = ${{ steps.find_deployment.outputs.deployment_id }};
+            const { data } = await github.rest.repos.listDeployments({
+              owner, repo, environment, per_page: 10,
+            });
+            for (const dep of data) {
+              if (dep.id === createdId) continue;
+              await github.rest.repos.createDeploymentStatus({
+                owner, repo, deployment_id: dep.id, state: 'inactive',
+              }).catch(() => {});
+              await github.rest.repos.deleteDeployment({
+                owner, repo, deployment_id: dep.id,
+              }).catch(() => {});
+            }
 
   deploy:
     needs: gate
