@@ -113,15 +113,17 @@ jobs:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
           CLOUD_KUBE_CONTEXT: ${{ needs.gate.outputs.kube_context }}
           ENVIRONMENT: ${{ inputs.environment }}
+          APPS_LIST: ${{ steps.apps.outputs.apps }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          echo "${{ steps.apps.outputs.apps }}" | while read -r app; do
+          echo "$APPS_LIST" | while read -r app; do
             [[ -z "$app" ]] && continue
-            echo "Would deploy $app @ ${{ inputs.tag }} to $ENVIRONMENT"
+            echo "Would deploy $app @ $RELEASE_TAG to $ENVIRONMENT"
           done
           # TODO: replace echo with real deploy when ready
-          # echo "${{ steps.apps.outputs.apps }}" | while read -r app; do
+          # echo "$APPS_LIST" | while read -r app; do
           #   [[ -z "$app" ]] && continue
-          #   ./scripts/deploy/service.sh "$app" "${{ inputs.tag }}" "$ENVIRONMENT"
+          #   ./scripts/deploy/service.sh "$app" "$RELEASE_TAG" "$ENVIRONMENT"
           # done
 
       - name: Update deployment status
