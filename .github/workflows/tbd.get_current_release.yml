@@ -27,18 +27,25 @@ jobs:
             const env = '${{ inputs.environment }}';
             const { owner, repo } = context.repo;
 
-            const deployments = await github.rest.repos.listDeployments({
-              owner, repo, environment: env, per_page: 1,
-            });
+            for await (const response of github.paginate.iterator(
+              github.rest.repos.listDeployments,
+              { owner, repo, environment: env, per_page: 100 },
+            )) {
+              for (const deployment of response.data) {
+                try {
+                  await github.rest.git.getRef({ owner, repo, ref: `tags/${deployment.ref}` });
+                } catch (err) {
+                  if (err.status !== 404) throw err;
+                  continue; // branch-based deployment, skip
+                }
 
-            if (deployments.data.length === 0) {
-              core.setFailed(`No deployment found for environment: ${env}`);
-              return;
+                console.log(`Found deployment from tag: ${deployment.ref}`);
+                core.setOutput('tag', deployment.ref);
+                return;
+              }
             }
 
-            const ref = deployments.data[0].ref;
-            console.log(`Found deployment ref: ${ref}`);
-            core.setOutput('tag', ref);
+            core.setFailed(`No deployment from a release tag found for environment: ${env}`);
 
       - name: Get hotfixes branch
         uses: ./.github/actions/tbd.get-hotfixes-branch
