@@ -36,14 +36,21 @@ jobs:
                 owner, repo, deployment_id: deployment.id, per_page: 5,
               });
               const latest = statuses.data[0];
-              if (latest && latest.state === 'success') {
-                console.log(`Found successful deployment: ${deployment.ref}`);
-                core.setOutput('tag', deployment.ref);
-                return;
+              if (!latest || latest.state !== 'success') continue;
+
+              try {
+                await github.rest.git.getRef({ owner, repo, ref: `tags/${deployment.ref}` });
+              } catch (err) {
+                if (err.status !== 404) throw err;
+                continue; // branch-based deployment, skip
               }
+
+              console.log(`Found successful deployment from tag: ${deployment.ref}`);
+              core.setOutput('tag', deployment.ref);
+              return;
             }
 
-            core.setFailed(`No successful deployment found for environment: ${env}`);
+            core.setFailed(`No successful deployment from a release tag found for environment: ${env}`);
 
       - name: Get hotfixes branch
         uses: ./.github/actions/tbd.get-hotfixes-branch
