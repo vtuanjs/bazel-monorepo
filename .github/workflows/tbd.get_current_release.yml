@@ -27,11 +27,13 @@ jobs:
             const env = '${{ inputs.environment }}';
             const { owner, repo } = context.repo;
 
+            const allRefs = [];
             for await (const response of github.paginate.iterator(
               github.rest.repos.listDeployments,
               { owner, repo, environment: env, per_page: 100 },
             )) {
               for (const deployment of response.data) {
+                allRefs.push(`id=${deployment.id} ref=${deployment.ref}`);
                 try {
                   await github.rest.git.getRef({ owner, repo, ref: `tags/${deployment.ref}` });
                 } catch (err) {
@@ -45,6 +47,7 @@ jobs:
               }
             }
 
+            console.log(`All deployments scanned:\n${allRefs.join('\n')}`);
             core.setFailed(`No deployment from a release tag found for environment: ${env}`);
 
       - name: Get hotfixes branch
