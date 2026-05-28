@@ -179,15 +179,15 @@ All of the above is enforced automatically.
 
 ### Release tags
 
-Every merge to `develop` that passes CI automatically creates a Git tag:
+Every push to `develop` or `hotfixes/**` that passes CI automatically creates a Git tag:
 
 ```
-v<YYYY>.<MM>.<DD>.<run_number>    e.g.  v2026.05.26.42
+YYMMDDHHMMSS.<sha8>    e.g.  260528151200.abc12345
 ```
 
-Tags are sortable, include the date, and require no commit-message conventions.
-Container images built on the staging deploy are also tagged with this value
-(not the raw commit SHA), so you can trace any image back to an exact release tag.
+Tags are sortable, include the UTC timestamp, and embed the commit SHA.
+Container images are tagged with this value (not the raw commit SHA), so you
+can trace any image back to an exact release tag.
 
 ### Deploying to preprod / prod
 
@@ -236,18 +236,55 @@ Direct pushes to `develop` are rejected. All changes go through a PR.
 
 ## 8. Hotfixes
 
-A production incident does not change the process — it just shortens the branch lifetime.
+Use this flow when a bug is already in preprod or prod and you cannot wait for
+the next regular release from `develop`.
+
+### Step 1 — Find the tag currently in prod
+
+Run **Actions → Get Current Release → Run workflow** with `environment = prod`.
+
+The summary shows the tag currently deployed (e.g. `260528151200.abc12345`).
+Use that tag in the next step.
+
+### Step 2 — Create the hotfix branch
+
+Run **Actions → Create Hotfix Branch → Run workflow**, entering that tag and selecting `environment = prod`.
+
+This creates `hotfixes/prod/260528151200.abc12345` at that exact commit.
+
+### Step 3 — Cherry-pick the fix
 
 ```bash
-git checkout -b fix/critical-payment-crash
-# minimal targeted fix
-git push origin fix/critical-payment-crash
-# open PR, get a single review, merge via queue
+git fetch origin
+git checkout hotfixes/prod/260528151200.abc12345
+git checkout -b hotfixes/prod/MY-TICKET
+git cherry-pick <fix-commit-sha>    # cherry-pick from develop, not a rewrite
+git push origin hotfixes/prod/MY-TICKET
+# open PR targeting: hotfixes/prod/260528151200.abc12345
 ```
 
-If CI is broken and the fix must land immediately, the tech lead or platform
-team can bypass the queue via **Settings → Merge queue → Skip queue** — this
-requires explicit approval and should be rare.
+Get a review and merge the PR into the hotfix branch.
+
+### Step 4 — CI tags and builds automatically
+
+On merge, `ci.apps` runs. When it passes:
+1. `tbd.create_release_tag` creates a new tag (e.g. `260528160000.deadbeef`) pinned to the hotfix commit.
+2. `tbd.auto-deploy-hotfix` triggers automatically — for `hotfixes/prod/...` it builds and pushes the images to ECR but does **not** deploy. For `hotfixes/preprod/...` it builds and auto-deploys to preprod.
+
+**To find the new tag**: open **Actions → tbd.create_release_tag** and look at the run triggered by the hotfix branch CI — the summary shows the tag immediately after merge.
+
+### Step 5 — Deploy to prod
+
+Once the build completes, run **Actions → Deploy → Run workflow**:
+- `tag = 260528160000.deadbeef`
+- `environment = prod`
+
+Environment protection rules require reviewer approval before the deployment proceeds.
+
+### After the incident
+
+Cherry-pick the same fix onto `develop` (or open a normal PR) so it is
+included in the next regular release.
 
 ---
 

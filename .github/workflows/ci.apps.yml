@@ -8,7 +8,7 @@ on:
       - 'deploy/helm/**'
   merge_group:
   push:
-    branches: [develop, 'hotfix/**']
+    branches: [develop, 'hotfixes/**']
     paths-ignore:
       - 'deploy/terraform/**'
 

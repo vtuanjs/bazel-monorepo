@@ -129,7 +129,7 @@ aws iam attach-role-policy --role-name github-actions-deploy \
 
 > The EKS cluster must also grant the role access under **Access → IAM access entries** in the EKS console.
 
-> **How deploy authorization works**: `deploy-tag.yml` jobs set `environment:`, which changes GitHub's OIDC `sub` claim to `repo:OWNER/REPO:environment:ENVIRONMENT_NAME` (not the branch ref). The trust policy therefore allows the three named environments. Access control comes from two layers: (1) only the `develop` branch can trigger the workflow, and (2) the job's `environment:` setting enforces GitHub Environment protection rules (required reviewers, wait timers). The tag input controls what code is checked out and deployed — it is not part of the OIDC claim.
+> **How deploy authorization works**: `tbd.deploy.yml` jobs set `environment:`, which changes GitHub's OIDC `sub` claim to `repo:OWNER/REPO:environment:ENVIRONMENT_NAME` (not the branch ref). The trust policy therefore allows the three named environments. The `tbd.build.yml` workflow is dispatched manually and always run from `develop`. `hotfixes/**` branches are not in the trust policy because no workflow that uses AWS credentials runs automatically on them — `tbd.create_release_tag` and `ci.apps` (the only auto-triggered workflows on hotfix branches) do not use AWS.
 
 ### 2c. Create the Terraform access-control role
 

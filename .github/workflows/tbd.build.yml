@@ -1,11 +1,11 @@
 name: tbd.build
-run-name: "Build ${{ inputs.tag || '(latest)' }}${{ inputs.auto_deploy && ' → auto-deploy staging' || '' }}"
+run-name: "Build ${{ inputs.tag || '(latest)' }}${{ inputs.auto_deploy && format(' → auto-deploy {0}', inputs.deploy_env) || '' }}"
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build (e.g. v2026.05.26.42). Leave empty to use the latest tag.'
+        description: 'Release tag to build (e.g. 260528151200.abc12345). Leave empty to use the latest tag.'
         required: false
         default: ''
       apps:
@@ -13,9 +13,14 @@ on:
         required: false
         default: ''
       auto_deploy:
-        description: 'Auto-deploy to staging after build'
+        description: 'Auto-deploy after build'
         type: boolean
         default: false
+      deploy_env:
+        description: 'Environment to auto-deploy to (staging, preprod, prod). Only used when auto_deploy is true.'
+        type: choice
+        options: [staging, preprod, prod]
+        default: staging
 
 jobs:
   build:
@@ -67,7 +72,7 @@ jobs:
             bazel run --config=ci "//apps/${app}:push" -- --tag="${{ steps.resolve.outputs.tag }}"
           done
 
-      - name: Trigger staging deploy
+      - name: Trigger deploy
         if: inputs.auto_deploy == true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,7 +80,7 @@ jobs:
           gh workflow run tbd.deploy.yml \
             --ref develop \
             -f tag="${{ steps.resolve.outputs.tag }}" \
-            -f environment=staging \
+            -f environment="${{ inputs.deploy_env }}" \
             -f apps="${{ inputs.apps }}"
 
       - name: Summary

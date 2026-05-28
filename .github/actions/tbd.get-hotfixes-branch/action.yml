@@ -1,0 +1,71 @@
+name: "tbd.get-hotfixes-branch"
+description: "Find or create a hotfixes branch from a release tag"
+
+inputs:
+  github-token:
+    description: "GitHub token"
+    required: true
+  release-tag:
+    description: "Release tag to create hotfix branch from"
+    required: true
+  environment:
+    description: "Target environment (preprod or prod)"
+    required: true
+
+outputs:
+  branch:
+    description: "Hotfixes branch name (e.g. hotfixes/<environment>/<release-tag>)"
+    value: ${{ steps.get-hotfix-branch.outputs.branch }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/github-script@v7
+      id: get-hotfix-branch
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const releaseTag = "${{ inputs.release-tag }}";
+          const environment = "${{ inputs.environment }}";
+          const { owner, repo } = context.repo;
+
+          // Try to get the GitHub release to find what branch it was cut from.
+          let targetCommitish;
+          try {
+            const response = await github.rest.repos.getReleaseByTag({ owner, repo, tag: releaseTag });
+            targetCommitish = response.data.target_commitish;
+          } catch (err) {
+            // No release object yet — fall back to the tag ref's commit.
+            const tagRef = await github.rest.git.getRef({ owner, repo, ref: `tags/${releaseTag}` });
+            let sha = tagRef.data.object.sha;
+            if (tagRef.data.object.type === 'tag') {
+              const tagObj = await github.rest.git.getTag({ owner, repo, tag_sha: sha });
+              sha = tagObj.data.object.sha;
+            }
+            targetCommitish = sha;
+          }
+
+          // If the release came from a hotfix branch, return it as-is.
+          const isHotfixBranch = targetCommitish.startsWith('hotfixes/');
+          if (!isHotfixBranch) {
+            const hotfixBranch = `hotfixes/${environment}/${releaseTag}`;
+            const commitResp = await github.rest.repos.getCommit({ owner, repo, ref: releaseTag });
+            try {
+              await github.rest.git.createRef({
+                owner, repo,
+                ref: `refs/heads/${hotfixBranch}`,
+                sha: commitResp.data.sha,
+              });
+              console.log(`Created branch ${hotfixBranch} at ${commitResp.data.sha}`);
+            } catch (err) {
+              if (err.status === 422) {
+                console.log(`Branch ${hotfixBranch} already exists`);
+              } else {
+                throw err;
+              }
+            }
+            core.setOutput('branch', hotfixBranch);
+          } else {
+            console.log(`Tag was already released from ${targetCommitish}`);
+            core.setOutput('branch', targetCommitish);
+          }

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to deploy (e.g. v2026.05.26.42)'
+        description: 'Release tag to deploy (e.g. 260528151200.abc12345)'
         required: true
       environment:
         description: 'Target environment'
@@ -67,7 +67,6 @@ jobs:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
 
       - name: Create GitHub release
-        if: inputs.environment == 'staging'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -75,15 +74,6 @@ jobs:
           gh release create "${{ inputs.tag }}" \
             --title "${{ inputs.tag }}" \
             --generate-notes
-
-      - name: Check GitHub release exists
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "${{ inputs.tag }}" >/dev/null 2>&1 || {
-            echo "::error::Release '${{ inputs.tag }}' does not exist. Create a GitHub release before deploying to ${{ inputs.environment }}."
-            exit 1
-          }
 
       - name: Set deployment in_progress
         uses: ./.github/actions/tbd.create-deployment-status

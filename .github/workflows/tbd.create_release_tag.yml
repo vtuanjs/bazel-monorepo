@@ -4,7 +4,7 @@ on:
   workflow_run:
     workflows: [ci.apps]
     types: [completed]
-    branches: [develop]
+    branches: [develop, 'hotfixes/**']
 
 jobs:
   create-tag:
@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # Explicitly pin to the triggering commit so hotfix branches tag the right SHA.
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Create release tag
         id: tag
