@@ -28,23 +28,38 @@ jobs:
     permissions:
       deployments: write
     steps:
-      - name: Find deployment
+      - name: Create deployment
         id: find_deployment
         uses: actions/github-script@v7
         with:
           script: |
             const { owner, repo } = context.repo;
+            const environment = '${{ inputs.environment }}';
+            const tag = '${{ inputs.tag }}';
+
+            // Find and delete the auto-created deployment for this environment
             const { data } = await github.rest.repos.listDeployments({
-              owner,
-              repo,
-              environment: '${{ inputs.environment }}',
-              per_page: 1,
+              owner, repo, environment, per_page: 1,
             });
-            if (data.length === 0) {
-              core.setFailed('No deployment found for environment ${{ inputs.environment }}');
-              return;
+            if (data.length > 0) {
+              await github.rest.repos.createDeploymentStatus({
+                owner, repo, deployment_id: data[0].id, state: 'inactive',
+              }).catch(() => {});
+              await github.rest.repos.deleteDeployment({
+                owner, repo, deployment_id: data[0].id,
+              }).catch(() => {});
             }
-            core.setOutput('deployment_id', String(data[0].id));
+
+            // Create deployment with tag ref
+            const { data: deployment } = await github.rest.repos.createDeployment({
+              owner, repo,
+              ref: tag,
+              environment,
+              auto_merge: false,
+              required_contexts: [],
+              production_environment: environment === 'prod',
+            });
+            core.setOutput('deployment_id', String(deployment.id));
 
   deploy:
     needs: gate
