@@ -23,12 +23,13 @@ on:
         default: staging
 
 jobs:
-  build:
+  prepare:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
-      actions: write
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      apps: ${{ steps.apps.outputs.apps_json }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,6 +51,29 @@ jobs:
         with:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
 
+      - id: apps
+        uses: ./.github/actions/resolve-apps
+        with:
+          apps: ${{ inputs.apps }}
+
+  push:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        app: ${{ fromJson(needs.prepare.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - uses: ./.github/actions/setup-bazel
+        with:
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.DEPLOY_ROLE }}
@@ -60,31 +84,32 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - id: apps
-        uses: ./.github/actions/resolve-apps
-        with:
-          apps: ${{ inputs.apps }}
+      - name: Push image
+        run: bazel run --config=ci "//apps/${{ matrix.app }}:push" -- --tag="${{ needs.prepare.outputs.tag }}"
 
-      - name: Push images
-        run: |
-          echo "${{ steps.apps.outputs.apps }}" | while read -r app; do
-            [[ -z "$app" ]] && continue
-            bazel run --config=ci "//apps/${app}:push" -- --tag="${{ steps.resolve.outputs.tag }}"
-          done
-
+  deploy:
+    needs: [prepare, push]
+    if: inputs.auto_deploy == true
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
       - name: Trigger deploy
-        if: inputs.auto_deploy == true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh workflow run tbd.deploy.yml \
             --ref develop \
-            -f tag="${{ steps.resolve.outputs.tag }}" \
+            -f tag="${{ needs.prepare.outputs.tag }}" \
             -f environment="${{ inputs.deploy_env }}" \
             -f apps="${{ inputs.apps }}"
 
+  summary:
+    needs: [prepare, push]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
       - name: Summary
-        if: always()
         run: |
           AUTO_DEPLOY="${{ inputs.auto_deploy == true && 'triggered' || 'disabled' }}"
           APPS="${{ inputs.apps || 'all' }}"
@@ -92,7 +117,7 @@ jobs:
           ## Build Summary
           | Field | Value |
           |-------|-------|
-          | Tag | \`${{ steps.resolve.outputs.tag }}\` |
+          | Tag | \`${{ needs.prepare.outputs.tag }}\` |
           | Apps | \`$APPS\` |
           | Auto-deploy | $AUTO_DEPLOY |
           | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |

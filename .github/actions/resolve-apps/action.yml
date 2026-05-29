@@ -10,6 +10,9 @@ outputs:
   apps:
     description: 'Newline-separated list of resolved app names'
     value: ${{ steps.resolve.outputs.apps }}
+  apps_json:
+    description: 'JSON array of resolved app names (for matrix strategy)'
+    value: ${{ steps.resolve.outputs.apps_json }}
 
 runs:
   using: 'composite'
@@ -23,8 +26,10 @@ runs:
         else
           APPS=$(echo "${{ inputs.apps }}" | tr ',' '\n' | tr -d ' ')
         fi
+        APPS_JSON=$(echo "$APPS" | grep -v '^$' | jq -R -s -c 'split("\n") | map(select(length > 0))')
         {
           echo "apps<<EOF"
           echo "$APPS"
           echo "EOF"
+          echo "apps_json=$APPS_JSON"
         } >> "$GITHUB_OUTPUT"
