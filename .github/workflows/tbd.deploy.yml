@@ -200,8 +200,8 @@ jobs:
           git tag -f deployed/staging "$TAG_SHA"
           git push origin -f refs/tags/deployed/staging
           if [[ -z "${{ inputs.apps }}" ]]; then
-            git tag -f deployed/staging/all "$TAG_SHA"
-            git push origin -f refs/tags/deployed/staging/all
+            git tag -f deployed/staging-all "$TAG_SHA"
+            git push origin -f refs/tags/deployed/staging-all
           fi
 
       - name: Update deployment status

@@ -31,7 +31,7 @@ jobs:
           TAG_SHA=$(git rev-parse "${TAG}^{}" 2>/dev/null || echo "")
 
           DEPLOYED=$(git rev-parse "refs/tags/deployed/staging" 2>/dev/null || echo "")
-          DEPLOYED_ALL=$(git rev-parse "refs/tags/deployed/staging/all" 2>/dev/null || echo "")
+          DEPLOYED_ALL=$(git rev-parse "refs/tags/deployed/staging-all" 2>/dev/null || echo "")
 
           # Skip only if staging is fully up-to-date AND last deploy was deploy-all.
           # If DEPLOYED != TAG_SHA (staging stale) or DEPLOYED_ALL != TAG_SHA (last was partial),
