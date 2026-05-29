@@ -28,4 +28,3 @@ just identity-dev
 | ENV          | development                                  | Environment      |
 | AUTO_MIGRATE | false                                        | Run migrations   |
 | DB_URL       | postgresql://postgres:dev@localhost:5432/... | Database URL     |
-

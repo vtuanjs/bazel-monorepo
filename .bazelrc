@@ -25,10 +25,13 @@ test --test_summary=detailed
 build:ci --remote_cache=grpcs://remote.buildbuddy.io
 build:ci --remote_executor=grpcs://remote.buildbuddy.io
 build:ci --remote_upload_local_results=true
+build:ci --experimental_remote_cache_eviction_retries=5
 build:ci --build_metadata=ROLE=CI
 build:ci --extra_execution_platforms=//:rbe_linux
 build:ci --local_resources=ram=4096
 build:ci --jobs=80
+# ubuntu:20.04 RBE container has no C compiler; project has no CGo usage
+build:ci --@rules_go//go/config:pure=true
 
 try-import %workspace%/.bazelrc.local
 

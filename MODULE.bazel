@@ -12,6 +12,7 @@ bazel_dep(name = "rules_pkg", version = "1.2.0")
 bazel_dep(name = "rules_proto", version = "7.1.0")
 bazel_dep(name = "protobuf", version = "35.0")
 bazel_dep(name = "rules_buf", version = "0.5.4")
+bazel_dep(name = "toolchains_llvm", version = "1.7.0")
 
 # JS/TS (Aspect)
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
@@ -46,6 +47,24 @@ use_repo(
     "org_golang_x_net",
     "org_uber_go_mock",
 )
+
+# C++ toolchain for the RBE Linux x86_64 execution platform.
+# launcher_maker (bazel_tools cc_binary) is needed by go_binary and requires a C++ toolchain
+# exec_compatible_with the remote execution platform; @local_config_cc only covers macOS.
+# exec_os/exec_arch + explicit URLs make this work when analysis runs on Mac.
+llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
+llvm.toolchain(
+    name = "llvm_toolchain",
+    exec_arch = "amd64",
+    exec_os = "linux",
+    llvm_version = "17.0.6",
+    sha256 = {"": "884ee67d647d77e58740c1e645649e29ae9e8a6fe87c1376be0f3a30f3cc9ab3"},
+    strip_prefix = {"": "clang+llvm-17.0.6-x86_64-linux-gnu-ubuntu-22.04"},
+    urls = {"": ["https://github.com/llvm/llvm-project/releases/download/llvmorg-17.0.6/clang+llvm-17.0.6-x86_64-linux-gnu-ubuntu-22.04.tar.xz"]},
+)
+use_repo(llvm, "llvm_toolchain")
+
+register_toolchains("@llvm_toolchain//:all")
 
 # OCI base images
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
