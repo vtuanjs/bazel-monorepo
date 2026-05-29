@@ -146,6 +146,7 @@ jobs:
           DEPLOYMENT_ID: ${{ needs.gate.outputs.deployment_id }}
 
       - id: apps
+        if: always()
         uses: ./.github/actions/resolve-apps
         with:
           apps: ${{ inputs.apps }}
