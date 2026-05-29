@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v4
       - name: Validate cloud configs (no cloud creds needed)
         run: just cloud-tg-validate
 
@@ -59,7 +59,7 @@ jobs:
         svc: [api-gateway, iam, identity, payments, web]
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v4
       - name: Render local/develop templates
         run: |
           helm template "${{ matrix.svc }}" deploy/helm/charts/service \
@@ -73,7 +73,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v4
         with:
           mise_toml: |
             [tools]
