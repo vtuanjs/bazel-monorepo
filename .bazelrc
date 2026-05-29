@@ -23,6 +23,7 @@ test --test_output=errors
 test --test_summary=detailed
 
 build:ci --remote_cache=grpcs://remote.buildbuddy.io
+build:ci --remote_executor=grpcs://remote.buildbuddy.io
 build:ci --remote_upload_local_results=true
 build:ci --build_metadata=ROLE=CI
 build:ci --local_resources=ram=4096
