@@ -16,6 +16,7 @@ jobs:
     permissions:
       contents: write
       deployments: read
+      workflows: write
     steps:
       - uses: actions/checkout@v4
 
