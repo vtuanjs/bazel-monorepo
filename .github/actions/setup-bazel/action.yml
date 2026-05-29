@@ -19,12 +19,12 @@ runs:
           bazelisk = "1.25.0"
           ${{ inputs.extra-tools }}
 
-    - uses: actions/cache@v5
-      with:
-        path: |
-          ~/.cache/bazel-disk
-          ~/.cache/bazel-repo
-        key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
+    # - uses: actions/cache@v5
+    #   with:
+    #     path: |
+    #       ~/.cache/bazel-disk
+    #       ~/.cache/bazel-repo
+    #     key: bazel-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel') }}
 
     - name: Configure BuildBuddy
       shell: bash
