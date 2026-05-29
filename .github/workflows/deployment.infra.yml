@@ -54,15 +54,16 @@ jobs:
       (github.event_name != 'workflow_dispatch' || inputs.job == 'helm-render') &&
       (github.event.action != 'labeled' || github.event.label.name == 'Ok to test')
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        svc: [api-gateway, iam, identity, payments, web]
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
       - name: Render local/develop templates
         run: |
-          for svc in api-gateway iam identity payments web; do
-            helm template "$svc" deploy/helm/charts/service \
-              -f "deploy/helm/values/local/develop/${svc}/values.yaml"
-          done
+          helm template "${{ matrix.svc }}" deploy/helm/charts/service \
+            -f "deploy/helm/values/local/develop/${{ matrix.svc }}/values.yaml"
 
   access-control:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'

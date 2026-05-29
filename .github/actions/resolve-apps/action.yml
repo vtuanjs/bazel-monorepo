@@ -10,6 +10,9 @@ outputs:
   apps:
     description: 'Newline-separated list of resolved app names'
     value: ${{ steps.resolve.outputs.apps }}
+  apps_json:
+    description: 'JSON array of resolved app names (for matrix jobs)'
+    value: ${{ steps.resolve.outputs.apps_json }}
 
 runs:
   using: 'composite'
@@ -27,4 +30,5 @@ runs:
           echo "apps<<EOF"
           echo "$APPS"
           echo "EOF"
+          echo "apps_json=$(echo "$APPS" | jq -R -s '[split("\n")[] | select(length > 0)]')"
         } >> "$GITHUB_OUTPUT"

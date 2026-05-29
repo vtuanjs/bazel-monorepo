@@ -118,13 +118,14 @@ jobs:
             echo "release_target=develop" >> "$GITHUB_OUTPUT"
           fi
 
-  deploy:
+  pre-deploy:
     needs: [gate, prepare-info]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write
       deployments: write
+    outputs:
+      apps: ${{ steps.apps.outputs.apps_json }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -133,9 +134,6 @@ jobs:
 
       - uses: ./.github/actions/setup-bazel
         with:
-          extra-tools: |
-            helm = "3.17.3"
-            sops = "3.9.4"
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
 
       - name: Create GitHub release
@@ -157,6 +155,32 @@ jobs:
           STATE: in_progress
           DEPLOYMENT_ID: ${{ needs.gate.outputs.deployment_id }}
 
+      - id: apps
+        uses: ./.github/actions/resolve-apps
+        with:
+          apps: ${{ inputs.apps }}
+
+  deploy:
+    needs: [gate, prepare-info, pre-deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        app: ${{ fromJson(needs.pre-deploy.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-info.outputs.workflow_ref }}
+
+      - uses: ./.github/actions/setup-bazel
+        with:
+          extra-tools: |
+            helm = "3.17.3"
+            sops = "3.9.4"
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ needs.gate.outputs.deploy_role }}
@@ -167,31 +191,32 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - id: apps
-        uses: ./.github/actions/resolve-apps
-        with:
-          apps: ${{ inputs.apps }}
-
-      - name: Deploy services
+      - name: Deploy service
         env:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
           CLOUD_KUBE_CONTEXT: ${{ needs.gate.outputs.kube_context }}
           ENVIRONMENT: ${{ inputs.environment }}
-          APPS_LIST: ${{ steps.apps.outputs.apps }}
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          echo "$APPS_LIST" | while read -r app; do
-            [[ -z "$app" ]] && continue
-            echo "Would deploy $app @ $RELEASE_TAG to $ENVIRONMENT"
-          done
+          echo "Would deploy ${{ matrix.app }} @ $RELEASE_TAG to $ENVIRONMENT"
           # TODO: replace echo with real deploy when ready
-          # echo "$APPS_LIST" | while read -r app; do
-          #   [[ -z "$app" ]] && continue
-          #   ./scripts/deploy/service.sh "$app" "$RELEASE_TAG" "$ENVIRONMENT"
-          # done
+          # ./scripts/deploy/service.sh "${{ matrix.app }}" "$RELEASE_TAG" "$ENVIRONMENT"
+
+  post-deploy:
+    needs: [gate, prepare-info, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      deployments: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-info.outputs.workflow_ref }}
+          fetch-depth: 0
 
       - name: Update staging deploy markers
-        if: inputs.environment == 'staging'
+        if: inputs.environment == 'staging' && needs.deploy.result == 'success'
         run: |
           git fetch --tags
           TAG_SHA=$(git rev-parse "${{ inputs.tag }}^{}" 2>/dev/null || echo "")
@@ -205,16 +230,15 @@ jobs:
           fi
 
       - name: Update deployment status
-        if: always() && needs.gate.outputs.deployment_id != ''
+        if: needs.gate.outputs.deployment_id != ''
         uses: ./.github/actions/tbd.create-deployment-status
         env:
           RELEASE_TAG: ${{ inputs.tag }}
           ENVIRONMENT: ${{ inputs.environment }}
-          STATE: ${{ job.status }}
+          STATE: ${{ needs.deploy.result }}
           DEPLOYMENT_ID: ${{ needs.gate.outputs.deployment_id }}
 
       - name: Summary
-        if: always()
         run: |
           APPS="${{ inputs.apps || 'all' }}"
           WORKFLOW_REF="${{ needs.prepare-info.outputs.workflow_ref }}"

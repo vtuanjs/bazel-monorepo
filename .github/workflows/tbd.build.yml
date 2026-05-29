@@ -1,12 +1,13 @@
 name: tbd.build
-run-name: "Build ${{ inputs.tag }}${{ inputs.auto_deploy && format(' → auto-deploy {0}', inputs.deploy_env) || '' }}"
+run-name: "Build ${{ inputs.tag || '(latest)' }}${{ inputs.auto_deploy && format(' → auto-deploy {0}', inputs.deploy_env) || '' }}"
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build (e.g. 260528151200.abc12345).'
-        required: true
+        description: 'Release tag to build (e.g. 260528151200.abc12345). Leave empty to use the latest tag.'
+        required: false
+        default: ''
       apps:
         description: 'Apps to build, comma-separated (e.g. api-gateway,payments,identity,iam,web). Leave empty to build all.'
         required: false
@@ -22,21 +23,25 @@ on:
         default: staging
 
 jobs:
-  build:
+  pre-build:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
-      actions: write
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      apps: ${{ steps.apps.outputs.apps_json }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Validate tag
+      - name: Resolve tag
         id: resolve
         run: |
           TAG="${{ inputs.tag }}"
+          if [[ -z "$TAG" ]]; then
+            TAG=$(git describe --tags --abbrev=0)
+          fi
           if [[ "$TAG" == deployed/staging* ]]; then
             echo "::error::tag '$TAG' is not a valid release tag — 'deployed/staging' refs are not allowed"
             exit 1
@@ -45,6 +50,29 @@ jobs:
 
       - name: Checkout tag
         run: git checkout "${{ steps.resolve.outputs.tag }}"
+
+      - uses: ./.github/actions/setup-bazel
+        with:
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+
+      - id: apps
+        uses: ./.github/actions/resolve-apps
+        with:
+          apps: ${{ inputs.apps }}
+
+  build:
+    needs: pre-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        app: ${{ fromJson(needs.pre-build.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pre-build.outputs.tag }}
 
       - uses: ./.github/actions/setup-bazel
         with:
@@ -60,31 +88,31 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - id: apps
-        uses: ./.github/actions/resolve-apps
-        with:
-          apps: ${{ inputs.apps }}
+      - name: Push image
+        run: bazel run --config=ci "//apps/${{ matrix.app }}:push" -- --tag="${{ needs.pre-build.outputs.tag }}"
 
-      - name: Push images
-        run: |
-          echo "${{ steps.apps.outputs.apps }}" | while read -r app; do
-            [[ -z "$app" ]] && continue
-            bazel run --config=ci "//apps/${app}:push" -- --tag="${{ steps.resolve.outputs.tag }}"
-          done
+  post-build:
+    needs: [pre-build, build]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Trigger deploy
-        if: inputs.auto_deploy == true
+        if: inputs.auto_deploy == true && needs.build.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh workflow run tbd.deploy.yml \
             --ref develop \
-            -f tag="${{ steps.resolve.outputs.tag }}" \
+            -f tag="${{ needs.pre-build.outputs.tag }}" \
             -f environment="${{ inputs.deploy_env }}" \
             -f apps="${{ inputs.apps }}"
 
       - name: Summary
-        if: always()
         run: |
           AUTO_DEPLOY="${{ inputs.auto_deploy == true && 'triggered' || 'disabled' }}"
           APPS="${{ inputs.apps || 'all' }}"
@@ -92,7 +120,7 @@ jobs:
           ## Build Summary
           | Field | Value |
           |-------|-------|
-          | Tag | \`${{ steps.resolve.outputs.tag }}\` |
+          | Tag | \`${{ needs.pre-build.outputs.tag }}\` |
           | Apps | \`$APPS\` |
           | Auto-deploy | $AUTO_DEPLOY |
           | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
