@@ -17,6 +17,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - id: app-list
+        uses: ./.github/actions/app-list
+
       - name: Check if full deploy needed
         id: check
         run: |
@@ -31,8 +34,8 @@ jobs:
 
           TAG_SHA=$(git rev-parse "${TAG}^{}" 2>/dev/null || echo "")
 
-          DEPLOYED=$(git rev-parse "refs/tags/deployed/staging" 2>/dev/null || echo "")
-          DEPLOYED_ALL=$(git rev-parse "refs/tags/deployed/staging-all" 2>/dev/null || echo "")
+          DEPLOYED=$(git rev-parse "refs/tags/deployed/staging^{}" 2>/dev/null || echo "")
+          DEPLOYED_ALL=$(git rev-parse "refs/tags/deployed/staging-all^{}" 2>/dev/null || echo "")
 
           # Skip only if staging is fully up-to-date AND last deploy was deploy-all.
           # If DEPLOYED != TAG_SHA (staging stale) or DEPLOYED_ALL != TAG_SHA (last was partial),
@@ -53,6 +56,7 @@ jobs:
           gh workflow run tbd.build.yml \
             --ref develop \
             -f tag="${{ steps.check.outputs.tag }}" \
+            -f apps="${{ steps.app-list.outputs.apps }}" \
             -f auto_deploy=true \
             -f deploy_env=staging
 

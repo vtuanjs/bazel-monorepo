@@ -1,5 +1,5 @@
 name: 'resolve-apps'
-description: 'Resolve app list from a comma-separated input or by querying Bazel push targets'
+description: 'Resolve app list from a comma-separated input'
 
 inputs:
   apps:
@@ -13,19 +13,31 @@ outputs:
   apps_json:
     description: 'JSON array of resolved app names (for matrix jobs)'
     value: ${{ steps.resolve.outputs.apps_json }}
+  is_full_deploy:
+    description: 'true when all apps are being deployed'
+    value: ${{ steps.resolve.outputs.is_full_deploy }}
 
 runs:
   using: 'composite'
   steps:
-    - name: Resolve
-      id: resolve
+    - id: all
+      uses: ./.github/actions/app-list
+
+    - id: resolve
       shell: bash
       run: |
-        APPS=$(echo "${{ inputs.apps }}" | tr ',' '\n' | tr -d ' ')
+        APPS=$(echo "${{ inputs.apps }}" | tr ',' '\n' | tr -d ' ' | sort -u | grep .)
         APPS_JSON=$(echo "$APPS" | jq -R -s -c '[split("\n")[] | select(length > 0)]' 2>/dev/null || echo '[]')
+        ALL_SORTED=$(echo "${{ steps.all.outputs.apps }}" | tr ',' '\n' | sort)
+        if [[ "$APPS" == "$ALL_SORTED" ]]; then
+          IS_FULL=true
+        else
+          IS_FULL=false
+        fi
         {
           echo "apps<<EOF"
           echo "$APPS"
           echo "EOF"
           echo "apps_json=$APPS_JSON"
+          echo "is_full_deploy=$IS_FULL"
         } >> "$GITHUB_OUTPUT"
