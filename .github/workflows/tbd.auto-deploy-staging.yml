@@ -16,8 +16,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Get latest release tag
-        id: latest
+      - name: Check if full deploy needed
+        id: check
         run: |
           git fetch --tags
           TAG=$(git tag --sort=-creatordate | grep -E '^[0-9]{12}\.' | head -1)
@@ -28,30 +28,42 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-          DEPLOYED=$(git rev-parse "refs/tags/deployed/staging" 2>/dev/null || echo "")
           TAG_SHA=$(git rev-parse "${TAG}^{}" 2>/dev/null || echo "")
-          if [[ -n "$DEPLOYED" && "$DEPLOYED" == "$TAG_SHA" ]]; then
-            echo "Staging already at $TAG, skipping"
+
+          DEPLOYED=$(git rev-parse "refs/tags/deployed/staging" 2>/dev/null || echo "")
+          DEPLOYED_ALL=$(git rev-parse "refs/tags/deployed/staging/all" 2>/dev/null || echo "")
+
+          # Skip only if staging is fully up-to-date AND last deploy was deploy-all.
+          # If DEPLOYED != TAG_SHA (staging stale) or DEPLOYED_ALL != TAG_SHA (last was partial),
+          # trigger deploy-all. Keeping both checks means a failed build (DEPLOYED not updated)
+          # will auto-retry on the next tick even if DEPLOYED_ALL was already set.
+          if [[ "$DEPLOYED" == "$TAG_SHA" && "$DEPLOYED_ALL" == "$TAG_SHA" ]]; then
+            echo "Staging is at $TAG and last deploy was deploy-all, skipping"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Trigger build and deploy
-        if: steps.latest.outputs.skip != 'true'
+      - name: Trigger build and deploy (all apps)
+        if: steps.check.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh workflow run tbd.build.yml \
             --ref develop \
-            -f tag="${{ steps.latest.outputs.tag }}" \
-            -f auto_deploy=true
+            -f tag="${{ steps.check.outputs.tag }}" \
+            -f auto_deploy=true \
+            -f deploy_env=staging
 
       - name: Summary
         if: always()
         run: |
-          STATUS="${{ steps.latest.outputs.skip == 'true' && 'skipped (staging already up to date)' || 'build triggered' }}"
-          TAG="${{ steps.latest.outputs.tag || 'none found' }}"
+          if [[ "${{ steps.check.outputs.skip }}" == "true" ]]; then
+            STATUS="skipped (staging already fully deployed)"
+          else
+            STATUS="deploy-all triggered"
+          fi
+          TAG="${{ steps.check.outputs.tag || 'none found' }}"
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## Auto-deploy Staging Summary
           | Field | Value |

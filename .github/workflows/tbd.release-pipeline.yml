@@ -23,15 +23,20 @@ jobs:
         id: tag
         uses: ./.github/actions/tbd.create-release-tag
 
-      - uses: ./.github/actions/setup-bazel
+      - name: Detect changed apps
+        id: changed
         if: github.event.workflow_run.head_branch == 'develop'
-        with:
-          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: |
+          CHANGED=$(git diff --name-only HEAD~1 HEAD \
+            | grep '^apps/' | cut -d/ -f2 | sort -u | tr '\n' ',' | sed 's/,$//' || true)
+          echo "apps=$CHANGED" >> "$GITHUB_OUTPUT"
 
       - name: Resolve affected apps
         id: apps
-        if: github.event.workflow_run.head_branch == 'develop'
+        if: github.event.workflow_run.head_branch == 'develop' && steps.changed.outputs.apps != ''
         uses: ./.github/actions/resolve-apps
+        with:
+          apps: ${{ steps.changed.outputs.apps }}
 
       - name: Trigger build
         env:

@@ -190,6 +190,20 @@ jobs:
           #   ./scripts/deploy/service.sh "$app" "$RELEASE_TAG" "$ENVIRONMENT"
           # done
 
+      - name: Update staging deploy markers
+        if: inputs.environment == 'staging'
+        run: |
+          git fetch --tags
+          TAG_SHA=$(git rev-parse "${{ inputs.tag }}^{}" 2>/dev/null || echo "")
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git tag -f deployed/staging "$TAG_SHA"
+          git push origin -f refs/tags/deployed/staging
+          if [[ -z "${{ inputs.apps }}" ]]; then
+            git tag -f deployed/staging/all "$TAG_SHA"
+            git push origin -f refs/tags/deployed/staging/all
+          fi
+
       - name: Update deployment status
         if: always() && needs.gate.outputs.deployment_id != ''
         uses: ./.github/actions/tbd.create-deployment-status
