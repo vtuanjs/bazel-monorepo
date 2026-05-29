@@ -197,10 +197,10 @@ jobs:
           TAG_SHA=$(git rev-parse "${{ inputs.tag }}^{}" 2>/dev/null || echo "")
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          git tag -f deployed/staging "$TAG_SHA"
+          git tag -f -a -m "Release tag ${{ inputs.tag }}" deployed/staging "$TAG_SHA"
           git push origin -f refs/tags/deployed/staging
           if [[ -z "${{ inputs.apps }}" ]]; then
-            git tag -f deployed/staging-all "$TAG_SHA"
+            git tag -f -a -m "Release tag ${{ inputs.tag }}" deployed/staging-all "$TAG_SHA"
             git push origin -f refs/tags/deployed/staging-all
           fi
 
