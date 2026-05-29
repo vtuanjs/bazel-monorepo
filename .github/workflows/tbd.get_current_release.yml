@@ -57,6 +57,7 @@ jobs:
         with:
           release-tag: ${{ steps.tag.outputs.tag }}
           github-token: ${{ github.token }}
+          deploy_env: ${{ inputs.environment }}
 
       - name: Summary
         if: always() && steps.tag.outputs.tag != ''

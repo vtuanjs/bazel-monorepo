@@ -1,0 +1,21 @@
+name: "tbd.create-release-tag"
+description: "Create a timestamped release tag at HEAD and push it. Requires contents: write permission and an authenticated checkout."
+
+outputs:
+  tag:
+    description: "Created release tag (format: YYMMDDHHMMSS.shortsha)"
+    value: ${{ steps.tag.outputs.tag }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Create release tag
+      id: tag
+      shell: bash
+      run: |
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git config user.name "github-actions[bot]"
+        TAG="$(date -u +%y%m%d%H%M%S).$(git rev-parse --short=8 HEAD)"
+        git tag "$TAG"
+        git push origin "$TAG"
+        echo "tag=$TAG" >> "$GITHUB_OUTPUT"

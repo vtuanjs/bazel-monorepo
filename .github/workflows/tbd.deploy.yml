@@ -95,6 +95,7 @@ jobs:
         with:
           release-tag: ${{ steps.current-tag.outputs.tag }}
           github-token: ${{ github.token }}
+          deploy_env: ${{ inputs.environment }}
 
       - name: Set workflow_ref and release_target
         id: set-ref

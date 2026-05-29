@@ -1,0 +1,92 @@
+name: tbd.release-pipeline
+
+on:
+  workflow_run:
+    workflows: [ci.apps]
+    types: [completed]
+    branches: [develop, 'hotfixes/**']
+
+jobs:
+  create-tag:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Create release tag
+        id: tag
+        uses: ./.github/actions/tbd.create-release-tag
+
+      - uses: ./.github/actions/setup-bazel
+        if: github.event.workflow_run.head_branch == 'develop'
+        with:
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+
+      - name: Resolve affected apps
+        id: apps
+        if: github.event.workflow_run.head_branch == 'develop'
+        uses: ./.github/actions/resolve-apps
+
+      - name: Trigger build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          TAG="${{ steps.tag.outputs.tag }}"
+
+          if [[ "$BRANCH" == "develop" ]]; then
+            APPS="${{ steps.apps.outputs.apps }}"
+            APPS_CSV="$(echo "$APPS" | tr '\n' ',' | sed 's/,$//')"
+            if [[ -z "$APPS_CSV" ]]; then
+              echo "No apps resolved, skipping build trigger"
+              exit 0
+            fi
+            gh workflow run tbd.build.yml \
+              --ref develop \
+              -f tag="$TAG" \
+              -f apps="$APPS_CSV" \
+              -f auto_deploy=true \
+              -f deploy_env=staging
+          elif [[ "$BRANCH" == hotfixes/preprod/* ]]; then
+            gh workflow run tbd.build.yml \
+              --ref develop \
+              -f tag="$TAG" \
+              -f auto_deploy=true \
+              -f deploy_env=preprod
+          elif [[ "$BRANCH" == hotfixes/prod/* ]]; then
+            gh workflow run tbd.build.yml \
+              --ref develop \
+              -f tag="$TAG" \
+              -f auto_deploy=false
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          TAG="${{ steps.tag.outputs.tag }}"
+          if [[ "$BRANCH" == "develop" ]]; then
+            ACTION="build + auto-deploy → staging"
+          elif [[ "$BRANCH" == hotfixes/preprod/* ]]; then
+            ACTION="build + auto-deploy → preprod"
+          elif [[ "$BRANCH" == hotfixes/prod/* ]]; then
+            ACTION="build only (deploy manually)"
+          else
+            ACTION="n/a"
+          fi
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## Release Tag Summary
+          | Field | Value |
+          |-------|-------|
+          | Tag | \`$TAG\` |
+          | Branch | \`$BRANCH\` |
+          | Action | $ACTION |
+          | Triggered by | [ci.apps #${{ github.event.workflow_run.run_number }}](${{ github.event.workflow_run.html_url }}) |
+          | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+          EOF

@@ -8,10 +8,13 @@ inputs:
   release-tag:
     description: "Release tag (currently deployed in the target environment)"
     required: true
+  deploy_env:
+    description: "Target environment (preprod or prod) — used to namespace the branch as hotfixes/<deploy_env>/<release-tag>"
+    required: true
 
 outputs:
   branch:
-    description: "Hotfixes branch name (hotfixes/<release-tag>)"
+    description: "Hotfixes branch name (hotfixes/<deploy_env>/<release-tag>)"
     value: ${{ steps.get-hotfix-branch.outputs.branch }}
 
 runs:
@@ -23,6 +26,7 @@ runs:
         github-token: ${{ inputs.github-token }}
         script: |
           const releaseTag = "${{ inputs.release-tag }}";
+          const deployEnv = "${{ inputs.deploy_env }}";
           const { owner, repo } = context.repo;
 
           let targetCommitish = 'develop';
@@ -35,24 +39,24 @@ runs:
             console.log(`No release found for ${releaseTag}, treating as develop`);
           }
 
-          // Treat SHA (old releases without --target) or unknown refs as 'develop'.
-          const isKnownHotfixBranch = targetCommitish !== 'develop' && targetCommitish.startsWith('hotfixes/');
+          // Treat SHA (old releases without --target) or unknown refs as needing branch creation.
+          const expectedBranch = `hotfixes/${deployEnv}/${releaseTag}`;
+          const isKnownHotfixBranch = targetCommitish === expectedBranch;
 
           if (!isKnownHotfixBranch) {
-            const hotfixBranch = `hotfixes/${releaseTag}`;
             try {
               const commitResp = await github.rest.repos.getCommit({ owner, repo, ref: releaseTag });
               await github.rest.git.createRef({
                 owner, repo,
-                ref: `refs/heads/${hotfixBranch}`,
+                ref: `refs/heads/${expectedBranch}`,
                 sha: commitResp.data.sha,
               });
-              console.log(`Created branch ${hotfixBranch}`);
+              console.log(`Created branch ${expectedBranch}`);
             } catch (err) {
               if (err.status !== 422) throw err;
-              console.log(`Branch ${hotfixBranch} already exists`);
+              console.log(`Branch ${expectedBranch} already exists`);
             }
-            core.setOutput('branch', hotfixBranch);
+            core.setOutput('branch', expectedBranch);
           } else {
             console.log(`${releaseTag} is already on hotfix branch: ${targetCommitish}`);
             core.setOutput('branch', targetCommitish);

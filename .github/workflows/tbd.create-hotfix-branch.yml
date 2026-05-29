@@ -1,11 +1,16 @@
 name: tbd.create-hotfix-branch
-run-name: "Create hotfix branch from ${{ inputs.release-tag }} (by @${{ github.actor }})"
+run-name: "Create hotfix branch from ${{ inputs.release-tag }} → ${{ inputs.deploy_env }} (by @${{ github.actor }})"
 
 on:
   workflow_dispatch:
     inputs:
       release-tag:
         description: 'Release tag to create hotfix branch from (e.g. 260528120000.abc12345)'
+        required: true
+      deploy_env:
+        description: 'Target environment for this hotfix'
+        type: choice
+        options: [preprod, prod]
         required: true
 
 jobs:
@@ -22,6 +27,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           release-tag: ${{ inputs.release-tag }}
+          deploy_env: ${{ inputs.deploy_env }}
 
       - name: Summary
         run: |
@@ -30,6 +36,7 @@ jobs:
           | Field | Value |
           |-------|-------|
           | Release Tag | \`${{ inputs.release-tag }}\` |
+          | Environment | \`${{ inputs.deploy_env }}\` |
           | Hotfix Branch | \`${{ steps.hotfix.outputs.branch }}\` |
           | Triggered by | @${{ github.actor }} |
           | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
