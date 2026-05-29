@@ -1,5 +1,5 @@
 name: tbd.create-hotfix-branch
-run-name: "Create hotfix branch from ${{ inputs.release-tag }} → ${{ inputs.environment }} (by @${{ github.actor }})"
+run-name: "Create hotfix branch from ${{ inputs.release-tag }} (by @${{ github.actor }})"
 
 on:
   workflow_dispatch:
@@ -7,19 +7,12 @@ on:
       release-tag:
         description: 'Release tag to create hotfix branch from (e.g. 260528120000.abc12345)'
         required: true
-      environment:
-        description: 'Target environment for the hotfix'
-        required: true
-        type: choice
-        options: [preprod, prod]
-        default: prod
 
 jobs:
   create-hotfix-branch:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      workflows: write
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +22,6 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           release-tag: ${{ inputs.release-tag }}
-          environment: ${{ inputs.environment }}
 
       - name: Summary
         run: |
@@ -38,7 +30,6 @@ jobs:
           | Field | Value |
           |-------|-------|
           | Release Tag | \`${{ inputs.release-tag }}\` |
-          | Environment | \`${{ inputs.environment }}\` |
           | Hotfix Branch | \`${{ steps.hotfix.outputs.branch }}\` |
           | Triggered by | @${{ github.actor }} |
           | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
@@ -47,9 +38,9 @@ jobs:
           \`\`\`bash
           git fetch origin
           git checkout ${{ steps.hotfix.outputs.branch }}
-          git checkout -b hotfixes/${{ inputs.environment }}/YOUR-TICKET
+          git checkout -b hotfixes/YOUR-TICKET
           git cherry-pick <commit-sha>
-          git push origin hotfixes/${{ inputs.environment }}/YOUR-TICKET
+          git push origin hotfixes/YOUR-TICKET
           # Open a PR targeting: ${{ steps.hotfix.outputs.branch }}
           \`\`\`
           EOF

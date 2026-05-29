@@ -19,18 +19,6 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Parse environment from branch
-        id: env
-        run: |
-          BRANCH="${{ github.event.workflow_run.head_branch }}"
-          # Branch format: hotfixes/<env>/<tag>
-          ENV=$(echo "$BRANCH" | cut -d'/' -f2)
-          if [[ "$ENV" != "preprod" && "$ENV" != "prod" ]]; then
-            echo "::error::Cannot parse environment from branch '$BRANCH'. Expected hotfixes/preprod/... or hotfixes/prod/..."
-            exit 1
-          fi
-          echo "env=$ENV" >> "$GITHUB_OUTPUT"
-
       - name: Get hotfix release tag
         id: tag
         run: |
@@ -44,7 +32,6 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Trigger build and auto-deploy to preprod
-        if: steps.env.outputs.env == 'preprod'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -54,29 +41,19 @@ jobs:
             -f auto_deploy=true \
             -f deploy_env=preprod
 
-      - name: Trigger build only (prod deploy is manual)
-        if: steps.env.outputs.env == 'prod'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run tbd.build.yml \
-            --ref develop \
-            -f tag="${{ steps.tag.outputs.tag }}" \
-            -f auto_deploy=false
-
       - name: Summary
         if: always()
         run: |
           TAG="${{ steps.tag.outputs.tag || 'unknown' }}"
-          ENV="${{ steps.env.outputs.env || 'unknown' }}"
           BRANCH="${{ github.event.workflow_run.head_branch }}"
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## Hotfix Auto-deploy
           | Field | Value |
           |-------|-------|
           | Tag | \`$TAG\` |
-          | Environment | \`$ENV\` |
           | Hotfix Branch | \`$BRANCH\` |
           | Triggered by | [tbd.create_release_tag #${{ github.event.workflow_run.run_number }}](${{ github.event.workflow_run.html_url }}) |
+
+          > Prod deploy is manual — trigger \`tbd.deploy\` with tag \`$TAG\` and environment \`prod\`.
           EOF
         shell: bash

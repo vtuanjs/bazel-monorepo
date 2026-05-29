@@ -16,6 +16,10 @@ on:
         description: 'Apps to deploy, comma-separated (e.g. api-gateway,payments,identity,iam,web). Leave empty to deploy all.'
         required: false
         default: ''
+      be_release_tag:
+        description: 'Override checkout ref (branch or tag). Skips hotfix-branch detection. Leave empty for auto.'
+        required: false
+        default: ''
 
 jobs:
   gate:
@@ -47,9 +51,74 @@ jobs:
             });
             core.setOutput('deployment_id', String(deployment.id));
 
+  prepare-info:
+    runs-on: ubuntu-latest
+    outputs:
+      workflow_ref: ${{ steps.set-ref.outputs.workflow_ref }}
+      release_target: ${{ steps.set-ref.outputs.release_target }}
+    permissions:
+      contents: write
+      deployments: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get current deployed tag
+        id: current-tag
+        if: contains(fromJSON('["prod", "preprod"]'), inputs.environment)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const env = '${{ inputs.environment }}';
+            const { owner, repo } = context.repo;
+            for await (const response of github.paginate.iterator(
+              github.rest.repos.listDeployments,
+              { owner, repo, environment: env, per_page: 100 },
+            )) {
+              for (const deployment of response.data) {
+                try {
+                  await github.rest.git.getRef({ owner, repo, ref: `tags/${deployment.ref}` });
+                } catch (err) {
+                  if (err.status !== 404) throw err;
+                  continue;
+                }
+                console.log(`Found deployment from tag: ${deployment.ref}`);
+                core.setOutput('tag', deployment.ref);
+                return;
+              }
+            }
+            console.log(`No deployment from a release tag found for environment: ${env}`);
+
+      - name: Get hotfixes branch
+        id: hotfix-branch
+        if: steps.current-tag.outputs.tag != ''
+        uses: ./.github/actions/tbd.get-hotfixes-branch
+        with:
+          release-tag: ${{ steps.current-tag.outputs.tag }}
+          github-token: ${{ github.token }}
+
+      - name: Set workflow_ref and release_target
+        id: set-ref
+        env:
+          BE_RELEASE_TAG: ${{ inputs.be_release_tag }}
+          HOTFIX_BRANCH: ${{ steps.hotfix-branch.outputs.branch }}
+          DEPLOY_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ -n "$BE_RELEASE_TAG" ]]; then
+            echo "workflow_ref=$BE_RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$HOTFIX_BRANCH" ]]; then
+            echo "workflow_ref=$HOTFIX_BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "workflow_ref=$DEPLOY_TAG" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [[ -n "$HOTFIX_BRANCH" ]]; then
+            echo "release_target=$HOTFIX_BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_target=develop" >> "$GITHUB_OUTPUT"
+          fi
 
   deploy:
-    needs: gate
+    needs: [gate, prepare-info]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -58,7 +127,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.prepare-info.outputs.workflow_ref }}
           fetch-depth: 0
 
       - uses: ./.github/actions/setup-bazel
@@ -71,10 +140,12 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TARGET: ${{ needs.prepare-info.outputs.release_target }}
         run: |
           gh release view "${{ inputs.tag }}" >/dev/null 2>&1 && echo "Release already exists, skipping." || \
           gh release create "${{ inputs.tag }}" \
             --title "${{ inputs.tag }}" \
+            --target "$RELEASE_TARGET" \
             --generate-notes
 
       - name: Set deployment in_progress
@@ -131,6 +202,7 @@ jobs:
         if: always()
         run: |
           APPS="${{ inputs.apps || 'all' }}"
+          WORKFLOW_REF="${{ needs.prepare-info.outputs.workflow_ref }}"
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## Deploy Summary
           | Field | Value |
@@ -138,6 +210,7 @@ jobs:
           | Tag | \`${{ inputs.tag }}\` |
           | Environment | \`${{ inputs.environment }}\` |
           | Apps | \`$APPS\` |
+          | Workflow Ref | \`$WORKFLOW_REF\` |
           | Triggered by | @${{ github.actor }} |
           | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
           EOF

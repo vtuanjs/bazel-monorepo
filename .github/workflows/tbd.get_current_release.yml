@@ -16,7 +16,6 @@ jobs:
     permissions:
       contents: write
       deployments: read
-      workflows: write
     steps:
       - uses: actions/checkout@v4
 
@@ -58,7 +57,6 @@ jobs:
         with:
           release-tag: ${{ steps.tag.outputs.tag }}
           github-token: ${{ github.token }}
-          environment: ${{ inputs.environment }}
 
       - name: Summary
         if: always() && steps.tag.outputs.tag != ''
