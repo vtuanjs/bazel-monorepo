@@ -1,0 +1,57 @@
+name: tbd.test
+run-name: "Test ${{ inputs.tag }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to test (e.g. 260528151200.abc12345).'
+        required: true
+
+jobs:
+  pre-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate tag
+        id: resolve
+        uses: ./.github/actions/validate-tag
+        with:
+          tag: ${{ inputs.tag }}
+
+  test:
+    needs: pre-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pre-test.outputs.tag }}
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-bazel
+        with:
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+
+      - name: Bazel test
+        run: bazel test --config=ci //...
+
+      - name: Summary
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## Test Summary
+          | Field | Value |
+          |-------|-------|
+          | Tag | \`${{ needs.pre-test.outputs.tag }}\` |
+          | Triggered by | @${{ github.actor }} |
+          | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+          EOF

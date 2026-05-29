@@ -1,0 +1,26 @@
+name: 'validate-tag'
+description: 'Validate a release tag — errors if the tag is a reserved ref'
+
+inputs:
+  tag:
+    description: 'Release tag to validate'
+    required: true
+
+outputs:
+  tag:
+    description: 'The validated tag (passed through)'
+    value: ${{ steps.validate.outputs.tag }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Validate tag
+      id: validate
+      shell: bash
+      run: |
+        TAG="${{ inputs.tag }}"
+        if [[ "$TAG" == "deployed/staging" || "$TAG" == "deployed/staging-all" ]]; then
+          echo "::error::tag '$TAG' is not allowed — 'deployed/staging' and 'deployed/staging-all' refs are reserved"
+          exit 1
+        fi
+        echo "tag=$TAG" >> "$GITHUB_OUTPUT"

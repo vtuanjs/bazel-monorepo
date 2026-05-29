@@ -30,5 +30,5 @@ runs:
           echo "apps<<EOF"
           echo "$APPS"
           echo "EOF"
-          echo "apps_json=$(echo "$APPS" | jq -R -s '[split("\n")[] | select(length > 0)]')"
+          echo "apps_json=$(echo "$APPS" | jq -R -s -c '[split("\n")[] | select(length > 0)]')"
         } >> "$GITHUB_OUTPUT"

@@ -1,13 +1,12 @@
 name: tbd.build
-run-name: "Build ${{ inputs.tag || '(latest)' }}${{ inputs.auto_deploy && format(' → auto-deploy {0}', inputs.deploy_env) || '' }}"
+run-name: "Build ${{ inputs.tag }}${{ inputs.auto_deploy && format(' → auto-deploy {0}', inputs.deploy_env) || '' }}"
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build (e.g. 260528151200.abc12345). Leave empty to use the latest tag.'
-        required: false
-        default: ''
+        description: 'Release tag to build (e.g. 260528151200.abc12345).'
+        required: true
       apps:
         description: 'Apps to build, comma-separated (e.g. api-gateway,payments,identity,iam,web). Leave empty to build all.'
         required: false
@@ -35,18 +34,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve tag
+      - name: Validate tag
         id: resolve
-        run: |
-          TAG="${{ inputs.tag }}"
-          if [[ -z "$TAG" ]]; then
-            TAG=$(git describe --tags --abbrev=0)
-          fi
-          if [[ "$TAG" == deployed/staging* ]]; then
-            echo "::error::tag '$TAG' is not a valid release tag — 'deployed/staging' refs are not allowed"
-            exit 1
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/validate-tag
+        with:
+          tag: ${{ inputs.tag }}
 
       - name: Checkout tag
         run: git checkout "${{ steps.resolve.outputs.tag }}"
