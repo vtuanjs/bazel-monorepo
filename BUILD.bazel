@@ -12,7 +12,7 @@ platform(
     ],
     exec_properties = {
         "OSFamily": "Linux",
-        "container-image": "docker://ubuntu:20.04",
+        "container-image": "docker://gcr.io/flame-public/rbe-ubuntu20-04",
     },
 )
 
