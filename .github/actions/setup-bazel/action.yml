@@ -29,6 +29,6 @@ runs:
     - name: Configure BuildBuddy
       shell: bash
       run: |
-        echo "common --remote_header=x-buildbuddy-api-key=${{ inputs.buildbuddy-api-key }}" >> .bazelrc.local
-        echo "build:ci --build_metadata=COMMIT_SHA=${{ github.sha }}" >> .bazelrc.local
-        echo "build:ci --build_metadata=REPO_URL=https://github.com/${{ github.repository }}" >> .bazelrc.local
+        printf '\ncommon --remote_header=x-buildbuddy-api-key=${{ inputs.buildbuddy-api-key }}\n' >> .bazelrc.local
+        printf 'build:ci --build_metadata=COMMIT_SHA=${{ github.sha }}\n' >> .bazelrc.local
+        printf 'build:ci --build_metadata=REPO_URL=https://github.com/${{ github.repository }}\n' >> .bazelrc.local
