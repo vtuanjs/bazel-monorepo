@@ -39,3 +39,4 @@ cd apps/web && pnpm typecheck
 ```bash
 cd apps/web && pnpm lint
 ```
+
