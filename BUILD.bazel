@@ -6,6 +6,10 @@ npm_link_all_packages(name = "node_modules")
 
 platform(
     name = "rbe_linux",
+    constraint_values = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
     exec_properties = {
         "OSFamily": "Linux",
         "container-image": "docker://ubuntu:20.04",
