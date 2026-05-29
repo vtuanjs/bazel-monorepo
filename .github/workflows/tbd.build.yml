@@ -8,9 +8,9 @@ on:
         description: 'Release tag to build (e.g. 260528151200.abc12345).'
         required: true
       apps:
-        description: 'Apps to build, comma-separated (e.g. api-gateway,payments,identity,iam,web). Leave empty to build all.'
+        description: 'Apps to build, comma-separated.'
         required: false
-        default: ''
+        default: 'api-gateway,payments,identity,iam,web'
       auto_deploy:
         description: 'Auto-deploy after build'
         type: boolean
@@ -30,7 +30,7 @@ jobs:
       tag: ${{ steps.resolve.outputs.tag }}
       apps: ${{ steps.apps.outputs.apps_json }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -62,7 +62,7 @@ jobs:
       matrix:
         app: ${{ fromJson(needs.pre-build.outputs.apps) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.pre-build.outputs.tag }}
 
@@ -91,7 +91,7 @@ jobs:
       contents: read
       actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Trigger deploy
         if: inputs.auto_deploy == true && needs.build.result == 'success'

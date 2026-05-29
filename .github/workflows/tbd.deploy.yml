@@ -13,9 +13,9 @@ on:
         type: choice
         options: [staging, preprod, prod]
       apps:
-        description: 'Apps to deploy, comma-separated (e.g. api-gateway,payments,identity,iam,web). Leave empty to deploy all.'
+        description: 'Apps to deploy, comma-separated.'
         required: false
-        default: ''
+        default: 'api-gateway,payments,identity,iam,web'
       be_release_tag:
         description: 'Override checkout ref (branch or tag). Skips hotfix-branch detection. Leave empty for auto.'
         required: false
@@ -37,7 +37,7 @@ jobs:
     steps:
       - name: Create deployment
         id: find_deployment
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -61,12 +61,12 @@ jobs:
       contents: write
       deployments: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Get current deployed tag
         id: current-tag
         if: contains(fromJSON('["prod", "preprod"]'), inputs.environment)
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const env = '${{ inputs.environment }}';
@@ -128,7 +128,7 @@ jobs:
     outputs:
       apps: ${{ steps.apps.outputs.apps_json }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare-info.outputs.workflow_ref }}
           fetch-depth: 0
@@ -160,7 +160,7 @@ jobs:
       matrix:
         app: ${{ fromJson(needs.pre-deploy.outputs.apps) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare-info.outputs.workflow_ref }}
 
@@ -200,7 +200,7 @@ jobs:
       contents: write
       deployments: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare-info.outputs.workflow_ref }}
           fetch-depth: 0

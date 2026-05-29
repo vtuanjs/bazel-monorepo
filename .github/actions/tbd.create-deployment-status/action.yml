@@ -4,7 +4,7 @@ description: "Update deployment status for an existing deployment"
 runs:
   using: "composite"
   steps:
-    - uses: actions/github-script@v7
+    - uses: actions/github-script@v8
       name: Update deployment status
       with:
         script: |
