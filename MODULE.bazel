@@ -11,6 +11,11 @@ bazel_dep(name = "rules_pkg", version = "1.2.0")
 bazel_dep(name = "rules_proto", version = "7.1.0")
 bazel_dep(name = "protobuf", version = "35.0")
 bazel_dep(name = "rules_buf", version = "0.5.4")
+bazel_dep(name = "toolchains_buildbuddy", version = "0.0.4")
+
+buildbuddy = use_extension("@toolchains_buildbuddy//:extensions.bzl", "buildbuddy")
+
+register_toolchains("@toolchains_buildbuddy//toolchains/cc:ubuntu_gcc_x86_64")
 
 # JS/TS (Aspect)
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
