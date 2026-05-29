@@ -92,8 +92,11 @@ jobs:
     if: inputs.auto_deploy == true
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       actions: write
     steps:
+      - uses: actions/checkout@v4
+
       - name: Trigger deploy
         env:
           GH_TOKEN: ${{ github.token }}
