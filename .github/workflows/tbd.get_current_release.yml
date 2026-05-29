@@ -89,9 +89,9 @@ jobs:
           \`\`\`bash
           git fetch origin
           git checkout $BRANCH
-          git checkout -b hotfixes/YOUR-TICKET
+          git checkout -b hotfix-YOUR-TICKET
           git cherry-pick <commit-sha>
-          git push origin hotfixes/YOUR-TICKET
+          git push origin hotfix-YOUR-TICKET
           # Open a PR targeting: $BRANCH
           \`\`\`
           EOF
