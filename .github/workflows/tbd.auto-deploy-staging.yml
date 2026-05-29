@@ -1,6 +1,7 @@
 name: tbd.auto-deploy-staging
 
 on:
+  workflow_dispatch:
   schedule:
     # Every 2 hours on weekdays, 07:00–20:00 GMT+7 (00:00–13:00 UTC)
     - cron: '0 0,2,4,6,8,10,12 * * 1-5'
@@ -20,7 +21,7 @@ jobs:
         id: check
         run: |
           git fetch --tags
-          TAG=$(git tag --sort=-creatordate | grep -E '^[0-9]{12}\.' | head -1)
+          TAG=$(git tag --merged HEAD --sort=-creatordate | grep -E '^[0-9]{12}\.' | head -1)
           if [[ -z "$TAG" ]]; then
             echo "No release tags found"
             echo "skip=true" >> "$GITHUB_OUTPUT"
