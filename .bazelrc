@@ -26,6 +26,7 @@ build:ci --remote_cache=grpcs://remote.buildbuddy.io
 build:ci --remote_executor=grpcs://remote.buildbuddy.io
 build:ci --remote_upload_local_results=true
 build:ci --build_metadata=ROLE=CI
+build:ci --extra_execution_platforms=//:rbe_linux
 build:ci --local_resources=ram=4096
 build:ci --jobs=4
 
