@@ -19,22 +19,30 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Detect branch from commit
+      - name: Detect branch
         id: branch
         run: |
-          BRANCH=$(git branch -r --contains HEAD \
-            | grep -E 'origin/(develop|hotfixes/)' \
-            | head -1 | sed 's|.*origin/||' | xargs)
-          if [[ -z "$BRANCH" ]]; then
-            BRANCH="${{ github.event.workflow_run.head_branch }}"
-          fi
+          BRANCH="${{ github.event.workflow_run.head_branch }}"
           echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
 
       - name: Create release tag
         id: tag
-        uses: ./.github/actions/tbd.create-release-tag
-        with:
-          branch: ${{ steps.branch.outputs.name }}
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          TAG="$(date -u +%y%m%d%H%M%S).$(git rev-parse --short=8 HEAD)"
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            COMMITS=$(git log --format="%h %an: %s" "${PREV_TAG}..HEAD")
+          else
+            COMMITS=$(git log --format="%h %an: %s")
+          fi
+          MSG="Branch: ${BRANCH}"$'\n\n'"${COMMITS}"
+          git tag -a "$TAG" -m "$MSG"
+          git push origin "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Detect changed apps
         id: changed
