@@ -75,4 +75,4 @@ jobs:
 
           echo ""
           echo "Done. Deleted: $deleted, Skipped (active or open PR): $skipped"
-          [[ "$DRY_RUN" == "true" ]] && echo "(dry run — no branches deleted)"
+          if [[ "$DRY_RUN" == "true" ]]; then echo "(dry run — no branches deleted)"; fi
