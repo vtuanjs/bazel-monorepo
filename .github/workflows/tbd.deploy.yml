@@ -147,10 +147,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          COMMIT_SHA=$(git rev-parse HEAD)
           gh release view "${{ inputs.tag }}" >/dev/null 2>&1 && echo "Release already exists, skipping." || \
           gh release create "${{ inputs.tag }}" \
             --title "${{ inputs.tag }} Branch: develop" \
-            --target "${{ inputs.tag }}" \
+            --target "$COMMIT_SHA" \
             --generate-notes
 
       - name: Create hotfix branch
