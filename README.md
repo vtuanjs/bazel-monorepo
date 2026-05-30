@@ -173,3 +173,4 @@ just migrate-local <service>
 | Payments | apps/payments, proto/payments/ |
 | Identity | apps/identity, pkg-auth |
 | Frontend | apps/web, libs/ts/ui |
+
