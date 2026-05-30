@@ -83,12 +83,14 @@ jobs:
             gh workflow run tbd.build.yml \
               --ref develop \
               -f tag="$TAG" \
+              -f hotfix_branch="$BRANCH" \
               -f auto_deploy=true \
               -f deploy_env=preprod
           elif [[ "$BRANCH" == hotfixes/prod/* ]]; then
             gh workflow run tbd.build.yml \
               --ref develop \
               -f tag="$TAG" \
+              -f hotfix_branch="$BRANCH" \
               -f auto_deploy=false
           fi
 
