@@ -56,8 +56,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
+          ENV: ${{ inputs.environment }}
         run: |
-          TITLE=$(gh release view "$TAG" --json name --jq '.name')
+          ENV_TAG="${TAG}-${ENV}"
+          TITLE=$(gh release view "$ENV_TAG" --json name --jq '.name')
           BRANCH=$(echo "$TITLE" | sed 's/.*| Branch: //')
           if [[ -z "$BRANCH" || "$BRANCH" == "$TITLE" ]]; then
             echo "::error::Could not parse hotfix branch from release title: $TITLE"
