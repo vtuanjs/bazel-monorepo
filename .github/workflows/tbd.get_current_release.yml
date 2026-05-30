@@ -7,7 +7,7 @@ on:
       environment:
         type: choice
         description: "Environment to check"
-        options: [staging, preprod, prod]
+        options: [preprod, prod]
         required: true
 
 jobs:
@@ -51,13 +51,20 @@ jobs:
             core.setFailed(`No deployment from a release tag found for environment: ${env}`);
 
       - name: Get hotfixes branch
-        uses: ./.github/actions/tbd.get-hotfixes-branch
         id: hotfix-branch
         if: inputs.environment != 'staging'
-        with:
-          release-tag: ${{ steps.tag.outputs.tag }}
-          github-token: ${{ github.token }}
-          deploy_env: ${{ inputs.environment }}
+        env:
+          HOTFIX_BRANCH_PREPROD: ${{ vars.HOTFIX_BRANCH_PREPROD }}
+          HOTFIX_BRANCH_PROD: ${{ vars.HOTFIX_BRANCH_PROD }}
+        run: |
+          ENV_UPPER=$(echo "${{ inputs.environment }}" | tr '[:lower:]' '[:upper:]')
+          BRANCH_VAR="HOTFIX_BRANCH_${ENV_UPPER}"
+          BRANCH="${!BRANCH_VAR}"
+          if [[ -z "$BRANCH" ]]; then
+            echo "::error::No hotfix branch stored in repo variable $BRANCH_VAR. Run a deployment to preprod/prod first."
+            exit 1
+          fi
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
 
       - name: Summary
         if: always() && steps.tag.outputs.tag != ''
