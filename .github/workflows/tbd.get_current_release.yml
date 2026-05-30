@@ -59,7 +59,14 @@ jobs:
           ENV: ${{ inputs.environment }}
         run: |
           ENV_TAG="${TAG}-${ENV}"
-          TITLE=$(gh release view "$ENV_TAG" --json name --jq '.name')
+          if TITLE=$(gh release view "$ENV_TAG" --json name --jq '.name' 2>/dev/null); then
+            echo "Found release: $ENV_TAG"
+          elif TITLE=$(gh release view "$TAG" --json name --jq '.name' 2>/dev/null); then
+            echo "Found release: $TAG"
+          else
+            echo "::error::Release not found for $ENV_TAG or $TAG"
+            exit 1
+          fi
           BRANCH=$(echo "$TITLE" | sed 's/.*| Branch: //')
           if [[ -z "$BRANCH" || "$BRANCH" == "$TITLE" ]]; then
             echo "::error::Could not parse hotfix branch from release title: $TITLE"
