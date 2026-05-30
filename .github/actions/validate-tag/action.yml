@@ -19,8 +19,4 @@ runs:
       shell: bash
       run: |
         TAG="${{ inputs.tag }}"
-        if [[ "$TAG" == "deployed/staging" || "$TAG" == "deployed/staging-all" ]]; then
-          echo "::error::tag '$TAG' is not allowed — 'deployed/staging' and 'deployed/staging-all' refs are reserved"
-          exit 1
-        fi
         echo "tag=$TAG" >> "$GITHUB_OUTPUT"

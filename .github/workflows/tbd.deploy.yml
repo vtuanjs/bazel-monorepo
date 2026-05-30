@@ -15,6 +15,7 @@ on:
       apps:
         description: 'Apps to deploy, comma-separated.'
         required: false
+        # Keep in sync with .github/actions/app-list/action.yml
         default: 'api-gateway,payments,identity,iam,web'
       be_release_tag:
         description: 'Override checkout ref (branch or tag). Skips hotfix-branch detection. Leave empty for auto.'
@@ -127,6 +128,7 @@ jobs:
       deployments: write
     outputs:
       apps: ${{ steps.apps.outputs.apps_json }}
+      is_full_deploy: ${{ steps.apps.outputs.is_full_deploy }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -146,6 +148,7 @@ jobs:
           DEPLOYMENT_ID: ${{ needs.gate.outputs.deployment_id }}
 
       - id: apps
+        if: always()
         uses: ./.github/actions/resolve-apps
         with:
           apps: ${{ inputs.apps }}
@@ -171,12 +174,12 @@ jobs:
             sops = "3.9.4"
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ needs.gate.outputs.deploy_role }}
           aws-region: us-east-1
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -193,7 +196,7 @@ jobs:
           # ./scripts/deploy/service.sh "${{ matrix.app }}" "$RELEASE_TAG" "$ENVIRONMENT"
 
   post-deploy:
-    needs: [gate, prepare-info, deploy]
+    needs: [gate, prepare-info, pre-deploy, deploy]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -206,7 +209,7 @@ jobs:
           fetch-depth: 0
 
       - name: Create GitHub release
-        if: needs.deploy.result == 'success'
+        if: needs.deploy.result == 'success' && inputs.environment == 'staging' && needs.pre-deploy.outputs.is_full_deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TARGET: ${{ needs.prepare-info.outputs.release_target }}
@@ -216,20 +219,6 @@ jobs:
             --title "${{ inputs.tag }}" \
             --target "$RELEASE_TARGET" \
             --generate-notes
-
-      - name: Update staging deploy markers
-        if: inputs.environment == 'staging' && needs.deploy.result == 'success'
-        run: |
-          git fetch --tags
-          TAG_SHA=$(git rev-parse "${{ inputs.tag }}^{}" 2>/dev/null || echo "")
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git config user.name "github-actions[bot]"
-          git tag -f -a -m "Release tag: ${{ inputs.tag }}. Deploy service: ${{ inputs.apps || 'all' }}" deployed/staging "$TAG_SHA"
-          git push origin -f refs/tags/deployed/staging
-          if [[ -z "${{ inputs.apps }}" ]]; then
-            git tag -f -a -m "Release tag: ${{ inputs.tag }}. Deploy service: all" deployed/staging-all "$TAG_SHA"
-            git push origin -f refs/tags/deployed/staging-all
-          fi
 
       - name: Update deployment status
         if: needs.gate.outputs.deployment_id != ''

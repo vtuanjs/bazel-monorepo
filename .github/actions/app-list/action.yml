@@ -1,0 +1,26 @@
+name: 'app-list'
+description: 'Canonical list of all deployable apps — update here when adding or removing an app.'
+
+outputs:
+  apps:
+    description: 'Comma-separated list of all app names'
+    value: ${{ steps.list.outputs.apps }}
+  apps_json:
+    description: 'JSON array of all app names'
+    value: ${{ steps.list.outputs.apps_json }}
+  count:
+    description: 'Number of apps'
+    value: ${{ steps.list.outputs.count }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: list
+      shell: bash
+      run: |
+        APPS="api-gateway,payments,identity,iam,web"
+        APPS_JSON=$(printf '%s' "$APPS" | tr ',' '\n' | jq -R -s -c '[split("\n")[] | select(length > 0)]')
+        COUNT=$(printf '%s' "$APPS" | tr ',' '\n' | grep -c .)
+        echo "apps=$APPS" >> "$GITHUB_OUTPUT"
+        echo "apps_json=$APPS_JSON" >> "$GITHUB_OUTPUT"
+        echo "count=$COUNT" >> "$GITHUB_OUTPUT"

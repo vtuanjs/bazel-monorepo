@@ -80,7 +80,7 @@ jobs:
             terraform = "1.12.1"
             terragrunt = "0.75.0"
             sops = "3.9.4"
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.TERRAFORM_ROLE }}
           aws-region: us-east-1

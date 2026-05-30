@@ -19,13 +19,34 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.workflow_run.head_sha }}
 
+      - name: Detect branch
+        id: branch
+        run: |
+          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
+
       - name: Create release tag
         id: tag
-        uses: ./.github/actions/tbd.create-release-tag
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          TAG="$(date -u +%y%m%d%H%M%S).$(git rev-parse --short=8 HEAD)"
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            COMMITS=$(git log --format="%h %an: %s" "${PREV_TAG}..HEAD")
+          else
+            COMMITS=$(git log --format="%h %an: %s")
+          fi
+          MSG="Branch: ${BRANCH}"$'\n\n'"${COMMITS}"
+          git tag -a "$TAG" -m "$MSG"
+          git push origin "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Detect changed apps
         id: changed
-        if: github.event.workflow_run.head_branch == 'develop'
+        if: steps.branch.outputs.name == 'develop'
         run: |
           CHANGED=$(git diff --name-only HEAD~1 HEAD \
             | grep '^apps/' | cut -d/ -f2 | sort -u | tr '\n' ',' | sed 's/,$//' || true)
@@ -33,7 +54,7 @@ jobs:
 
       - name: Resolve affected apps
         id: apps
-        if: github.event.workflow_run.head_branch == 'develop' && steps.changed.outputs.apps != ''
+        if: steps.branch.outputs.name == 'develop' && steps.changed.outputs.apps != ''
         uses: ./.github/actions/resolve-apps
         with:
           apps: ${{ steps.changed.outputs.apps }}
@@ -42,7 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          BRANCH="${{ steps.branch.outputs.name }}"
           TAG="${{ steps.tag.outputs.tag }}"
 
           if [[ "$BRANCH" == "develop" ]]; then
@@ -74,7 +95,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          BRANCH="${{ steps.branch.outputs.name }}"
           TAG="${{ steps.tag.outputs.tag }}"
           if [[ "$BRANCH" == "develop" ]]; then
             ACTION="build + auto-deploy → staging"
