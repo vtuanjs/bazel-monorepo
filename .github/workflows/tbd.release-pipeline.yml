@@ -19,15 +19,26 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.workflow_run.head_sha }}
 
+      - name: Detect branch from commit
+        id: branch
+        run: |
+          BRANCH=$(git branch -r --contains HEAD \
+            | grep -E 'origin/(develop|hotfixes/)' \
+            | head -1 | sed 's|.*origin/||' | xargs)
+          if [[ -z "$BRANCH" ]]; then
+            BRANCH="${{ github.event.workflow_run.head_branch }}"
+          fi
+          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
+
       - name: Create release tag
         id: tag
         uses: ./.github/actions/tbd.create-release-tag
         with:
-          branch: ${{ github.event.workflow_run.head_branch }}
+          branch: ${{ steps.branch.outputs.name }}
 
       - name: Detect changed apps
         id: changed
-        if: github.event.workflow_run.head_branch == 'develop'
+        if: steps.branch.outputs.name == 'develop'
         run: |
           CHANGED=$(git diff --name-only HEAD~1 HEAD \
             | grep '^apps/' | cut -d/ -f2 | sort -u | tr '\n' ',' | sed 's/,$//' || true)
@@ -35,7 +46,7 @@ jobs:
 
       - name: Resolve affected apps
         id: apps
-        if: github.event.workflow_run.head_branch == 'develop' && steps.changed.outputs.apps != ''
+        if: steps.branch.outputs.name == 'develop' && steps.changed.outputs.apps != ''
         uses: ./.github/actions/resolve-apps
         with:
           apps: ${{ steps.changed.outputs.apps }}
@@ -44,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          BRANCH="${{ steps.branch.outputs.name }}"
           TAG="${{ steps.tag.outputs.tag }}"
 
           if [[ "$BRANCH" == "develop" ]]; then
@@ -76,7 +87,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          BRANCH="${{ steps.branch.outputs.name }}"
           TAG="${{ steps.tag.outputs.tag }}"
           if [[ "$BRANCH" == "develop" ]]; then
             ACTION="build + auto-deploy → staging"
