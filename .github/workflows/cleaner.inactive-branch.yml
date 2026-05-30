@@ -49,7 +49,7 @@ jobs:
 
             if echo "$open_pr_branches" | grep -qx "$branch"; then
               echo "Skip (open PR): $branch"
-              ((skipped++))
+              skipped=$((skipped + 1))
               continue
             fi
 
@@ -58,13 +58,13 @@ jobs:
               if [[ "$DRY_RUN" != "true" ]]; then
                 if gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/$branch"; then
                   echo "  Deleted: $branch"
-                  ((deleted++))
+                  deleted=$((deleted + 1))
                 else
                   echo "  Failed to delete: $branch"
                 fi
               fi
             else
-              ((skipped++))
+              skipped=$((skipped + 1))
             fi
           done < <(
             git for-each-ref \
