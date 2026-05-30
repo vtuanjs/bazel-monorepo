@@ -1,0 +1,78 @@
+name: cleaner.inactive-branch
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'  # first of every month
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Delete branches with no commits for this many days'
+        default: '30'
+        required: false
+        type: string
+      dry_run:
+        description: 'List branches without deleting'
+        default: false
+        required: false
+        type: boolean
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Delete inactive branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '30' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          cutoff=$(date -d "${DAYS} days ago" --iso-8601=seconds)
+          echo "Cutoff: $cutoff (branches inactive for more than ${DAYS} days)"
+
+          # Branches currently used in open PRs — skip these
+          open_pr_branches=$(gh pr list --state open --json headRefName --jq '.[].headRefName' 2>/dev/null || true)
+
+          deleted=0
+          skipped=0
+
+          while IFS=$'\t' read -r date branch; do
+            case "$branch" in
+              develop|HEAD) continue ;;
+            esac
+
+            if echo "$open_pr_branches" | grep -qx "$branch"; then
+              echo "Skip (open PR): $branch"
+              ((skipped++))
+              continue
+            fi
+
+            if [[ "$date" < "$cutoff" ]]; then
+              echo "Stale: $branch (last commit: $date)"
+              if [[ "$DRY_RUN" != "true" ]]; then
+                if gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/$branch"; then
+                  echo "  Deleted: $branch"
+                  ((deleted++))
+                else
+                  echo "  Failed to delete: $branch"
+                fi
+              fi
+            else
+              ((skipped++))
+            fi
+          done < <(
+            git for-each-ref \
+              --sort=committerdate \
+              --format='%(committerdate:iso-strict)%09%(refname:lstrip=3)' \
+              refs/remotes/origin/
+          )
+
+          echo ""
+          echo "Done. Deleted: $deleted, Skipped (active or open PR): $skipped"
+          [[ "$DRY_RUN" == "true" ]] && echo "(dry run — no branches deleted)"
