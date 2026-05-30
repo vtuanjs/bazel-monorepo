@@ -21,6 +21,13 @@ runs:
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git config user.name "github-actions[bot]"
         TAG="$(date -u +%y%m%d%H%M%S).$(git rev-parse --short=8 HEAD)"
-        git tag -a "$TAG" -m "Branch: ${{ inputs.branch }}"
+        PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+        if [ -n "$PREV_TAG" ]; then
+          COMMITS=$(git log --format="%h %an: %s" "${PREV_TAG}..HEAD")
+        else
+          COMMITS=$(git log --format="%h %an: %s")
+        fi
+        MSG="Branch: ${{ inputs.branch }}"$'\n\n'"${COMMITS}"
+        git tag -a "$TAG" -m "$MSG"
         git push origin "$TAG"
         echo "tag=$TAG" >> "$GITHUB_OUTPUT"
