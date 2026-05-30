@@ -17,6 +17,8 @@ runs:
     - name: Create release tag
       id: tag
       shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
       run: |
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git config user.name "github-actions[bot]"
@@ -27,7 +29,7 @@ runs:
         else
           COMMITS=$(git log --format="%h %an: %s")
         fi
-        MSG="Branch: ${{ inputs.branch }}"$'\n\n'"${COMMITS}"
+        MSG="Branch: ${BRANCH}"$'\n\n'"${COMMITS}"
         git tag -a "$TAG" -m "$MSG"
         git push origin "$TAG"
         echo "tag=$TAG" >> "$GITHUB_OUTPUT"
