@@ -16,15 +16,18 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ref: develop
 
       - id: app-list
         uses: ./.github/actions/app-list
 
-      - name: Check if full deploy needed
+      - name: Get latest release tag
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git fetch --tags
-          TAG=$(git tag --merged HEAD --sort=-creatordate | grep -E '^[0-9]{12}\.' | head -1)
+          TAG=$(git log --first-parent HEAD --pretty='%D' | tr ',' '\n' | grep -oE '[0-9]{12}\.[^ ]+' | head -1)
           if [[ -z "$TAG" ]]; then
             echo "No release tags found"
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -32,17 +35,8 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-          TAG_SHA=$(git rev-parse "${TAG}^{}" 2>/dev/null || echo "")
-
-          DEPLOYED=$(git rev-parse "refs/tags/deployed/staging^{}" 2>/dev/null || echo "")
-          DEPLOYED_ALL=$(git rev-parse "refs/tags/deployed/staging-all^{}" 2>/dev/null || echo "")
-
-          # Skip only if staging is fully up-to-date AND last deploy was deploy-all.
-          # If DEPLOYED != TAG_SHA (staging stale) or DEPLOYED_ALL != TAG_SHA (last was partial),
-          # trigger deploy-all. Keeping both checks means a failed build (DEPLOYED not updated)
-          # will auto-retry on the next tick even if DEPLOYED_ALL was already set.
-          if [[ "$DEPLOYED" == "$TAG_SHA" && "$DEPLOYED_ALL" == "$TAG_SHA" ]]; then
-            echo "Staging is at $TAG and last deploy was deploy-all, skipping"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Already deployed for tag $TAG, skipping"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -64,7 +58,7 @@ jobs:
         if: always()
         run: |
           if [[ "${{ steps.check.outputs.skip }}" == "true" ]]; then
-            STATUS="skipped (staging already fully deployed)"
+            STATUS="skipped (already deployed or no tag found)"
           else
             STATUS="deploy-all triggered"
           fi

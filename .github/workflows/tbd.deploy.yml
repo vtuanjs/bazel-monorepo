@@ -220,20 +220,6 @@ jobs:
             --target "$RELEASE_TARGET" \
             --generate-notes
 
-      - name: Update staging deploy markers
-        if: inputs.environment == 'staging' && needs.deploy.result == 'success'
-        run: |
-          git fetch --tags
-          TAG_SHA=$(git rev-parse "${{ inputs.tag }}^{}" 2>/dev/null || echo "")
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git config user.name "github-actions[bot]"
-          git tag -f -a -m "Release tag: ${{ inputs.tag }}. Deploy service: ${{ inputs.apps || 'all' }}" deployed/staging "$TAG_SHA"
-          git push origin -f refs/tags/deployed/staging
-          if [[ "${{ needs.pre-deploy.outputs.is_full_deploy }}" == "true" ]]; then
-            git tag -f -a -m "Release tag: ${{ inputs.tag }}. Deploy service: all" deployed/staging-all "$TAG_SHA"
-            git push origin -f refs/tags/deployed/staging-all
-          fi
-
       - name: Update deployment status
         if: needs.gate.outputs.deployment_id != ''
         uses: ./.github/actions/tbd.create-deployment-status
