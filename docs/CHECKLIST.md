@@ -88,7 +88,40 @@ Cloud cluster (`deploy/helm/values/cloud/develop/<service>/`):
   ```
 - [ ] Create and encrypt `.env.enc` for cloud secrets
 
-### 5. Update Justfile hardcoded service lists
+### 5. Register the database
+
+**`local/docker-compose.yml`** — two places:
+
+- [ ] Add `<service_db>` to the postgres entrypoint `for db in ...` loop (use underscores, e.g. `my_service`):
+  ```sh
+  for db in iam identity payments api_gateway <service_db>; do
+  ```
+- [ ] Add a service entry under `services:` (use hyphens for the service name, underscore for the DB name):
+  ```yaml
+  <service>:
+    image: vtuanjsorg/<service>:local
+    profiles: ["<service>", "full"]
+    ports:
+      - "<port>:<port>"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - apps/<service>/.env
+      - path: apps/<service>/.env.local
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/<service_db>?sslmode=disable
+  ```
+
+**`deploy/terraform/live/<environment>/stateful/postgres/terragrunt.hcl`** — add the service name to the `services` list:
+
+- [ ] Add `"<service>"` to `inputs.services` (Terraform creates the `<service>-db-credentials` Secret automatically):
+  ```hcl
+  services = ["api-gateway", "identity", "iam", "payments", "<service>"]
+  ```
+
+### 6. Update Justfile hardcoded service lists
 
 Three recipes in `Justfile` contain an explicit list of services:
 
@@ -96,7 +129,7 @@ Three recipes in `Justfile` contain an explicit list of services:
 - [ ] `build-all` (line ~47) — add `just build <service>`
 - [ ] `kind-helm-deploy-all` (line ~346) — add `just kind-helm-deploy <service>`
 
-### 6. Register the app in CI / build pipelines
+### 7. Register the app in CI / build pipelines
 
 Three places must be updated together:
 
@@ -110,7 +143,7 @@ Three places must be updated together:
   ```
 - [ ] `.github/workflows/tbd.deploy.yml` — update the `apps` input default to match
 
-### 7. Local smoke test
+### 8. Local smoke test
 
 - [ ] `just deps` — start Postgres, Redis, NATS
 - [ ] `just migrate <service>` — run migrations
@@ -118,7 +151,7 @@ Three places must be updated together:
 - [ ] `just kind-helm-deploy <service>` — deploy to local Kind cluster
 - [ ] `bazel test //apps/<service>/...` — all unit tests pass
 
-### 8. Verify CI
+### 9. Verify CI
 
 - [ ] Open a PR — `ci-gate` job passes (proto lint, Go tests, affected-targets detection picks up the new app)
 - [ ] Confirm `tbd.build` workflow lists the new service in its matrix
