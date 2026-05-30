@@ -22,6 +22,8 @@ jobs:
       - name: Create release tag
         id: tag
         uses: ./.github/actions/tbd.create-release-tag
+        with:
+          branch: ${{ github.event.workflow_run.head_branch }}
 
       - name: Detect changed apps
         id: changed
