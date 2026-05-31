@@ -145,7 +145,7 @@ jobs:
             HOTFIX_BRANCH="develop"
           else
             TAG_BRANCH=$(git tag -l --format='%(contents)' "${{ inputs.tag }}" | grep -m1 '^branch:' | cut -d' ' -f2- | xargs)
-            if [[ "$TAG_BRANCH" == "develop" ]]; then
+            if [[ -z "$TAG_BRANCH" || "$TAG_BRANCH" == "develop" ]]; then
               HOTFIX_BRANCH="${{ format('hotfixes/{0}/{1}', inputs.environment, inputs.tag) }}"
             else
               HOTFIX_BRANCH="$TAG_BRANCH"
