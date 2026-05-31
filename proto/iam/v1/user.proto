@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package iam.v1;
 
-option go_package = "github.com/vtuanjsorg/libs/go/buf/iam/v1;iamv1";
+option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
 import "iam/v1/common.proto";
 

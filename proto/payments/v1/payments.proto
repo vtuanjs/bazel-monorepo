@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package vtuanjsorg.payments.v1;
 
-option go_package = "github.com/vtuanjsorg/proto/payments/v1;paymentsv1";
+option go_package = "github.com/vtuanjsorg/monorepo/proto/payments/v1;paymentsv1";
 
 import "google/protobuf/timestamp.proto";
 
