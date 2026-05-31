@@ -8,7 +8,7 @@ go_library(
         "repository.go",
         "role.go",
     ],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/role/domain",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain",
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
         "//libs/go/errs",

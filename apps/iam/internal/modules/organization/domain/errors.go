@@ -1,6 +1,6 @@
 package domain
 
-import "github.com/vtuanjsorg/libs/go/errs"
+import "github.com/vtuanjsorg/monorepo/libs/go/errs"
 
 var (
 	ErrNotFound                = errs.NewNotFoundError("org.not_found", "organization not found", nil)

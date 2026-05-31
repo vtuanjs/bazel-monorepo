@@ -7,7 +7,7 @@ go_library(
         "organization.go",
         "repository.go",
     ],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/organization/domain",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/organization/domain",
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
         "//libs/go/errs",

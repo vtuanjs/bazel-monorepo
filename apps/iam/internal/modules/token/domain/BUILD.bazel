@@ -6,7 +6,7 @@ go_library(
         "repository.go",
         "token.go",
     ],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/token/domain",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/token/domain",
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
         "//libs/go/errs",

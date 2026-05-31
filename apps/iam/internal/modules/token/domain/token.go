@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/vtuanjsorg/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
 var (

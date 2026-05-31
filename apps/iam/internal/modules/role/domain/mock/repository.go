@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/role/domain"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain"
 	gomock "go.uber.org/mock/gomock"
 )
 
