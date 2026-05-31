@@ -21,10 +21,6 @@ on:
         type: choice
         options: [staging, preprod, prod]
         default: staging
-      hotfix_branch:
-        description: 'Hotfix branch to pass to tbd.deploy. Only used when auto_deploy is true. Leave empty to auto-create hotfixes/<env>/<tag>.'
-        required: false
-        default: ''
 
 jobs:
   pre-build:
@@ -107,8 +103,7 @@ jobs:
             --ref develop \
             -f tag="${{ needs.pre-build.outputs.tag }}" \
             -f environment="${{ inputs.deploy_env }}" \
-            -f apps="${{ inputs.apps }}" \
-            -f hotfix_branch="${{ inputs.hotfix_branch }}"
+            -f apps="${{ inputs.apps }}"
 
       - name: Summary
         run: |

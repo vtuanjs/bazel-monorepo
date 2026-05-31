@@ -53,23 +53,14 @@ jobs:
       - name: Get hotfixes branch
         id: hotfix-branch
         if: inputs.environment != 'staging'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.tag.outputs.tag }}
-          ENV: ${{ inputs.environment }}
         run: |
-          ENV_TAG="${TAG}-${ENV}"
-          if TITLE=$(gh release view "$ENV_TAG" --json name --jq '.name' 2>/dev/null); then
-            echo "Found release: $ENV_TAG"
-          elif TITLE=$(gh release view "$TAG" --json name --jq '.name' 2>/dev/null); then
-            echo "Found release: $TAG"
+          if [[ "${{ inputs.environment }}" == "preprod" ]]; then
+            BRANCH="${{ vars.HOTFIX_BRANCH_PREPROD }}"
           else
-            echo "::error::Release not found for $ENV_TAG or $TAG"
-            exit 1
+            BRANCH="${{ vars.HOTFIX_BRANCH_PROD }}"
           fi
-          BRANCH=$(echo "$TITLE" | sed 's/.*| Branch: //')
-          if [[ -z "$BRANCH" || "$BRANCH" == "$TITLE" ]]; then
-            echo "::error::Could not parse hotfix branch from release title: $TITLE"
+          if [[ -z "$BRANCH" ]]; then
+            echo "::error::Variable HOTFIX_BRANCH_${{ inputs.environment }} is not set. Deploy to ${{ inputs.environment }} first."
             exit 1
           fi
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
