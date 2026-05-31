@@ -37,7 +37,7 @@ Mocks are generated into `mock/` subdirectories alongside their source files. Im
 | `user/usecase/abtraction.go` | `user/usecase/mock` | `mock_user_usecase` |
 | `role/usecase/abtraction.go` | `role/usecase/mock` | `mock_role_usecase` |
 
-Base import path: `github.com/vtuanjsorg/apps/iam/internal/modules/{module}/{layer}/mock`
+Base import path: `github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/{module}/{layer}/mock`
 
 ## Structure
 
@@ -52,10 +52,10 @@ import (
     "time"
 
     "github.com/stretchr/testify/assert"
-    mock_role_domain "github.com/vtuanjsorg/apps/iam/internal/modules/role/domain/mock"
-    userdomain "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain"
-    mock_user_domain "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain/mock"
-    "github.com/vtuanjsorg/apps/iam/internal/modules/user/usecase"
+    mock_role_domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain/mock"
+    userdomain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
+    mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain/mock"
+    "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/usecase"
     "go.uber.org/mock/gomock"
 )
 

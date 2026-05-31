@@ -44,7 +44,7 @@ Adds an entry to `apps/{app}/sqlc.yaml` for a new module.
           query_parameter_limit: 0
           emit_err_nil_if_no_rows: true
           emit_tracing:
-            import: "github.com/vtuanjsorg/libs/go/tracing"
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
             package: "tracing"
             code:
               - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"

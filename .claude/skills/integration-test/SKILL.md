@@ -55,12 +55,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	rolerepo "github.com/vtuanjsorg/apps/iam/internal/modules/role/repository"
-	roledb   "github.com/vtuanjsorg/apps/iam/internal/modules/role/repository/db"
-	domain   "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain"
-	userusecase "github.com/vtuanjsorg/apps/iam/internal/modules/user/usecase"
-	userrepo "github.com/vtuanjsorg/apps/iam/internal/modules/user/repository"
-	userdb   "github.com/vtuanjsorg/apps/iam/internal/modules/user/repository/db"
+	rolerepo "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/repository"
+	roledb   "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/repository/db"
+	domain   "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
+	userusecase "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/usecase"
+	userrepo "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/repository"
+	userdb   "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/repository/db"
 )
 
 func TestUserCommand_Create(t *testing.T) {
@@ -112,6 +112,6 @@ go test ./apps/iam/internal/modules/<module>/usecase/... -run ^Test<Struct>_<Met
 
 ## Import ordering (goimports enforced)
 
-`stdlib → third-party (github.com/jackc, connectrpc, …) → internal (github.com/vtuanjsorg/…)`
+`stdlib → third-party (github.com/jackc, connectrpc, …) → internal (github.com/vtuanjsorg/monorepo/…)`
 
 Use module-scoped aliases to avoid base-name collisions between packages: `userrepo`/`userdb`, `rolerepo`/`roledb`, etc.
