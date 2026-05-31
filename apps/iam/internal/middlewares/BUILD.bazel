@@ -9,7 +9,7 @@ go_library(
         "observability.go",
         "security.go",
     ],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/middlewares",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/middlewares",
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
         "//libs/go/cserver",

@@ -8,7 +8,7 @@ import (
 	"connectrpc.com/connect"
 	jwt "github.com/golang-jwt/jwt/v5"
 
-	cserver "github.com/vtuanjsorg/libs/go/cserver"
+	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
 type jwtClaims struct {

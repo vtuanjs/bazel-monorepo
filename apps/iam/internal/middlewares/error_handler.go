@@ -4,7 +4,7 @@ import (
 	"log"
 	"net/http"
 
-	csever "github.com/vtuanjsorg/libs/go/cserver"
+	csever "github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
 // ErrorHandler recovers from panics and writes a 500 Internal Server Error response.

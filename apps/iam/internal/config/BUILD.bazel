@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "config",
     srcs = ["config.go"],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/config",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/config",
     visibility = ["//apps/iam:__subpackages__"],
 )
 
