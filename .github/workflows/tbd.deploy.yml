@@ -132,6 +132,7 @@ jobs:
       contents: write
       deployments: write
       actions: write
+      workflows: write
     steps:
       - uses: actions/checkout@v5
         with:
