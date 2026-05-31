@@ -18,7 +18,7 @@ Everything else (Go, Node, Bazel, etc.) is installed by the bootstrap script.
 ## 2. Setup
 
 ```bash
-git clone git@github.com:vtuanjsorg/bazel.git vtuanjsorg
+git clone git@github.com:vtuanjsorg/monorepo.git vtuanjsorg
 cd vtuanjsorg
 ./scripts/onboard.sh
 ```

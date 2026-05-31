@@ -86,7 +86,7 @@ aws iam create-open-id-connect-provider \
 
 ```bash
 AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-REPO="vtuanjsorg/bazel"
+REPO="vtuanjsorg/monorepo"
 
 cat > /tmp/trust-policy.json <<EOF
 {
