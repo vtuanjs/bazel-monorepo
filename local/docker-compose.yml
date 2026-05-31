@@ -97,8 +97,8 @@ services:
       postgres:
         condition: service_healthy
     env_file:
-      - apps/iam/.env
-      - path: apps/iam/.env.local
+      - apps/iam-service/.env
+      - path: apps/iam-service/.env.local
         required: false
     environment:
       DATABASE_URL: postgresql://postgres:dev@postgres:5432/iam?sslmode=disable

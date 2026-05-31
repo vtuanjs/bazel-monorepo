@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abtraction.go",
+        "create_role.go",
+        "delete_role.go",
+        "get_role.go",
+        "list_roles.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/usecase",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = ["//apps/iam-service/internal/modules/role/domain"],
+)

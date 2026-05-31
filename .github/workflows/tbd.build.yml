@@ -11,7 +11,7 @@ on:
         description: 'Apps to build, comma-separated.'
         required: false
         # Keep in sync with .github/actions/app-list/action.yml
-        default: 'api-gateway,payments,identity,iam,web'
+        default: 'api-gateway,payments,identity,iam-service,web'
       auto_deploy:
         description: 'Auto-deploy after build'
         type: boolean

@@ -37,7 +37,7 @@ if [[ -n "$migration_dir" ]]; then
     --dry-run=client -o yaml \
     | kubectl --context "$KUBE_CONTEXT" apply -f -
   if [[ "$CLUSTER" == "local" ]]; then
-    docker pull --platform linux/amd64 kukymbr/goose-docker:latest
+    docker pull kukymbr/goose-docker:latest
     kind load docker-image kukymbr/goose-docker:latest --name vtuanjsorg
   fi
 fi

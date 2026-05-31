@@ -1,0 +1,46 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_cross_binary", "go_library")
+
+go_library(
+    name = "api_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/cmd/api",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//apps/iam-service/internal/config",
+        "//apps/iam-service/internal/middlewares",
+        "//apps/iam-service/internal/modules/auth/transport",
+        "//apps/iam-service/internal/modules/auth/usecase",
+        "//apps/iam-service/internal/modules/organization/repository",
+        "//apps/iam-service/internal/modules/organization/repository/db",
+        "//apps/iam-service/internal/modules/role/repository",
+        "//apps/iam-service/internal/modules/role/repository/db",
+        "//apps/iam-service/internal/modules/role/transport",
+        "//apps/iam-service/internal/modules/role/usecase",
+        "//apps/iam-service/internal/modules/token/repository",
+        "//apps/iam-service/internal/modules/token/repository/db",
+        "//apps/iam-service/internal/modules/user/repository",
+        "//apps/iam-service/internal/modules/user/repository/db",
+        "//apps/iam-service/internal/modules/user/transport",
+        "//apps/iam-service/internal/modules/user/usecase",
+        "//libs/go/buf/iam/v1/iamv1connect",
+        "//libs/go/jwt",
+        "//libs/go/tracing",
+        "@com_connectrpc_connect//:connect",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@org_golang_x_net//http2",
+        "@org_golang_x_net//http2/h2c",
+    ],
+)
+
+go_binary(
+    name = "iam",
+    embed = [":api_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_cross_binary(
+    name = "iam_linux",
+    platform = "@rules_go//go/toolchain:linux_arm64",
+    target = ":iam",
+    visibility = ["//visibility:public"],
+)

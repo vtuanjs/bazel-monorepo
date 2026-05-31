@@ -1,8 +1,0 @@
-{
-    "credHelpers": {
-        "asia-docker.pkg.dev": "gcloud",
-        "asia.gcr.io": "gcloud",
-        "us-docker.pkg.dev": "gcloud",
-        "gcr.io": "gcloud"
-    }
-}

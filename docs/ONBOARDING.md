@@ -45,7 +45,7 @@ just doctor   # should be all green
 ## 3. Repo layout
 
 ```
-apps/      # services you edit: payments, identity, iam, api-gateway (Go); web (TS)
+apps/      # services you edit: payments, identity, iam-service, api-gateway (Go); web (TS)
 libs/go/   # shared Go libs — database, auth, errs, tracing, api, val
 libs/ts/   # shared TS libs — ui, api-client
 proto/     # gRPC contracts (versioned by domain)

@@ -36,7 +36,7 @@ just deps && just seed <app>      # uses apps/<app>/sql/seed/ (goose_seed_revisi
 Polyglot monorepo (Go services, TypeScript frontend, Protocol Buffers, Terraform) built with Bazel (bzlmod).
 
 ```
-apps/      # api-gateway, payments, identity, iam (Go); web (TS)
+apps/      # api-gateway, payments, identity, iam-service (Go); web (TS)
 libs/go/   # auth, database, tracing, errs, api, buf (generated stubs), val, retry, chunk, must
 libs/ts/   # ui (React), api-client (committed TS proto stubs)
 proto/     # contracts versioned by domain (payments/v1, iam/v1)

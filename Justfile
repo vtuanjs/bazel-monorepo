@@ -14,14 +14,14 @@ run: deps build-all
     just decrypt-env api-gateway
     just decrypt-env payments
     just decrypt-env identity
-    just decrypt-env iam
+    just decrypt-env iam-service
     just decrypt-env web
     just migrate api-gateway
     just migrate payments
     just migrate identity
-    just migrate iam
+    just migrate iam-service
     {{_dc}} --profile full up -d
-    @echo "All services running at: web=:3000 api-gateway=:8080 payments=:8082 identity=:8081 iam=:8083"
+    @echo "All services running at: web=:3000 api-gateway=:8080 payments=:8082 identity=:8081 iam-service=:8083"
 
 ps:
     {{_dc}} ps
@@ -47,7 +47,7 @@ build-all:
     just build api-gateway
     just build payments
     just build identity
-    just build iam
+    just build iam-service
     just build web
     @echo "All service images built"
 
@@ -186,12 +186,12 @@ migrate APP:
     fi
 
 # Regenerate sqlc db packages for an app
-# Usage: just sqlc iam
+# Usage: just sqlc iam-service
 sqlc APP:
     cd apps/{{APP}} && sqlc generate && go generate ./...
 
 # Run goose seed files for an app (uses separate goose_seed_revisions table)
-# Usage: just seed iam
+# Usage: just seed iam-service
 seed APP:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -346,7 +346,7 @@ kind-helm-deploy-all:
     just kind-helm-deploy api-gateway
     just kind-helm-deploy payments
     just kind-helm-deploy identity
-    just kind-helm-deploy iam
+    just kind-helm-deploy iam-service
     just kind-helm-deploy web
 
 # Show status of all releases.

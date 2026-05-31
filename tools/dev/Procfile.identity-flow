@@ -1,2 +1,0 @@
-identity:  bazel run //apps/identity/cmd/api
-gateway:   bazel run //apps/api-gateway/cmd/api

@@ -16,7 +16,7 @@ on:
         description: 'Apps to deploy, comma-separated.'
         required: false
         # Keep in sync with .github/actions/app-list/action.yml
-        default: 'api-gateway,payments,identity,iam,web'
+        default: 'api-gateway,payments,identity,iam-service,web'
 
 jobs:
   gate:

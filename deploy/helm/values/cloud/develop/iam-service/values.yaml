@@ -1,0 +1,10 @@
+name: iam-service
+
+image:
+  repository: registry.vtuanjsorg.com
+  pullPolicy: Always
+
+port: 8083
+
+migrationEnabled: true
+

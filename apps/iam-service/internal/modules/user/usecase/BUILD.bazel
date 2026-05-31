@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abtraction.go",
+        "assign_role.go",
+        "create_user.go",
+        "delete_user.go",
+        "get_user.go",
+        "list_users.go",
+        "update_user.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = [
+        "//apps/iam-service/internal/modules/role/domain",
+        "//apps/iam-service/internal/modules/user/domain",
+        "//libs/go/crypto",
+    ],
+)
