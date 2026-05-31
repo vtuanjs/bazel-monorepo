@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	db "github.com/vtuanjsorg/apps/iam/internal/modules/token/repository/db"
+	db "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/token/repository/db"
 	gomock "go.uber.org/mock/gomock"
 )
 

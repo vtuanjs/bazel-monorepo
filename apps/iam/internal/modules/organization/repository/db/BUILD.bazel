@@ -8,7 +8,7 @@ go_library(
         "organization.sql.go",
         "querier.go",
     ],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/organization/repository/db",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/organization/repository/db",
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
         "//libs/go/tracing",

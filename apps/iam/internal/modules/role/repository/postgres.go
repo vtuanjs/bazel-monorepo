@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 
-	"github.com/vtuanjsorg/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/role/domain"
-	roledb "github.com/vtuanjsorg/apps/iam/internal/modules/role/repository/db"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain"
+	roledb "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/repository/db"
 )
 
 type roleRepo struct{ q roledb.Querier }

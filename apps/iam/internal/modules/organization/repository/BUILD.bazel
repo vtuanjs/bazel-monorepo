@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "repository",
     srcs = ["postgres.go"],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/organization/repository",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/organization/repository",
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
         "//apps/iam/internal/modules/organization/domain",

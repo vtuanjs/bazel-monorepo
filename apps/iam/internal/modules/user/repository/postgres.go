@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 
-	"github.com/vtuanjsorg/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain"
-	userdb "github.com/vtuanjsorg/apps/iam/internal/modules/user/repository/db"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
+	userdb "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/repository/db"
 )
 
 type userRepo struct{ q userdb.Querier }

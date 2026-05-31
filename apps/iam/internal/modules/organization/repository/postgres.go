@@ -6,8 +6,8 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5/pgconn"
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/organization/domain"
-	orgdb "github.com/vtuanjsorg/apps/iam/internal/modules/organization/repository/db"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/organization/domain"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/organization/repository/db"
 )
 
 type organizationRepo struct{ q orgdb.Querier }

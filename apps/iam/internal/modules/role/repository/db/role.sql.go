@@ -8,7 +8,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/vtuanjsorg/libs/go/tracing"
+	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
 const deleteRole = `-- name: DeleteRole :exec

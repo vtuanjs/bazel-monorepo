@@ -3,8 +3,8 @@ package repository
 import (
 	"context"
 
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/token/domain"
-	tokendb "github.com/vtuanjsorg/apps/iam/internal/modules/token/repository/db"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/token/domain"
+	tokendb "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/token/repository/db"
 )
 
 type tokenRepo struct{ q tokendb.Querier }
