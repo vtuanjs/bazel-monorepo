@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "handlers",
     srcs = ["server.go"],
-    importpath = "github.com/vtuanjsorg/apps/identity/internal/handlers",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/identity/internal/handlers",
     visibility = ["//apps/identity:__subpackages__"],
     deps = [
         "//apps/identity/internal/config",
@@ -15,7 +15,5 @@ go_test(
     name = "handlers_test",
     srcs = ["server_test.go"],
     embed = [":handlers"],
-    deps = [
-        "//apps/identity/internal/config",
-    ],
+    deps = ["//apps/identity/internal/config"],
 )

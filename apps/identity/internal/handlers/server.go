@@ -7,7 +7,7 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
-	"github.com/vtuanjsorg/apps/identity/internal/config"
+	"github.com/vtuanjsorg/monorepo/apps/identity/internal/config"
 )
 
 type Server struct {
