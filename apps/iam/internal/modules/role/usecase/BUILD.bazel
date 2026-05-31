@@ -9,7 +9,7 @@ go_library(
         "get_role.go",
         "list_roles.go",
     ],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/role/usecase",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/usecase",
     visibility = ["//apps/iam:__subpackages__"],
     deps = ["//apps/iam/internal/modules/role/domain"],
 )

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
 )
 
 func (c *Command) Update(ctx context.Context, id string, in domain.UpdateInput) (*domain.UserOutput, error) {

@@ -10,7 +10,7 @@ go_library(
         "logout.go",
         "refresh.go",
     ],
-    importpath = "github.com/vtuanjsorg/apps/iam/internal/modules/auth/usecase",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/auth/usecase",
     visibility = ["//apps/iam:__subpackages__"],
     deps = [
         "//apps/iam/internal/modules/token/domain",

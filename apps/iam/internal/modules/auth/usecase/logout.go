@@ -3,7 +3,7 @@ package usecase
 import (
 	"context"
 
-	sharedjwt "github.com/vtuanjsorg/libs/go/jwt"
+	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
 func (c *Command) Logout(ctx context.Context, in LogoutInput) error {

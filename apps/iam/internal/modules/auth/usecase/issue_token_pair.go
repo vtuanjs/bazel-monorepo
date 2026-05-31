@@ -5,9 +5,9 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	sharedjwt "github.com/vtuanjsorg/libs/go/jwt"
-	tokendomain "github.com/vtuanjsorg/apps/iam/internal/modules/token/domain"
-	userdomain "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain"
+	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
+	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/token/domain"
+	userdomain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
 )
 
 func (c *Command) issueTokenPair(ctx context.Context, u *userdomain.UserAuth) (*TokenPairOutput, error) {

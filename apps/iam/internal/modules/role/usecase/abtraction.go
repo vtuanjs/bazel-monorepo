@@ -4,7 +4,7 @@ package usecase
 import (
 	"context"
 
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/role/domain"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain"
 )
 
 // RoleCommandPort defines all write operations for the role domain.

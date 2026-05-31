@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	usecase "github.com/vtuanjsorg/apps/iam/internal/modules/auth/usecase"
+	usecase "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/auth/usecase"
 	gomock "go.uber.org/mock/gomock"
 )
 

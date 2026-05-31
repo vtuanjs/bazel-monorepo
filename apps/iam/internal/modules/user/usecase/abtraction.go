@@ -4,8 +4,8 @@ package usecase
 import (
 	"context"
 
-	roledomain "github.com/vtuanjsorg/apps/iam/internal/modules/role/domain"
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain"
+	roledomain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
 )
 
 // UserCommandPort defines all write operations for the user domain.

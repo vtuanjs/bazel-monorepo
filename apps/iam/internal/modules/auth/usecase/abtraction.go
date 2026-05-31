@@ -4,10 +4,10 @@ package usecase
 import (
 	"context"
 
-	sharedjwt "github.com/vtuanjsorg/libs/go/jwt"
+	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 
-	tokendomain "github.com/vtuanjsorg/apps/iam/internal/modules/token/domain"
-	userdomain "github.com/vtuanjsorg/apps/iam/internal/modules/user/domain"
+	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/token/domain"
+	userdomain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
 )
 
 // AuthCommandPort defines all write operations for the auth domain.

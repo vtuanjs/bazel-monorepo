@@ -3,7 +3,7 @@ package usecase
 import (
 	"context"
 
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/role/domain"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain"
 )
 
 func (q *Query) GetByID(ctx context.Context, id string) (*domain.RoleOutput, error) {
