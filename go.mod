@@ -1,4 +1,4 @@
-module github.com/vtuanjsorg
+module github.com/vtuanjsorg/monorepo
 
 go 1.25.10
 
