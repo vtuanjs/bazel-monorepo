@@ -191,6 +191,7 @@ Configure in **Settings → Secrets and variables → Actions**.
 | `SOPS_AGE_KEY` | `AGE-SECRET-KEY-1...` (cloud key) | Decrypt `.env.enc` at deploy time |
 | `DOCKERHUB_USERNAME` | Docker Hub username | Pull base images (avoid rate limits) |
 | `DOCKERHUB_TOKEN` | Docker Hub access token | Pull base images |
+| `GH_PAT` | GitHub Personal Access Token (bot account) | Create hotfix branches and update repository variables after deploy |
 
 ### Variables
 
@@ -199,6 +200,34 @@ Configure in **Settings → Secrets and variables → Actions**.
 | `DEPLOY_ROLE` | `arn:aws:iam::<id>:role/github-actions-deploy` | ECR push + EKS deploy (job skipped if absent) |
 | `TERRAFORM_ROLE` | `arn:aws:iam::<id>:role/github-actions-terraform-access-control` | Terraform access-control job |
 | `CLOUD_KUBE_CONTEXT` | `arn:aws:eks:us-east-1:<id>:cluster/vtuanjsorg` | Target cluster for deploy scripts |
+
+### GH_PAT — deploy workflow token
+
+Used by `tbd.deploy.yml` `post-deploy` job to:
+
+1. **Create a hotfix branch** (`hotfixes/<env>/<tag>`) from the deployed commit.
+2. **Create or update a repository variable** (`HOTFIX_BRANCH_<ENV>`) so subsequent workflows know which branch to target.
+
+The built-in `GITHUB_TOKEN` cannot do either: branches it creates do not trigger downstream workflow runs, and repository-variable management requires scopes the default token does not have.
+
+**Use a dedicated bot account** (`vtuanjsorg-bot`), not a personal account.
+
+#### Classic PAT (simpler)
+
+Required scope: **`repo`** (covers branch creation and repository variable management).
+
+#### Fine-grained PAT (recommended)
+
+| Permission | Level |
+|---|---|
+| **Contents** | Read and write |
+| **Variables** | Read and write |
+
+Repository access: this repository only.
+
+Store the token as a repository secret named `GH_PAT` (**Settings → Secrets and variables → Actions → New repository secret**).
+
+---
 
 ### GitHub token for Terraform (access-control)
 
@@ -226,4 +255,5 @@ Use a dedicated bot account (`vtuanjsorg-bot`), not a personal account.
 - [ ] `github-actions-deploy` role created and configured
 - [ ] `github-actions-terraform-access-control` role created and configured
 - [ ] GitHub Actions secrets and variables configured
+- [ ] `GH_PAT` secret created (bot account, `Contents` + `Variables` write, or classic `repo` scope)
 - [ ] GitHub PAT (bot account) encrypted in `tokens.enc.yaml`
