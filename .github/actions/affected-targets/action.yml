@@ -60,15 +60,15 @@ runs:
         while IFS= read -r file; do
           case "$file" in
             apps/web/*|libs/ts/*|proto/*) continue ;;
-            apps/*)    pkg=$(echo "$file" | cut -d/ -f1-2) ;;
-            libs/go/*) pkg=$(echo "$file" | cut -d/ -f1-3) ;;
+            apps/*)      pkg=$(echo "$file" | cut -d/ -f1-2) ;;
+            libs/go/*/*) pkg=$(echo "$file" | cut -d/ -f1-3) ;;
             *) continue ;;
           esac
           if [[ -z "${SEEN[$pkg]+x}" ]]; then
             SEEN[$pkg]=1
             case "$file" in
-              libs/go/*) LIB_PKGS="$LIB_PKGS //$pkg/..." ;;
-              *)         TARGETS="$TARGETS //$pkg/..." ;;
+              libs/go/*/*) LIB_PKGS="$LIB_PKGS //$pkg/..." ;;
+              *)           TARGETS="$TARGETS //$pkg/..." ;;
             esac
           fi
         done <<< "$CHANGED"
