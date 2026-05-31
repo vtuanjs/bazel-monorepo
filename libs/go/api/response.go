@@ -4,7 +4,7 @@ package api
 import (
 	"connectrpc.com/connect"
 
-	"github.com/vtuanjsorg/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
 func codeMapping(code errs.Code) connect.Code {

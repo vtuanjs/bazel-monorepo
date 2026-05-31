@@ -3,6 +3,6 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "retry",
     srcs = ["retry.go"],
-    importpath = "github.com/vtuanjsorg/libs/go/retry",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/retry",
     visibility = ["//visibility:public"],
 )

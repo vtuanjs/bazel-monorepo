@@ -8,7 +8,7 @@ Shared authentication primitives consumed by all services that need token valida
 ## Usage
 
 ```go
-import auth "github.com/vtuanjsorg/libs/go/pkg-auth"
+import auth "github.com/vtuanjsorg/monorepo/libs/go/pkg-auth"
 
 validator := &auth.NoOpValidator{} // Replace with JWTValidator in production
 claims, err := validator.Validate(token)

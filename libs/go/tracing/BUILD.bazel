@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "tracing",
     srcs = ["tracing.go"],
-    importpath = "github.com/vtuanjsorg/libs/go/tracing",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/tracing",
     visibility = ["//visibility:public"],
     deps = [
         "@com_github_prometheus_client_golang//prometheus/promhttp",

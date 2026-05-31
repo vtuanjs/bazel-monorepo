@@ -3,6 +3,6 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "val",
     srcs = ["val.go"],
-    importpath = "github.com/vtuanjsorg/libs/go/val",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/val",
     visibility = ["//visibility:public"],
 )

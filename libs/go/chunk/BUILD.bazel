@@ -3,6 +3,6 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "chunk",
     srcs = ["chunk.go"],
-    importpath = "github.com/vtuanjsorg/libs/go/chunk",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/chunk",
     visibility = ["//visibility:public"],
 )

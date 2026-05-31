@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "transaction",
     srcs = ["transaction.go"],
-    importpath = "github.com/vtuanjsorg/libs/go/transaction",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/transaction",
     visibility = ["//visibility:public"],
     deps = ["@com_github_lib_pq//:pq"],
 )
