@@ -1,8 +1,14 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "errs",
     srcs = ["errs.go"],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/errs",
     visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "errs_test",
+    srcs = ["errs_test.go"],
+    deps = [":errs"],
 )

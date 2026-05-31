@@ -1,8 +1,14 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "cserver",
     srcs = ["context.go"],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/cserver",
     visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "cserver_test",
+    srcs = ["context_test.go"],
+    deps = [":cserver"],
 )

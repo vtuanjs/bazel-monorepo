@@ -1,8 +1,14 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "auth",
     srcs = ["auth.go"],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/auth",
     visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "auth_test",
+    srcs = ["auth_test.go"],
+    deps = [":auth"],
 )

@@ -80,7 +80,8 @@ runs:
           if [[ -n "$RDEP_TESTS" ]]; then
             TARGETS="$TARGETS $RDEP_TESTS"
           else
-            TARGETS="$TARGETS $LIB_PKGS"
+            LIB_TESTS=$(bazel query "tests($UNION)" 2>/dev/null | tr '\n' ' ' || true)
+            TARGETS="$TARGETS $LIB_TESTS"
           fi
         fi
 
