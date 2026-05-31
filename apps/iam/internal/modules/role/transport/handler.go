@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
-	"github.com/vtuanjsorg/libs/go/api"
+	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
-	iamv1 "github.com/vtuanjsorg/libs/go/buf/iam/v1"
-	"github.com/vtuanjsorg/libs/go/buf/iam/v1/iamv1connect"
-	domain "github.com/vtuanjsorg/apps/iam/internal/modules/role/domain"
-	roleapp "github.com/vtuanjsorg/apps/iam/internal/modules/role/usecase"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
+	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain"
+	roleapp "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/usecase"
 )
 
 type Handler struct {
