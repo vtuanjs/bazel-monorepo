@@ -7,9 +7,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/vtuanjsorg/apps/api-gateway/internal/config"
-	"github.com/vtuanjsorg/apps/api-gateway/internal/handlers"
-	"github.com/vtuanjsorg/libs/go/tracing"
+	"github.com/vtuanjsorg/monorepo/apps/api-gateway/internal/config"
+	"github.com/vtuanjsorg/monorepo/apps/api-gateway/internal/handlers"
+	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
 func main() {

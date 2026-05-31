@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_binary", "go_cross_binary", "go_library")
 go_library(
     name = "api-gateway_lib",
     srcs = ["main.go"],
-    importpath = "github.com/vtuanjsorg/apps/api-gateway/cmd/api",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/api-gateway/cmd/api",
     visibility = ["//visibility:private"],
     deps = [
         "//apps/api-gateway/internal/config",

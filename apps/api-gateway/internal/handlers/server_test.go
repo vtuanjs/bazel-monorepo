@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/vtuanjsorg/apps/api-gateway/internal/config"
+	"github.com/vtuanjsorg/monorepo/apps/api-gateway/internal/config"
 )
 
 func TestHandleHealth(t *testing.T) {
