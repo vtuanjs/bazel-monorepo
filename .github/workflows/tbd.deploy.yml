@@ -171,6 +171,7 @@ jobs:
         if: needs.deploy.result == 'success' && contains(fromJSON('["preprod", "prod"]'), inputs.environment)
         uses: actions/github-script@v8
         with:
+          github-token: ${{ github.token }}
           script: |
             const { owner, repo } = context.repo;
             const tag = '${{ inputs.tag }}';
