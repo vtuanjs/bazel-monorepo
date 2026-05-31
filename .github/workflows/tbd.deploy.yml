@@ -32,6 +32,51 @@ jobs:
       contents: read
       deployments: write
     steps:
+      - name: Validate tag >= current deployment
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const env = '${{ inputs.environment }}';
+            const inputTag = '${{ inputs.tag }}';
+
+            const { data: deployments } = await github.rest.repos.listDeployments({
+              owner, repo,
+              environment: env,
+              per_page: 20,
+            });
+
+            let currentTag = null;
+            for (const d of deployments) {
+              const { data: statuses } = await github.rest.repos.listDeploymentStatuses({
+                owner, repo,
+                deployment_id: d.id,
+                per_page: 1,
+              });
+              if (statuses[0]?.state === 'success') {
+                currentTag = d.ref;
+                break;
+              }
+            }
+
+            if (!currentTag) {
+              console.log(`No successful deployment found for ${env} — allowing any tag.`);
+              return;
+            }
+
+            const inputTs = inputTag.split('.')[0];
+            const currentTs = currentTag.split('.')[0];
+
+            console.log(`Current deployed tag: ${currentTag} (ts=${currentTs})`);
+            console.log(`Input tag:            ${inputTag} (ts=${inputTs})`);
+
+            if (inputTs < currentTs) {
+              core.setFailed(
+                `Tag ${inputTag} is older than the current ${env} deployment (${currentTag}). ` +
+                `Deploy a tag >= ${currentTag} or promote to a newer build.`
+              );
+            }
+
       - name: Create deployment
         id: find_deployment
         uses: actions/github-script@v8
