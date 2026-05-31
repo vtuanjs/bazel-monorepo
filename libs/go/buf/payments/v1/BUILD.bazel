@@ -6,7 +6,7 @@ go_library(
         "payments.pb.go",
         "payments_grpc.pb.go",
     ],
-    importpath = "github.com/vtuanjsorg/libs/go/buf/payments/v1",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/buf/payments/v1",
     visibility = ["//visibility:public"],
     deps = [
         "@org_golang_google_grpc//:grpc",

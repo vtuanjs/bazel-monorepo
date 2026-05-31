@@ -7,7 +7,7 @@ go_library(
         "role.connect.go",
         "user.connect.go",
     ],
-    importpath = "github.com/vtuanjsorg/libs/go/buf/iam/v1/iamv1connect",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect",
     visibility = ["//visibility:public"],
     deps = [
         "//libs/go/buf/iam/v1:iamv1",
