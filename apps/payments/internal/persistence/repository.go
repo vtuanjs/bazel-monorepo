@@ -1,6 +1,6 @@
 package persistence
 
-import "github.com/vtuanjsorg/apps/payments/internal/domain"
+import "github.com/vtuanjsorg/monorepo/apps/payments/internal/domain"
 
 // Repository defines the payments persistence interface.
 type Repository interface {

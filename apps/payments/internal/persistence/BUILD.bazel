@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "persistence",
     srcs = ["repository.go"],
-    importpath = "github.com/vtuanjsorg/apps/payments/internal/persistence",
+    importpath = "github.com/vtuanjsorg/monorepo/apps/payments/internal/persistence",
     visibility = ["//apps/payments:__subpackages__"],
     deps = ["//apps/payments/internal/domain"],
 )

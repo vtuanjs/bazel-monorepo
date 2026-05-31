@@ -7,9 +7,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/vtuanjsorg/apps/payments/internal/config"
-	"github.com/vtuanjsorg/apps/payments/internal/handlers"
-	"github.com/vtuanjsorg/libs/go/tracing"
+	"github.com/vtuanjsorg/monorepo/apps/payments/internal/config"
+	"github.com/vtuanjsorg/monorepo/apps/payments/internal/handlers"
+	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
 func main() {
