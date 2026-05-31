@@ -35,3 +35,4 @@ just platform-dev
 | LOG_LEVEL    | info          | Logging level            |
 | ENV          | development   | Runtime environment      |
 | AUTO_MIGRATE | false         | Run DB migrations on boot |
+
