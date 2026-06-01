@@ -45,7 +45,7 @@ For changes that affect multiple teams (proto changes, shared library updates):
 2. Get approval from all affected team CODEOWNERS
 3. Coordinate rollout order if needed
 
-See [TEAM_OPERATIONS.md](docs/TEAM_OPERATIONS.md) for detailed cross-team coordination.
+See [TEAM_OPERATIONS.md](docs/workflow/TEAM_OPERATIONS.md) for detailed cross-team coordination.
 
 ## Build rule
 

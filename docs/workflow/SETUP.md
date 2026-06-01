@@ -188,6 +188,11 @@ Configure in **Settings → Secrets and variables → Actions**.
 | Name | Value | Purpose |
 |---|---|---|
 | `BUILDBUDDY_API_KEY` | From BuildBuddy org settings | Remote build cache |
+
+### Secrets per environment
+
+| Name | Value | Purpose |
+|---|---|---|
 | `SOPS_AGE_KEY` | `AGE-SECRET-KEY-1...` (cloud key) | Decrypt `.env.enc` at deploy time |
 | `DOCKERHUB_USERNAME` | Docker Hub username | Pull base images (avoid rate limits) |
 | `DOCKERHUB_TOKEN` | Docker Hub access token | Pull base images |

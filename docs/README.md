@@ -8,7 +8,7 @@ Pick the section that matches where you are.
 
 Just joined the team? Start here.
 
-**[ONBOARDING.md](ONBOARDING.md)** — environment bootstrap, first-day workflow, daily commands (~2 hours)
+**[ONBOARDING.md](workflow/ONBOARDING.md)** — environment bootstrap, first-day workflow, daily commands (~2 hours)
 
 ---
 
@@ -16,7 +16,7 @@ Just joined the team? Start here.
 
 Done once when setting up a new environment or onboarding an additional developer.
 
-**[SETUP.md](SETUP.md)** — SOPS age keypairs, AWS OIDC roles, GitHub Actions secrets
+**[SETUP.md](workflow/SETUP.md)** — SOPS age keypairs, AWS OIDC roles, GitHub Actions secrets
 
 ---
 
@@ -38,6 +38,6 @@ Quick reference:
 
 ## Reference
 
-**[TRUNK_BASED_DEVELOPMENT.md](TRUNK_BASED_DEVELOPMENT.md)** — branching model, PR workflow, feature flags, CI pipeline, branch protection
+**[TRUNK_BASED_DEVELOPMENT.md](workflow/TRUNK_BASED_DEVELOPMENT.md)** — branching model, PR workflow, feature flags, CI pipeline, branch protection
 
-**[TEAM_OPERATIONS.md](TEAM_OPERATIONS.md)** — multi-team coordination, ownership, ADRs, production reference
+**[TEAM_OPERATIONS.md](workflow/TEAM_OPERATIONS.md)** — multi-team coordination, ownership, ADRs, production reference

@@ -4,7 +4,7 @@ Polyglot monorepo: Go services · TypeScript apps · Protocol Buffers · Bazel �
 
 ## Setup
 
-New engineer? See [docs/ONBOARDING.md](docs/ONBOARDING.md) for the full first-time setup guide (prerequisites, mise install, age key, troubleshooting).
+New engineer? See [docs/workflow/ONBOARDING.md](docs/workflow/ONBOARDING.md) for the full first-time setup guide (prerequisites, mise install, age key, troubleshooting).
 
 **Quick start (if toolchain already installed):**
 
