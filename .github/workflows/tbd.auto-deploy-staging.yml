@@ -53,7 +53,7 @@ jobs:
             -f tag="${{ steps.check.outputs.tag }}" \
             -f apps="${{ steps.app-list.outputs.apps }}" \
             -f auto_deploy=true \
-            -f deploy_env=staging
+            -f environment=staging
 
       - name: Summary
         if: always()

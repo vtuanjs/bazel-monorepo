@@ -110,7 +110,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-bazel
         with:
-          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_READ_API_KEY }}
       - name: Bazel test
         run: bazel test --config=ci ${{ needs.setup.outputs.test_targets }}
 

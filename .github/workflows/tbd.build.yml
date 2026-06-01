@@ -37,6 +37,9 @@ jobs:
   test-proto:
     needs: resolve
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
     steps:
       - uses: actions/checkout@v5
         with:

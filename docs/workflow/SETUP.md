@@ -187,7 +187,7 @@ Configure in **Settings → Secrets and variables → Actions**.
 
 | Name | Value | Purpose |
 |---|---|---|
-| `BUILDBUDDY_API_KEY` | From BuildBuddy org settings | Remote build cache with read permission |
+| `BUILDBUDDY_READ_API_KEY` | From BuildBuddy org settings | Remote build cache with read permission |
 
 ### Secrets per environment
 
