@@ -222,6 +222,7 @@ jobs:
         if: needs.deploy.result == 'success' && contains(fromJSON('["preprod", "prod"]'), inputs.environment)
         uses: actions/github-script@v8
         with:
+          github-token: ${{ secrets.GH_PAT }}
           script: |
             const { owner, repo } = context.repo;
             const tag = '${{ inputs.tag }}';
@@ -240,6 +241,7 @@ jobs:
         if: needs.deploy.result == 'success' && contains(fromJSON('["preprod", "prod"]'), inputs.environment)
         uses: actions/github-script@v8
         with:
+          github-token: ${{ secrets.GH_PAT }}
           script: |
             const { owner, repo } = context.repo;
             const env = '${{ inputs.environment }}';
