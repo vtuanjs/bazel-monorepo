@@ -112,6 +112,9 @@ jobs:
   pre-build:
     needs: [ci-gate, resolve]
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
     permissions:
       contents: read
     outputs:

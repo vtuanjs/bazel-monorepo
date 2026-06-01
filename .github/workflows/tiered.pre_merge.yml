@@ -73,7 +73,7 @@ jobs:
         with:
           extra-tools: |
             buf = "1.50.0"
-          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_READ_API_KEY }}
       - name: Proto lint
         run: bazel test --config=ci //proto/...
       - name: Proto breaking change check
