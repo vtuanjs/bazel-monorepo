@@ -50,7 +50,7 @@ jobs:
       - name: Proto lint
         run: bazel test --config=ci //proto/...
       - name: Proto breaking change check
-        run: cd proto && buf breaking --against "../.git#branch=develop,subdir=proto"
+        run: cd proto && buf breaking --against "../.git#ref=refs/remotes/origin/develop,subdir=proto"
       - name: Verify TS proto codegen is up-to-date
         run: |
           (cd proto && buf generate --template buf.gen.ts.yaml)
