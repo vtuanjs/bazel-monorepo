@@ -176,6 +176,9 @@ jobs:
     needs: [gate, pre-deploy, deploy]
     if: always()
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
     permissions:
       contents: write
       deployments: write
