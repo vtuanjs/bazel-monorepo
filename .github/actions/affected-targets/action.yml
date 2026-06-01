@@ -34,8 +34,6 @@ runs:
         BASE_SHA: ${{ steps.base.outputs.sha }}
       run: |
         set -euo pipefail
-        BASE_SHA="${BASE_SHA:?BASE_SHA required}"
-
         CHANGED=$(git diff --name-only "$BASE_SHA" HEAD 2>/dev/null || true)
 
         if [[ -z "$CHANGED" ]]; then

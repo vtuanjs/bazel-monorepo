@@ -1,14 +1,14 @@
 name: tbd.release-pipeline
 
 on:
-  workflow_run:
-    workflows: [ci.apps]
-    types: [completed]
+  push:
     branches: [develop, 'hotfixes/**']
+    paths-ignore:
+      - 'deploy/terraform/**'
+      - 'deploy/helm/**'
 
 jobs:
   create-tag:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -17,12 +17,12 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
 
       - name: Detect branch
         id: branch
         run: |
-          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          BRANCH="${{ github.ref_name }}"
           echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
 
       - name: Create release tag
@@ -113,6 +113,6 @@ jobs:
           | Tag | \`$TAG\` |
           | Branch | \`$BRANCH\` |
           | Action | $ACTION |
-          | Triggered by | [ci.apps #${{ github.event.workflow_run.run_number }}](${{ github.event.workflow_run.html_url }}) |
+          | Triggered by | [Push ${{ github.sha }}](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}) |
           | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
           EOF

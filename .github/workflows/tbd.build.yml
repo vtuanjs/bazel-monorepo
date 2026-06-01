@@ -23,26 +23,107 @@ on:
         default: staging
 
 jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: resolve
+        uses: ./.github/actions/validate-tag
+        with:
+          tag: ${{ inputs.tag }}
+
+  test-proto:
+    needs: resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.resolve.outputs.tag }}
+      - uses: ./.github/actions/setup-bazel
+        with:
+          extra-tools: |
+            buf = "1.50.0"
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+      - name: Proto lint
+        run: bazel test --config=ci //proto/...
+      - name: Proto breaking change check
+        run: cd proto && buf breaking --against "../.git#branch=develop,subdir=proto"
+      - name: Verify TS proto codegen is up-to-date
+        run: |
+          (cd proto && buf generate --template buf.gen.ts.yaml)
+          git diff --exit-code libs/ts/api-client/src/gen/
+
+  test-ts:
+    needs: resolve
+    if: contains(inputs.apps, 'web')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+      - uses: jdx/mise-action@v4
+        with:
+          mise_toml: |
+            [tools]
+            node = "22.14.0"
+            pnpm = "9.15.4"
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: TypeScript typecheck
+        run: pnpm --filter=@vtuanjsorg/web typecheck
+
+  test-go:
+    needs: resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.resolve.outputs.tag }}
+      - uses: ./.github/actions/setup-bazel
+        with:
+          buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
+      - name: Bazel test
+        run: |
+          TARGETS=$(echo "${{ inputs.apps }}" | tr ',' '\n' | grep -v '^web$' | sed 's|^|//apps/|; s|$|/...|' | tr '\n' ' ' | xargs)
+          if [[ -n "$TARGETS" ]]; then
+            bazel test --config=ci $TARGETS
+          fi
+
+  ci-gate:
+    needs: [test-proto, test-ts, test-go]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gate
+        run: |
+          results="${{ needs.test-proto.result }} ${{ needs.test-ts.result }} ${{ needs.test-go.result }}"
+          for r in $results; do
+            if [[ "$r" == "failure" || "$r" == "cancelled" ]]; then
+              echo "A required job did not pass (result: $r)"
+              exit 1
+            fi
+          done
+          echo "All checks passed or were skipped"
+
   pre-build:
+    needs: [ci-gate, resolve]
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
-      tag: ${{ steps.resolve.outputs.tag }}
+      tag: ${{ needs.resolve.outputs.tag }}
       apps: ${{ steps.apps.outputs.apps_json }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Validate tag
-        id: resolve
-        uses: ./.github/actions/validate-tag
-        with:
-          tag: ${{ inputs.tag }}
-
       - name: Checkout tag
-        run: git checkout "${{ steps.resolve.outputs.tag }}"
+        run: git checkout "${{ needs.resolve.outputs.tag }}"
 
       - uses: ./.github/actions/setup-bazel
         with:

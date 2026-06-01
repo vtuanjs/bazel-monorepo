@@ -129,7 +129,7 @@ aws iam attach-role-policy --role-name github-actions-deploy \
 
 > The EKS cluster must also grant the role access under **Access → IAM access entries** in the EKS console.
 
-> **How deploy authorization works**: `tbd.deploy.yml` jobs set `environment:`, which changes GitHub's OIDC `sub` claim to `repo:OWNER/REPO:environment:ENVIRONMENT_NAME` (not the branch ref). The trust policy therefore allows the three named environments. The `tbd.build.yml` workflow is dispatched manually and always run from `develop`. `hotfixes/**` branches are not in the trust policy because no workflow that uses AWS credentials runs automatically on them — `tbd.create_release_tag` and `ci.apps` (the only auto-triggered workflows on hotfix branches) do not use AWS.
+> **How deploy authorization works**: `tbd.deploy.yml` jobs set `environment:`, which changes GitHub's OIDC `sub` claim to `repo:OWNER/REPO:environment:ENVIRONMENT_NAME` (not the branch ref). The trust policy therefore allows the three named environments. The `tbd.build.yml` workflow is dispatched manually and always run from `develop`. `hotfixes/**` branches are not in the trust policy because no workflow that uses AWS credentials runs automatically on them — `tbd.release-pipeline` and `tiered.pre_merge` (the only auto-triggered workflows on hotfix branches) do not use AWS.
 
 ### 2c. Create the Terraform access-control role
 
@@ -187,12 +187,13 @@ Configure in **Settings → Secrets and variables → Actions**.
 
 | Name | Value | Purpose |
 |---|---|---|
-| `BUILDBUDDY_API_KEY` | From BuildBuddy org settings | Remote build cache |
+| `BUILDBUDDY_API_KEY` | From BuildBuddy org settings | Remote build cache with read permission |
 
 ### Secrets per environment
 
 | Name | Value | Purpose |
 |---|---|---|
+| `BUILDBUDDY_API_KEY` | From BuildBuddy org settings | Remote build cache with read/write permission |
 | `SOPS_AGE_KEY` | `AGE-SECRET-KEY-1...` (cloud key) | Decrypt `.env.enc` at deploy time |
 | `DOCKERHUB_USERNAME` | Docker Hub username | Pull base images (avoid rate limits) |
 | `DOCKERHUB_TOKEN` | Docker Hub access token | Pull base images |

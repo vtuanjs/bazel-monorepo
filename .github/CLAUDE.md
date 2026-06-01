@@ -5,12 +5,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## PR requirements
 
 - **Title must follow Conventional Commits**: `feat|fix|chore|docs|refactor|test|ci|build|perf: <description>` — enforced by `tiered.pre_merge`.
-- **Size guideline**: PRs > 400 insertions get a warning. Split when possible.
 - **Fork PRs** require an `Ok to test` label to trigger CI.
 
-## CI pipeline (`ci.apps`)
+## CI pipeline (`tiered.pre_merge`)
 
-Runs on every PR, merge group, and push to `develop` / `hotfixes/**`.
+Runs on every PR targeting `develop` / `hotfixes/**`.
 
 The `affected-targets` action diffs changed files and builds a minimal Bazel test target set — unchanged packages are cache-hits. Changes to `MODULE.bazel`, `go.mod`, `go.sum`, `pnpm-lock.yaml`, or `.bazelversion` trigger a full `//...` run.
 
@@ -23,10 +22,9 @@ The `affected-targets` action diffs changed files and builds a minimal Bazel tes
 
 ```
 push to develop / hotfixes/**
-  └─ ci.apps passes
-       └─ tbd.release-pipeline: creates tag  YYMMDDHHMMSS.SHA8
-            └─ tbd.build: bazel run //apps/<app>:push -- --tag=<tag>
-                 └─ tbd.deploy (if auto_deploy)
+  └─ tbd.release-pipeline: creates tag  YYMMDDHHMMSS.SHA8
+       └─ tbd.build: CI gate → bazel run //apps/<app>:push -- --tag=<tag>
+            └─ tbd.deploy (if auto_deploy)
 ```
 
 | Branch | Auto-deploy target | Manual deploy needed |

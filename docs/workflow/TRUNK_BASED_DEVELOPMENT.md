@@ -267,11 +267,11 @@ Get a review and merge the PR into the hotfix branch.
 
 ### Step 4 — CI tags and builds automatically
 
-On merge, `ci.apps` runs. When it passes:
-1. `tbd.create_release_tag` creates a new tag (e.g. `260528160000.deadbeef`) pinned to the hotfix commit.
+On merge, `tbd.release-pipeline` runs automatically. It:
+1. Creates a new tag (e.g. `260528160000.deadbeef`) pinned to the hotfix commit.
 2. `tbd.auto-deploy-hotfix` triggers automatically — for `hotfixes/prod/...` it builds and pushes the images to ECR but does **not** deploy. For `hotfixes/preprod/...` it builds and auto-deploys to preprod.
 
-**To find the new tag**: open **Actions → tbd.create_release_tag** and look at the run triggered by the hotfix branch CI — the summary shows the tag immediately after merge.
+**To find the new tag**: open **Actions → tbd.release-pipeline** and look at the run triggered by the hotfix branch push — the summary shows the tag immediately after merge.
 
 ### Step 5 — Deploy to prod
 
