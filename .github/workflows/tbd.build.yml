@@ -1,5 +1,5 @@
 name: tbd.build
-run-name: "Build ${{ inputs.tag }}${{ inputs.auto_deploy && format(' → auto-deploy {0}', inputs.deploy_env) || '' }}"
+run-name: "Build ${{ inputs.tag }}${{ inputs.auto_deploy && format(' → auto-deploy {0}', inputs.environment) || '' }}"
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ on:
         description: 'Auto-deploy after build'
         type: boolean
         default: false
-      deploy_env:
+      environment:
         description: 'Environment to auto-deploy to (staging, preprod, prod). Only used when auto_deploy is true.'
         type: choice
         options: [staging, preprod, prod]
@@ -137,6 +137,9 @@ jobs:
   build:
     needs: pre-build
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
     permissions:
       contents: read
       id-token: write
@@ -183,7 +186,7 @@ jobs:
           gh workflow run tbd.deploy.yml \
             --ref develop \
             -f tag="${{ needs.pre-build.outputs.tag }}" \
-            -f environment="${{ inputs.deploy_env }}" \
+            -f environment="${{ inputs.environment }}" \
             -f apps="${{ inputs.apps }}"
 
       - name: Summary

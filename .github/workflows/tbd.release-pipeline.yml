@@ -78,18 +78,19 @@ jobs:
               -f tag="$TAG" \
               -f apps="$APPS_CSV" \
               -f auto_deploy=true \
-              -f deploy_env=staging
+              -f environment=staging
           elif [[ "$BRANCH" == hotfixes/preprod/* ]]; then
             gh workflow run tbd.build.yml \
               --ref develop \
               -f tag="$TAG" \
               -f auto_deploy=true \
-              -f deploy_env=preprod
+              -f environment=preprod
           elif [[ "$BRANCH" == hotfixes/prod/* ]]; then
             gh workflow run tbd.build.yml \
               --ref develop \
               -f tag="$TAG" \
-              -f auto_deploy=false
+              -f auto_deploy=false \
+              -f environment=prod
           fi
 
       - name: Summary
