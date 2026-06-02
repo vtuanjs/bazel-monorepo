@@ -3,16 +3,12 @@ package repository
 import (
 	"context"
 
-	"github.com/vtuanjsorg/monorepo/libs/go/errs"
-
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 )
 
 type userRepo struct{ q userdb.Querier }
 
-// NewPostgres returns a concrete *userRepo that satisfies:
-// - domain.Repository (for user application)
 func NewPostgres(q userdb.Querier) *userRepo {
 	return &userRepo{q}
 }
@@ -112,49 +108,4 @@ func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domai
 		users[i] = userToDomain(row)
 	}
 	return users, total, nil
-}
-
-func (r *userRepo) FindAuthUserByEmail(ctx context.Context, email string) (*domain.UserAuth, error) {
-	u, err := r.FindByEmail(ctx, email)
-	if err != nil {
-		return nil, err
-	}
-	return &domain.UserAuth{
-		ID:        u.ID,
-		Password:  u.Password,
-		IsActive:  u.IsActive(),
-		RoleNames: u.RoleNames(),
-	}, nil
-}
-
-func (r *userRepo) FindAuthUserByID(ctx context.Context, id string) (*domain.UserAuth, error) {
-	u, err := r.FindByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	return &domain.UserAuth{
-		ID:        u.ID,
-		Password:  u.Password,
-		IsActive:  u.IsActive(),
-		RoleNames: u.RoleNames(),
-	}, nil
-}
-
-func (r *userRepo) UserExistsByID(ctx context.Context, id string) (bool, error) {
-	_, err := r.FindByID(ctx, id)
-	if err != nil {
-		if errs.IsNotFoundError(err) {
-			return false, nil
-		}
-		return false, err
-	}
-	return true, nil
-}
-
-func (r *userRepo) FindUserIDByEmail(ctx context.Context, email string) (string, error) {
-	u, err := r.FindByEmail(ctx, email)
-	if err != nil {
-		return "", err
-	}
-	return u.ID, nil
 }

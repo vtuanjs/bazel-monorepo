@@ -8,6 +8,5 @@ go_library(
     deps = [
         "//apps/iam-service/internal/modules/user/domain",
         "//apps/iam-service/internal/modules/user/repository/db",
-        "//libs/go/errs",
     ],
 )

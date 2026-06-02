@@ -55,13 +55,6 @@ func ToOutput(u *User) *UserOutput {
 	}
 }
 
-type UserAuth struct {
-	ID        string
-	Password  string
-	IsActive  bool
-	RoleNames []string
-}
-
 type ListParams struct {
 	Status *Status
 	Page   int
