@@ -11,7 +11,25 @@ paths: ["**/*_test.go"]
 - **If the implementation is wrong, show a clear warning before changing it.** State what the current implementation does, what the correct behavior should be, and why — then wait for confirmation before editing. Never silently change implementation code.
 - Tests must be simple: one assertion per behavior, no logic branches inside test cases.
 - No duplicate tests: each sub-case must cover a distinct code path.
-- Target >80% case coverage per function under test (error paths, nil cases, happy paths).
+- **Coverage must exceed 80% per function under test** (error paths, nil cases, happy paths). A function with fewer than 80% of its branches covered must have additional test cases added before the code is considered done.
+
+## Running tests
+
+```bash
+# Run all tests for a service
+bazel test //apps/<service>/...
+
+# Run a single package
+bazel test //apps/<service>/internal/modules/<module>/usecase/...
+
+# Run with coverage report
+bazel coverage //apps/<service>/... --combined_report=lcov
+# Coverage output: $(bazel info output_path)/_coverage/_coverage_report.dat
+
+# Quick Go coverage (outside Bazel, for a fast local check)
+go test -coverprofile=coverage.out ./apps/<service>/internal/modules/<module>/usecase/...
+go tool cover -func=coverage.out
+```
 
 ## Mock library
 
