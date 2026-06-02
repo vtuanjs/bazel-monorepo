@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
 func (c *Command) Refresh(ctx context.Context, in RefreshInput) (*TokenPairOutput, error) {

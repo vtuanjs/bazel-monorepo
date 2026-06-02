@@ -3,8 +3,8 @@ package usecase
 import (
 	"context"
 
-	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 )
 
 func (c *Command) Login(ctx context.Context, in LoginInput) (*TokenPairOutput, error) {
