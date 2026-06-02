@@ -78,7 +78,7 @@ jobs:
         run: bazel test --config=ci //proto/...
       - name: Proto breaking change check
         run: |
-          git fetch origin develop
+          git fetch origin develop:develop
           cd proto && buf breaking --against "../.git#branch=develop,subdir=proto"
       - name: Verify TS proto codegen is up-to-date
         run: |
