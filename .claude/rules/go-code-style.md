@@ -4,6 +4,21 @@ paths: ["**/*.go"]
 
 # Go Code Style
 
+## After editing
+
+- **Format**: run `go fmt ./apps/<service>/...` from the repo root (e.g. `go fmt ./apps/iam-service/...`)
+- **Build**: if you added/removed imports, run `bazel run //:gazelle` to regenerate BUILD files before building
+- **Mock generation**: if you added/changed an interface file, run `go generate ./apps/<service>/...` to regenerate mocks
+- **Test**: run `bazel test //apps/<service>/...` (or the relevant lib target) to verify nothing broke
+
+## Interfaces
+
+- Every interface file must have this directive at the top (after the `package` line):
+  ```go
+  //go:generate mockgen -source=$GOFILE -destination=./mock/$GOFILE -package=mock
+  ```
+- After modifying any interface, run `go generate ./apps/<service>/...` from the repo root to regenerate mocks
+
 ## Naming & enums
 
 - **String enums**: always UPPERCASE — `const Active Status = "ACTIVE"`, never `"active"`

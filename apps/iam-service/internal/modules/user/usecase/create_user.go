@@ -3,8 +3,8 @@ package usecase
 import (
 	"context"
 
-	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 )
 
 func (c *Command) Create(ctx context.Context, in domain.CreateInput) (*domain.UserOutput, error) {

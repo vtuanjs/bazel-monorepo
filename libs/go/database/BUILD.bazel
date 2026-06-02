@@ -12,4 +12,5 @@ go_test(
     name = "database_test",
     srcs = ["database_test.go"],
     embed = [":database"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

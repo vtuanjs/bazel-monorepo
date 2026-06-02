@@ -10,5 +10,8 @@ go_library(
 go_test(
     name = "auth_test",
     srcs = ["auth_test.go"],
-    deps = [":auth"],
+    deps = [
+        ":auth",
+        "@com_github_stretchr_testify//assert",
+    ],
 )

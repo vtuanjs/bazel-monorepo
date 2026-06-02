@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
@@ -18,16 +19,9 @@ func TestInit_EmptyEndpointAndNoMetrics(t *testing.T) {
 		MetricsPort:  "",
 	})
 
-	if err != nil {
-		t.Fatalf("Init returned unexpected error: %v", err)
-	}
-	if shutdown == nil {
-		t.Fatal("expected non-nil shutdown function")
-	}
-
-	if err := shutdown(ctx); err != nil {
-		t.Fatalf("shutdown returned error: %v", err)
-	}
+	assert.NoError(t, err)
+	assert.NotNil(t, shutdown)
+	assert.NoError(t, shutdown(ctx))
 }
 
 func TestInit_EmptyServiceName(t *testing.T) {
@@ -35,9 +29,7 @@ func TestInit_EmptyServiceName(t *testing.T) {
 	defer cancel()
 
 	shutdown, err := tracing.Init(ctx, tracing.Config{})
-	if err != nil {
-		t.Fatalf("Init with empty config returned unexpected error: %v", err)
-	}
+	assert.NoError(t, err)
 	if shutdown != nil {
 		_ = shutdown(ctx)
 	}
@@ -48,27 +40,19 @@ func TestStartTracing(t *testing.T) {
 	defer cancel()
 
 	shutdown, err := tracing.Init(ctx, tracing.Config{ServiceName: "test"})
-	if err != nil {
-		t.Fatalf("Init: %v", err)
-	}
+	assert.NoError(t, err)
 	defer func() { _ = shutdown(ctx) }()
 
 	t.Run("returns non-nil span", func(t *testing.T) {
 		childCtx, span := tracing.StartTracing(ctx, "test-operation")
-		if span == nil {
-			t.Fatal("expected non-nil span")
-		}
-		if childCtx == nil {
-			t.Fatal("expected non-nil child context")
-		}
+		assert.NotNil(t, span)
+		assert.NotNil(t, childCtx)
 		span.End()
 	})
 
 	t.Run("child context is different from parent", func(t *testing.T) {
 		childCtx, span := tracing.StartTracing(ctx, "another-op")
 		defer span.End()
-		if childCtx == ctx {
-			t.Error("expected child context to differ from parent")
-		}
+		assert.NotEqual(t, ctx, childCtx)
 	})
 }

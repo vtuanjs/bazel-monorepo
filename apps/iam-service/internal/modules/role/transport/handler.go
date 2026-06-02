@@ -6,10 +6,10 @@ import (
 	"connectrpc.com/connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
-	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 	roleapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/usecase"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
+	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
 )
 
 type Handler struct {
