@@ -55,20 +55,3 @@ func (t *Token) Revoke() {
 	now := time.Now().UTC()
 	t.RevokedAt = &now
 }
-
-// TokenData holds token fields needed by auth application.
-type TokenData struct {
-	ID        string
-	UserID    string
-	JTI       string
-	Kind      string
-	ExpiresAt time.Time
-	RevokedAt *time.Time
-}
-
-func (t *TokenData) IsRevoked() bool { return t.RevokedAt != nil }
-func (t *TokenData) IsExpired() bool { return time.Now().UTC().After(t.ExpiresAt) }
-func (t *TokenData) Revoke() {
-	now := time.Now().UTC()
-	t.RevokedAt = &now
-}

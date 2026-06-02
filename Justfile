@@ -52,6 +52,7 @@ build-all:
     @echo "All service images built"
 
 test APP:
+    go generate ./apps/{{APP}}/...
     bazel test //apps/{{APP}}/...
 
 check:

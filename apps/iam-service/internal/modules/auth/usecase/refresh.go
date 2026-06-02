@@ -14,20 +14,17 @@ func (c *Command) Refresh(ctx context.Context, in RefreshInput) (*TokenPairOutpu
 	if err != nil || parsed.Kind != string(tokendomain.KindRefresh) {
 		return nil, fmt.Errorf("invalid refresh token")
 	}
-	stored, err := c.tokens.FindTokenDataByJTI(ctx, parsed.JTI)
+	stored, err := c.tokens.FindByJTI(ctx, parsed.JTI)
 	if err != nil {
 		return nil, tokendomain.ErrNotFound
 	}
-	if stored.IsRevoked() {
-		return nil, tokendomain.ErrRevoked
-	}
-	if stored.IsExpired() {
-		return nil, tokendomain.ErrExpired
+	if err := stored.Validate(); err != nil {
+		return nil, err
 	}
 	stored.Revoke()
-	_ = c.tokens.SaveTokenData(ctx, stored)
+	_ = c.tokens.Save(ctx, stored)
 
-	u, err := c.users.FindAuthUserByID(ctx, parsed.UserID)
+	u, err := c.users.FindByID(ctx, parsed.UserID)
 	if err != nil {
 		return nil, userdomain.ErrNotFound
 	}

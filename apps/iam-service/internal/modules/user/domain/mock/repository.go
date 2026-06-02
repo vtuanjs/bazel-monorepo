@@ -70,36 +70,6 @@ func (mr *MockRepositoryMockRecorder) ExistsByEmail(ctx, email any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExistsByEmail", reflect.TypeOf((*MockRepository)(nil).ExistsByEmail), ctx, email)
 }
 
-// FindAuthUserByEmail mocks base method.
-func (m *MockRepository) FindAuthUserByEmail(ctx context.Context, email string) (*domain.UserAuth, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindAuthUserByEmail", ctx, email)
-	ret0, _ := ret[0].(*domain.UserAuth)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// FindAuthUserByEmail indicates an expected call of FindAuthUserByEmail.
-func (mr *MockRepositoryMockRecorder) FindAuthUserByEmail(ctx, email any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindAuthUserByEmail", reflect.TypeOf((*MockRepository)(nil).FindAuthUserByEmail), ctx, email)
-}
-
-// FindAuthUserByID mocks base method.
-func (m *MockRepository) FindAuthUserByID(ctx context.Context, id string) (*domain.UserAuth, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindAuthUserByID", ctx, id)
-	ret0, _ := ret[0].(*domain.UserAuth)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// FindAuthUserByID indicates an expected call of FindAuthUserByID.
-func (mr *MockRepositoryMockRecorder) FindAuthUserByID(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindAuthUserByID", reflect.TypeOf((*MockRepository)(nil).FindAuthUserByID), ctx, id)
-}
-
 // FindByEmail mocks base method.
 func (m *MockRepository) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
 	m.ctrl.T.Helper()
@@ -128,21 +98,6 @@ func (m *MockRepository) FindByID(ctx context.Context, id string) (*domain.User,
 func (mr *MockRepositoryMockRecorder) FindByID(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByID", reflect.TypeOf((*MockRepository)(nil).FindByID), ctx, id)
-}
-
-// FindUserIDByEmail mocks base method.
-func (m *MockRepository) FindUserIDByEmail(ctx context.Context, email string) (string, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindUserIDByEmail", ctx, email)
-	ret0, _ := ret[0].(string)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// FindUserIDByEmail indicates an expected call of FindUserIDByEmail.
-func (mr *MockRepositoryMockRecorder) FindUserIDByEmail(ctx, email any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindUserIDByEmail", reflect.TypeOf((*MockRepository)(nil).FindUserIDByEmail), ctx, email)
 }
 
 // List mocks base method.
@@ -187,19 +142,4 @@ func (m *MockRepository) Update(ctx context.Context, u *domain.User) error {
 func (mr *MockRepositoryMockRecorder) Update(ctx, u any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockRepository)(nil).Update), ctx, u)
-}
-
-// UserExistsByID mocks base method.
-func (m *MockRepository) UserExistsByID(ctx context.Context, id string) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UserExistsByID", ctx, id)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// UserExistsByID indicates an expected call of UserExistsByID.
-func (mr *MockRepositoryMockRecorder) UserExistsByID(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UserExistsByID", reflect.TypeOf((*MockRepository)(nil).UserExistsByID), ctx, id)
 }

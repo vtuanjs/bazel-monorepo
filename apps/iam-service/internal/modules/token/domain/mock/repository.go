@@ -70,21 +70,6 @@ func (mr *MockRepositoryMockRecorder) FindByJTI(ctx, jti any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByJTI", reflect.TypeOf((*MockRepository)(nil).FindByJTI), ctx, jti)
 }
 
-// FindTokenDataByJTI mocks base method.
-func (m *MockRepository) FindTokenDataByJTI(ctx context.Context, jti string) (*domain.TokenData, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindTokenDataByJTI", ctx, jti)
-	ret0, _ := ret[0].(*domain.TokenData)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// FindTokenDataByJTI indicates an expected call of FindTokenDataByJTI.
-func (mr *MockRepositoryMockRecorder) FindTokenDataByJTI(ctx, jti any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindTokenDataByJTI", reflect.TypeOf((*MockRepository)(nil).FindTokenDataByJTI), ctx, jti)
-}
-
 // RevokeAllForUser mocks base method.
 func (m *MockRepository) RevokeAllForUser(ctx context.Context, userID string) error {
 	m.ctrl.T.Helper()
@@ -111,18 +96,4 @@ func (m *MockRepository) Save(ctx context.Context, t *domain.Token) error {
 func (mr *MockRepositoryMockRecorder) Save(ctx, t any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRepository)(nil).Save), ctx, t)
-}
-
-// SaveTokenData mocks base method.
-func (m *MockRepository) SaveTokenData(ctx context.Context, t *domain.TokenData) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SaveTokenData", ctx, t)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// SaveTokenData indicates an expected call of SaveTokenData.
-func (mr *MockRepositoryMockRecorder) SaveTokenData(ctx, t any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveTokenData", reflect.TypeOf((*MockRepository)(nil).SaveTokenData), ctx, t)
 }

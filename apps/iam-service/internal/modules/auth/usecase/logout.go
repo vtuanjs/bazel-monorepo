@@ -7,15 +7,15 @@ import (
 )
 
 func (c *Command) Logout(ctx context.Context, in LogoutInput) error {
-	if t, err := c.tokens.FindTokenDataByJTI(ctx, in.AccessJTI); err == nil {
+	if t, err := c.tokens.FindByJTI(ctx, in.AccessJTI); err == nil {
 		t.Revoke()
-		_ = c.tokens.SaveTokenData(ctx, t)
+		_ = c.tokens.Save(ctx, t)
 	}
 	if in.RefreshToken != "" {
 		if parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, in.RefreshToken); err == nil {
-			if t, err := c.tokens.FindTokenDataByJTI(ctx, parsed.JTI); err == nil {
+			if t, err := c.tokens.FindByJTI(ctx, parsed.JTI); err == nil {
 				t.Revoke()
-				_ = c.tokens.SaveTokenData(ctx, t)
+				_ = c.tokens.Save(ctx, t)
 			}
 		}
 	}

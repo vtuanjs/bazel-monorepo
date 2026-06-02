@@ -8,11 +8,11 @@ import (
 )
 
 func (c *Command) Login(ctx context.Context, in LoginInput) (*TokenPairOutput, error) {
-	u, err := c.users.FindAuthUserByEmail(ctx, in.Email)
+	u, err := c.users.FindByEmail(ctx, in.Email)
 	if err != nil {
 		return nil, userdomain.ErrInvalidCredentials
 	}
-	if !u.IsActive {
+	if !u.IsActive() {
 		return nil, userdomain.ErrAccountNotActive
 	}
 	if err := sharedcrypto.Verify(in.Password, u.Password); err != nil {
