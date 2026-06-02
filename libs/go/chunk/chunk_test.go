@@ -1,9 +1,9 @@
 package chunk_test
 
 import (
-	"reflect"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/vtuanjsorg/monorepo/libs/go/chunk"
 )
 
@@ -74,10 +74,7 @@ func TestOf(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := chunk.Of(tt.input, tt.n)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Fatalf("Of(%v, %d) = %v, want %v", tt.input, tt.n, got, tt.want)
-			}
+			assert.Equal(t, tt.want, chunk.Of(tt.input, tt.n))
 		})
 	}
 }

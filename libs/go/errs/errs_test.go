@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
@@ -135,30 +136,14 @@ func TestConstructors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			appErr, ok := errs.Check(tt.err)
-			if !ok {
-				t.Fatalf("Check returned false for %s", tt.name)
-			}
-			if appErr.GetCode() != tt.wantCode {
-				t.Errorf("GetCode() = %d, want %d", appErr.GetCode(), tt.wantCode)
-			}
-			if appErr.GetKey() != tt.wantKey {
-				t.Errorf("GetKey() = %q, want %q", appErr.GetKey(), tt.wantKey)
-			}
-			if appErr.GetMessage() != tt.wantMsg {
-				t.Errorf("GetMessage() = %q, want %q", appErr.GetMessage(), tt.wantMsg)
-			}
-			if appErr.GetRoot() != tt.wantRoot {
-				t.Errorf("GetRoot() = %v, want %v", appErr.GetRoot(), tt.wantRoot)
-			}
-			if !tt.isChecker(tt.err) {
-				t.Errorf("IsXxxError returned false for %s", tt.name)
-			}
-			if !errs.IsCode(tt.err, tt.wantCode) {
-				t.Errorf("IsCode returned false for code %d", tt.wantCode)
-			}
-			if !errs.IsKey(tt.err, tt.wantKey) {
-				t.Errorf("IsKey returned false for key %q", tt.wantKey)
-			}
+			assert.True(t, ok)
+			assert.Equal(t, tt.wantCode, appErr.GetCode())
+			assert.Equal(t, tt.wantKey, appErr.GetKey())
+			assert.Equal(t, tt.wantMsg, appErr.GetMessage())
+			assert.Equal(t, tt.wantRoot, appErr.GetRoot())
+			assert.True(t, tt.isChecker(tt.err))
+			assert.True(t, errs.IsCode(tt.err, tt.wantCode))
+			assert.True(t, errs.IsKey(tt.err, tt.wantKey))
 		})
 	}
 }
@@ -168,15 +153,9 @@ func TestNewError_CustomCode(t *testing.T) {
 
 	err := errs.NewError(errs.CodeUnknownError, "k", "msg", nil)
 	appErr, ok := errs.Check(err)
-	if !ok {
-		t.Fatal("Check returned false")
-	}
-	if appErr.GetCode() != errs.CodeUnknownError {
-		t.Errorf("expected CodeUnknownError, got %d", appErr.GetCode())
-	}
-	if appErr.GetRoot() != nil {
-		t.Errorf("expected nil root, got %v", appErr.GetRoot())
-	}
+	assert.True(t, ok)
+	assert.Equal(t, errs.CodeUnknownError, appErr.GetCode())
+	assert.Nil(t, appErr.GetRoot())
 }
 
 func TestError_ErrorString(t *testing.T) {
@@ -186,11 +165,8 @@ func TestError_ErrorString(t *testing.T) {
 	err := errs.NewValidationError("mykey", "mymessage", root)
 	appErr, _ := errs.Check(err)
 
-	got := appErr.Error()
 	want := fmt.Sprintf("key: %s, message: %s, root: %v", "mykey", "mymessage", root)
-	if got != want {
-		t.Fatalf("Error() = %q, want %q", got, want)
-	}
+	assert.Equal(t, want, appErr.Error())
 }
 
 func TestGetCodeMessage(t *testing.T) {
@@ -218,9 +194,7 @@ func TestGetCodeMessage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.want, func(t *testing.T) {
 			appErr := &errs.Error{Code: tt.code}
-			if got := appErr.GetCodeMessage(); got != tt.want {
-				t.Fatalf("GetCodeMessage() = %q, want %q", got, tt.want)
-			}
+			assert.Equal(t, tt.want, appErr.GetCodeMessage())
 		})
 	}
 }
@@ -231,35 +205,25 @@ func TestCheck(t *testing.T) {
 	t.Run("returns true for errs.Error", func(t *testing.T) {
 		err := errs.NewValidationError("k", "m", nil)
 		appErr, ok := errs.Check(err)
-		if !ok {
-			t.Fatal("expected ok=true")
-		}
-		if appErr == nil {
-			t.Fatal("expected non-nil appErr")
-		}
+		assert.True(t, ok)
+		assert.NotNil(t, appErr)
 	})
 
 	t.Run("returns false for plain error", func(t *testing.T) {
 		_, ok := errs.Check(errors.New("plain"))
-		if ok {
-			t.Fatal("expected ok=false for plain error")
-		}
+		assert.False(t, ok)
 	})
 
 	t.Run("returns false for nil", func(t *testing.T) {
 		_, ok := errs.Check(nil)
-		if ok {
-			t.Fatal("expected ok=false for nil")
-		}
+		assert.False(t, ok)
 	})
 
 	t.Run("works through wrapped error", func(t *testing.T) {
 		inner := errs.NewNotFoundError("k", "m", nil)
 		wrapped := fmt.Errorf("wrapped: %w", inner)
 		_, ok := errs.Check(wrapped)
-		if !ok {
-			t.Fatal("expected Check to find wrapped errs.Error")
-		}
+		assert.True(t, ok)
 	})
 }
 
@@ -268,22 +232,16 @@ func TestIsKey(t *testing.T) {
 
 	t.Run("returns true for matching key", func(t *testing.T) {
 		err := errs.NewValidationError("mykey", "msg", nil)
-		if !errs.IsKey(err, "mykey") {
-			t.Fatal("expected IsKey=true")
-		}
+		assert.True(t, errs.IsKey(err, "mykey"))
 	})
 
 	t.Run("returns false for non-matching key", func(t *testing.T) {
 		err := errs.NewValidationError("mykey", "msg", nil)
-		if errs.IsKey(err, "otherkey") {
-			t.Fatal("expected IsKey=false for wrong key")
-		}
+		assert.False(t, errs.IsKey(err, "otherkey"))
 	})
 
 	t.Run("returns false for non-errs error", func(t *testing.T) {
-		if errs.IsKey(errors.New("plain"), "k") {
-			t.Fatal("expected IsKey=false for plain error")
-		}
+		assert.False(t, errs.IsKey(errors.New("plain"), "k"))
 	})
 }
 
@@ -291,10 +249,6 @@ func TestIsXxxError_ReturnsFalseForWrongCode(t *testing.T) {
 	t.Parallel()
 
 	notFoundErr := errs.NewNotFoundError("k", "m", nil)
-	if errs.IsValidationError(notFoundErr) {
-		t.Error("IsValidationError should return false for NotFoundError")
-	}
-	if errs.IsInternalError(notFoundErr) {
-		t.Error("IsInternalError should return false for NotFoundError")
-	}
+	assert.False(t, errs.IsValidationError(notFoundErr))
+	assert.False(t, errs.IsInternalError(notFoundErr))
 }
