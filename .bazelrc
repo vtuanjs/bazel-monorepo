@@ -31,6 +31,7 @@ build:remote --extra_execution_platforms=@toolchains_buildbuddy//platforms:linux
 build:remote --jobs=100
 
 build:ci --config=remote
+build:ci --remote_local_fallback
 build:ci --bes_results_url=https://app.buildbuddy.io/invocation/
 build:ci --bes_backend=grpcs://remote.buildbuddy.io
 build:ci --build_metadata=ROLE=CI
