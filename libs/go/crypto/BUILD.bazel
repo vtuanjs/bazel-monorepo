@@ -11,5 +11,8 @@ go_library(
 go_test(
     name = "crypto_test",
     srcs = ["bcrypt_test.go"],
-    deps = [":crypto"],
+    deps = [
+        ":crypto",
+        "@com_github_stretchr_testify//assert",
+    ],
 )

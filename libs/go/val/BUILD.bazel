@@ -10,5 +10,8 @@ go_library(
 go_test(
     name = "val_test",
     srcs = ["val_test.go"],
-    deps = [":val"],
+    deps = [
+        ":val",
+        "@com_github_stretchr_testify//assert",
+    ],
 )
