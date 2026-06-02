@@ -91,3 +91,4 @@ The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) 
 - **Repository**: `domain/<module>.go` defines the `Repository` interface; `repository/postgres.go` implements it. The `db/` layer is sqlc-generated and only the `Querier` interface should be referenced from `postgres.go`.
 - **Errors**: use `errs.NewXxxError(code, message, cause)` from `libs/go/errs`; domain errors live in `domain/errors.go`.
 - **Token pair issuance**: always goes through the private `issueTokenPair` helper in `auth/usecase/issue_token_pair.go`; never generate JWTs elsewhere.
+
