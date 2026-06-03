@@ -1,4 +1,5 @@
 name: cleaner.inactive-branch
+run-name: "cleaner.inactive-branch: ${{ inputs.dry_run == 'true' && 'dry-run' || 'delete' }} >${{ inputs.days || '30' }}d inactive (by @${{ github.actor }})"
 
 on:
   schedule:

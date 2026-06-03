@@ -1,4 +1,5 @@
 name: tbd.auto-deploy-staging
+run-name: "auto-deploy-staging (by @${{ github.actor }})"
 
 on:
   workflow_dispatch:
