@@ -1,4 +1,5 @@
 name: tbd.release-pipeline
+run-name: "release-pipeline: ${{ github.ref_name }} → ${{ startsWith(github.ref_name, 'hotfixes/preprod/') && 'preprod' || startsWith(github.ref_name, 'hotfixes/prod/') && 'prod' || 'staging' }} by @${{ github.actor }}"
 
 on:
   push:

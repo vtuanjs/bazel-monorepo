@@ -1,5 +1,5 @@
 name: tbd.build
-run-name: "Build ${{ inputs.tag }}${{ inputs.auto_deploy && format(' → auto-deploy {0}', inputs.environment) || '' }}"
+run-name: "Build ${{ inputs.tag }} → ${{ inputs.auto_deploy && 'auto-deploy' || 'build-only' }} (${{ inputs.environment }}) by @${{ github.actor }}"
 
 on:
   workflow_dispatch:
