@@ -124,6 +124,7 @@ jobs:
 
   pre-build:
     needs: [ci-gate, resolve]
+    if: "!failure() && !cancelled()"
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment }}
@@ -152,6 +153,7 @@ jobs:
 
   build:
     needs: pre-build
+    if: "!failure() && !cancelled()"
     concurrency:
       group: build-${{ matrix.app }}-${{ inputs.environment }}
       cancel-in-progress: true

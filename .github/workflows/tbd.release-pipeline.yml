@@ -5,8 +5,20 @@ on:
   push:
     branches: [develop, 'hotfixes/**']
     paths-ignore:
-      - 'deployments/terraform/**'
-      - 'deployments/helm/**'
+      - ".githooks/**"
+      - ".github/**"
+      - ".vscode/**"
+      - "deployments/terraform/**"
+      - "deployments/helm/**"
+      - "docs/**"
+      - "**/mock/**"
+      - "scripts/**"
+      - ".golangci.yml"
+      - ".sops.yaml"
+      - "atlantis.yaml"
+      - "Justfile"
+      - "**/README.md"
+      - "**/CLAUDE.md"
 
 concurrency:
   group: release-pipeline-${{ github.ref_name }}

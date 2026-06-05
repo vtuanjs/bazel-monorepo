@@ -6,20 +6,8 @@ on:
     types: [opened, synchronize, reopened, labeled]
     branches: [develop, 'hotfixes/**']
     paths-ignore:
-      - ".githooks/**"
-      - ".github/**"
-      - ".vscode/**"
       - "deployments/terraform/**"
       - "deployments/helm/**"
-      - "docs/**"
-      - "**/mock/**"
-      - "scripts/**"
-      - ".golangci.yml"
-      - ".sops.yaml"
-      - "atlantis.yaml"
-      - "Justfile"
-      - "**/README.md"
-      - "**/CLAUDE.md"
 
 # uses source branch as concurrency group, only runs latest workflow for the source branch
 concurrency:
