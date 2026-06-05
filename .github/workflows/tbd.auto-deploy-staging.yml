@@ -7,6 +7,10 @@ on:
     # Every 2 hours on weekdays, 07:00–20:00 GMT+7 (00:00–13:00 UTC)
     - cron: '0 0,2,4,6,8,10,12 * * 1-5'
 
+concurrency:
+  group: auto-deploy-staging
+  cancel-in-progress: true
+
 jobs:
   auto-deploy:
     runs-on: ubuntu-latest

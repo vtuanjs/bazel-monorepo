@@ -21,34 +21,15 @@ jobs:
 
       - name: Get current release tag
         id: tag
-        uses: actions/github-script@v8
+        uses: ./.github/actions/tbd.get-deployed-tag
         with:
-          script: |
-            const env = '${{ inputs.environment }}';
-            const { owner, repo } = context.repo;
+          environment: ${{ inputs.environment }}
 
-            const allRefs = [];
-            for await (const response of github.paginate.iterator(
-              github.rest.repos.listDeployments,
-              { owner, repo, environment: env, per_page: 100 },
-            )) {
-              for (const deployment of response.data) {
-                allRefs.push(`id=${deployment.id} ref=${deployment.ref}`);
-                try {
-                  await github.rest.git.getRef({ owner, repo, ref: `tags/${deployment.ref}` });
-                } catch (err) {
-                  if (err.status !== 404) throw err;
-                  continue; // branch-based deployment, skip
-                }
-
-                console.log(`Found deployment from tag: ${deployment.ref}`);
-                core.setOutput('tag', deployment.ref);
-                return;
-              }
-            }
-
-            console.log(`All deployments scanned:\n${allRefs.join('\n')}`);
-            core.setFailed(`No deployment from a release tag found for environment: ${env}`);
+      - name: Validate tag found
+        if: steps.tag.outputs.tag == ''
+        run: |
+          echo "::error::No successful deployment from a release tag found for environment: ${{ inputs.environment }}"
+          exit 1
 
       - name: Get hotfixes branch
         id: hotfix-branch

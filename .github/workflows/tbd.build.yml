@@ -22,6 +22,10 @@ on:
         options: [staging, preprod, prod]
         default: staging
 
+concurrency:
+  group: build-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   resolve:
     runs-on: ubuntu-latest

@@ -21,6 +21,11 @@ on:
       - "**/README.md"
       - "**/CLAUDE.md"
 
+# uses source branch as concurrency group, only runs latest workflow for the source branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref }}
+  cancel-in-progress: true
+
 jobs:
   title-lint:
     runs-on: ubuntu-latest

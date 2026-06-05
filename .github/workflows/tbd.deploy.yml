@@ -18,6 +18,10 @@ on:
         # Keep in sync with .github/actions/app-list/action.yml
         default: 'api-gateway,payments,identity,iam-service,web'
 
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
 jobs:
   gate:
     runs-on: ubuntu-latest

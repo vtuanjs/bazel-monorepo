@@ -1,0 +1,51 @@
+name: "tbd.get-deployed-tag"
+description: "Find the last successfully deployed release tag for an environment"
+
+inputs:
+  environment:
+    description: "Target environment (staging, preprod, prod)"
+    required: true
+
+outputs:
+  tag:
+    description: "Last successfully deployed release tag, or empty string if none found"
+    value: ${{ steps.find.outputs.tag }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/github-script@v8
+      id: find
+      with:
+        script: |
+          const { owner, repo } = context.repo;
+          const env = '${{ inputs.environment }}';
+
+          for await (const response of github.paginate.iterator(
+            github.rest.repos.listDeployments,
+            { owner, repo, environment: env, per_page: 100 },
+          )) {
+            for (const d of response.data) {
+              try {
+                await github.rest.git.getRef({ owner, repo, ref: `tags/${d.ref}` });
+              } catch (err) {
+                if (err.status !== 404) throw err;
+                continue;
+              }
+
+              const { data: statuses } = await github.rest.repos.listDeploymentStatuses({
+                owner, repo,
+                deployment_id: d.id,
+                per_page: 1,
+              });
+
+              if (statuses[0]?.state === 'success') {
+                console.log(`Last successful ${env} deployment: ${d.ref}`);
+                core.setOutput('tag', d.ref);
+                return;
+              }
+            }
+          }
+
+          console.log(`No successful ${env} deployment found from a release tag`);
+          core.setOutput('tag', '');
