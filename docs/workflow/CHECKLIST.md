@@ -56,7 +56,7 @@ oci_push(
 
 ### 4. Helm values
 
-Local cluster (`deploy/helm/values/local/develop/<service>/`):
+Local cluster (`deployments/helm/values/local/develop/<service>/`):
 
 - [ ] Create `values.yaml`:
   ```yaml
@@ -72,11 +72,11 @@ Local cluster (`deploy/helm/values/local/develop/<service>/`):
   ```
 - [ ] Create `.env` with plaintext secrets, then encrypt:
   ```bash
-  just encrypt-env-path deploy/helm/values/local/develop/<service>/.env
+  just encrypt-env-path deployments/helm/values/local/develop/<service>/.env
   ```
 - [ ] Commit `.env.enc`; verify `.env` is gitignored
 
-Cloud cluster (`deploy/helm/values/cloud/develop/<service>/`):
+Cloud cluster (`deployments/helm/values/cloud/develop/<service>/`):
 
 - [ ] Create `values.yaml`:
   ```yaml
@@ -114,7 +114,7 @@ Cloud cluster (`deploy/helm/values/cloud/develop/<service>/`):
       DATABASE_URL: postgresql://postgres:dev@postgres:5432/<service_db>?sslmode=disable
   ```
 
-**`deploy/terraform/live/<environment>/stateful/postgres/terragrunt.hcl`** — add the service name to the `services` list:
+**`deployments/terraform/live/<environment>/stateful/postgres/terragrunt.hcl`** — add the service name to the `services` list:
 
 - [ ] Add `"<service>"` to `inputs.services` (Terraform creates the `<service>-db-credentials` Secret automatically):
   ```hcl

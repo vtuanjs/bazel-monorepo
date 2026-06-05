@@ -40,11 +40,11 @@ Add the generated public keys:
 creation_rules:
   - path_regex: apps/.*\.env\.enc$
     age: age1<local-pubkey>
-  - path_regex: deploy/helm/values/local/.*
+  - path_regex: deployments/helm/values/local/.*
     age: age1<local-pubkey>
-  - path_regex: deploy/terraform/live/.*\.enc\.yaml$
+  - path_regex: deployments/terraform/live/.*\.enc\.yaml$
     age: age1<cloud-pubkey>
-  - path_regex: deploy/helm/values/cloud/.*
+  - path_regex: deployments/helm/values/cloud/.*
     age: age1<cloud-pubkey>
 ```
 
@@ -62,7 +62,7 @@ Multiple developers — comma-separate public keys under the same rule:
 3. Re-encrypt all files so the new key can decrypt them:
 
 ```bash
-for f in apps/*/.env.enc deploy/helm/values/*/*/.env.enc; do
+for f in apps/*/.env.enc deployments/helm/values/*/*/.env.enc; do
   sops updatekeys "$f"
 done
 ```
@@ -241,11 +241,11 @@ The access-control Terraform module manages GitHub org resources and needs a PAT
 
 Required scopes: `admin:org`, `repo`
 
-Store encrypted in `deploy/terraform/live/workspace/access-control/tokens.enc.yaml` (SOPS, cloud key).
+Store encrypted in `deployments/terraform/live/workspace/access-control/tokens.enc.yaml` (SOPS, cloud key).
 
 To rotate:
 ```bash
-sops deploy/terraform/live/workspace/access-control/tokens.enc.yaml
+sops deployments/terraform/live/workspace/access-control/tokens.enc.yaml
 ```
 
 Use a dedicated bot account (`vtuanjsorg-bot`), not a personal account.

@@ -99,10 +99,10 @@ bazel test //apps/payments/internal/persistence:persistence_test \
 
 ## Deploying (infrastructure)
 
-Infrastructure is managed with Terraform + Terragrunt under `deploy/terraform/`.
+Infrastructure is managed with Terraform + Terragrunt under `deployments/terraform/`.
 
 ```
-deploy/terraform/
+deployments/terraform/
   live/
     local/     # targets the kind cluster — no cloud credentials needed
     develop/   # targets AWS — requires AWS_PROFILE
@@ -161,8 +161,8 @@ just migrate-local <service>
 | `libs/go/` | Shared Go libraries (auth, database, telemetry, …) |
 | `libs/ts/` | Shared TypeScript libraries |
 | `proto/` | Protocol Buffer contracts |
-| `deploy/terraform/` | Terraform infrastructure |
-| `deploy/` | kind cluster config + Terraform |
+| `deployments/terraform/` | Terraform infrastructure |
+| `deployments/` | kind cluster config + Terraform |
 | `docs/` | Architecture, runbooks, ADRs |
 
 ## Teams

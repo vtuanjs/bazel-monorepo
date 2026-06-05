@@ -40,7 +40,7 @@ apps/      # api-gateway, payments, identity, iam-service (Go); web (TS)
 libs/go/   # auth, database, tracing, errs, api, buf (generated stubs), val, retry, chunk, must
 libs/ts/   # ui (React), api-client (committed TS proto stubs)
 proto/     # contracts versioned by domain (payments/v1, iam/v1)
-deploy/    # Helm + Terraform — NOT under Bazel (.bazelignore)
+deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 ```
 
 ### Rules
@@ -48,7 +48,7 @@ deploy/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 1. Apps never import other apps — cross-app calls go through proto-defined gRPC.
 2. TS ↔ Go cross-language imports are forbidden; use `proto/` for contracts.
 3. Go proto stubs are **not** committed; TS proto stubs **are** committed to `libs/ts/api-client/src/gen/`.
-4. `deploy/terraform/` is invisible to Bazel.
+4. `deployments/terraform/` is invisible to Bazel.
 5. Never edit a released proto version — use a new `v2/` directory for breaking changes.
 6. DB migrations follow expand-contract: add nullable columns before code references them.
 

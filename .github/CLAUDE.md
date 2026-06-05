@@ -55,8 +55,8 @@ gh workflow run tbd.deploy.yml --ref develop \
 
 ## Infra (`deployment.infra`)
 
-- PRs touching `deploy/terraform/**` or `deploy/helm/**` run Terraform validate + Helm template render.
-- Pushes to `develop` that change `deploy/terraform/live/workspace/**` auto-apply access-control Terraform.
+- PRs touching `deployments/terraform/**` or `deployments/helm/**` run Terraform validate + Helm template render.
+- Pushes to `develop` that change `deployments/terraform/live/workspace/**` auto-apply access-control Terraform.
 
 ## Adding or removing an app
 

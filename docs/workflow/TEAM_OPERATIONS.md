@@ -266,7 +266,7 @@ Owning team can self-serve:
 2. Run `bazel run //:gazelle`.
 3. Add `oci_image`, `oci_load`, `oci_push` targets.
 4. Add to `local/docker-compose.yml` (team profile).
-5. Add Helm values in `deploy/helm/values/kind/<service>/` and `deploy/helm/values/develop/<service>/`.
+5. Add Helm values in `deployments/helm/values/kind/<service>/` and `deployments/helm/values/develop/<service>/`.
 6. Update CODEOWNERS to claim the new directory.
 7. Open PR; team reviews; merge.
 

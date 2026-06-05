@@ -15,12 +15,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
     paths:
-      - 'deploy/terraform/**'
-      - 'deploy/helm/**'
+      - 'deployments/terraform/**'
+      - 'deployments/helm/**'
   push:
     branches: [develop]
     paths:
-      - 'deploy/terraform/live/workspace/**'
+      - 'deployments/terraform/live/workspace/**'
 
 jobs:
   remove-label:
@@ -63,8 +63,8 @@ jobs:
       - uses: jdx/mise-action@v4
       - name: Render local/develop templates
         run: |
-          helm template "${{ matrix.svc }}" deploy/helm/charts/service \
-            -f "deploy/helm/values/local/develop/${{ matrix.svc }}/values.yaml"
+          helm template "${{ matrix.svc }}" deployments/helm/charts/service \
+            -f "deployments/helm/values/local/develop/${{ matrix.svc }}/values.yaml"
 
   access-control:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
@@ -88,4 +88,4 @@ jobs:
       - name: Apply access-control
         env:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        run: terragrunt apply --auto-approve --working-dir=deploy/terraform/live/workspace/access-control
+        run: terragrunt apply --auto-approve --working-dir=deployments/terraform/live/workspace/access-control

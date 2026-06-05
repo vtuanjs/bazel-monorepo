@@ -72,16 +72,16 @@ done
 ### 6 — Update Helm values directories
 
 ```bash
-git mv deploy/helm/values/cloud/develop/<old> deploy/helm/values/cloud/develop/<new>
-git mv deploy/helm/values/local/develop/<old> deploy/helm/values/local/develop/<new>
+git mv deployments/helm/values/cloud/develop/<old> deployments/helm/values/cloud/develop/<new>
+git mv deployments/helm/values/local/develop/<old> deployments/helm/values/local/develop/<new>
 ```
 
 Then update `name:` in both `values.yaml` files:
 
 ```bash
 sed -i '' 's/^name: <old>/name: <new>/' \
-  deploy/helm/values/cloud/develop/<new>/values.yaml \
-  deploy/helm/values/local/develop/<new>/values.yaml
+  deployments/helm/values/cloud/develop/<new>/values.yaml \
+  deployments/helm/values/local/develop/<new>/values.yaml
 ```
 
 ### 7 — Update local docker-compose
@@ -127,7 +127,7 @@ grep -r "//apps/<old>:" apps/<new> --include="BUILD.bazel"
 ```bash
 # No stale references remain
 grep -r "\b<old>\b" --include="*.go" --include="*.yaml" --include="*.yml" --include="*.md" \
-  apps/<new> Justfile .github docs CLAUDE.md local deploy/helm 2>/dev/null | grep -v ".enc"
+  apps/<new> Justfile .github docs CLAUDE.md local deployments/helm 2>/dev/null | grep -v ".enc"
 
 # Build still passes
 bazel build //apps/<new>/...

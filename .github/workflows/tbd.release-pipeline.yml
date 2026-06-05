@@ -5,8 +5,8 @@ on:
   push:
     branches: [develop, 'hotfixes/**']
     paths-ignore:
-      - 'deploy/terraform/**'
-      - 'deploy/helm/**'
+      - 'deployments/terraform/**'
+      - 'deployments/helm/**'
 
 jobs:
   create-tag:
