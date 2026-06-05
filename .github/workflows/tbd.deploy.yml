@@ -17,6 +17,10 @@ on:
         required: false
         # Keep in sync with .github/actions/app-list/action.yml
         default: 'api-gateway,payments,identity,iam-service,web'
+      deployment_id:
+        description: 'Do not manually input'
+        required: false
+        default: ''
 
 concurrency:
   group: deploy-${{ inputs.environment }}
@@ -86,6 +90,12 @@ jobs:
         uses: actions/github-script@v8
         with:
           script: |
+            const existingId = '${{ inputs.deployment_id }}';
+            if (existingId) {
+              core.setOutput('deployment_id', existingId);
+              console.log(`Using existing deployment ID: ${existingId}`);
+              return;
+            }
             const { owner, repo } = context.repo;
             const environment = '${{ inputs.environment }}';
             const { data: deployment } = await github.rest.repos.createDeployment({

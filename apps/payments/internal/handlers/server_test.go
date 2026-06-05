@@ -12,7 +12,7 @@ import (
 func TestHandleHealth(t *testing.T) {
 	s := NewServer(&config.Config{Port: "8082"})
 
-	t.Run("GET returns 200 with ok body 1", func(t *testing.T) {
+	t.Run("GET returns 200 with ok body 1 ", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 		w := httptest.NewRecorder()
 

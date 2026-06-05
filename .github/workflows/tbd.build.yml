@@ -205,6 +205,7 @@ jobs:
     permissions:
       contents: read
       actions: write
+      deployments: write
     steps:
       - uses: actions/checkout@v5
 
@@ -225,6 +226,24 @@ jobs:
           fi
           echo "apps=$built" >> $GITHUB_OUTPUT
 
+      - name: Create deployment
+        id: create_deployment
+        if: inputs.auto_deploy == true && steps.collect.outputs.apps != ''
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const environment = '${{ inputs.environment }}';
+            const { data: deployment } = await github.rest.repos.createDeployment({
+              owner, repo,
+              ref: '${{ needs.pre-build.outputs.tag }}',
+              environment,
+              auto_merge: false,
+              required_contexts: [],
+              production_environment: environment === 'prod',
+            });
+            core.setOutput('deployment_id', String(deployment.id));
+
       - name: Trigger deploy
         if: inputs.auto_deploy == true && steps.collect.outputs.apps != ''
         env:
@@ -234,7 +253,8 @@ jobs:
             --ref develop \
             -f tag="${{ needs.pre-build.outputs.tag }}" \
             -f environment="${{ inputs.environment }}" \
-            -f apps="${{ steps.collect.outputs.apps }}"
+            -f apps="${{ steps.collect.outputs.apps }}" \
+            -f deployment_id="${{ steps.create_deployment.outputs.deployment_id }}"
 
       - name: Summary
         run: |
