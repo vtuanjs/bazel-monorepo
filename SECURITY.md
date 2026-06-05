@@ -34,4 +34,3 @@ This policy applies to all code in this repository, including:
 - All services in `apps/`
 - All shared libraries in `libs/`
 - CI/CD infrastructure in `.github/`
-
