@@ -187,3 +187,5 @@ sql:
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
           emit_dynamic_filter: true
+
+
