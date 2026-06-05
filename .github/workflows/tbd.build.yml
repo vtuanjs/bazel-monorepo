@@ -152,6 +152,9 @@ jobs:
 
   build:
     needs: pre-build
+    concurrency:
+      group: build-${{ matrix.app }}-${{ inputs.environment }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment }}
@@ -160,6 +163,7 @@ jobs:
       contents: read
       id-token: write
     strategy:
+      fail-fast: false
       matrix:
         app: ${{ fromJson(needs.pre-build.outputs.apps) }}
     steps:
@@ -184,6 +188,14 @@ jobs:
       - name: Push image
         run: bazel run --config=ci "//apps/${{ matrix.app }}:push" -- --tag="${{ needs.pre-build.outputs.tag }}"
 
+      - name: Mark success
+        run: echo "${{ matrix.app }}" > "${{ matrix.app }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: built-${{ matrix.app }}
+          path: ${{ matrix.app }}
+
   post-build:
     needs: [pre-build, build]
     if: always()
@@ -194,8 +206,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: built-*
+          merge-multiple: true
+          path: built-apps/
+
+      - name: Collect built apps
+        id: collect
+        run: |
+          if [[ -d built-apps ]]; then
+            built=$(ls built-apps/ | tr '\n' ',' | sed 's/,$//')
+          else
+            built=""
+          fi
+          echo "apps=$built" >> $GITHUB_OUTPUT
+
       - name: Trigger deploy
-        if: inputs.auto_deploy == true && needs.build.result == 'success'
+        if: inputs.auto_deploy == true && steps.collect.outputs.apps != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -203,18 +232,18 @@ jobs:
             --ref develop \
             -f tag="${{ needs.pre-build.outputs.tag }}" \
             -f environment="${{ inputs.environment }}" \
-            -f apps="${{ inputs.apps }}"
+            -f apps="${{ steps.collect.outputs.apps }}"
 
       - name: Summary
         run: |
           AUTO_DEPLOY="${{ inputs.auto_deploy == true && 'triggered' || 'disabled' }}"
-          APPS="${{ inputs.apps || 'all' }}"
+          BUILT="${{ steps.collect.outputs.apps || 'none' }}"
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## Build Summary
           | Field | Value |
           |-------|-------|
           | Tag | \`${{ needs.pre-build.outputs.tag }}\` |
-          | Apps | \`$APPS\` |
+          | Built apps | \`$BUILT\` |
           | Auto-deploy | $AUTO_DEPLOY |
           | Run | [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
           EOF
