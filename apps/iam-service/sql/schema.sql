@@ -32,21 +32,6 @@ COMMENT ON SCHEMA public IS 'standard public schema';
 
 
 --
--- Name: org_code_autoincrement_generate(); Type: FUNCTION; Schema: public; Owner: postgres
---
-
-CREATE FUNCTION public.org_code_autoincrement_generate() RETURNS text
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-  RETURN 'ORG' || LPAD(nextval('org_code_seq')::text, 6, '0');
-END;
-$$;
-
-
-ALTER FUNCTION public.org_code_autoincrement_generate() OWNER TO postgres;
-
---
 -- Name: uuid_generate_v7(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -231,20 +216,6 @@ CREATE TABLE public.internal_roles_on_permissions (
 ALTER TABLE public.internal_roles_on_permissions OWNER TO postgres;
 
 --
--- Name: org_code_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
-
-CREATE SEQUENCE public.org_code_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.org_code_seq OWNER TO postgres;
-
---
 -- Name: org_configs; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -328,14 +299,14 @@ ALTER TABLE public.org_roles_on_permissions OWNER TO postgres;
 --
 
 CREATE TABLE public.organizations (
-    id text DEFAULT public.org_code_autoincrement_generate() NOT NULL,
+    id text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone,
     deleted_at timestamp with time zone,
     version integer DEFAULT 0 NOT NULL,
     created_by_id text,
     updated_by_id text,
-    app text,
+    code text NOT NULL,
     name text NOT NULL,
     logo_url text,
     locked boolean DEFAULT false NOT NULL,
@@ -614,6 +585,14 @@ ALTER TABLE ONLY public.org_roles
 
 
 --
+-- Name: organizations organizations_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.organizations
+    ADD CONSTRAINT organizations_code_key UNIQUE (code);
+
+
+--
 -- Name: organizations organizations_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -638,19 +617,19 @@ ALTER TABLE ONLY public.refresh_tokens
 
 
 --
--- Name: tokens tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.tokens
-    ADD CONSTRAINT tokens_pkey PRIMARY KEY (id);
-
-
---
 -- Name: tokens tokens_jti_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tokens
     ADD CONSTRAINT tokens_jti_key UNIQUE (jti);
+
+
+--
+-- Name: tokens tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tokens
+    ADD CONSTRAINT tokens_pkey PRIMARY KEY (id);
 
 
 --

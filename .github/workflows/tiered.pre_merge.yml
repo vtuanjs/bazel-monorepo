@@ -80,12 +80,21 @@ jobs:
           extra-tools: |
             buf = "1.50.0"
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_READ_API_KEY }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/buf
+          key: buf-${{ runner.os }}-${{ hashFiles('proto/buf.gen.go.yaml', 'proto/buf.gen.ts.yaml') }}
+          restore-keys: buf-${{ runner.os }}-
       - name: Proto lint
         run: bazel test --config=ci //proto/...
       - name: Proto breaking change check
         run: |
           git fetch origin develop:develop
           cd proto && buf breaking --against "../.git#branch=develop,subdir=proto"
+      - name: Verify Go proto codegen is up-to-date
+        run: |
+          (cd proto && buf generate --template buf.gen.go.yaml)
+          git diff --exit-code libs/go/buf/
       - name: Verify TS proto codegen is up-to-date
         run: |
           (cd proto && buf generate --template buf.gen.ts.yaml)

@@ -11,7 +11,7 @@ type Organization struct {
 	Version     int
 	CreatedByID *string
 	UpdatedByID *string
-	App         string
+	Code        string
 	Name        string
 	LogoURL     *string
 	Locked      bool
@@ -55,7 +55,7 @@ type OrgMember struct {
 // ── Input DTOs ────────────────────────────────────────────────────
 
 type CreateOrganizationInput struct {
-	App            string
+	Code           string
 	Name           string
 	LogoURL        string
 	Address        string

@@ -1,7 +1,7 @@
 -- +goose Up
 
 CREATE TABLE IF NOT EXISTS organizations (
-    id            TEXT        PRIMARY KEY DEFAULT org_code_autoincrement_generate(),
+    id            TEXT        PRIMARY KEY,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ,
     deleted_at    TIMESTAMPTZ,
@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS organizations (
     created_by_id TEXT        REFERENCES users(id),
     updated_by_id TEXT        REFERENCES users(id),
 
+    code          TEXT        NOT NULL UNIQUE,
     name          TEXT        NOT NULL,
     logo_url      TEXT,
     locked        BOOLEAN     NOT NULL DEFAULT FALSE,

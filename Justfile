@@ -39,7 +39,7 @@ generate:
 
 # Regenerate proto stubs: Go stubs (not committed) + TS stubs (commit libs/ts/api-client/src/gen/)
 proto:
-    bazel build //proto/...
+    cd proto && buf generate --template buf.gen.go.yaml
     cd proto && buf generate --template buf.gen.ts.yaml
 
 # Build OCI image for any app (required after every change)
@@ -190,6 +190,32 @@ migrate APP:
     else
         goose -dir apps/{{APP}}/migrations postgres "$DATABASE_URL" up
     fi
+    DB_NAME=$(echo "$DATABASE_URL" | sed 's|.*://[^@]*@[^/]*/||; s|?.*||')
+    mkdir -p apps/{{APP}}/sql
+    {{_dc}} run --rm --no-deps pg_dump \
+        --dbname="postgresql://postgres:dev@postgres:5432/${DB_NAME}" \
+        --schema=public --schema-only \
+        > "apps/{{APP}}/sql/schema.sql"
+    sed -i '' \
+        -e '/-- Dumped by pg_dump/d' \
+        -e '/\\restrict/{N;d;}' \
+        -e '/\\unrestrict/{N;d;}' \
+        "apps/{{APP}}/sql/schema.sql"
+    echo "Schema dumped to apps/{{APP}}/sql/schema.sql"
+
+# Roll back the last migration for an app (1 step by default)
+# Usage: just migrate-down payments
+#        just migrate-down payments 3
+migrate-down APP STEPS="1":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just decrypt-env {{APP}}
+    set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
+    DIR="apps/{{APP}}/sql/migration"
+    [[ -d "$DIR" ]] || DIR="apps/{{APP}}/migrations"
+    for i in $(seq 1 {{STEPS}}); do
+        goose -dir "$DIR" postgres "$DATABASE_URL" down
+    done
     DB_NAME=$(echo "$DATABASE_URL" | sed 's|.*://[^@]*@[^/]*/||; s|?.*||')
     mkdir -p apps/{{APP}}/sql
     {{_dc}} run --rm --no-deps pg_dump \

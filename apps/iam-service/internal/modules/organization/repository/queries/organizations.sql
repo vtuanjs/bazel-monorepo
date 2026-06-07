@@ -1,6 +1,6 @@
 -- name: InsertOrganization :one
 INSERT INTO organizations (
-    id, created_by_id, app, name, logo_url, locked, metadata, address, owner_id
+    id, created_by_id, code, name, logo_url, locked, metadata, address, owner_id
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9
 )
@@ -12,7 +12,7 @@ RETURNING
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -29,7 +29,7 @@ SELECT
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -61,7 +61,7 @@ RETURNING
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -85,7 +85,7 @@ RETURNING
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -102,7 +102,7 @@ SELECT
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,

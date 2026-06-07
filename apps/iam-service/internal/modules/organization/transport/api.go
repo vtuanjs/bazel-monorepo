@@ -27,7 +27,7 @@ func NewHandler(cmd *orgapp.Command, qry *orgapp.Query) *Handler {
 func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 	msg := &iamv1.OrganizationMessage{
 		Id:        o.ID,
-		App:       o.App,
+		Code:      o.Code,
 		Name:      o.Name,
 		Locked:    o.Locked,
 		CreatedAt: o.CreatedAt.String(),
@@ -104,7 +104,7 @@ func (h *Handler) CreateOrganization(
 ) (*connect.Response[iamv1.CreateOrganizationResponse], error) {
 	userID := cserver.UserIDFromCtx(ctx)
 	org, err := h.cmd.CreateOrganization(ctx, domain.CreateOrganizationInput{
-		App:            req.Msg.App,
+		Code:           req.Msg.Code,
 		Name:           req.Msg.Name,
 		LogoURL:        req.Msg.LogoUrl,
 		Address:        req.Msg.Address,

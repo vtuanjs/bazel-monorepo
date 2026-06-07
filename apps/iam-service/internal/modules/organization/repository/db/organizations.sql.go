@@ -36,7 +36,7 @@ SELECT
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -66,7 +66,7 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, arg GetOrganizationBy
 		&i.Version,
 		&i.CreatedByID,
 		&i.UpdatedByID,
-		&i.App,
+		&i.Code,
 		&i.Name,
 		&i.LogoUrl,
 		&i.Locked,
@@ -82,7 +82,7 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, arg GetOrganizationBy
 
 const insertOrganization = `-- name: InsertOrganization :one
 INSERT INTO organizations (
-    id, created_by_id, app, name, logo_url, locked, metadata, address, owner_id
+    id, created_by_id, code, name, logo_url, locked, metadata, address, owner_id
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9
 )
@@ -94,7 +94,7 @@ RETURNING
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -106,7 +106,7 @@ RETURNING
 type InsertOrganizationParams struct {
 	ID          string
 	CreatedByID *string
-	App         *string
+	Code        string
 	Name        string
 	LogoUrl     *string
 	Locked      bool
@@ -121,7 +121,7 @@ func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganization
 	row := q.db.QueryRow(ctx, insertOrganization,
 		arg.ID,
 		arg.CreatedByID,
-		arg.App,
+		arg.Code,
 		arg.Name,
 		arg.LogoUrl,
 		arg.Locked,
@@ -138,7 +138,7 @@ func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganization
 		&i.Version,
 		&i.CreatedByID,
 		&i.UpdatedByID,
-		&i.App,
+		&i.Code,
 		&i.Name,
 		&i.LogoUrl,
 		&i.Locked,
@@ -158,7 +158,7 @@ SELECT
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -195,7 +195,7 @@ func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsPa
 			&i.Version,
 			&i.CreatedByID,
 			&i.UpdatedByID,
-			&i.App,
+			&i.Code,
 			&i.Name,
 			&i.LogoUrl,
 			&i.Locked,
@@ -229,7 +229,7 @@ RETURNING
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -256,7 +256,7 @@ func (q *Queries) SoftDeleteOrganization(ctx context.Context, arg SoftDeleteOrga
 		&i.Version,
 		&i.CreatedByID,
 		&i.UpdatedByID,
-		&i.App,
+		&i.Code,
 		&i.Name,
 		&i.LogoUrl,
 		&i.Locked,
@@ -287,7 +287,7 @@ RETURNING
     version,
     created_by_id,
     updated_by_id,
-    app,
+    code,
     name,
     logo_url,
     locked,
@@ -325,7 +325,7 @@ func (q *Queries) UpdateOrganization(ctx context.Context, arg UpdateOrganization
 		&i.Version,
 		&i.CreatedByID,
 		&i.UpdatedByID,
-		&i.App,
+		&i.Code,
 		&i.Name,
 		&i.LogoUrl,
 		&i.Locked,

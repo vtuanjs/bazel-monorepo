@@ -33,7 +33,7 @@ func TestCommand_CreateOrganization(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrganizationInput{App: "app", Name: "Org"}
+		in := domain.CreateOrganizationInput{Code: "ORG001", Name: "Org"}
 		s.mockRepo.EXPECT().CreateOrganization(ctx, in).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.CreateOrganization(ctx, in)
@@ -46,7 +46,7 @@ func TestCommand_CreateOrganization(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrganizationInput{App: "app", Name: "Org"}
+		in := domain.CreateOrganizationInput{Code: "ORG001", Name: "Org"}
 		expected := &domain.Organization{ID: "org-1", Name: "Org"}
 		s.mockRepo.EXPECT().CreateOrganization(ctx, in).Return(expected, nil)
 		// act

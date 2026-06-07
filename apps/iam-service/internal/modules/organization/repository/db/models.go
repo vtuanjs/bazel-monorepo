@@ -44,7 +44,7 @@ type Organization struct {
 	Version     int32
 	CreatedByID *string
 	UpdatedByID *string
-	App         *string
+	Code        string
 	Name        string
 	LogoUrl     *string
 	Locked      bool

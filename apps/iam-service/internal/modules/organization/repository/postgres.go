@@ -41,10 +41,6 @@ func orgToDomain(row *orgdb.Organization) *domain.Organization {
 		s := string(*row.Metadata)
 		metadata = &s
 	}
-	var app string
-	if row.App != nil {
-		app = *row.App
-	}
 	return &domain.Organization{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
@@ -53,7 +49,7 @@ func orgToDomain(row *orgdb.Organization) *domain.Organization {
 		Version:     int(row.Version),
 		CreatedByID: row.CreatedByID,
 		UpdatedByID: row.UpdatedByID,
-		App:         app,
+		Code:        row.Code,
 		Name:        row.Name,
 		LogoURL:     row.LogoUrl,
 		Locked:      row.Locked,
@@ -112,7 +108,7 @@ func (r *orgRepo) CreateOrganization(ctx context.Context, input domain.CreateOrg
 	row, err := r.q.InsertOrganization(ctx, orgdb.InsertOrganizationParams{
 		ID:          uuid.Must(uuid.NewV7()).String(),
 		CreatedByID: ptrString(input.CreatedByID),
-		App:         ptrString(input.App),
+		Code:        input.Code,
 		Name:        input.Name,
 		LogoUrl:     ptrString(input.LogoURL),
 		Locked:      false,
