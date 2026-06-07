@@ -34,6 +34,16 @@ echo "AGE-SECRET-KEY-1..." >> ./secrets/age.txt
 just decrypt-env <service>   # e.g. payments, identity, api-gateway
 ```
 
+### Buf Schema Registry token
+
+Proto codegen uses remote plugins from [buf.build](https://buf.build). Create a free account, generate a token at **Settings → Tokens**, then save it:
+
+```bash
+echo "your-token-here" > ./secrets/buf.txt
+```
+
+This is required to run `just proto` locally. CI uses the `BUF_TOKEN` repository secret for the same purpose.
+
 ### Verify
 
 ```bash
@@ -106,6 +116,7 @@ just dev web
 | `bazel: command not found` | Restart shell or `eval "$(mise activate zsh)"` |
 | Go import not found by Bazel | `bazel run //:gazelle` |
 | Can't decrypt `.env.enc` | Verify age key in `./secrets/age.txt` |
+| `buf generate` fails with auth error | Add your buf.build token to `./secrets/buf.txt` |
 | Tests pass locally, fail in CI | `just check` locally first |
 | ibazel restarts too often | Use `just run <service>` for stability |
 

@@ -188,6 +188,7 @@ Configure in **Settings → Secrets and variables → Actions**.
 | Name | Value | Purpose |
 |---|---|---|
 | `BUILDBUDDY_READ_API_KEY` | From BuildBuddy org settings | Remote build cache with read permission |
+| `BUF_TOKEN` | From [buf.build](https://buf.build) user settings | Authenticate to Buf Schema Registry when running remote plugins (`buf generate`) in CI |
 
 ### Secrets per environment
 
@@ -260,6 +261,6 @@ Use a dedicated bot account (`vtuanjsorg-bot`), not a personal account.
 - [ ] AWS OIDC provider created (once per account)
 - [ ] `github-actions-deploy` role created and configured
 - [ ] `github-actions-terraform-access-control` role created and configured
-- [ ] GitHub Actions secrets and variables configured
+- [ ] GitHub Actions secrets and variables configured (including `BUF_TOKEN`)
 - [ ] `GH_PAT` secret created (bot account, `Contents` + `Variables` write, or classic `repo` scope)
 - [ ] GitHub PAT (bot account) encrypted in `tokens.enc.yaml`

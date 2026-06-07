@@ -1,5 +1,6 @@
 [env]
 SOPS_AGE_KEY_FILE = "./secrets/age.txt"
+BUF_TOKEN = "{{ read_file(path='./secrets/buf.txt') | trim | default(value='') }}"
 
 [tools]
 go = "1.25.10"
