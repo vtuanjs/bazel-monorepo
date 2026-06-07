@@ -3,7 +3,7 @@ package domain
 
 import "context"
 
-type Repository interface {
+type RoleRepository interface {
 	Save(ctx context.Context, r *Role) error
 	Update(ctx context.Context, r *Role) error
 	Delete(ctx context.Context, id string) error
