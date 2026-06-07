@@ -9,27 +9,29 @@ import (
 )
 
 type Querier interface {
-	CountOrganizations(ctx context.Context) (int64, error)
-	DeleteOrganization(ctx context.Context, arg DeleteOrganizationParams) error
-	DeleteOrganizationMember(ctx context.Context, arg DeleteOrganizationMemberParams) error
-	ExistsOrganizationBySlug(ctx context.Context, arg ExistsOrganizationBySlugParams) (bool, error)
+	// Organizations
+	InsertOrganization(ctx context.Context, arg InsertOrganizationParams) (*Organization, error)
 	GetOrganizationByID(ctx context.Context, arg GetOrganizationByIDParams) (*Organization, error)
-	GetOrganizationBySlug(ctx context.Context, arg GetOrganizationBySlugParams) (*Organization, error)
-	GetOrganizationInvitationByEmailAndOrg(ctx context.Context, arg GetOrganizationInvitationByEmailAndOrgParams) (*OrganizationInvitation, error)
-	GetOrganizationInvitationByID(ctx context.Context, arg GetOrganizationInvitationByIDParams) (*OrganizationInvitation, error)
-	GetOrganizationInvitationByToken(ctx context.Context, arg GetOrganizationInvitationByTokenParams) (*OrganizationInvitation, error)
-	GetOrganizationMemberByID(ctx context.Context, arg GetOrganizationMemberByIDParams) (*OrganizationMember, error)
-	GetOrganizationMemberByUserAndOrg(ctx context.Context, arg GetOrganizationMemberByUserAndOrgParams) (*OrganizationMember, error)
-	InsertOrganization(ctx context.Context, arg InsertOrganizationParams) error
-	InsertOrganizationInvitation(ctx context.Context, arg InsertOrganizationInvitationParams) error
-	InsertOrganizationMember(ctx context.Context, arg InsertOrganizationMemberParams) error
-	ListOrganizationInvitations(ctx context.Context, arg ListOrganizationInvitationsParams) ([]*OrganizationInvitation, error)
-	ListOrganizationMembers(ctx context.Context, arg ListOrganizationMembersParams) ([]*OrganizationMember, error)
+	UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) (*Organization, error)
+	SoftDeleteOrganization(ctx context.Context, arg SoftDeleteOrganizationParams) (*Organization, error)
 	ListOrganizations(ctx context.Context, arg ListOrganizationsParams) ([]*Organization, error)
-	ListOrganizationsByOwnerID(ctx context.Context, arg ListOrganizationsByOwnerIDParams) ([]*Organization, error)
-	UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) error
-	UpdateOrganizationInvitation(ctx context.Context, arg UpdateOrganizationInvitationParams) error
-	UpdateOrganizationMember(ctx context.Context, arg UpdateOrganizationMemberParams) error
+	CountOrganizations(ctx context.Context) (int64, error)
+
+	// OrgRoles
+	InsertOrgRole(ctx context.Context, arg InsertOrgRoleParams) (*OrgRole, error)
+	GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) (*OrgRole, error)
+	UpdateOrgRole(ctx context.Context, arg UpdateOrgRoleParams) (*OrgRole, error)
+	SoftDeleteOrgRole(ctx context.Context, arg SoftDeleteOrgRoleParams) (*OrgRole, error)
+	ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*OrgRole, error)
+	CountOrgRoles(ctx context.Context, arg CountOrgRolesParams) (int64, error)
+
+	// OrgMembers
+	InsertOrgMember(ctx context.Context, arg InsertOrgMemberParams) (*OrgMember, error)
+	GetOrgMemberByID(ctx context.Context, arg GetOrgMemberByIDParams) (*OrgMember, error)
+	UpdateOrgMember(ctx context.Context, arg UpdateOrgMemberParams) (*OrgMember, error)
+	SoftDeleteOrgMember(ctx context.Context, arg SoftDeleteOrgMemberParams) (*OrgMember, error)
+	ListOrgMembers(ctx context.Context, arg ListOrgMembersParams) ([]*OrgMember, error)
+	CountOrgMembers(ctx context.Context, arg CountOrgMembersParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

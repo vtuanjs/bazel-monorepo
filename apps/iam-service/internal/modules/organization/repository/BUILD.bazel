@@ -8,6 +8,7 @@ go_library(
     deps = [
         "//apps/iam-service/internal/modules/organization/domain",
         "//apps/iam-service/internal/modules/organization/repository/db",
+        "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//pgconn",
     ],
 )

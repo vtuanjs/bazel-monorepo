@@ -6,11 +6,9 @@ go_library(
         "errors.go",
         "organization.go",
         "repository.go",
+        "usecase.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain",
     visibility = ["//apps/iam-service:__subpackages__"],
-    deps = [
-        "//libs/go/errs",
-        "@com_github_google_uuid//:uuid",
-    ],
+    deps = ["//libs/go/errs"],
 )

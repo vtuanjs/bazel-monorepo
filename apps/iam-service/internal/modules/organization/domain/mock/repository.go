@@ -17,319 +17,251 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
-// MockRepository is a mock of Repository interface.
-type MockRepository struct {
+// MockOrgRepository is a mock of OrgRepository interface.
+type MockOrgRepository struct {
 	ctrl     *gomock.Controller
-	recorder *MockRepositoryMockRecorder
+	recorder *MockOrgRepositoryMockRecorder
 	isgomock struct{}
 }
 
-// MockRepositoryMockRecorder is the mock recorder for MockRepository.
-type MockRepositoryMockRecorder struct {
-	mock *MockRepository
+// MockOrgRepositoryMockRecorder is the mock recorder for MockOrgRepository.
+type MockOrgRepositoryMockRecorder struct {
+	mock *MockOrgRepository
 }
 
-// NewMockRepository creates a new mock instance.
-func NewMockRepository(ctrl *gomock.Controller) *MockRepository {
-	mock := &MockRepository{ctrl: ctrl}
-	mock.recorder = &MockRepositoryMockRecorder{mock}
+// NewMockOrgRepository creates a new mock instance.
+func NewMockOrgRepository(ctrl *gomock.Controller) *MockOrgRepository {
+	mock := &MockOrgRepository{ctrl: ctrl}
+	mock.recorder = &MockOrgRepositoryMockRecorder{mock}
 	return mock
 }
 
 // EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockRepository) EXPECT() *MockRepositoryMockRecorder {
+func (m *MockOrgRepository) EXPECT() *MockOrgRepositoryMockRecorder {
 	return m.recorder
 }
 
-// Delete mocks base method.
-func (m *MockRepository) Delete(ctx context.Context, id string) error {
+// CreateOrgMember mocks base method.
+func (m *MockOrgRepository) CreateOrgMember(ctx context.Context, input domain.CreateOrgMemberInput) (*domain.OrgMember, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Delete", ctx, id)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Delete indicates an expected call of Delete.
-func (mr *MockRepositoryMockRecorder) Delete(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockRepository)(nil).Delete), ctx, id)
-}
-
-// DeleteMember mocks base method.
-func (m *MockRepository) DeleteMember(ctx context.Context, id string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteMember", ctx, id)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// DeleteMember indicates an expected call of DeleteMember.
-func (mr *MockRepositoryMockRecorder) DeleteMember(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteMember", reflect.TypeOf((*MockRepository)(nil).DeleteMember), ctx, id)
-}
-
-// ExistsBySlug mocks base method.
-func (m *MockRepository) ExistsBySlug(ctx context.Context, slug string) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ExistsBySlug", ctx, slug)
-	ret0, _ := ret[0].(bool)
+	ret := m.ctrl.Call(m, "CreateOrgMember", ctx, input)
+	ret0, _ := ret[0].(*domain.OrgMember)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// ExistsBySlug indicates an expected call of ExistsBySlug.
-func (mr *MockRepositoryMockRecorder) ExistsBySlug(ctx, slug any) *gomock.Call {
+// CreateOrgMember indicates an expected call of CreateOrgMember.
+func (mr *MockOrgRepositoryMockRecorder) CreateOrgMember(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExistsBySlug", reflect.TypeOf((*MockRepository)(nil).ExistsBySlug), ctx, slug)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateOrgMember", reflect.TypeOf((*MockOrgRepository)(nil).CreateOrgMember), ctx, input)
 }
 
-// FindByID mocks base method.
-func (m *MockRepository) FindByID(ctx context.Context, id string) (*domain.Organization, error) {
+// CreateOrgRole mocks base method.
+func (m *MockOrgRepository) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleInput) (*domain.OrgRole, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindByID", ctx, id)
+	ret := m.ctrl.Call(m, "CreateOrgRole", ctx, input)
+	ret0, _ := ret[0].(*domain.OrgRole)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateOrgRole indicates an expected call of CreateOrgRole.
+func (mr *MockOrgRepositoryMockRecorder) CreateOrgRole(ctx, input any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateOrgRole", reflect.TypeOf((*MockOrgRepository)(nil).CreateOrgRole), ctx, input)
+}
+
+// CreateOrganization mocks base method.
+func (m *MockOrgRepository) CreateOrganization(ctx context.Context, input domain.CreateOrganizationInput) (*domain.Organization, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateOrganization", ctx, input)
 	ret0, _ := ret[0].(*domain.Organization)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindByID indicates an expected call of FindByID.
-func (mr *MockRepositoryMockRecorder) FindByID(ctx, id any) *gomock.Call {
+// CreateOrganization indicates an expected call of CreateOrganization.
+func (mr *MockOrgRepositoryMockRecorder) CreateOrganization(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByID", reflect.TypeOf((*MockRepository)(nil).FindByID), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateOrganization", reflect.TypeOf((*MockOrgRepository)(nil).CreateOrganization), ctx, input)
 }
 
-// FindBySlug mocks base method.
-func (m *MockRepository) FindBySlug(ctx context.Context, slug string) (*domain.Organization, error) {
+// GetOrgMemberByID mocks base method.
+func (m *MockOrgRepository) GetOrgMemberByID(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindBySlug", ctx, slug)
+	ret := m.ctrl.Call(m, "GetOrgMemberByID", ctx, orgID, memberID)
+	ret0, _ := ret[0].(*domain.OrgMember)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgMemberByID indicates an expected call of GetOrgMemberByID.
+func (mr *MockOrgRepositoryMockRecorder) GetOrgMemberByID(ctx, orgID, memberID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgMemberByID", reflect.TypeOf((*MockOrgRepository)(nil).GetOrgMemberByID), ctx, orgID, memberID)
+}
+
+// GetOrgRoleByID mocks base method.
+func (m *MockOrgRepository) GetOrgRoleByID(ctx context.Context, orgID, roleID string) (*domain.OrgRole, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrgRoleByID", ctx, orgID, roleID)
+	ret0, _ := ret[0].(*domain.OrgRole)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgRoleByID indicates an expected call of GetOrgRoleByID.
+func (mr *MockOrgRepositoryMockRecorder) GetOrgRoleByID(ctx, orgID, roleID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgRoleByID", reflect.TypeOf((*MockOrgRepository)(nil).GetOrgRoleByID), ctx, orgID, roleID)
+}
+
+// GetOrganizationByID mocks base method.
+func (m *MockOrgRepository) GetOrganizationByID(ctx context.Context, id string) (*domain.Organization, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrganizationByID", ctx, id)
 	ret0, _ := ret[0].(*domain.Organization)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindBySlug indicates an expected call of FindBySlug.
-func (mr *MockRepositoryMockRecorder) FindBySlug(ctx, slug any) *gomock.Call {
+// GetOrganizationByID indicates an expected call of GetOrganizationByID.
+func (mr *MockOrgRepositoryMockRecorder) GetOrganizationByID(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindBySlug", reflect.TypeOf((*MockRepository)(nil).FindBySlug), ctx, slug)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrganizationByID", reflect.TypeOf((*MockOrgRepository)(nil).GetOrganizationByID), ctx, id)
 }
 
-// FindInvitationByEmailAndOrg mocks base method.
-func (m *MockRepository) FindInvitationByEmailAndOrg(ctx context.Context, email, organizationID string) (*domain.Invitation, error) {
+// ListOrgMembers mocks base method.
+func (m *MockOrgRepository) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) (*domain.ListOrgMembersResult, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindInvitationByEmailAndOrg", ctx, email, organizationID)
-	ret0, _ := ret[0].(*domain.Invitation)
+	ret := m.ctrl.Call(m, "ListOrgMembers", ctx, input)
+	ret0, _ := ret[0].(*domain.ListOrgMembersResult)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindInvitationByEmailAndOrg indicates an expected call of FindInvitationByEmailAndOrg.
-func (mr *MockRepositoryMockRecorder) FindInvitationByEmailAndOrg(ctx, email, organizationID any) *gomock.Call {
+// ListOrgMembers indicates an expected call of ListOrgMembers.
+func (mr *MockOrgRepositoryMockRecorder) ListOrgMembers(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindInvitationByEmailAndOrg", reflect.TypeOf((*MockRepository)(nil).FindInvitationByEmailAndOrg), ctx, email, organizationID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgMembers", reflect.TypeOf((*MockOrgRepository)(nil).ListOrgMembers), ctx, input)
 }
 
-// FindInvitationByID mocks base method.
-func (m *MockRepository) FindInvitationByID(ctx context.Context, id string) (*domain.Invitation, error) {
+// ListOrgRoles mocks base method.
+func (m *MockOrgRepository) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput) (*domain.ListOrgRolesResult, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindInvitationByID", ctx, id)
-	ret0, _ := ret[0].(*domain.Invitation)
+	ret := m.ctrl.Call(m, "ListOrgRoles", ctx, input)
+	ret0, _ := ret[0].(*domain.ListOrgRolesResult)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindInvitationByID indicates an expected call of FindInvitationByID.
-func (mr *MockRepositoryMockRecorder) FindInvitationByID(ctx, id any) *gomock.Call {
+// ListOrgRoles indicates an expected call of ListOrgRoles.
+func (mr *MockOrgRepositoryMockRecorder) ListOrgRoles(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindInvitationByID", reflect.TypeOf((*MockRepository)(nil).FindInvitationByID), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgRoles", reflect.TypeOf((*MockOrgRepository)(nil).ListOrgRoles), ctx, input)
 }
 
-// FindInvitationByToken mocks base method.
-func (m *MockRepository) FindInvitationByToken(ctx context.Context, token string) (*domain.Invitation, error) {
+// ListOrganizations mocks base method.
+func (m *MockOrgRepository) ListOrganizations(ctx context.Context, input domain.ListOrganizationsInput) (*domain.ListOrganizationsResult, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindInvitationByToken", ctx, token)
-	ret0, _ := ret[0].(*domain.Invitation)
+	ret := m.ctrl.Call(m, "ListOrganizations", ctx, input)
+	ret0, _ := ret[0].(*domain.ListOrganizationsResult)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindInvitationByToken indicates an expected call of FindInvitationByToken.
-func (mr *MockRepositoryMockRecorder) FindInvitationByToken(ctx, token any) *gomock.Call {
+// ListOrganizations indicates an expected call of ListOrganizations.
+func (mr *MockOrgRepositoryMockRecorder) ListOrganizations(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindInvitationByToken", reflect.TypeOf((*MockRepository)(nil).FindInvitationByToken), ctx, token)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrganizations", reflect.TypeOf((*MockOrgRepository)(nil).ListOrganizations), ctx, input)
 }
 
-// FindMemberByID mocks base method.
-func (m *MockRepository) FindMemberByID(ctx context.Context, id string) (*domain.Member, error) {
+// SoftDeleteOrgMember mocks base method.
+func (m *MockOrgRepository) SoftDeleteOrgMember(ctx context.Context, orgID, memberID, deletedByID string) (*domain.OrgMember, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindMemberByID", ctx, id)
-	ret0, _ := ret[0].(*domain.Member)
+	ret := m.ctrl.Call(m, "SoftDeleteOrgMember", ctx, orgID, memberID, deletedByID)
+	ret0, _ := ret[0].(*domain.OrgMember)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindMemberByID indicates an expected call of FindMemberByID.
-func (mr *MockRepositoryMockRecorder) FindMemberByID(ctx, id any) *gomock.Call {
+// SoftDeleteOrgMember indicates an expected call of SoftDeleteOrgMember.
+func (mr *MockOrgRepositoryMockRecorder) SoftDeleteOrgMember(ctx, orgID, memberID, deletedByID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindMemberByID", reflect.TypeOf((*MockRepository)(nil).FindMemberByID), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SoftDeleteOrgMember", reflect.TypeOf((*MockOrgRepository)(nil).SoftDeleteOrgMember), ctx, orgID, memberID, deletedByID)
 }
 
-// FindMemberByUserAndOrg mocks base method.
-func (m *MockRepository) FindMemberByUserAndOrg(ctx context.Context, userID, organizationID string) (*domain.Member, error) {
+// SoftDeleteOrgRole mocks base method.
+func (m *MockOrgRepository) SoftDeleteOrgRole(ctx context.Context, orgID, roleID, deletedByID string) (*domain.OrgRole, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindMemberByUserAndOrg", ctx, userID, organizationID)
-	ret0, _ := ret[0].(*domain.Member)
+	ret := m.ctrl.Call(m, "SoftDeleteOrgRole", ctx, orgID, roleID, deletedByID)
+	ret0, _ := ret[0].(*domain.OrgRole)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindMemberByUserAndOrg indicates an expected call of FindMemberByUserAndOrg.
-func (mr *MockRepositoryMockRecorder) FindMemberByUserAndOrg(ctx, userID, organizationID any) *gomock.Call {
+// SoftDeleteOrgRole indicates an expected call of SoftDeleteOrgRole.
+func (mr *MockOrgRepositoryMockRecorder) SoftDeleteOrgRole(ctx, orgID, roleID, deletedByID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindMemberByUserAndOrg", reflect.TypeOf((*MockRepository)(nil).FindMemberByUserAndOrg), ctx, userID, organizationID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SoftDeleteOrgRole", reflect.TypeOf((*MockOrgRepository)(nil).SoftDeleteOrgRole), ctx, orgID, roleID, deletedByID)
 }
 
-// List mocks base method.
-func (m *MockRepository) List(ctx context.Context, page, limit int) ([]*domain.Organization, int64, error) {
+// SoftDeleteOrganization mocks base method.
+func (m *MockOrgRepository) SoftDeleteOrganization(ctx context.Context, id, deletedByID string) (*domain.Organization, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "List", ctx, page, limit)
-	ret0, _ := ret[0].([]*domain.Organization)
-	ret1, _ := ret[1].(int64)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
-}
-
-// List indicates an expected call of List.
-func (mr *MockRepositoryMockRecorder) List(ctx, page, limit any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockRepository)(nil).List), ctx, page, limit)
-}
-
-// ListByOwnerID mocks base method.
-func (m *MockRepository) ListByOwnerID(ctx context.Context, ownerID string) ([]*domain.Organization, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListByOwnerID", ctx, ownerID)
-	ret0, _ := ret[0].([]*domain.Organization)
+	ret := m.ctrl.Call(m, "SoftDeleteOrganization", ctx, id, deletedByID)
+	ret0, _ := ret[0].(*domain.Organization)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// ListByOwnerID indicates an expected call of ListByOwnerID.
-func (mr *MockRepositoryMockRecorder) ListByOwnerID(ctx, ownerID any) *gomock.Call {
+// SoftDeleteOrganization indicates an expected call of SoftDeleteOrganization.
+func (mr *MockOrgRepositoryMockRecorder) SoftDeleteOrganization(ctx, id, deletedByID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListByOwnerID", reflect.TypeOf((*MockRepository)(nil).ListByOwnerID), ctx, ownerID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SoftDeleteOrganization", reflect.TypeOf((*MockOrgRepository)(nil).SoftDeleteOrganization), ctx, id, deletedByID)
 }
 
-// ListInvitations mocks base method.
-func (m *MockRepository) ListInvitations(ctx context.Context, organizationID string) ([]*domain.Invitation, error) {
+// UpdateOrgMember mocks base method.
+func (m *MockOrgRepository) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMemberInput) (*domain.OrgMember, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListInvitations", ctx, organizationID)
-	ret0, _ := ret[0].([]*domain.Invitation)
+	ret := m.ctrl.Call(m, "UpdateOrgMember", ctx, input)
+	ret0, _ := ret[0].(*domain.OrgMember)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// ListInvitations indicates an expected call of ListInvitations.
-func (mr *MockRepositoryMockRecorder) ListInvitations(ctx, organizationID any) *gomock.Call {
+// UpdateOrgMember indicates an expected call of UpdateOrgMember.
+func (mr *MockOrgRepositoryMockRecorder) UpdateOrgMember(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListInvitations", reflect.TypeOf((*MockRepository)(nil).ListInvitations), ctx, organizationID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOrgMember", reflect.TypeOf((*MockOrgRepository)(nil).UpdateOrgMember), ctx, input)
 }
 
-// ListMembers mocks base method.
-func (m *MockRepository) ListMembers(ctx context.Context, organizationID string) ([]*domain.Member, error) {
+// UpdateOrgRole mocks base method.
+func (m *MockOrgRepository) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleInput) (*domain.OrgRole, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListMembers", ctx, organizationID)
-	ret0, _ := ret[0].([]*domain.Member)
+	ret := m.ctrl.Call(m, "UpdateOrgRole", ctx, input)
+	ret0, _ := ret[0].(*domain.OrgRole)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// ListMembers indicates an expected call of ListMembers.
-func (mr *MockRepositoryMockRecorder) ListMembers(ctx, organizationID any) *gomock.Call {
+// UpdateOrgRole indicates an expected call of UpdateOrgRole.
+func (mr *MockOrgRepositoryMockRecorder) UpdateOrgRole(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListMembers", reflect.TypeOf((*MockRepository)(nil).ListMembers), ctx, organizationID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOrgRole", reflect.TypeOf((*MockOrgRepository)(nil).UpdateOrgRole), ctx, input)
 }
 
-// Save mocks base method.
-func (m *MockRepository) Save(ctx context.Context, org *domain.Organization) error {
+// UpdateOrganization mocks base method.
+func (m *MockOrgRepository) UpdateOrganization(ctx context.Context, input domain.UpdateOrganizationInput) (*domain.Organization, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Save", ctx, org)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret := m.ctrl.Call(m, "UpdateOrganization", ctx, input)
+	ret0, _ := ret[0].(*domain.Organization)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
-// Save indicates an expected call of Save.
-func (mr *MockRepositoryMockRecorder) Save(ctx, org any) *gomock.Call {
+// UpdateOrganization indicates an expected call of UpdateOrganization.
+func (mr *MockOrgRepositoryMockRecorder) UpdateOrganization(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRepository)(nil).Save), ctx, org)
-}
-
-// SaveInvitation mocks base method.
-func (m *MockRepository) SaveInvitation(ctx context.Context, inv *domain.Invitation) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SaveInvitation", ctx, inv)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// SaveInvitation indicates an expected call of SaveInvitation.
-func (mr *MockRepositoryMockRecorder) SaveInvitation(ctx, inv any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveInvitation", reflect.TypeOf((*MockRepository)(nil).SaveInvitation), ctx, inv)
-}
-
-// SaveMember mocks base method.
-func (m_2 *MockRepository) SaveMember(ctx context.Context, m *domain.Member) error {
-	m_2.ctrl.T.Helper()
-	ret := m_2.ctrl.Call(m_2, "SaveMember", ctx, m)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// SaveMember indicates an expected call of SaveMember.
-func (mr *MockRepositoryMockRecorder) SaveMember(ctx, m any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveMember", reflect.TypeOf((*MockRepository)(nil).SaveMember), ctx, m)
-}
-
-// Update mocks base method.
-func (m *MockRepository) Update(ctx context.Context, org *domain.Organization) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Update", ctx, org)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Update indicates an expected call of Update.
-func (mr *MockRepositoryMockRecorder) Update(ctx, org any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockRepository)(nil).Update), ctx, org)
-}
-
-// UpdateInvitation mocks base method.
-func (m *MockRepository) UpdateInvitation(ctx context.Context, inv *domain.Invitation) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateInvitation", ctx, inv)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// UpdateInvitation indicates an expected call of UpdateInvitation.
-func (mr *MockRepositoryMockRecorder) UpdateInvitation(ctx, inv any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateInvitation", reflect.TypeOf((*MockRepository)(nil).UpdateInvitation), ctx, inv)
-}
-
-// UpdateMember mocks base method.
-func (m_2 *MockRepository) UpdateMember(ctx context.Context, m *domain.Member) error {
-	m_2.ctrl.T.Helper()
-	ret := m_2.ctrl.Call(m_2, "UpdateMember", ctx, m)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// UpdateMember indicates an expected call of UpdateMember.
-func (mr *MockRepositoryMockRecorder) UpdateMember(ctx, m any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateMember", reflect.TypeOf((*MockRepository)(nil).UpdateMember), ctx, m)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOrganization", reflect.TypeOf((*MockOrgRepository)(nil).UpdateOrganization), ctx, input)
 }
