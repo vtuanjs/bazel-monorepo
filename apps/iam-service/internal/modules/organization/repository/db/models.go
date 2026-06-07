@@ -7,37 +7,48 @@ import (
 )
 
 type Organization struct {
-	ID        string
-	Name      string
-	Slug      string
-	ParentID  *string
-	OwnerID   string
-	Status    string
-	Metadata  []byte
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID          string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
+	App         string
+	Name        string
+	LogoURL     *string
+	Locked      bool
+	Metadata    []byte
+	Address     *string
+	OwnerID     *string
 }
 
-type OrganizationInvitation struct {
-	ID             string
-	OrganizationID string
-	Email          string
-	RoleID         string
-	InvitedBy      string
-	Token          string
-	Status         string
-	ExpiresAt      time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+type OrgRole struct {
+	ID          string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
+	Name        string
+	IsSystem    bool
+	OrgID       string
+	Description *string
 }
 
-type OrganizationMember struct {
-	ID             string
-	OrganizationID string
-	UserID         string
-	RoleID         string
-	Status         string
-	JoinedAt       time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+type OrgMember struct {
+	ID            string
+	CreatedAt     time.Time
+	UpdatedAt     *time.Time
+	DeletedAt     *time.Time
+	Version       int32
+	CreatedByID   *string
+	UpdatedByID   *string
+	OrgID         string
+	UserID        string
+	RoleID        string
+	Disabled      bool
+	JobTitle      *string
+	IsMainContact *bool
 }

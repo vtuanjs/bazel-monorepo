@@ -17,32 +17,32 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
-// MockRepository is a mock of Repository interface.
-type MockRepository struct {
+// MockTokenRepository is a mock of TokenRepository interface.
+type MockTokenRepository struct {
 	ctrl     *gomock.Controller
-	recorder *MockRepositoryMockRecorder
+	recorder *MockTokenRepositoryMockRecorder
 	isgomock struct{}
 }
 
-// MockRepositoryMockRecorder is the mock recorder for MockRepository.
-type MockRepositoryMockRecorder struct {
-	mock *MockRepository
+// MockTokenRepositoryMockRecorder is the mock recorder for MockTokenRepository.
+type MockTokenRepositoryMockRecorder struct {
+	mock *MockTokenRepository
 }
 
-// NewMockRepository creates a new mock instance.
-func NewMockRepository(ctrl *gomock.Controller) *MockRepository {
-	mock := &MockRepository{ctrl: ctrl}
-	mock.recorder = &MockRepositoryMockRecorder{mock}
+// NewMockTokenRepository creates a new mock instance.
+func NewMockTokenRepository(ctrl *gomock.Controller) *MockTokenRepository {
+	mock := &MockTokenRepository{ctrl: ctrl}
+	mock.recorder = &MockTokenRepositoryMockRecorder{mock}
 	return mock
 }
 
 // EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockRepository) EXPECT() *MockRepositoryMockRecorder {
+func (m *MockTokenRepository) EXPECT() *MockTokenRepositoryMockRecorder {
 	return m.recorder
 }
 
 // DeleteExpired mocks base method.
-func (m *MockRepository) DeleteExpired(ctx context.Context) error {
+func (m *MockTokenRepository) DeleteExpired(ctx context.Context) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "DeleteExpired", ctx)
 	ret0, _ := ret[0].(error)
@@ -50,13 +50,13 @@ func (m *MockRepository) DeleteExpired(ctx context.Context) error {
 }
 
 // DeleteExpired indicates an expected call of DeleteExpired.
-func (mr *MockRepositoryMockRecorder) DeleteExpired(ctx any) *gomock.Call {
+func (mr *MockTokenRepositoryMockRecorder) DeleteExpired(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteExpired", reflect.TypeOf((*MockRepository)(nil).DeleteExpired), ctx)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteExpired", reflect.TypeOf((*MockTokenRepository)(nil).DeleteExpired), ctx)
 }
 
 // FindByJTI mocks base method.
-func (m *MockRepository) FindByJTI(ctx context.Context, jti string) (*domain.Token, error) {
+func (m *MockTokenRepository) FindByJTI(ctx context.Context, jti string) (*domain.Token, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindByJTI", ctx, jti)
 	ret0, _ := ret[0].(*domain.Token)
@@ -65,13 +65,13 @@ func (m *MockRepository) FindByJTI(ctx context.Context, jti string) (*domain.Tok
 }
 
 // FindByJTI indicates an expected call of FindByJTI.
-func (mr *MockRepositoryMockRecorder) FindByJTI(ctx, jti any) *gomock.Call {
+func (mr *MockTokenRepositoryMockRecorder) FindByJTI(ctx, jti any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByJTI", reflect.TypeOf((*MockRepository)(nil).FindByJTI), ctx, jti)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByJTI", reflect.TypeOf((*MockTokenRepository)(nil).FindByJTI), ctx, jti)
 }
 
 // RevokeAllForUser mocks base method.
-func (m *MockRepository) RevokeAllForUser(ctx context.Context, userID string) error {
+func (m *MockTokenRepository) RevokeAllForUser(ctx context.Context, userID string) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "RevokeAllForUser", ctx, userID)
 	ret0, _ := ret[0].(error)
@@ -79,13 +79,13 @@ func (m *MockRepository) RevokeAllForUser(ctx context.Context, userID string) er
 }
 
 // RevokeAllForUser indicates an expected call of RevokeAllForUser.
-func (mr *MockRepositoryMockRecorder) RevokeAllForUser(ctx, userID any) *gomock.Call {
+func (mr *MockTokenRepositoryMockRecorder) RevokeAllForUser(ctx, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeAllForUser", reflect.TypeOf((*MockRepository)(nil).RevokeAllForUser), ctx, userID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeAllForUser", reflect.TypeOf((*MockTokenRepository)(nil).RevokeAllForUser), ctx, userID)
 }
 
 // Save mocks base method.
-func (m *MockRepository) Save(ctx context.Context, t *domain.Token) error {
+func (m *MockTokenRepository) Save(ctx context.Context, t *domain.Token) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", ctx, t)
 	ret0, _ := ret[0].(error)
@@ -93,7 +93,7 @@ func (m *MockRepository) Save(ctx context.Context, t *domain.Token) error {
 }
 
 // Save indicates an expected call of Save.
-func (mr *MockRepositoryMockRecorder) Save(ctx, t any) *gomock.Call {
+func (mr *MockTokenRepositoryMockRecorder) Save(ctx, t any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRepository)(nil).Save), ctx, t)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockTokenRepository)(nil).Save), ctx, t)
 }

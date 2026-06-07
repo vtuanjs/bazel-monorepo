@@ -37,6 +37,11 @@ doctor:
 generate:
     bazel run //:gazelle
 
+# Regenerate proto stubs: Go stubs (not committed) + TS stubs (commit libs/ts/api-client/src/gen/)
+proto:
+    bazel build //proto/...
+    cd proto && buf generate --template buf.gen.ts.yaml
+
 # Build OCI image for any app (required after every change)
 # Prefers load_linux (Linux binary for Docker) with fallback to load (native arch)
 # Usage: just build payments | just build web

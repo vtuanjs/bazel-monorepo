@@ -24,8 +24,6 @@ go_library(
 go_test(
     name = "tracing_test",
     srcs = ["tracing_test.go"],
-    deps = [
-        ":tracing",
-        "@com_github_stretchr_testify//assert",
-    ],
+    embed = [":tracing"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

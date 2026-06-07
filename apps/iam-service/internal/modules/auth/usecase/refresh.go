@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
-func (c *Command) Refresh(ctx context.Context, in RefreshInput) (*TokenPairOutput, error) {
-	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, in.RefreshToken)
+func (c *Command) GenerateToken(ctx context.Context, refreshToken string) (*authdomain.GenerateTokenOutput, error) {
+	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, refreshToken)
 	if err != nil || parsed.Kind != string(tokendomain.KindRefresh) {
 		return nil, fmt.Errorf("invalid refresh token")
 	}
@@ -28,5 +29,14 @@ func (c *Command) Refresh(ctx context.Context, in RefreshInput) (*TokenPairOutpu
 	if err != nil {
 		return nil, userdomain.ErrNotFound
 	}
-	return c.issueTokenPair(ctx, u)
+	pair, err := c.issueTokenPair(ctx, u)
+	if err != nil {
+		return nil, err
+	}
+	return &authdomain.GenerateTokenOutput{
+		AccessToken:           pair.AccessToken,
+		AccessTokenExpiresAt:  pair.AccessExpiry.UnixMilli(),
+		RefreshToken:          pair.RefreshToken,
+		RefreshTokenExpiresAt: pair.RefreshExpiry.UnixMilli(),
+	}, nil
 }

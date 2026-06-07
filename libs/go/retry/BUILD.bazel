@@ -10,8 +10,6 @@ go_library(
 go_test(
     name = "retry_test",
     srcs = ["retry_test.go"],
-    deps = [
-        ":retry",
-        "@com_github_stretchr_testify//assert",
-    ],
+    embed = [":retry"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

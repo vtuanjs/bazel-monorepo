@@ -3,6 +3,8 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 > **Every change must be tested before shipping. If no test exists for the changed behavior, write one.**
+> **After any edit, run `just check` to verify (gazelle + build + test all).**
+> **After editing any `.proto` file, run `just proto` to regenerate the stubs.**
 
 ## Commands
 
@@ -17,9 +19,8 @@ bazel test //apps/payments/internal/persistence:persistence_test --test_env=DB_U
 just check                    # gazelle + build + test all (run before pushing)
 
 # Code generation (run after adding Go imports or editing protos)
-bazel run //:gazelle
-bazel build //proto/...       # Go proto stubs (not committed)
-cd proto && buf generate --template buf.gen.ts.yaml  # TS stubs (commit to libs/ts/api-client/src/gen/)
+just generate                 # bazel run //:gazelle
+just proto                    # Go stubs → libs/go/buf/ + TS stubs → libs/ts/api-client/src/gen/ (both committed)
 
 # Local dev
 just deps                     # start infra (Postgres :5432, Redis :6379, NATS :4222)
@@ -47,7 +48,7 @@ deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 
 1. Apps never import other apps — cross-app calls go through proto-defined gRPC.
 2. TS ↔ Go cross-language imports are forbidden; use `proto/` for contracts.
-3. Go proto stubs are **not** committed; TS proto stubs **are** committed to `libs/ts/api-client/src/gen/`.
+3. Both Go proto stubs (`libs/go/buf/`) and TS proto stubs (`libs/ts/api-client/src/gen/`) are committed.
 4. `deployments/terraform/` is invisible to Bazel.
 5. Never edit a released proto version — use a new `v2/` directory for breaking changes.
 6. DB migrations follow expand-contract: add nullable columns before code references them.

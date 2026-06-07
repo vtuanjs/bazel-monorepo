@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package iam.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
+
+message CheckRequest {
+  string type = 1;
+}
+
+message CheckResponse {
+  string status = 1;
+}
+
+service HealthService {
+  rpc Check(CheckRequest) returns (CheckResponse) {}
+}

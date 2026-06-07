@@ -1,0 +1,171 @@
+{
+  "meta": {
+    "service": "iam-service",
+    "root": "apps/iam-service",
+    "proto_root": "proto/iam/v1",
+    "reference": "apps/iam-service/architect.md"
+  },
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "Database migrations",
+      "description": "Write goose migration files to create all new tables defined in architect.md. The existing migrations (001-004) must not be modified. Each migration file must begin with '-- +goose Up' and '-- +goose Down' sections.",
+      "depends_on": [],
+      "files": [
+        "apps/iam-service/sql/migration/005_permissions.sql",
+        "apps/iam-service/sql/migration/006_feature_flags.sql",
+        "apps/iam-service/sql/migration/007_config.sql",
+        "apps/iam-service/sql/migration/008_org_overwrite.sql"
+      ],
+      "steps": [
+        "005_permissions.sql — create tables: permissions (id TEXT PK, name TEXT NOT NULL, type TEXT NOT NULL, display_order INT NOT NULL DEFAULT 50, deleted_at TIMESTAMPTZ) and internal_permissions (same shape)",
+        "006_feature_flags.sql — create tables: feature_flags (id TEXT PK, standard audit cols, name TEXT NOT NULL UNIQUE, description TEXT, enabled BOOLEAN NOT NULL DEFAULT FALSE, org_percentage SMALLINT NOT NULL DEFAULT 0 CHECK (org_percentage BETWEEN 0 AND 100)) and feature_flag_orgs (id TEXT UNIQUE NOT NULL DEFAULT uuid_generate_v7(), created_at, created_by_id, feature_flag_id TEXT REFERENCES feature_flags(id), org_id TEXT REFERENCES organizations(id), PRIMARY KEY (feature_flag_id, org_id))",
+        "007_config.sql — create tables: config_keys (id TEXT PK, standard audit cols, name TEXT NOT NULL UNIQUE, description TEXT, value_type TEXT NOT NULL DEFAULT 'string') and org_configs (id TEXT PK DEFAULT uuid_generate_v7(), standard audit cols, org_id TEXT NOT NULL REFERENCES organizations(id), key_id TEXT NOT NULL REFERENCES config_keys(id), value TEXT NOT NULL, UNIQUE (org_id, key_id))",
+        "008_org_overwrite.sql — drop and recreate: org_roles (id TEXT PK DEFAULT uuid_generate_v7(), standard audit cols, name TEXT NOT NULL, is_system BOOLEAN NOT NULL DEFAULT FALSE, org_id TEXT NOT NULL REFERENCES organizations(id), description TEXT, UNIQUE (org_id, id)), org_roles_on_permissions (id TEXT UNIQUE NOT NULL DEFAULT uuid_generate_v7(), created_at, created_by_id, role_id TEXT NOT NULL REFERENCES org_roles(id), permission_id TEXT NOT NULL REFERENCES permissions(id), PRIMARY KEY (role_id, permission_id)), org_members (id TEXT PK DEFAULT uuid_generate_v7(), standard audit cols, org_id TEXT NOT NULL REFERENCES organizations(id), user_id TEXT NOT NULL REFERENCES users(id), role_id TEXT NOT NULL, disabled BOOLEAN NOT NULL DEFAULT FALSE, job_title TEXT, is_main_contact BOOLEAN, UNIQUE (user_id, org_id), FOREIGN KEY (org_id, role_id) REFERENCES org_roles (org_id, id))"
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Proto definitions",
+      "description": "Write proto3 files for the three new services following the existing file-per-service convention in proto/iam/v1/. All message and field definitions must exactly match architect.md. After writing, run: cd proto && buf generate --template buf.gen.go.yaml",
+      "depends_on": [],
+      "files": [
+        "proto/iam/v1/organization.proto",
+        "proto/iam/v1/feature_flag.proto",
+        "proto/iam/v1/org_config.proto"
+      ],
+      "steps": [
+        "organization.proto — declare package iam.v1, import common.proto; define messages: PermissionMessage (id, name, type, display_order), RoleMessage, OrganizationMessage, OrgRoleMessage, OrgMemberMessage, and all request/response pairs for OrganizationService (CRUD orgs + CRUD org_roles + CRUD org_members); service auth: JWT + is_internal for all write RPCs",
+        "feature_flag.proto — define FeatureFlagMessage and all request/response pairs for FeatureFlagService: UpdateFeatureFlag, GetFeatureFlag, ListFeatureFlags, AddFeatureFlagOrgs, RemoveFeatureFlagOrgs, IsFeatureEnabled",
+        "org_config.proto — define OrgConfigMessage and all request/response pairs for OrgConfigService: SetOrgConfig, DeleteOrgConfig, GetOrgConfig, ListOrgConfigs; key field carries config_keys.name slug (not key_id)",
+        "Run: cd proto && buf generate --template buf.gen.go.yaml to generate Go stubs into libs/go/buf/iam/v1/"
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Module: organization (complete rewrite)",
+      "description": "Rewrite the organization module to match architect.md. The domain/ and repository/ stubs already exist but reference an old schema (slug, organization_members, organization_invitations). Rewrite all layers: domain types, repository queries and postgres.go, and add missing usecase + transport layers.",
+      "depends_on": ["T01", "T02"],
+      "files": [
+        "apps/iam-service/internal/modules/organization/domain/organization.go",
+        "apps/iam-service/internal/modules/organization/domain/errors.go",
+        "apps/iam-service/internal/modules/organization/domain/repository.go",
+        "apps/iam-service/internal/modules/organization/repository/queries/organization.sql",
+        "apps/iam-service/internal/modules/organization/repository/postgres.go",
+        "apps/iam-service/internal/modules/organization/usecase/abtraction.go",
+        "apps/iam-service/internal/modules/organization/usecase/create_organization.go",
+        "apps/iam-service/internal/modules/organization/usecase/update_organization.go",
+        "apps/iam-service/internal/modules/organization/usecase/delete_organization.go",
+        "apps/iam-service/internal/modules/organization/usecase/get_organization.go",
+        "apps/iam-service/internal/modules/organization/usecase/list_organizations.go",
+        "apps/iam-service/internal/modules/organization/usecase/create_org_role.go",
+        "apps/iam-service/internal/modules/organization/usecase/update_org_role.go",
+        "apps/iam-service/internal/modules/organization/usecase/delete_org_role.go",
+        "apps/iam-service/internal/modules/organization/usecase/get_org_role.go",
+        "apps/iam-service/internal/modules/organization/usecase/list_org_roles.go",
+        "apps/iam-service/internal/modules/organization/usecase/create_org_member.go",
+        "apps/iam-service/internal/modules/organization/usecase/update_org_member.go",
+        "apps/iam-service/internal/modules/organization/usecase/delete_org_member.go",
+        "apps/iam-service/internal/modules/organization/usecase/get_org_member.go",
+        "apps/iam-service/internal/modules/organization/usecase/list_org_members.go",
+        "apps/iam-service/internal/modules/organization/transport/handler.go",
+        "apps/iam-service/sqlc.yaml"
+      ],
+      "steps": [
+        "domain/organization.go — define Go types: Organization, OrgRole, OrgMember, OrgRoleWithPermissions, OrgMemberWithUser matching the new DDL; define input/output DTOs used by usecase",
+        "domain/errors.go — define typed errors: ErrOrganizationNotFound, ErrOrgRoleNotFound, ErrOrgMemberNotFound, ErrOrgRoleIsSystem (system roles cannot be deleted), ErrOrgMemberAlreadyExists using errs.NewXxxError",
+        "domain/repository.go — define Repository interface with methods for all CRUD operations on organizations, org_roles, org_members; add //go:generate mockgen directive",
+        "repository/queries/organization.sql — write sqlc queries for: InsertOrganization, GetOrganizationByID, UpdateOrganization, SoftDeleteOrganization, ListOrganizations (with pagination), CountOrganizations; InsertOrgRole, GetOrgRoleByID, UpdateOrgRole, SoftDeleteOrgRole, ListOrgRoles; InsertOrgMember, GetOrgMemberByID, UpdateOrgMember, SoftDeleteOrgMember, ListOrgMembers; use dynamic filter pattern where applicable",
+        "Add sqlc.yaml entry for organization module (same options block as existing modules, schema: sql/migration, queries: internal/modules/organization/repository/queries, out: internal/modules/organization/repository/db)",
+        "Run: just sqlc iam — regenerates repository/db/ and repository/mock/querier.go",
+        "repository/postgres.go — implement domain.Repository backed by the sqlc Querier",
+        "usecase/abtraction.go — define OrgCommandPort and OrgQueryPort interfaces; define Command{Repos} and Query{Repos} structs with NewCommand/NewQuery constructors; add //go:generate mockgen directive",
+        "usecase/*.go — one file per operation (create_organization.go, update_organization.go, etc.); all writes are transactional; system role guard in delete_org_role.go",
+        "transport/handler.go — implement iamv1connect.OrganizationServiceHandler; map proto ↔ usecase DTOs; apply JWT + is_internal interceptor to all handlers"
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "Module: feature_flag",
+      "description": "Implement the feature_flag module end-to-end. Feature flags are created/deleted via migration only — the module has no create/delete RPCs. IsFeatureEnabled uses deterministic hash rollout.",
+      "depends_on": ["T01", "T02"],
+      "files": [
+        "apps/iam-service/internal/modules/feature_flag/domain/feature_flag.go",
+        "apps/iam-service/internal/modules/feature_flag/domain/errors.go",
+        "apps/iam-service/internal/modules/feature_flag/domain/repository.go",
+        "apps/iam-service/internal/modules/feature_flag/repository/queries/feature_flag.sql",
+        "apps/iam-service/internal/modules/feature_flag/repository/postgres.go",
+        "apps/iam-service/internal/modules/feature_flag/usecase/abtraction.go",
+        "apps/iam-service/internal/modules/feature_flag/usecase/update_feature_flag.go",
+        "apps/iam-service/internal/modules/feature_flag/usecase/get_feature_flag.go",
+        "apps/iam-service/internal/modules/feature_flag/usecase/list_feature_flags.go",
+        "apps/iam-service/internal/modules/feature_flag/usecase/add_orgs.go",
+        "apps/iam-service/internal/modules/feature_flag/usecase/remove_orgs.go",
+        "apps/iam-service/internal/modules/feature_flag/usecase/is_enabled.go",
+        "apps/iam-service/internal/modules/feature_flag/transport/handler.go",
+        "apps/iam-service/sqlc.yaml"
+      ],
+      "steps": [
+        "domain/feature_flag.go — define types: FeatureFlag, FeatureFlagOrg; DTOs for update and query output",
+        "domain/errors.go — define ErrFeatureFlagNotFound using errs.NewNotFoundError",
+        "domain/repository.go — define Repository interface: GetByID, GetByName, List, Update, AddOrgs, RemoveOrgs, ListOrgsByFlagID; add //go:generate mockgen directive",
+        "repository/queries/feature_flag.sql — write sqlc queries: GetFeatureFlagByID, GetFeatureFlagByName, UpdateFeatureFlag, ListFeatureFlags, CountFeatureFlags, InsertFeatureFlagOrg (batch), DeleteFeatureFlagOrg (batch), ListOrgsByFlagID, ExistsFeatureFlagOrg",
+        "Add sqlc.yaml entry for feature_flag module; run: just sqlc iam",
+        "repository/postgres.go — implement domain.Repository",
+        "usecase/abtraction.go — define FeatureFlagCommandPort and FeatureFlagQueryPort interfaces; Command and Query structs; add //go:generate mockgen directive",
+        "usecase/is_enabled.go — implement IsFeatureEnabled with evaluation order from architect.md: (1) not found → false, (2) enabled==false → false, (3) org in feature_flag_orgs → true, (4) hash(flag_id+org_id)%100 < org_percentage → true/false, (5) false",
+        "usecase/update_feature_flag.go, get_feature_flag.go, list_feature_flags.go, add_orgs.go, remove_orgs.go — standard CRUD patterns",
+        "transport/handler.go — implement iamv1connect.FeatureFlagServiceHandler; IsFeatureEnabled requires JWT only; all other handlers require JWT + is_internal"
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "Module: org_config",
+      "description": "Implement the org_config module end-to-end. config_keys are managed via migration only. The usecase resolves config_keys.name (passed by caller) to config_keys.id before writing to org_configs.",
+      "depends_on": ["T01", "T02"],
+      "files": [
+        "apps/iam-service/internal/modules/org_config/domain/org_config.go",
+        "apps/iam-service/internal/modules/org_config/domain/errors.go",
+        "apps/iam-service/internal/modules/org_config/domain/repository.go",
+        "apps/iam-service/internal/modules/org_config/repository/queries/org_config.sql",
+        "apps/iam-service/internal/modules/org_config/repository/postgres.go",
+        "apps/iam-service/internal/modules/org_config/usecase/abtraction.go",
+        "apps/iam-service/internal/modules/org_config/usecase/set_org_config.go",
+        "apps/iam-service/internal/modules/org_config/usecase/delete_org_config.go",
+        "apps/iam-service/internal/modules/org_config/usecase/get_org_config.go",
+        "apps/iam-service/internal/modules/org_config/usecase/list_org_configs.go",
+        "apps/iam-service/internal/modules/org_config/transport/handler.go",
+        "apps/iam-service/sqlc.yaml"
+      ],
+      "steps": [
+        "domain/org_config.go — define types: ConfigKey (id, name, value_type), OrgConfig (id, org_id, key_id, key_name, value); DTOs for set/get/list",
+        "domain/errors.go — define ErrConfigKeyNotFound, ErrOrgConfigNotFound using errs.NewNotFoundError",
+        "domain/repository.go — define Repository interface: GetConfigKeyByName, UpsertOrgConfig, DeleteOrgConfig, GetOrgConfigByKey, ListOrgConfigs; add //go:generate mockgen directive",
+        "repository/queries/org_config.sql — write sqlc queries: GetConfigKeyByName, GetConfigKeyByID, UpsertOrgConfig (INSERT ... ON CONFLICT (org_id, key_id) DO UPDATE SET value=...), GetOrgConfigByKeyID, SoftDeleteOrgConfig, ListOrgConfigs (join with config_keys to return key name), CountOrgConfigs",
+        "Add sqlc.yaml entry for org_config module; run: just sqlc iam",
+        "repository/postgres.go — implement domain.Repository; UpsertOrgConfig resolves key name → key_id via GetConfigKeyByName before calling the sqlc upsert",
+        "usecase/abtraction.go — define OrgConfigCommandPort and OrgConfigQueryPort; Command and Query structs; add //go:generate mockgen directive",
+        "usecase/set_org_config.go — resolve key name → id (returns NOT_FOUND if key unregistered), then upsert; transactional",
+        "usecase/delete_org_config.go, get_org_config.go, list_org_configs.go — standard patterns",
+        "transport/handler.go — implement iamv1connect.OrgConfigServiceHandler; SetOrgConfig and DeleteOrgConfig require JWT + is_internal; GetOrgConfig and ListOrgConfigs require JWT + caller's org_id matches request org_id"
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "Wire main.go",
+      "description": "Update cmd/api/main.go to instantiate and register the three new modules (organization, feature_flag, org_config) following the existing wiring pattern. Run bazel run //:gazelle after adding imports.",
+      "depends_on": ["T03", "T04", "T05"],
+      "files": [
+        "apps/iam-service/cmd/api/main.go"
+      ],
+      "steps": [
+        "Import new repo/usecase/transport packages for organization, feature_flag, org_config modules",
+        "Repositories section — add: orgPostgres := orgrepo.NewPostgres(orgdb.New(pool)), featureFlagPostgres := featureflagrepo.NewPostgres(featureflagdb.New(pool)), orgConfigPostgres := orgconfigrepo.NewPostgres(orgconfigdb.New(pool))",
+        "Usecases section — add: orgCmd := orgusecase.NewCommand(orgPostgres), orgQry := orgusecase.NewQuery(orgPostgres), featureFlagCmd := featureflaguc.NewCommand(featureFlagPostgres), featureFlagQry := featureflaguc.NewQuery(featureFlagPostgres), orgConfigCmd := orgconfiguc.NewCommand(orgConfigPostgres), orgConfigQry := orgconfiguc.NewQuery(orgConfigPostgres)",
+        "Transport section — register three new handlers on mux using iamv1connect.NewOrganizationServiceHandler, iamv1connect.NewFeatureFlagServiceHandler, iamv1connect.NewOrgConfigServiceHandler",
+        "Run: bazel run //:gazelle to regenerate BUILD.bazel files",
+        "Run: bazel build //apps/iam-service/... to verify compilation"
+      ]
+    }
+  ]
+}

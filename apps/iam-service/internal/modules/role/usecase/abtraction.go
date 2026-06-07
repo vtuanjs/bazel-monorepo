@@ -1,26 +1,13 @@
-//go:generate mockgen -source=$GOFILE -destination=./mock/$GOFILE -package=mock
 package usecase
 
 import (
-	"context"
-
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 )
 
-type RoleCommandPort interface {
-	Create(ctx context.Context, in domain.CreateInput) (*domain.RoleOutput, error)
-	Delete(ctx context.Context, id string) error
-}
+type Command struct{ Roles domain.RoleRepository }
 
-type RoleQueryPort interface {
-	GetByID(ctx context.Context, id string) (*domain.RoleOutput, error)
-	List(ctx context.Context) ([]*domain.RoleOutput, error)
-}
+func NewCommand(roles domain.RoleRepository) *Command { return &Command{Roles: roles} }
 
-type Command struct{ Roles domain.Repository }
+type Query struct{ Roles domain.RoleRepository }
 
-func NewCommand(roles domain.Repository) *Command { return &Command{Roles: roles} }
-
-type Query struct{ Roles domain.Repository }
-
-func NewQuery(roles domain.Repository) *Query { return &Query{Roles: roles} }
+func NewQuery(roles domain.RoleRepository) *Query { return &Query{Roles: roles} }

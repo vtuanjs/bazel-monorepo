@@ -4,6 +4,7 @@ go_library(
     name = "iamv1connect",
     srcs = [
         "auth.connect.go",
+        "health.connect.go",
         "role.connect.go",
         "user.connect.go",
     ],

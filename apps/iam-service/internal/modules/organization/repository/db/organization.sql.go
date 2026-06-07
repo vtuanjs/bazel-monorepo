@@ -6,82 +6,102 @@ package db
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
-const countOrganizations = `-- name: CountOrganizations :one
-SELECT COUNT(*) FROM organizations
+const insertOrganization = `-- name: InsertOrganization :one
+INSERT INTO organizations (
+    id, created_by_id, app, name, logo_url, locked, metadata, address, owner_id
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9
+)
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
 `
 
-func (q *Queries) CountOrganizations(ctx context.Context) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrganizations")
+type InsertOrganizationParams struct {
+	ID          string
+	CreatedByID *string
+	App         string
+	Name        string
+	LogoURL     *string
+	Locked      bool
+	Metadata    []byte
+	Address     *string
+	OwnerID     *string
+}
+
+func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganizationParams) (*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrganization")
 	defer span.End()
-	row := q.db.QueryRow(ctx, countOrganizations)
-	var count int64
-	err := row.Scan(&count)
+	row := q.db.QueryRow(ctx, insertOrganization,
+		arg.ID,
+		arg.CreatedByID,
+		arg.App,
+		arg.Name,
+		arg.LogoURL,
+		arg.Locked,
+		arg.Metadata,
+		arg.Address,
+		arg.OwnerID,
+	)
+	var i Organization
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.App,
+		&i.Name,
+		&i.LogoURL,
+		&i.Locked,
+		&i.Metadata,
+		&i.Address,
+		&i.OwnerID,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return count, nil
+		return nil, nil
 	}
-	return count, err
-}
-
-const deleteOrganization = `-- name: DeleteOrganization :exec
-DELETE FROM organizations WHERE id = $1
-`
-
-type DeleteOrganizationParams struct {
-	ID string
-}
-
-func (q *Queries) DeleteOrganization(ctx context.Context, arg DeleteOrganizationParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteOrganization")
-	defer span.End()
-	_, err := q.db.Exec(ctx, deleteOrganization, arg.ID)
-	return err
-}
-
-const deleteOrganizationMember = `-- name: DeleteOrganizationMember :exec
-DELETE FROM organization_members WHERE id = $1
-`
-
-type DeleteOrganizationMemberParams struct {
-	ID string
-}
-
-func (q *Queries) DeleteOrganizationMember(ctx context.Context, arg DeleteOrganizationMemberParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteOrganizationMember")
-	defer span.End()
-	_, err := q.db.Exec(ctx, deleteOrganizationMember, arg.ID)
-	return err
-}
-
-const existsOrganizationBySlug = `-- name: ExistsOrganizationBySlug :one
-SELECT EXISTS(SELECT 1 FROM organizations WHERE slug = $1)
-`
-
-type ExistsOrganizationBySlugParams struct {
-	Slug string
-}
-
-func (q *Queries) ExistsOrganizationBySlug(ctx context.Context, arg ExistsOrganizationBySlugParams) (bool, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ExistsOrganizationBySlug")
-	defer span.End()
-	row := q.db.QueryRow(ctx, existsOrganizationBySlug, arg.Slug)
-	var exists bool
-	err := row.Scan(&exists)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return exists, nil
-	}
-	return exists, err
+	return &i, err
 }
 
 const getOrganizationByID = `-- name: GetOrganizationByID :one
-SELECT id, name, slug, parent_id, owner_id, status, metadata, created_at, updated_at
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
 FROM organizations
 WHERE id = $1
+  AND deleted_at IS NULL
 LIMIT 1
 `
 
@@ -96,14 +116,19 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, arg GetOrganizationBy
 	var i Organization
 	err := row.Scan(
 		&i.ID,
-		&i.Name,
-		&i.Slug,
-		&i.ParentID,
-		&i.OwnerID,
-		&i.Status,
-		&i.Metadata,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.App,
+		&i.Name,
+		&i.LogoURL,
+		&i.Locked,
+		&i.Metadata,
+		&i.Address,
+		&i.OwnerID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -111,32 +136,71 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, arg GetOrganizationBy
 	return &i, err
 }
 
-const getOrganizationBySlug = `-- name: GetOrganizationBySlug :one
-SELECT id, name, slug, parent_id, owner_id, status, metadata, created_at, updated_at
-FROM organizations
-WHERE slug = $1
-LIMIT 1
+const updateOrganization = `-- name: UpdateOrganization :one
+UPDATE organizations
+SET
+    name         = $2,
+    logo_url     = $3,
+    address      = $4,
+    metadata     = $5,
+    updated_at   = now(),
+    updated_by_id = $6,
+    version      = version + 1
+WHERE id = $1
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
 `
 
-type GetOrganizationBySlugParams struct {
-	Slug string
+type UpdateOrganizationParams struct {
+	ID          string
+	Name        string
+	LogoURL     *string
+	Address     *string
+	Metadata    []byte
+	UpdatedByID *string
 }
 
-func (q *Queries) GetOrganizationBySlug(ctx context.Context, arg GetOrganizationBySlugParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationBySlug")
+func (q *Queries) UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) (*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrganization")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationBySlug, arg.Slug)
+	row := q.db.QueryRow(ctx, updateOrganization,
+		arg.ID,
+		arg.Name,
+		arg.LogoURL,
+		arg.Address,
+		arg.Metadata,
+		arg.UpdatedByID,
+	)
 	var i Organization
 	err := row.Scan(
 		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.App,
 		&i.Name,
-		&i.Slug,
-		&i.ParentID,
-		&i.OwnerID,
-		&i.Status,
+		&i.LogoURL,
+		&i.Locked,
 		&i.Metadata,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.Address,
+		&i.OwnerID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -144,353 +208,81 @@ func (q *Queries) GetOrganizationBySlug(ctx context.Context, arg GetOrganization
 	return &i, err
 }
 
-const getOrganizationInvitationByEmailAndOrg = `-- name: GetOrganizationInvitationByEmailAndOrg :one
-SELECT id, organization_id, email, role_id, invited_by, token, status, expires_at, created_at, updated_at
-FROM organization_invitations
-WHERE email = $1 AND organization_id = $2
-LIMIT 1
-`
-
-type GetOrganizationInvitationByEmailAndOrgParams struct {
-	Email          string
-	OrganizationID string
-}
-
-func (q *Queries) GetOrganizationInvitationByEmailAndOrg(ctx context.Context, arg GetOrganizationInvitationByEmailAndOrgParams) (*OrganizationInvitation, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationInvitationByEmailAndOrg")
-	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationInvitationByEmailAndOrg, arg.Email, arg.OrganizationID)
-	var i OrganizationInvitation
-	err := row.Scan(
-		&i.ID,
-		&i.OrganizationID,
-		&i.Email,
-		&i.RoleID,
-		&i.InvitedBy,
-		&i.Token,
-		&i.Status,
-		&i.ExpiresAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
-const getOrganizationInvitationByID = `-- name: GetOrganizationInvitationByID :one
-SELECT id, organization_id, email, role_id, invited_by, token, status, expires_at, created_at, updated_at
-FROM organization_invitations
+const softDeleteOrganization = `-- name: SoftDeleteOrganization :one
+UPDATE organizations
+SET
+    deleted_at    = now(),
+    updated_at    = now(),
+    updated_by_id = $2
 WHERE id = $1
-LIMIT 1
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
 `
 
-type GetOrganizationInvitationByIDParams struct {
-	ID string
+type SoftDeleteOrganizationParams struct {
+	ID          string
+	UpdatedByID *string
 }
 
-func (q *Queries) GetOrganizationInvitationByID(ctx context.Context, arg GetOrganizationInvitationByIDParams) (*OrganizationInvitation, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationInvitationByID")
+func (q *Queries) SoftDeleteOrganization(ctx context.Context, arg SoftDeleteOrganizationParams) (*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrganization")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationInvitationByID, arg.ID)
-	var i OrganizationInvitation
+	row := q.db.QueryRow(ctx, softDeleteOrganization, arg.ID, arg.UpdatedByID)
+	var i Organization
 	err := row.Scan(
 		&i.ID,
-		&i.OrganizationID,
-		&i.Email,
-		&i.RoleID,
-		&i.InvitedBy,
-		&i.Token,
-		&i.Status,
-		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.App,
+		&i.Name,
+		&i.LogoURL,
+		&i.Locked,
+		&i.Metadata,
+		&i.Address,
+		&i.OwnerID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	return &i, err
-}
-
-const getOrganizationInvitationByToken = `-- name: GetOrganizationInvitationByToken :one
-SELECT id, organization_id, email, role_id, invited_by, token, status, expires_at, created_at, updated_at
-FROM organization_invitations
-WHERE token = $1
-LIMIT 1
-`
-
-type GetOrganizationInvitationByTokenParams struct {
-	Token string
-}
-
-func (q *Queries) GetOrganizationInvitationByToken(ctx context.Context, arg GetOrganizationInvitationByTokenParams) (*OrganizationInvitation, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationInvitationByToken")
-	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationInvitationByToken, arg.Token)
-	var i OrganizationInvitation
-	err := row.Scan(
-		&i.ID,
-		&i.OrganizationID,
-		&i.Email,
-		&i.RoleID,
-		&i.InvitedBy,
-		&i.Token,
-		&i.Status,
-		&i.ExpiresAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
-const getOrganizationMemberByID = `-- name: GetOrganizationMemberByID :one
-SELECT id, organization_id, user_id, role_id, status, joined_at, created_at, updated_at
-FROM organization_members
-WHERE id = $1
-LIMIT 1
-`
-
-type GetOrganizationMemberByIDParams struct {
-	ID string
-}
-
-func (q *Queries) GetOrganizationMemberByID(ctx context.Context, arg GetOrganizationMemberByIDParams) (*OrganizationMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationMemberByID")
-	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationMemberByID, arg.ID)
-	var i OrganizationMember
-	err := row.Scan(
-		&i.ID,
-		&i.OrganizationID,
-		&i.UserID,
-		&i.RoleID,
-		&i.Status,
-		&i.JoinedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
-const getOrganizationMemberByUserAndOrg = `-- name: GetOrganizationMemberByUserAndOrg :one
-SELECT id, organization_id, user_id, role_id, status, joined_at, created_at, updated_at
-FROM organization_members
-WHERE user_id = $1 AND organization_id = $2
-LIMIT 1
-`
-
-type GetOrganizationMemberByUserAndOrgParams struct {
-	UserID         string
-	OrganizationID string
-}
-
-func (q *Queries) GetOrganizationMemberByUserAndOrg(ctx context.Context, arg GetOrganizationMemberByUserAndOrgParams) (*OrganizationMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationMemberByUserAndOrg")
-	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationMemberByUserAndOrg, arg.UserID, arg.OrganizationID)
-	var i OrganizationMember
-	err := row.Scan(
-		&i.ID,
-		&i.OrganizationID,
-		&i.UserID,
-		&i.RoleID,
-		&i.Status,
-		&i.JoinedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
-const insertOrganization = `-- name: InsertOrganization :exec
-INSERT INTO organizations (id, name, slug, parent_id, owner_id, status, metadata)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-`
-
-type InsertOrganizationParams struct {
-	ID       string
-	Name     string
-	Slug     string
-	ParentID *string
-	OwnerID  string
-	Status   string
-	Metadata []byte
-}
-
-func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganizationParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrganization")
-	defer span.End()
-	_, err := q.db.Exec(ctx, insertOrganization,
-		arg.ID,
-		arg.Name,
-		arg.Slug,
-		arg.ParentID,
-		arg.OwnerID,
-		arg.Status,
-		arg.Metadata,
-	)
-	return err
-}
-
-const insertOrganizationInvitation = `-- name: InsertOrganizationInvitation :exec
-INSERT INTO organization_invitations (id, organization_id, email, role_id, invited_by, token, status, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-`
-
-type InsertOrganizationInvitationParams struct {
-	ID             string
-	OrganizationID string
-	Email          string
-	RoleID         string
-	InvitedBy      string
-	Token          string
-	Status         string
-	ExpiresAt      time.Time
-}
-
-func (q *Queries) InsertOrganizationInvitation(ctx context.Context, arg InsertOrganizationInvitationParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrganizationInvitation")
-	defer span.End()
-	_, err := q.db.Exec(ctx, insertOrganizationInvitation,
-		arg.ID,
-		arg.OrganizationID,
-		arg.Email,
-		arg.RoleID,
-		arg.InvitedBy,
-		arg.Token,
-		arg.Status,
-		arg.ExpiresAt,
-	)
-	return err
-}
-
-const insertOrganizationMember = `-- name: InsertOrganizationMember :exec
-INSERT INTO organization_members (id, organization_id, user_id, role_id, status, joined_at)
-VALUES ($1, $2, $3, $4, $5, $6)
-`
-
-type InsertOrganizationMemberParams struct {
-	ID             string
-	OrganizationID string
-	UserID         string
-	RoleID         string
-	Status         string
-	JoinedAt       time.Time
-}
-
-func (q *Queries) InsertOrganizationMember(ctx context.Context, arg InsertOrganizationMemberParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrganizationMember")
-	defer span.End()
-	_, err := q.db.Exec(ctx, insertOrganizationMember,
-		arg.ID,
-		arg.OrganizationID,
-		arg.UserID,
-		arg.RoleID,
-		arg.Status,
-		arg.JoinedAt,
-	)
-	return err
-}
-
-const listOrganizationInvitations = `-- name: ListOrganizationInvitations :many
-SELECT id, organization_id, email, role_id, invited_by, token, status, expires_at, created_at, updated_at
-FROM organization_invitations
-WHERE organization_id = $1
-ORDER BY created_at DESC
-`
-
-type ListOrganizationInvitationsParams struct {
-	OrganizationID string
-}
-
-func (q *Queries) ListOrganizationInvitations(ctx context.Context, arg ListOrganizationInvitationsParams) ([]*OrganizationInvitation, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizationInvitations")
-	defer span.End()
-	rows, err := q.db.Query(ctx, listOrganizationInvitations, arg.OrganizationID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []*OrganizationInvitation{}
-	for rows.Next() {
-		var i OrganizationInvitation
-		if err := rows.Scan(
-			&i.ID,
-			&i.OrganizationID,
-			&i.Email,
-			&i.RoleID,
-			&i.InvitedBy,
-			&i.Token,
-			&i.Status,
-			&i.ExpiresAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, &i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listOrganizationMembers = `-- name: ListOrganizationMembers :many
-SELECT id, organization_id, user_id, role_id, status, joined_at, created_at, updated_at
-FROM organization_members
-WHERE organization_id = $1
-ORDER BY joined_at ASC
-`
-
-type ListOrganizationMembersParams struct {
-	OrganizationID string
-}
-
-func (q *Queries) ListOrganizationMembers(ctx context.Context, arg ListOrganizationMembersParams) ([]*OrganizationMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizationMembers")
-	defer span.End()
-	rows, err := q.db.Query(ctx, listOrganizationMembers, arg.OrganizationID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []*OrganizationMember{}
-	for rows.Next() {
-		var i OrganizationMember
-		if err := rows.Scan(
-			&i.ID,
-			&i.OrganizationID,
-			&i.UserID,
-			&i.RoleID,
-			&i.Status,
-			&i.JoinedAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, &i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listOrganizations = `-- name: ListOrganizations :many
-SELECT id, name, slug, parent_id, owner_id, status, metadata, created_at, updated_at
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
 FROM organizations
+WHERE deleted_at IS NULL
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -513,14 +305,19 @@ func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsPa
 		var i Organization
 		if err := rows.Scan(
 			&i.ID,
-			&i.Name,
-			&i.Slug,
-			&i.ParentID,
-			&i.OwnerID,
-			&i.Status,
-			&i.Metadata,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.CreatedByID,
+			&i.UpdatedByID,
+			&i.App,
+			&i.Name,
+			&i.LogoURL,
+			&i.Locked,
+			&i.Metadata,
+			&i.Address,
+			&i.OwnerID,
 		); err != nil {
 			return nil, err
 		}
@@ -532,38 +329,292 @@ func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsPa
 	return items, nil
 }
 
-const listOrganizationsByOwnerID = `-- name: ListOrganizationsByOwnerID :many
-SELECT id, name, slug, parent_id, owner_id, status, metadata, created_at, updated_at
-FROM organizations
-WHERE owner_id = $1
-ORDER BY created_at DESC
+const countOrganizations = `-- name: CountOrganizations :one
+SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL
 `
 
-type ListOrganizationsByOwnerIDParams struct {
-	OwnerID string
+func (q *Queries) CountOrganizations(ctx context.Context) (int64, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrganizations")
+	defer span.End()
+	row := q.db.QueryRow(ctx, countOrganizations)
+	var count int64
+	err := row.Scan(&count)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return count, nil
+	}
+	return count, err
 }
 
-func (q *Queries) ListOrganizationsByOwnerID(ctx context.Context, arg ListOrganizationsByOwnerIDParams) ([]*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizationsByOwnerID")
+const insertOrgRole = `-- name: InsertOrgRole :one
+INSERT INTO org_roles (
+    id, created_by_id, name, is_system, org_id, description
+) VALUES (
+    uuid_generate_v7(), $1, $2, false, $3, $4
+)
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+`
+
+type InsertOrgRoleParams struct {
+	CreatedByID *string
+	Name        string
+	OrgID       string
+	Description *string
+}
+
+func (q *Queries) InsertOrgRole(ctx context.Context, arg InsertOrgRoleParams) (*OrgRole, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrgRole")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listOrganizationsByOwnerID, arg.OwnerID)
+	row := q.db.QueryRow(ctx, insertOrgRole,
+		arg.CreatedByID,
+		arg.Name,
+		arg.OrgID,
+		arg.Description,
+	)
+	var i OrgRole
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Name,
+		&i.IsSystem,
+		&i.OrgID,
+		&i.Description,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const getOrgRoleByID = `-- name: GetOrgRoleByID :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+FROM org_roles
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetOrgRoleByIDParams struct {
+	ID    string
+	OrgID string
+}
+
+func (q *Queries) GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) (*OrgRole, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByID")
+	defer span.End()
+	row := q.db.QueryRow(ctx, getOrgRoleByID, arg.ID, arg.OrgID)
+	var i OrgRole
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Name,
+		&i.IsSystem,
+		&i.OrgID,
+		&i.Description,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const updateOrgRole = `-- name: UpdateOrgRole :one
+UPDATE org_roles
+SET
+    name          = $3,
+    description   = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    version       = version + 1
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+`
+
+type UpdateOrgRoleParams struct {
+	ID          string
+	OrgID       string
+	Name        string
+	Description *string
+	UpdatedByID *string
+}
+
+func (q *Queries) UpdateOrgRole(ctx context.Context, arg UpdateOrgRoleParams) (*OrgRole, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgRole")
+	defer span.End()
+	row := q.db.QueryRow(ctx, updateOrgRole,
+		arg.ID,
+		arg.OrgID,
+		arg.Name,
+		arg.Description,
+		arg.UpdatedByID,
+	)
+	var i OrgRole
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Name,
+		&i.IsSystem,
+		&i.OrgID,
+		&i.Description,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const softDeleteOrgRole = `-- name: SoftDeleteOrgRole :one
+UPDATE org_roles
+SET
+    deleted_at    = now(),
+    updated_at    = now(),
+    updated_by_id = $3
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+`
+
+type SoftDeleteOrgRoleParams struct {
+	ID          string
+	OrgID       string
+	UpdatedByID *string
+}
+
+func (q *Queries) SoftDeleteOrgRole(ctx context.Context, arg SoftDeleteOrgRoleParams) (*OrgRole, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgRole")
+	defer span.End()
+	row := q.db.QueryRow(ctx, softDeleteOrgRole, arg.ID, arg.OrgID, arg.UpdatedByID)
+	var i OrgRole
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Name,
+		&i.IsSystem,
+		&i.OrgID,
+		&i.Description,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const listOrgRoles = `-- name: ListOrgRoles :many
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+FROM org_roles
+WHERE org_id = $1
+  AND deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListOrgRolesParams struct {
+	OrgID  string
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*OrgRole, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgRoles")
+	defer span.End()
+	rows, err := q.db.Query(ctx, listOrgRoles, arg.OrgID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*Organization{}
+	items := []*OrgRole{}
 	for rows.Next() {
-		var i Organization
+		var i OrgRole
 		if err := rows.Scan(
 			&i.ID,
-			&i.Name,
-			&i.Slug,
-			&i.ParentID,
-			&i.OwnerID,
-			&i.Status,
-			&i.Metadata,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.CreatedByID,
+			&i.UpdatedByID,
+			&i.Name,
+			&i.IsSystem,
+			&i.OrgID,
+			&i.Description,
 		); err != nil {
 			return nil, err
 		}
@@ -575,75 +626,350 @@ func (q *Queries) ListOrganizationsByOwnerID(ctx context.Context, arg ListOrgani
 	return items, nil
 }
 
-const updateOrganization = `-- name: UpdateOrganization :exec
-UPDATE organizations
-SET name = $2, slug = $3, status = $4, metadata = $5, updated_at = $6
-WHERE id = $1
+const countOrgRoles = `-- name: CountOrgRoles :one
+SELECT COUNT(*) FROM org_roles WHERE org_id = $1 AND deleted_at IS NULL
 `
 
-type UpdateOrganizationParams struct {
-	ID        string
-	Name      string
-	Slug      string
-	Status    string
-	Metadata  []byte
-	UpdatedAt time.Time
+type CountOrgRolesParams struct {
+	OrgID string
 }
 
-func (q *Queries) UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrganization")
+func (q *Queries) CountOrgRoles(ctx context.Context, arg CountOrgRolesParams) (int64, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgRoles")
 	defer span.End()
-	_, err := q.db.Exec(ctx, updateOrganization,
-		arg.ID,
-		arg.Name,
-		arg.Slug,
-		arg.Status,
-		arg.Metadata,
-		arg.UpdatedAt,
-	)
-	return err
+	row := q.db.QueryRow(ctx, countOrgRoles, arg.OrgID)
+	var count int64
+	err := row.Scan(&count)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return count, nil
+	}
+	return count, err
 }
 
-const updateOrganizationInvitation = `-- name: UpdateOrganizationInvitation :exec
-UPDATE organization_invitations
-SET status = $2, updated_at = $3
-WHERE id = $1
+const insertOrgMember = `-- name: InsertOrgMember :one
+INSERT INTO org_members (
+    id, created_by_id, org_id, user_id, role_id, disabled, job_title, is_main_contact
+) VALUES (
+    uuid_generate_v7(), $1, $2, $3, $4, false, $5, $6
+)
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
 `
 
-type UpdateOrganizationInvitationParams struct {
-	ID        string
-	Status    string
-	UpdatedAt time.Time
+type InsertOrgMemberParams struct {
+	CreatedByID   *string
+	OrgID         string
+	UserID        string
+	RoleID        string
+	JobTitle      *string
+	IsMainContact *bool
 }
 
-func (q *Queries) UpdateOrganizationInvitation(ctx context.Context, arg UpdateOrganizationInvitationParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrganizationInvitation")
+func (q *Queries) InsertOrgMember(ctx context.Context, arg InsertOrgMemberParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrgMember")
 	defer span.End()
-	_, err := q.db.Exec(ctx, updateOrganizationInvitation, arg.ID, arg.Status, arg.UpdatedAt)
-	return err
-}
-
-const updateOrganizationMember = `-- name: UpdateOrganizationMember :exec
-UPDATE organization_members
-SET role_id = $2, status = $3, updated_at = $4
-WHERE id = $1
-`
-
-type UpdateOrganizationMemberParams struct {
-	ID        string
-	RoleID    string
-	Status    string
-	UpdatedAt time.Time
-}
-
-func (q *Queries) UpdateOrganizationMember(ctx context.Context, arg UpdateOrganizationMemberParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrganizationMember")
-	defer span.End()
-	_, err := q.db.Exec(ctx, updateOrganizationMember,
-		arg.ID,
+	row := q.db.QueryRow(ctx, insertOrgMember,
+		arg.CreatedByID,
+		arg.OrgID,
+		arg.UserID,
 		arg.RoleID,
-		arg.Status,
-		arg.UpdatedAt,
+		arg.JobTitle,
+		arg.IsMainContact,
 	)
-	return err
+	var i OrgMember
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.UserID,
+		&i.RoleID,
+		&i.Disabled,
+		&i.JobTitle,
+		&i.IsMainContact,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const getOrgMemberByID = `-- name: GetOrgMemberByID :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+FROM org_members
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetOrgMemberByIDParams struct {
+	ID    string
+	OrgID string
+}
+
+func (q *Queries) GetOrgMemberByID(ctx context.Context, arg GetOrgMemberByIDParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByID")
+	defer span.End()
+	row := q.db.QueryRow(ctx, getOrgMemberByID, arg.ID, arg.OrgID)
+	var i OrgMember
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.UserID,
+		&i.RoleID,
+		&i.Disabled,
+		&i.JobTitle,
+		&i.IsMainContact,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const updateOrgMember = `-- name: UpdateOrgMember :one
+UPDATE org_members
+SET
+    role_id        = $3,
+    job_title      = $4,
+    is_main_contact = $5,
+    updated_at     = now(),
+    updated_by_id  = $6,
+    version        = version + 1
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+`
+
+type UpdateOrgMemberParams struct {
+	ID            string
+	OrgID         string
+	RoleID        string
+	JobTitle      *string
+	IsMainContact *bool
+	UpdatedByID   *string
+}
+
+func (q *Queries) UpdateOrgMember(ctx context.Context, arg UpdateOrgMemberParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgMember")
+	defer span.End()
+	row := q.db.QueryRow(ctx, updateOrgMember,
+		arg.ID,
+		arg.OrgID,
+		arg.RoleID,
+		arg.JobTitle,
+		arg.IsMainContact,
+		arg.UpdatedByID,
+	)
+	var i OrgMember
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.UserID,
+		&i.RoleID,
+		&i.Disabled,
+		&i.JobTitle,
+		&i.IsMainContact,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const softDeleteOrgMember = `-- name: SoftDeleteOrgMember :one
+UPDATE org_members
+SET
+    deleted_at    = now(),
+    updated_at    = now(),
+    updated_by_id = $3
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+`
+
+type SoftDeleteOrgMemberParams struct {
+	ID          string
+	OrgID       string
+	UpdatedByID *string
+}
+
+func (q *Queries) SoftDeleteOrgMember(ctx context.Context, arg SoftDeleteOrgMemberParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgMember")
+	defer span.End()
+	row := q.db.QueryRow(ctx, softDeleteOrgMember, arg.ID, arg.OrgID, arg.UpdatedByID)
+	var i OrgMember
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.UserID,
+		&i.RoleID,
+		&i.Disabled,
+		&i.JobTitle,
+		&i.IsMainContact,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const listOrgMembers = `-- name: ListOrgMembers :many
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+FROM org_members
+WHERE org_id = $1
+  AND deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListOrgMembersParams struct {
+	OrgID  string
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListOrgMembers(ctx context.Context, arg ListOrgMembersParams) ([]*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgMembers")
+	defer span.End()
+	rows, err := q.db.Query(ctx, listOrgMembers, arg.OrgID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*OrgMember{}
+	for rows.Next() {
+		var i OrgMember
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.CreatedByID,
+			&i.UpdatedByID,
+			&i.OrgID,
+			&i.UserID,
+			&i.RoleID,
+			&i.Disabled,
+			&i.JobTitle,
+			&i.IsMainContact,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countOrgMembers = `-- name: CountOrgMembers :one
+SELECT COUNT(*) FROM org_members WHERE org_id = $1 AND deleted_at IS NULL
+`
+
+type CountOrgMembersParams struct {
+	OrgID string
+}
+
+func (q *Queries) CountOrgMembers(ctx context.Context, arg CountOrgMembersParams) (int64, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgMembers")
+	defer span.End()
+	row := q.db.QueryRow(ctx, countOrgMembers, arg.OrgID)
+	var count int64
+	err := row.Scan(&count)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return count, nil
+	}
+	return count, err
 }

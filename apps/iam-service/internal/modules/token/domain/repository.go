@@ -3,7 +3,7 @@ package domain
 
 import "context"
 
-type Repository interface {
+type TokenRepository interface {
 	Save(ctx context.Context, t *Token) error
 	FindByJTI(ctx context.Context, jti string) (*Token, error)
 	RevokeAllForUser(ctx context.Context, userID string) error

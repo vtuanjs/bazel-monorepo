@@ -10,8 +10,6 @@ go_library(
 go_test(
     name = "cserver_test",
     srcs = ["context_test.go"],
-    deps = [
-        ":cserver",
-        "@com_github_stretchr_testify//assert",
-    ],
+    embed = [":cserver"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

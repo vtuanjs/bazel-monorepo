@@ -1,4 +1,4 @@
-package api_test
+package api
 
 import (
 	"errors"
@@ -7,7 +7,6 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
@@ -15,11 +14,11 @@ func TestNewRPCError(t *testing.T) {
 	t.Parallel()
 
 	t.Run("returns nil for nil error", func(t *testing.T) {
-		assert.Nil(t, api.NewRPCError(nil))
+		assert.Nil(t, NewRPCError(nil))
 	})
 
 	t.Run("plain error maps to CodeInternal", func(t *testing.T) {
-		rpcErr := api.NewRPCError(errors.New("something went wrong"))
+		rpcErr := NewRPCError(errors.New("something went wrong"))
 		assert.NotNil(t, rpcErr)
 		assert.Equal(t, connect.CodeInternal, rpcErr.Code())
 	})
@@ -93,7 +92,7 @@ func TestNewRPCError(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rpcErr := api.NewRPCError(tt.err)
+			rpcErr := NewRPCError(tt.err)
 			assert.NotNil(t, rpcErr)
 			assert.Equal(t, tt.wantCode, rpcErr.Code())
 		})
@@ -107,14 +106,14 @@ func TestResOK(t *testing.T) {
 
 	t.Run("returns non-nil response with nil error", func(t *testing.T) {
 		msg := &Msg{Value: "hello"}
-		resp, err := api.ResOK(msg)
+		resp, err := ResOK(msg)
 		assert.NoError(t, err)
 		assert.NotNil(t, resp)
 	})
 
 	t.Run("response contains the original message", func(t *testing.T) {
 		msg := &Msg{Value: "world"}
-		resp, _ := api.ResOK(msg)
+		resp, _ := ResOK(msg)
 		assert.Equal(t, msg, resp.Msg)
 	})
 }

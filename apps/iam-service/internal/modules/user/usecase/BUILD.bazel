@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "usecase",
@@ -14,8 +14,23 @@ go_library(
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
-        "//apps/iam-service/internal/modules/role/domain",
         "//apps/iam-service/internal/modules/user/domain",
         "//libs/go/crypto",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "command_test.go",
+        "query_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/iam-service/internal/modules/user/domain",
+        "//apps/iam-service/internal/modules/user/domain/mock",
+        "//libs/go/crypto",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
     ],
 )

@@ -3,12 +3,13 @@ package usecase
 import (
 	"context"
 
+	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 )
 
-func (c *Command) Login(ctx context.Context, in LoginInput) (*TokenPairOutput, error) {
-	u, err := c.users.FindByEmail(ctx, in.Email)
+func (c *Command) Login(ctx context.Context, in authdomain.LoginInput) (*authdomain.LoginOutput, error) {
+	u, err := c.users.FindByEmail(ctx, in.Username)
 	if err != nil {
 		return nil, userdomain.ErrInvalidCredentials
 	}
@@ -18,5 +19,17 @@ func (c *Command) Login(ctx context.Context, in LoginInput) (*TokenPairOutput, e
 	if err := sharedcrypto.Verify(in.Password, u.Password); err != nil {
 		return nil, userdomain.ErrInvalidCredentials
 	}
-	return c.issueTokenPair(ctx, u)
+	access, err := c.issueAccessToken(ctx, u)
+	if err != nil {
+		return nil, err
+	}
+	return &authdomain.LoginOutput{
+		ID:                 u.ID,
+		Name:               u.Name,
+		Email:              u.Email,
+		Token:              access.Token,
+		Expired:            access.ExpiresAt.UnixMilli(),
+		IsInternal:         u.IsInternal,
+		ChangePassRequired: u.ChangePassRequired,
+	}, nil
 }

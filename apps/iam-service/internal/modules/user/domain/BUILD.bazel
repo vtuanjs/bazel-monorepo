@@ -6,6 +6,7 @@ go_library(
         "dto.go",
         "errors.go",
         "repository.go",
+        "usecase.go",
         "user.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain",

@@ -16,18 +16,22 @@ const countUsers = `-- name: CountUsers :one
 SELECT COUNT(*)
 FROM users
 WHERE
-    1 = 1
-    AND status = $1
+    deleted_at IS NULL
+    AND ($1::boolean IS NULL OR is_internal = $1)
+    AND ($2::boolean IS NULL OR activated = $2)
+    AND ($3::boolean IS NULL OR locked = $3)
 `
 
 type CountUsersParams struct {
-	Status string
+	IsInternal *bool
+	Activated  *bool
+	Locked     *bool
 }
 
 func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountUsers")
 	defer span.End()
-	row := q.db.QueryRow(ctx, countUsers, arg.Status)
+	row := q.db.QueryRow(ctx, countUsers, arg.IsInternal, arg.Activated, arg.Locked)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -37,7 +41,7 @@ func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, 
 }
 
 const deleteUser = `-- name: DeleteUser :exec
-DELETE FROM users WHERE id = $1
+UPDATE users SET deleted_at = now(), version = version + 1 WHERE id = $1 AND deleted_at IS NULL
 `
 
 type DeleteUserParams struct {
@@ -52,9 +56,11 @@ func (q *Queries) DeleteUser(ctx context.Context, arg DeleteUserParams) error {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password, first_name, last_name, status, created_at, updated_at
+SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+       last_login, change_pass_required, locked, activated, ref_id, ref_description,
+       status, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
-WHERE email = $1
+WHERE email = $1 AND deleted_at IS NULL
 LIMIT 1
 `
 
@@ -71,11 +77,25 @@ func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) 
 		&i.ID,
 		&i.Email,
 		&i.Password,
+		&i.IsInternal,
+		&i.Name,
+		&i.Salutation,
 		&i.FirstName,
 		&i.LastName,
+		&i.AvatarURL,
+		&i.LastLogin,
+		&i.ChangePassRequired,
+		&i.Locked,
+		&i.Activated,
+		&i.RefID,
+		&i.RefDescription,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -84,9 +104,11 @@ func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) 
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password, first_name, last_name, status, created_at, updated_at
+SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+       last_login, change_pass_required, locked, activated, ref_id, ref_description,
+       status, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
-WHERE id = $1
+WHERE id = $1 AND deleted_at IS NULL
 LIMIT 1
 `
 
@@ -103,11 +125,25 @@ func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User
 		&i.ID,
 		&i.Email,
 		&i.Password,
+		&i.IsInternal,
+		&i.Name,
+		&i.Salutation,
 		&i.FirstName,
 		&i.LastName,
+		&i.AvatarURL,
+		&i.LastLogin,
+		&i.ChangePassRequired,
+		&i.Locked,
+		&i.Activated,
+		&i.RefID,
+		&i.RefDescription,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -116,17 +152,31 @@ func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User
 }
 
 const insertUser = `-- name: InsertUser :exec
-INSERT INTO users (id, email, password, first_name, last_name, status)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO users (
+  id, email, password, is_internal, name, salutation, first_name, last_name,
+  change_pass_required, activated, locked, ref_id, ref_description, status,
+  created_by_id
+) VALUES (
+  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
+)
 `
 
 type InsertUserParams struct {
-	ID        string
-	Email     string
-	Password  string
-	FirstName string
-	LastName  string
-	Status    string
+	ID                 string
+	Email              string
+	Password           string
+	IsInternal         bool
+	Name               string
+	Salutation         *string
+	FirstName          string
+	LastName           string
+	ChangePassRequired bool
+	Activated          bool
+	Locked             bool
+	RefID              *string
+	RefDescription     *string
+	Status             string
+	CreatedByID        *string
 }
 
 func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
@@ -136,34 +186,49 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
 		arg.ID,
 		arg.Email,
 		arg.Password,
+		arg.IsInternal,
+		arg.Name,
+		arg.Salutation,
 		arg.FirstName,
 		arg.LastName,
+		arg.ChangePassRequired,
+		arg.Activated,
+		arg.Locked,
+		arg.RefID,
+		arg.RefDescription,
 		arg.Status,
+		arg.CreatedByID,
 	)
 	return err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, email, password, first_name, last_name, status, created_at, updated_at
+SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+       last_login, change_pass_required, locked, activated, ref_id, ref_description,
+       status, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
 WHERE
-    1 = 1
-    AND status = $1 -- :if $1
+    deleted_at IS NULL
+    AND ($1::boolean IS NULL OR is_internal = $1)
+    AND ($2::boolean IS NULL OR activated = $2)
+    AND ($3::boolean IS NULL OR locked = $3)
 ORDER BY created_at DESC
-LIMIT $3 OFFSET $2
+LIMIT $5 OFFSET $4
 `
 
 type ListUsersParams struct {
-	Status *string
-	Off    int32
-	Lmt    int32
+	IsInternal *bool
+	Activated  *bool
+	Locked     *bool
+	Off        int32
+	Lmt        int32
 }
 
 func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*User, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListUsers")
 	defer span.End()
-	dynQuery, dynArgs := DynamicSQL(listUsers, []any{arg.Status, arg.Off, arg.Lmt})
-	rows, err := q.db.Query(ctx, dynQuery, dynArgs...)
+	rows, err := q.db.Query(ctx, listUsers,
+		arg.IsInternal, arg.Activated, arg.Locked, arg.Off, arg.Lmt)
 	if err != nil {
 		return nil, err
 	}
@@ -175,11 +240,25 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*User, 
 			&i.ID,
 			&i.Email,
 			&i.Password,
+			&i.IsInternal,
+			&i.Name,
+			&i.Salutation,
 			&i.FirstName,
 			&i.LastName,
+			&i.AvatarURL,
+			&i.LastLogin,
+			&i.ChangePassRequired,
+			&i.Locked,
+			&i.Activated,
+			&i.RefID,
+			&i.RefDescription,
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.CreatedByID,
+			&i.UpdatedByID,
 		); err != nil {
 			return nil, err
 		}
@@ -193,26 +272,42 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*User, 
 
 const updateUser = `-- name: UpdateUser :exec
 UPDATE users
-SET first_name = $1, last_name = $2, status = $3, updated_at = $4
-WHERE id = $5
+SET name = $1, salutation = $2, first_name = $3, last_name = $4,
+    avatar_url = $5, change_pass_required = $6, locked = $7, activated = $8,
+    password = $9, updated_at = $10, version = version + 1, updated_by_id = $11
+WHERE id = $12 AND deleted_at IS NULL
 `
 
 type UpdateUserParams struct {
-	FirstName string
-	LastName  string
-	Status    string
-	UpdatedAt time.Time
-	ID        string
+	Name               string
+	Salutation         *string
+	FirstName          string
+	LastName           string
+	AvatarURL          *string
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	Password           string
+	UpdatedAt          time.Time
+	UpdatedByID        *string
+	ID                 string
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateUser")
 	defer span.End()
 	_, err := q.db.Exec(ctx, updateUser,
+		arg.Name,
+		arg.Salutation,
 		arg.FirstName,
 		arg.LastName,
-		arg.Status,
+		arg.AvatarURL,
+		arg.ChangePassRequired,
+		arg.Locked,
+		arg.Activated,
+		arg.Password,
 		arg.UpdatedAt,
+		arg.UpdatedByID,
 		arg.ID,
 	)
 	return err

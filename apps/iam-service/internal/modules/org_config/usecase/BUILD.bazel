@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abtraction.go",
+        "delete_org_config.go",
+        "get_org_config.go",
+        "list_org_configs.go",
+        "set_org_config.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/usecase",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = ["//apps/iam-service/internal/modules/org_config/domain"],
+)

@@ -33,23 +33,25 @@ type GeneratedToken struct {
 }
 
 type ParsedToken struct {
-	JTI    string
-	Kind   string
-	UserID string
+	JTI        string
+	Kind       string
+	UserID     string
+	IsInternal bool
 }
 
 type claims struct {
-	Roles []string `json:"roles"`
-	Kind  string   `json:"kind"`
+	Roles      []string `json:"roles"`
+	Kind       string   `json:"kind"`
+	IsInternal bool     `json:"is_internal"`
 	gojwt.RegisteredClaims
 }
 
-func GenerateAccessToken(cfg Config, userID string, roles []string) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.AccessTTL, "access", userID, roles)
+func GenerateAccessToken(cfg Config, userID string, roles []string, isInternal bool) (*GeneratedToken, error) {
+	return sign(cfg.Secret, cfg.AccessTTL, "access", userID, roles, isInternal)
 }
 
 func GenerateRefreshToken(cfg Config, userID string) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.RefreshTTL, "refresh", userID, nil)
+	return sign(cfg.Secret, cfg.RefreshTTL, "refresh", userID, nil, false)
 }
 
 func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
@@ -63,15 +65,16 @@ func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
 	if err != nil || !tok.Valid {
 		return nil, fmt.Errorf("invalid token")
 	}
-	return &ParsedToken{JTI: cl.ID, Kind: cl.Kind, UserID: cl.Subject}, nil
+	return &ParsedToken{JTI: cl.ID, Kind: cl.Kind, UserID: cl.Subject, IsInternal: cl.IsInternal}, nil
 }
 
-func sign(secret []byte, duration time.Duration, kind, userID string, roles []string) (*GeneratedToken, error) {
+func sign(secret []byte, duration time.Duration, kind, userID string, roles []string, isInternal bool) (*GeneratedToken, error) {
 	jti := uuid.Must(uuid.NewV7()).String()
 	exp := time.Now().UTC().Add(duration)
 	cl := claims{
-		Roles: roles,
-		Kind:  kind,
+		Roles:      roles,
+		Kind:       kind,
+		IsInternal: isInternal,
 		RegisteredClaims: gojwt.RegisteredClaims{
 			ID:        jti,
 			Subject:   userID,

@@ -1,126 +1,141 @@
 package domain
 
-import (
-	"time"
+import "time"
 
-	"github.com/google/uuid"
-)
-
-// ── Status types ──────────────────────────────────────────────────
-
-type OrgStatus string
-
-const (
-	OrgStatusActive    OrgStatus = "ACTIVE"
-	OrgStatusSuspended OrgStatus = "SUSPENDED"
-	OrgStatusInactive  OrgStatus = "INACTIVE"
-)
-
-type MemberStatus string
-
-const (
-	MemberStatusActive   MemberStatus = "ACTIVE"
-	MemberStatusInactive MemberStatus = "INACTIVE"
-)
-
-type InvitationStatus string
-
-const (
-	InvitationStatusPending  InvitationStatus = "PENDING"
-	InvitationStatusAccepted InvitationStatus = "ACCEPTED"
-	InvitationStatusExpired  InvitationStatus = "EXPIRED"
-	InvitationStatusRevoked  InvitationStatus = "REVOKED"
-)
-
-// ── Organization ──────────────────────────────────────────────────
-
+// Organization represents a tenant organization.
 type Organization struct {
-	ID        string
-	Name      string
-	Slug      string
-	ParentID  *string // nil for root orgs
-	OwnerID   string
-	Status    OrgStatus
-	Metadata  map[string]any
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID          string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int
+	CreatedByID *string
+	UpdatedByID *string
+	App         string
+	Name        string
+	LogoURL     *string
+	Locked      bool
+	Metadata    *string // JSONB stored as string
+	Address     *string
+	OwnerID     *string
 }
 
-func (o *Organization) IsActive() bool { return o.Status == OrgStatusActive }
-
-func New(name, slug, ownerID string, parentID *string) *Organization {
-	return &Organization{
-		ID:        uuid.Must(uuid.NewV7()).String(),
-		Name:      name,
-		Slug:      slug,
-		ParentID:  parentID,
-		OwnerID:   ownerID,
-		Status:    OrgStatusActive,
-		Metadata:  map[string]any{},
-		CreatedAt: time.Now().UTC(),
-		UpdatedAt: time.Now().UTC(),
-	}
+// OrgRole is a role scoped to an organization.
+type OrgRole struct {
+	ID          string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int
+	CreatedByID *string
+	UpdatedByID *string
+	Name        string
+	IsSystem    bool
+	OrgID       string
+	Description *string
 }
 
-// ── Member ────────────────────────────────────────────────────────
-
-type Member struct {
-	ID             string
-	OrganizationID string
-	UserID         string
-	RoleID         string
-	Status         MemberStatus
-	JoinedAt       time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+// OrgMember is a user membership record in an organization.
+type OrgMember struct {
+	ID            string
+	CreatedAt     time.Time
+	UpdatedAt     *time.Time
+	DeletedAt     *time.Time
+	Version       int
+	CreatedByID   *string
+	UpdatedByID   *string
+	OrgID         string
+	UserID        string
+	RoleID        string
+	Disabled      bool
+	JobTitle      *string
+	IsMainContact *bool
 }
 
-func (m *Member) IsActive() bool { return m.Status == MemberStatusActive }
+// ── Input DTOs ────────────────────────────────────────────────────
 
-func NewMember(organizationID, userID, roleID string) *Member {
-	now := time.Now().UTC()
-	return &Member{
-		ID:             uuid.Must(uuid.NewV7()).String(),
-		OrganizationID: organizationID,
-		UserID:         userID,
-		RoleID:         roleID,
-		Status:         MemberStatusActive,
-		JoinedAt:       now,
-		CreatedAt:      now,
-		UpdatedAt:      now,
-	}
+type CreateOrganizationInput struct {
+	App            string
+	Name           string
+	LogoURL        string
+	Address        string
+	Metadata       string
+	AdminEmail     string
+	AdminFirstName string
+	AdminLastName  string
+	CreatedByID    string
 }
 
-// ── Invitation ────────────────────────────────────────────────────
-
-type Invitation struct {
-	ID             string
-	OrganizationID string
-	Email          string
-	RoleID         string
-	InvitedBy      string
-	Token          string
-	Status         InvitationStatus
-	ExpiresAt      time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+type UpdateOrganizationInput struct {
+	ID          string
+	Name        string
+	LogoURL     string
+	Address     string
+	Metadata    string
+	UpdatedByID string
 }
 
-func (i *Invitation) IsExpired() bool { return time.Now().UTC().After(i.ExpiresAt) }
-func (i *Invitation) IsPending() bool { return i.Status == InvitationStatusPending }
+type CreateOrgRoleInput struct {
+	OrgID       string
+	Name        string
+	Description string
+	CreatedByID string
+}
 
-func NewInvitation(organizationID, email, roleID, invitedBy string, expiresAt time.Time) *Invitation {
-	now := time.Now().UTC()
-	return &Invitation{
-		ID:             uuid.Must(uuid.NewV7()).String(),
-		OrganizationID: organizationID,
-		Email:          email,
-		RoleID:         roleID,
-		InvitedBy:      invitedBy,
-		Token:          uuid.Must(uuid.NewV7()).String(),
-		Status:         InvitationStatusPending,
-		ExpiresAt:      expiresAt,
-		CreatedAt:      now,
-		UpdatedAt:      now,
-	}
+type UpdateOrgRoleInput struct {
+	OrgID       string
+	RoleID      string
+	Name        string
+	Description string
+	UpdatedByID string
+}
+
+type CreateOrgMemberInput struct {
+	OrgID         string
+	UserID        string
+	RoleID        string
+	JobTitle      string
+	IsMainContact bool
+	CreatedByID   string
+}
+
+type UpdateOrgMemberInput struct {
+	OrgID         string
+	MemberID      string
+	RoleID        string
+	JobTitle      string
+	IsMainContact bool
+	UpdatedByID   string
+}
+
+type ListOrganizationsInput struct {
+	Skip  int
+	Limit int
+}
+
+type ListOrgRolesInput struct {
+	OrgID string
+	Skip  int
+	Limit int
+}
+
+type ListOrgMembersInput struct {
+	OrgID string
+	Skip  int
+	Limit int
+}
+
+type ListOrganizationsResult struct {
+	Items []Organization
+	Total int
+}
+
+type ListOrgRolesResult struct {
+	Items []OrgRole
+	Total int
+}
+
+type ListOrgMembersResult struct {
+	Items []OrgMember
+	Total int
 }

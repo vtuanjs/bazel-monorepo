@@ -1,10 +1,9 @@
-package chunk_test
+package chunk
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/vtuanjsorg/monorepo/libs/go/chunk"
 )
 
 func TestOf(t *testing.T) {
@@ -74,7 +73,7 @@ func TestOf(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, chunk.Of(tt.input, tt.n))
+			assert.Equal(t, tt.want, Of(tt.input, tt.n))
 		})
 	}
 }

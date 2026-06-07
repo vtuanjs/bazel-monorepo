@@ -29,11 +29,16 @@ IAM is a Go ConnectRPC service (HTTP/2 cleartext via h2c) on port **8083**. It o
 ### Layer stack (per module)
 
 ```
-transport/handler.go      ← ConnectRPC handler, maps proto ↔ usecase DTOs
-usecase/abtraction.go     ← Command/Query port interfaces + struct constructors
+transport/api.go          ← ConnectRPC handler, maps proto ↔ domain DTOs
+usecase/abtraction.go     ← Command/Query struct constructors (no interfaces)
 usecase/*.go              ← one file per operation (login.go, create_user.go, …)
-domain/                   ← pure types, factory funcs, errors, repo interfaces
-repository/postgres.go    ← implements domain.Repository using the db/ Querier
+domain/usecase.go         ← <Module>CommandPort + <Module>QueryPort interfaces
+domain/repository.go      ← <Module>Repository interface
+domain/dto.go             ← input/output types used across layers
+domain/errors.go          ← typed domain errors
+domain/<module>.go        ← aggregate types + factory funcs
+domain/mock/              ← generated mocks for repository.go and usecase.go
+repository/postgres.go    ← implements domain.<Module>Repository via db/ Querier
 repository/db/            ← sqlc-generated (do not edit by hand)
 repository/queries/*.sql  ← sqlc source queries (edit these, then regenerate)
 ```
@@ -87,8 +92,11 @@ The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) 
 
 ### Patterns to follow
 
-- **Usecase split**: write operations go into a `Command` struct; reads into a `Query` struct. Both are defined in `abtraction.go` and constructed there.
-- **Repository**: `domain/<module>.go` defines the `Repository` interface; `repository/postgres.go` implements it. The `db/` layer is sqlc-generated and only the `Querier` interface should be referenced from `postgres.go`.
+- **Usecase split**: write operations go into a `Command` struct; reads into a `Query` struct. Both are defined in `usecase/abtraction.go` with no interfaces — `abtraction.go` only holds the structs and their constructors.
+- **Port interfaces**: `<Module>CommandPort` and `<Module>QueryPort` live in `domain/usecase.go`, not in the usecase package. Mocks are generated into `domain/mock/usecase.go`.
+- **Repository naming**: the repository interface is named `<Module>Repository` (e.g. `UserRepository`, `RoleRepository`) and lives in `domain/repository.go`. Its mock is generated into `domain/mock/repository.go`.
+- **DTOs**: input/output types belong in `domain/dto.go` (or inline in `domain/<module>.go` for org-style modules). Never define DTOs in the usecase package.
 - **Errors**: use `errs.NewXxxError(code, message, cause)` from `libs/go/errs`; domain errors live in `domain/errors.go`.
 - **Token pair issuance**: always goes through the private `issueTokenPair` helper in `auth/usecase/issue_token_pair.go`; never generate JWTs elsewhere.
+- **Mock regeneration**: after changing any interface in `domain/repository.go` or `domain/usecase.go`, run `go generate ./apps/iam-service/...` to regenerate `domain/mock/`.
 

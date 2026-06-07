@@ -15,27 +15,29 @@ message RoleSummary {
   string name = 2;
 }
 
-message PermissionMessage {
+message SystemPermissionMessage {
   uint32 id     = 1;
   string action = 2;
 }
 
-message RoleMessage {
-  string             id          = 1;
-  string             name        = 2;
-  string             description = 3;
-  repeated PermissionMessage permissions = 4;
-  string             created_at  = 5;
+message SystemRoleMessage {
+  string                   id          = 1;
+  string                   name        = 2;
+  string                   description = 3;
+  repeated SystemPermissionMessage permissions = 4;
+  string                   created_at  = 5;
 }
 
-message UserMessage {
-  string             id         = 1;
-  string             email      = 2;
-  string             first_name = 3;
-  string             last_name  = 4;
-  string             full_name  = 5;
-  string             status     = 6;
-  repeated RoleSummary roles    = 7;
-  string             created_at = 8;
-  string             updated_at = 9;
+message PaginationRequest {
+  int32  skip   = 1;
+  int32  page   = 2;
+  int32  limit  = 3;
+  string offset = 4;
+}
+
+message PaginationResponse {
+  int32  total  = 1;
+  int32  skip   = 2;
+  int32  limit  = 3;
+  string offset = 4;
 }

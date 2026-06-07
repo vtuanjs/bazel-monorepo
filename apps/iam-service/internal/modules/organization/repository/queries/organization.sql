@@ -1,104 +1,341 @@
--- name: InsertOrganization :exec
-INSERT INTO organizations (id, name, slug, parent_id, owner_id, status, metadata)
-VALUES ($1, $2, $3, $4, $5, $6, $7);
+-- name: InsertOrganization :one
+INSERT INTO organizations (
+    id, created_by_id, app, name, logo_url, locked, metadata, address, owner_id
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9
+)
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id;
 
 -- name: GetOrganizationByID :one
-SELECT id, name, slug, parent_id, owner_id, status, metadata, created_at, updated_at
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
 FROM organizations
 WHERE id = $1
+  AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetOrganizationBySlug :one
-SELECT id, name, slug, parent_id, owner_id, status, metadata, created_at, updated_at
-FROM organizations
-WHERE slug = $1
-LIMIT 1;
-
--- name: ExistsOrganizationBySlug :one
-SELECT EXISTS(SELECT 1 FROM organizations WHERE slug = $1);
-
--- name: UpdateOrganization :exec
+-- name: UpdateOrganization :one
 UPDATE organizations
-SET name = $2, slug = $3, status = $4, metadata = $5, updated_at = $6
-WHERE id = $1;
+SET
+    name         = $2,
+    logo_url     = $3,
+    address      = $4,
+    metadata     = $5,
+    updated_at   = now(),
+    updated_by_id = $6,
+    version      = version + 1
+WHERE id = $1
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id;
 
--- name: DeleteOrganization :exec
-DELETE FROM organizations WHERE id = $1;
+-- name: SoftDeleteOrganization :one
+UPDATE organizations
+SET
+    deleted_at    = now(),
+    updated_at    = now(),
+    updated_by_id = $2
+WHERE id = $1
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id;
 
 -- name: ListOrganizations :many
-SELECT id, name, slug, parent_id, owner_id, status, metadata, created_at, updated_at
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    app,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
 FROM organizations
+WHERE deleted_at IS NULL
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2;
 
--- name: ListOrganizationsByOwnerID :many
-SELECT id, name, slug, parent_id, owner_id, status, metadata, created_at, updated_at
-FROM organizations
-WHERE owner_id = $1
-ORDER BY created_at DESC;
-
 -- name: CountOrganizations :one
-SELECT COUNT(*) FROM organizations;
+SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL;
 
--- name: InsertOrganizationMember :exec
-INSERT INTO organization_members (id, organization_id, user_id, role_id, status, joined_at)
-VALUES ($1, $2, $3, $4, $5, $6);
+-- name: InsertOrgRole :one
+INSERT INTO org_roles (
+    id, created_by_id, name, is_system, org_id, description
+) VALUES (
+    uuid_generate_v7(), $1, $2, false, $3, $4
+)
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description;
 
--- name: GetOrganizationMemberByID :one
-SELECT id, organization_id, user_id, role_id, status, joined_at, created_at, updated_at
-FROM organization_members
+-- name: GetOrgRoleByID :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+FROM org_roles
 WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetOrganizationMemberByUserAndOrg :one
-SELECT id, organization_id, user_id, role_id, status, joined_at, created_at, updated_at
-FROM organization_members
-WHERE user_id = $1 AND organization_id = $2
-LIMIT 1;
-
--- name: UpdateOrganizationMember :exec
-UPDATE organization_members
-SET role_id = $2, status = $3, updated_at = $4
-WHERE id = $1;
-
--- name: DeleteOrganizationMember :exec
-DELETE FROM organization_members WHERE id = $1;
-
--- name: ListOrganizationMembers :many
-SELECT id, organization_id, user_id, role_id, status, joined_at, created_at, updated_at
-FROM organization_members
-WHERE organization_id = $1
-ORDER BY joined_at ASC;
-
--- name: InsertOrganizationInvitation :exec
-INSERT INTO organization_invitations (id, organization_id, email, role_id, invited_by, token, status, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
-
--- name: GetOrganizationInvitationByID :one
-SELECT id, organization_id, email, role_id, invited_by, token, status, expires_at, created_at, updated_at
-FROM organization_invitations
+-- name: UpdateOrgRole :one
+UPDATE org_roles
+SET
+    name          = $3,
+    description   = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    version       = version + 1
 WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description;
+
+-- name: SoftDeleteOrgRole :one
+UPDATE org_roles
+SET
+    deleted_at    = now(),
+    updated_at    = now(),
+    updated_by_id = $3
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description;
+
+-- name: ListOrgRoles :many
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+FROM org_roles
+WHERE org_id = $1
+  AND deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3;
+
+-- name: CountOrgRoles :one
+SELECT COUNT(*) FROM org_roles WHERE org_id = $1 AND deleted_at IS NULL;
+
+-- name: InsertOrgMember :one
+INSERT INTO org_members (
+    id, created_by_id, org_id, user_id, role_id, disabled, job_title, is_main_contact
+) VALUES (
+    uuid_generate_v7(), $1, $2, $3, $4, false, $5, $6
+)
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact;
+
+-- name: GetOrgMemberByID :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+FROM org_members
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetOrganizationInvitationByToken :one
-SELECT id, organization_id, email, role_id, invited_by, token, status, expires_at, created_at, updated_at
-FROM organization_invitations
-WHERE token = $1
-LIMIT 1;
+-- name: UpdateOrgMember :one
+UPDATE org_members
+SET
+    role_id        = $3,
+    job_title      = $4,
+    is_main_contact = $5,
+    updated_at     = now(),
+    updated_by_id  = $6,
+    version        = version + 1
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact;
 
--- name: GetOrganizationInvitationByEmailAndOrg :one
-SELECT id, organization_id, email, role_id, invited_by, token, status, expires_at, created_at, updated_at
-FROM organization_invitations
-WHERE email = $1 AND organization_id = $2
-LIMIT 1;
+-- name: SoftDeleteOrgMember :one
+UPDATE org_members
+SET
+    deleted_at    = now(),
+    updated_at    = now(),
+    updated_by_id = $3
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact;
 
--- name: UpdateOrganizationInvitation :exec
-UPDATE organization_invitations
-SET status = $2, updated_at = $3
-WHERE id = $1;
+-- name: ListOrgMembers :many
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+FROM org_members
+WHERE org_id = $1
+  AND deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3;
 
--- name: ListOrganizationInvitations :many
-SELECT id, organization_id, email, role_id, invited_by, token, status, expires_at, created_at, updated_at
-FROM organization_invitations
-WHERE organization_id = $1
-ORDER BY created_at DESC;
+-- name: CountOrgMembers :one
+SELECT COUNT(*) FROM org_members WHERE org_id = $1 AND deleted_at IS NULL;

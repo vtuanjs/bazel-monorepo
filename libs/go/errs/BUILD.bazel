@@ -10,8 +10,6 @@ go_library(
 go_test(
     name = "errs_test",
     srcs = ["errs_test.go"],
-    deps = [
-        ":errs",
-        "@com_github_stretchr_testify//assert",
-    ],
+    embed = [":errs"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

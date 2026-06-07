@@ -14,8 +14,8 @@ go_library(
 go_test(
     name = "api_test",
     srcs = ["response_test.go"],
+    embed = [":api"],
     deps = [
-        ":api",
         "//libs/go/errs",
         "@com_connectrpc_connect//:connect",
         "@com_github_stretchr_testify//assert",
