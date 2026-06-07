@@ -12,8 +12,9 @@ import (
 )
 
 type jwtClaims struct {
-	Roles []string `json:"roles"`
-	Kind  string   `json:"kind"`
+	Roles      []string `json:"roles"`
+	Kind       string   `json:"kind"`
+	IsInternal bool     `json:"is_internal"`
 	jwt.RegisteredClaims
 }
 
@@ -42,7 +43,7 @@ func Auth(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			ctx := cserver.SetAuthClaims(r.Context(), cl.Subject, cl.ID, cl.Roles)
+			ctx := cserver.SetAuthClaims(r.Context(), cl.Subject, cl.ID, cl.Roles, cl.IsInternal)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -80,7 +81,7 @@ func NewAuthWithPublicProcedures(secret string, publicProcedures ...string) conn
 				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 			}
 
-			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, cl.Roles)
+			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, cl.Roles, cl.IsInternal)
 			return next(ctx, req)
 		}
 	})
@@ -102,6 +103,19 @@ func NewRequireRole(roles ...string) connect.UnaryInterceptorFunc {
 				}
 			}
 			return nil, connect.NewError(connect.CodePermissionDenied, nil)
+		}
+	})
+}
+
+// NewRequireInternal returns a ConnectRPC interceptor that aborts with CodePermissionDenied
+// unless the authenticated user's JWT contains is_internal=true.
+func NewRequireInternal() connect.UnaryInterceptorFunc {
+	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			if !cserver.IsInternalFromCtx(ctx) {
+				return nil, connect.NewError(connect.CodePermissionDenied, nil)
+			}
+			return next(ctx, req)
 		}
 	})
 }
