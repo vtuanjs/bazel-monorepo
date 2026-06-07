@@ -1,0 +1,54 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abtraction.go",
+        "create_org_member.go",
+        "create_org_role.go",
+        "create_organization.go",
+        "delete_org_member.go",
+        "delete_org_role.go",
+        "delete_organization.go",
+        "get_org_member.go",
+        "get_org_role.go",
+        "get_organization.go",
+        "list_org_members.go",
+        "list_org_roles.go",
+        "list_organizations.go",
+        "update_org_member.go",
+        "update_org_role.go",
+        "update_organization.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/usecase",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = ["//apps/iam-service/internal/modules/organization/domain"],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "create_org_member_test.go",
+        "create_org_role_test.go",
+        "create_organization_test.go",
+        "delete_org_member_test.go",
+        "delete_org_role_test.go",
+        "delete_organization_test.go",
+        "get_org_member_test.go",
+        "get_org_role_test.go",
+        "get_organization_test.go",
+        "list_org_members_test.go",
+        "list_org_roles_test.go",
+        "list_organizations_test.go",
+        "update_org_member_test.go",
+        "update_org_role_test.go",
+        "update_organization_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/iam-service/internal/modules/organization/domain",
+        "//apps/iam-service/internal/modules/organization/domain/mock",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
+    ],
+)
