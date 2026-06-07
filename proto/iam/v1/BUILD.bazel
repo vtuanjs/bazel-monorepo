@@ -6,6 +6,10 @@ proto_library(
     srcs = [
         "auth.proto",
         "common.proto",
+        "feature_flag.proto",
+        "health.proto",
+        "org_config.proto",
+        "organization.proto",
         "role.proto",
         "user.proto",
     ],

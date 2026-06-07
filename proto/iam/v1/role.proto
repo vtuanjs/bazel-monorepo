@@ -13,13 +13,13 @@ message CreateRoleRequest {
 }
 
 message CreateRoleResponse {
-  RoleMessage role = 1;
+  SystemRoleMessage role = 1;
 }
 
 message ListRolesRequest {}
 
 message ListRolesResponse {
-  repeated RoleMessage roles = 1;
+  repeated SystemRoleMessage roles = 1;
 }
 
 message GetRoleRequest {
@@ -27,7 +27,7 @@ message GetRoleRequest {
 }
 
 message GetRoleResponse {
-  RoleMessage role = 1;
+  SystemRoleMessage role = 1;
 }
 
 message DeleteRoleRequest {

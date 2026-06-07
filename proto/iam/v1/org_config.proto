@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package iam.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
+
+import "iam/v1/common.proto";
+
+message OrgConfigMessage {
+  string id         = 1;
+  string org_id     = 2;
+  string key        = 3;
+  string value      = 4;
+  string created_at = 5;
+  string updated_at = 6;
+}
+
+service OrgConfigService {
+  rpc SetOrgConfig(SetOrgConfigRequest)       returns (SetOrgConfigResponse) {}
+  rpc DeleteOrgConfig(DeleteOrgConfigRequest) returns (DeleteOrgConfigResponse) {}
+  rpc GetOrgConfig(GetOrgConfigRequest)       returns (GetOrgConfigResponse) {}
+  rpc ListOrgConfigs(ListOrgConfigsRequest)   returns (ListOrgConfigsResponse) {}
+}
+
+message SetOrgConfigRequest {
+  string org_id = 1;
+  string key    = 2;
+  string value  = 3;
+}
+message SetOrgConfigResponse { OrgConfigMessage config = 1; }
+
+message DeleteOrgConfigRequest {
+  string org_id = 1;
+  string key    = 2;
+}
+message DeleteOrgConfigResponse { OrgConfigMessage config = 1; }
+
+message GetOrgConfigRequest {
+  string org_id = 1;
+  string key    = 2;
+}
+message GetOrgConfigResponse { OrgConfigMessage config = 1; }
+
+message ListOrgConfigsRequest {
+  string            org_id     = 1;
+  PaginationRequest pagination = 2;
+}
+message ListOrgConfigsResponse {
+  repeated OrgConfigMessage configs    = 1;
+  PaginationResponse        pagination = 2;
+}

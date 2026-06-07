@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package iam.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
+
+import "iam/v1/common.proto";
+
+message FeatureFlagMessage {
+  string          id             = 1;
+  string          name           = 2;
+  string          description    = 3;
+  bool            enabled        = 4;
+  int32           org_percentage = 5;
+  repeated string org_ids        = 6;
+  string          created_at     = 7;
+  string          updated_at     = 8;
+}
+
+service FeatureFlagService {
+  rpc UpdateFeatureFlag(UpdateFeatureFlagRequest)         returns (UpdateFeatureFlagResponse) {}
+  rpc GetFeatureFlag(GetFeatureFlagRequest)               returns (GetFeatureFlagResponse) {}
+  rpc ListFeatureFlags(ListFeatureFlagsRequest)           returns (ListFeatureFlagsResponse) {}
+  rpc AddFeatureFlagOrgs(AddFeatureFlagOrgsRequest)       returns (AddFeatureFlagOrgsResponse) {}
+  rpc RemoveFeatureFlagOrgs(RemoveFeatureFlagOrgsRequest) returns (RemoveFeatureFlagOrgsResponse) {}
+  rpc IsFeatureEnabled(IsFeatureEnabledRequest)           returns (IsFeatureEnabledResponse) {}
+}
+
+message UpdateFeatureFlagRequest {
+  string id             = 1;
+  string description    = 2;
+  bool   enabled        = 3;
+  int32  org_percentage = 4;
+}
+message UpdateFeatureFlagResponse { FeatureFlagMessage feature_flag = 1; }
+
+message GetFeatureFlagRequest { string id = 1; }
+message GetFeatureFlagResponse { FeatureFlagMessage feature_flag = 1; }
+
+message ListFeatureFlagsRequest { PaginationRequest pagination = 1; }
+message ListFeatureFlagsResponse {
+  repeated FeatureFlagMessage feature_flags = 1;
+  PaginationResponse          pagination    = 2;
+}
+
+message AddFeatureFlagOrgsRequest {
+  string          feature_flag_id = 1;
+  repeated string org_ids         = 2;
+}
+message AddFeatureFlagOrgsResponse { FeatureFlagMessage feature_flag = 1; }
+
+message RemoveFeatureFlagOrgsRequest {
+  string          feature_flag_id = 1;
+  repeated string org_ids         = 2;
+}
+message RemoveFeatureFlagOrgsResponse { FeatureFlagMessage feature_flag = 1; }
+
+message IsFeatureEnabledRequest {
+  string name   = 1;
+  string org_id = 2;
+}
+message IsFeatureEnabledResponse { bool enabled = 1; }

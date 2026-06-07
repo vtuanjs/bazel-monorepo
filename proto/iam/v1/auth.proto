@@ -4,33 +4,88 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
-import "iam/v1/common.proto";
+message CurrentDeviceMessage {
+  string id       = 1;
+  string name     = 2;
+  string platform = 3;
+  string version  = 4;
+  string locale   = 5;
+}
+
+service AuthService {
+  rpc Login(LoginRequest)                 returns (LoginResponse) {}
+  rpc LoginCode(LoginCodeRequest)         returns (LoginCodeResponse) {}
+  rpc LoginByCode(LoginByCodeRequest)     returns (LoginByCodeResponse) {}
+  rpc RefreshLogin(RefreshLoginRequest)   returns (RefreshLoginResponse) {}
+  rpc GenerateToken(GenerateTokenRequest) returns (GenerateTokenResponse) {}
+  rpc Logout(LogoutRequest)               returns (LogoutResponse) {}
+}
 
 message LoginRequest {
-  string email    = 1;
+  string username = 1; // email
   string password = 2;
 }
-
 message LoginResponse {
-  TokenPair tokens = 1;
+  string id                   = 1;
+  string name                 = 2;
+  string email                = 3;
+  string token                = 4;
+  int64  expired              = 5; // Unix ms
+  bool   is_internal          = 6;
+  bool   change_pass_required = 7;
 }
 
-message RefreshRequest {
+message LoginCodeRequest {
+  string username = 1;
+  string password = 2;
+}
+message LoginCodeResponse {
+  string code    = 1; // base64-encoded
+  int64  expired = 2; // Unix ms
+}
+
+message LoginByCodeRequest {
+  string code = 1;
+}
+message LoginByCodeResponse {
+  string id                   = 1;
+  string name                 = 2;
+  string email                = 3;
+  string token                = 4;
+  int64  expired              = 5;
+  bool   is_internal          = 6;
+  bool   change_pass_required = 7;
+}
+
+// RefreshLogin = "login with persistent session" — returns both access + refresh tokens.
+// Use GenerateToken to silently rotate tokens once a refresh token exists.
+message RefreshLoginRequest {
+  string username = 1;
+  string password = 2;
+}
+message RefreshLoginResponse {
+  string id                    = 1;
+  string name                  = 2;
+  string email                 = 3;
+  string token                 = 4;
+  int64  expired               = 5;
+  bool   is_internal           = 6;
+  bool   change_pass_required  = 7;
+  string refresh_token         = 8;
+  int64  refresh_token_expired = 9; // Unix ms
+}
+
+message GenerateTokenRequest {
   string refresh_token = 1;
 }
-
-message RefreshResponse {
-  TokenPair tokens = 1;
+message GenerateTokenResponse {
+  string access_token             = 1;
+  int64  access_token_expires_at  = 2; // Unix ms
+  string refresh_token            = 3;
+  int64  refresh_token_expires_at = 4; // Unix ms
 }
 
 message LogoutRequest {
   string refresh_token = 1;
 }
-
 message LogoutResponse {}
-
-service AuthService {
-  rpc Login(LoginRequest)     returns (LoginResponse);
-  rpc Refresh(RefreshRequest) returns (RefreshResponse);
-  rpc Logout(LogoutRequest)   returns (LogoutResponse);
-}
