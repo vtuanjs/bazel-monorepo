@@ -188,4 +188,60 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
 
+  - schema: sql/migration
+    queries: internal/modules/feature_flag/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/feature_flag/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: true
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+
+  - schema: sql/migration
+    queries: internal/modules/org_config/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/org_config/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: true
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+
 
