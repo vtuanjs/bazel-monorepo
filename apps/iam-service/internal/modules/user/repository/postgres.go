@@ -27,27 +27,32 @@ func NewPostgres(q userdb.Querier) *userRepo {
 	return &userRepo{q: q}
 }
 
-func userToDomain(row *userdb.User) *domain.User {
+func userByIDRowToDomain(row *userdb.GetUserByIDRow) *domain.User {
 	u := &domain.User{
 		ID:                 row.ID,
 		Email:              row.Email,
 		Password:           row.Password,
 		IsInternal:         row.IsInternal,
 		Name:               row.Name,
-		FirstName:          row.FirstName,
-		LastName:           row.LastName,
 		ChangePassRequired: row.ChangePassRequired,
 		Locked:             row.Locked,
 		Activated:          row.Activated,
 		CreatedAt:          row.CreatedAt,
 		Version:            int(row.Version),
 		DeletedAt:          row.DeletedAt,
+		UpdatedAt:          row.UpdatedAt,
 	}
 	if row.Salutation != nil {
 		u.Salutation = *row.Salutation
 	}
-	if row.AvatarURL != nil {
-		u.AvatarURL = *row.AvatarURL
+	if row.FirstName != nil {
+		u.FirstName = *row.FirstName
+	}
+	if row.LastName != nil {
+		u.LastName = *row.LastName
+	}
+	if row.AvatarUrl != nil {
+		u.AvatarURL = *row.AvatarUrl
 	}
 	if row.LastLogin != nil {
 		u.LastLogin = row.LastLogin
@@ -58,8 +63,96 @@ func userToDomain(row *userdb.User) *domain.User {
 	if row.RefDescription != nil {
 		u.RefDescription = *row.RefDescription
 	}
-	updatedAt := row.UpdatedAt
-	u.UpdatedAt = &updatedAt
+	if row.CreatedByID != nil {
+		u.CreatedByID = *row.CreatedByID
+	}
+	if row.UpdatedByID != nil {
+		u.UpdatedByID = *row.UpdatedByID
+	}
+	return u
+}
+
+func userByEmailRowToDomain(row *userdb.GetUserByEmailRow) *domain.User {
+	u := &domain.User{
+		ID:                 row.ID,
+		Email:              row.Email,
+		Password:           row.Password,
+		IsInternal:         row.IsInternal,
+		Name:               row.Name,
+		ChangePassRequired: row.ChangePassRequired,
+		Locked:             row.Locked,
+		Activated:          row.Activated,
+		CreatedAt:          row.CreatedAt,
+		Version:            int(row.Version),
+		DeletedAt:          row.DeletedAt,
+		UpdatedAt:          row.UpdatedAt,
+	}
+	if row.Salutation != nil {
+		u.Salutation = *row.Salutation
+	}
+	if row.FirstName != nil {
+		u.FirstName = *row.FirstName
+	}
+	if row.LastName != nil {
+		u.LastName = *row.LastName
+	}
+	if row.AvatarUrl != nil {
+		u.AvatarURL = *row.AvatarUrl
+	}
+	if row.LastLogin != nil {
+		u.LastLogin = row.LastLogin
+	}
+	if row.RefID != nil {
+		u.RefID = *row.RefID
+	}
+	if row.RefDescription != nil {
+		u.RefDescription = *row.RefDescription
+	}
+	if row.CreatedByID != nil {
+		u.CreatedByID = *row.CreatedByID
+	}
+	if row.UpdatedByID != nil {
+		u.UpdatedByID = *row.UpdatedByID
+	}
+	return u
+}
+
+func listUsersRowToDomain(row *userdb.ListUsersRow) *domain.User {
+	u := &domain.User{
+		ID:                 row.ID,
+		Email:              row.Email,
+		Password:           row.Password,
+		IsInternal:         row.IsInternal,
+		Name:               row.Name,
+		ChangePassRequired: row.ChangePassRequired,
+		Locked:             row.Locked,
+		Activated:          row.Activated,
+		CreatedAt:          row.CreatedAt,
+		Version:            int(row.Version),
+		DeletedAt:          row.DeletedAt,
+		UpdatedAt:          row.UpdatedAt,
+	}
+	if row.Salutation != nil {
+		u.Salutation = *row.Salutation
+	}
+	if row.FirstName != nil {
+		u.FirstName = *row.FirstName
+	}
+	if row.LastName != nil {
+		u.LastName = *row.LastName
+	}
+	if row.AvatarUrl != nil {
+		u.AvatarURL = *row.AvatarUrl
+	}
+	if row.LastLogin != nil {
+		u.LastLogin = row.LastLogin
+	}
+	if row.RefID != nil {
+		u.RefID = *row.RefID
+	}
+	if row.RefDescription != nil {
+		u.RefDescription = *row.RefDescription
+	}
 	if row.CreatedByID != nil {
 		u.CreatedByID = *row.CreatedByID
 	}
@@ -93,14 +186,13 @@ func (r *userRepo) Save(ctx context.Context, u *domain.User) error {
 		IsInternal:         u.IsInternal,
 		Name:               u.Name,
 		Salutation:         salutation,
-		FirstName:          u.FirstName,
-		LastName:           u.LastName,
+		FirstName:          &u.FirstName,
+		LastName:           &u.LastName,
 		ChangePassRequired: u.ChangePassRequired,
 		Activated:          u.Activated,
 		Locked:             u.Locked,
 		RefID:              refID,
 		RefDescription:     refDesc,
-		Status:             "ACTIVE",
 		CreatedByID:        createdByID,
 	})
 }
@@ -113,7 +205,7 @@ func (r *userRepo) FindByID(ctx context.Context, id string) (*domain.User, error
 	if row == nil {
 		return nil, domain.ErrNotFound
 	}
-	return userToDomain(row), nil
+	return userByIDRowToDomain(row), nil
 }
 
 func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
@@ -124,7 +216,7 @@ func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User,
 	if row == nil {
 		return nil, domain.ErrNotFound
 	}
-	return userToDomain(row), nil
+	return userByEmailRowToDomain(row), nil
 }
 
 func (r *userRepo) ExistsByEmail(ctx context.Context, email string) (bool, error) {
@@ -153,14 +245,14 @@ func (r *userRepo) Update(ctx context.Context, u *domain.User) error {
 		ID:                 u.ID,
 		Name:               u.Name,
 		Salutation:         salutation,
-		FirstName:          u.FirstName,
-		LastName:           u.LastName,
-		AvatarURL:          avatarURL,
+		FirstName:          &u.FirstName,
+		LastName:           &u.LastName,
+		AvatarUrl:          avatarURL,
 		ChangePassRequired: u.ChangePassRequired,
 		Locked:             u.Locked,
 		Activated:          u.Activated,
 		Password:           u.Password,
-		UpdatedAt:          now,
+		UpdatedAt:          &now,
 		UpdatedByID:        updatedByID,
 	})
 }
@@ -190,7 +282,7 @@ func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domai
 	}
 	users := make([]*domain.User, len(rows))
 	for i, row := range rows {
-		users[i] = userToDomain(row)
+		users[i] = listUsersRowToDomain(row)
 	}
 	return users, total, nil
 }

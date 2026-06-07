@@ -9,14 +9,14 @@ import (
 )
 
 type Querier interface {
-	GetConfigKeyByName(ctx context.Context, arg GetConfigKeyByNameParams) (*ConfigKey, error)
-	GetConfigKeyByID(ctx context.Context, arg GetConfigKeyByIDParams) (*ConfigKey, error)
-	UpsertOrgConfig(ctx context.Context, arg UpsertOrgConfigParams) (*OrgConfig, error)
-	GetOrgConfigByKeyID(ctx context.Context, arg GetOrgConfigByKeyIDParams) (*OrgConfigWithKey, error)
-	GetOrgConfigByKeyName(ctx context.Context, arg GetOrgConfigByKeyNameParams) (*OrgConfigWithKey, error)
+	CountOrgConfigs(ctx context.Context, arg CountOrgConfigsParams) (int64, error)
+	GetConfigKeyByID(ctx context.Context, arg GetConfigKeyByIDParams) (*GetConfigKeyByIDRow, error)
+	GetConfigKeyByName(ctx context.Context, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error)
+	GetOrgConfigByKeyID(ctx context.Context, arg GetOrgConfigByKeyIDParams) (*GetOrgConfigByKeyIDRow, error)
+	GetOrgConfigByKeyName(ctx context.Context, arg GetOrgConfigByKeyNameParams) (*GetOrgConfigByKeyNameRow, error)
+	ListOrgConfigs(ctx context.Context, arg ListOrgConfigsParams) ([]*ListOrgConfigsRow, error)
 	SoftDeleteOrgConfig(ctx context.Context, arg SoftDeleteOrgConfigParams) (*OrgConfig, error)
-	ListOrgConfigs(ctx context.Context, arg ListOrgConfigsParams) ([]*OrgConfigWithKey, error)
-	CountOrgConfigs(ctx context.Context, orgID string) (int64, error)
+	UpsertOrgConfig(ctx context.Context, arg UpsertOrgConfigParams) (*OrgConfig, error)
 }
 
 var _ Querier = (*Queries)(nil)

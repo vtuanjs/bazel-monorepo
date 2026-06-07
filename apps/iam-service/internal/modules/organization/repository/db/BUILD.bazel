@@ -5,7 +5,9 @@ go_library(
     srcs = [
         "db.go",
         "models.go",
-        "organization.sql.go",
+        "org_members.sql.go",
+        "org_roles.sql.go",
+        "organizations.sql.go",
         "querier.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db",

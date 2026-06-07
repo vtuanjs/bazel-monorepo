@@ -22,7 +22,20 @@ END;
 $$;
 -- +goose StatementEnd
 
+CREATE SEQUENCE IF NOT EXISTS org_code_seq START 1;
+
+-- +goose StatementBegin
+CREATE OR REPLACE FUNCTION org_code_autoincrement_generate() RETURNS text
+LANGUAGE plpgsql AS $$
+BEGIN
+  RETURN 'ORG' || LPAD(nextval('org_code_seq')::text, 6, '0');
+END;
+$$;
+-- +goose StatementEnd
+
 -- +goose Down
 
+DROP FUNCTION IF EXISTS org_code_autoincrement_generate();
+DROP SEQUENCE IF EXISTS org_code_seq;
 DROP FUNCTION IF EXISTS uuid_generate_v7();
 DROP EXTENSION IF EXISTS "pgcrypto";

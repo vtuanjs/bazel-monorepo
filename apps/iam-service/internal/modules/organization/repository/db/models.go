@@ -6,21 +6,20 @@ import (
 	"time"
 )
 
-type Organization struct {
-	ID          string
-	CreatedAt   time.Time
-	UpdatedAt   *time.Time
-	DeletedAt   *time.Time
-	Version     int32
-	CreatedByID *string
-	UpdatedByID *string
-	App         string
-	Name        string
-	LogoURL     *string
-	Locked      bool
-	Metadata    []byte
-	Address     *string
-	OwnerID     *string
+type OrgMember struct {
+	ID            string
+	CreatedAt     time.Time
+	UpdatedAt     *time.Time
+	DeletedAt     *time.Time
+	Version       int32
+	CreatedByID   *string
+	UpdatedByID   *string
+	OrgID         string
+	UserID        string
+	RoleID        string
+	Disabled      bool
+	JobTitle      *string
+	IsMainContact *bool
 }
 
 type OrgRole struct {
@@ -37,18 +36,19 @@ type OrgRole struct {
 	Description *string
 }
 
-type OrgMember struct {
-	ID            string
-	CreatedAt     time.Time
-	UpdatedAt     *time.Time
-	DeletedAt     *time.Time
-	Version       int32
-	CreatedByID   *string
-	UpdatedByID   *string
-	OrgID         string
-	UserID        string
-	RoleID        string
-	Disabled      bool
-	JobTitle      *string
-	IsMainContact *bool
+type Organization struct {
+	ID          string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
+	App         *string
+	Name        string
+	LogoUrl     *string
+	Locked      bool
+	Metadata    *[]byte
+	Address     *string
+	OwnerID     *string
 }

@@ -71,10 +71,10 @@ func (mr *MockQuerierMockRecorder) DeleteUser(ctx, arg any) *gomock.Call {
 }
 
 // GetUserByEmail mocks base method.
-func (m *MockQuerier) GetUserByEmail(ctx context.Context, arg db.GetUserByEmailParams) (*db.User, error) {
+func (m *MockQuerier) GetUserByEmail(ctx context.Context, arg db.GetUserByEmailParams) (*db.GetUserByEmailRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetUserByEmail", ctx, arg)
-	ret0, _ := ret[0].(*db.User)
+	ret0, _ := ret[0].(*db.GetUserByEmailRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -86,10 +86,10 @@ func (mr *MockQuerierMockRecorder) GetUserByEmail(ctx, arg any) *gomock.Call {
 }
 
 // GetUserByID mocks base method.
-func (m *MockQuerier) GetUserByID(ctx context.Context, arg db.GetUserByIDParams) (*db.User, error) {
+func (m *MockQuerier) GetUserByID(ctx context.Context, arg db.GetUserByIDParams) (*db.GetUserByIDRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetUserByID", ctx, arg)
-	ret0, _ := ret[0].(*db.User)
+	ret0, _ := ret[0].(*db.GetUserByIDRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -115,10 +115,10 @@ func (mr *MockQuerierMockRecorder) InsertUser(ctx, arg any) *gomock.Call {
 }
 
 // ListUsers mocks base method.
-func (m *MockQuerier) ListUsers(ctx context.Context, arg db.ListUsersParams) ([]*db.User, error) {
+func (m *MockQuerier) ListUsers(ctx context.Context, arg db.ListUsersParams) ([]*db.ListUsersRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListUsers", ctx, arg)
-	ret0, _ := ret[0].([]*db.User)
+	ret0, _ := ret[0].([]*db.ListUsersRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

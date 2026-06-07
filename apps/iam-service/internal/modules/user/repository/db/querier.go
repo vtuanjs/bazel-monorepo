@@ -11,10 +11,10 @@ import (
 type Querier interface {
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)
 	DeleteUser(ctx context.Context, arg DeleteUserParams) error
-	GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) (*User, error)
-	GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User, error)
+	GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) (*GetUserByEmailRow, error)
+	GetUserByID(ctx context.Context, arg GetUserByIDParams) (*GetUserByIDRow, error)
 	InsertUser(ctx context.Context, arg InsertUserParams) error
-	ListUsers(ctx context.Context, arg ListUsersParams) ([]*User, error)
+	ListUsers(ctx context.Context, arg ListUsersParams) ([]*ListUsersRow, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) error
 }
 

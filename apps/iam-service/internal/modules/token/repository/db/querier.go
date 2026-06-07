@@ -10,7 +10,7 @@ import (
 
 type Querier interface {
 	DeleteExpiredTokens(ctx context.Context) error
-	GetTokenByJTI(ctx context.Context, arg GetTokenByJTIParams) (*Token, error)
+	GetTokenByJTI(ctx context.Context, arg GetTokenByJTIParams) (*GetTokenByJTIRow, error)
 	RevokeAllUserTokens(ctx context.Context, arg RevokeAllUserTokensParams) error
 	UpsertToken(ctx context.Context, arg UpsertTokenParams) error
 }

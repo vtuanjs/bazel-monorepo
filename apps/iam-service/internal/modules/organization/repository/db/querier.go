@@ -9,29 +9,24 @@ import (
 )
 
 type Querier interface {
-	// Organizations
-	InsertOrganization(ctx context.Context, arg InsertOrganizationParams) (*Organization, error)
-	GetOrganizationByID(ctx context.Context, arg GetOrganizationByIDParams) (*Organization, error)
-	UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) (*Organization, error)
-	SoftDeleteOrganization(ctx context.Context, arg SoftDeleteOrganizationParams) (*Organization, error)
-	ListOrganizations(ctx context.Context, arg ListOrganizationsParams) ([]*Organization, error)
-	CountOrganizations(ctx context.Context) (int64, error)
-
-	// OrgRoles
-	InsertOrgRole(ctx context.Context, arg InsertOrgRoleParams) (*OrgRole, error)
-	GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) (*OrgRole, error)
-	UpdateOrgRole(ctx context.Context, arg UpdateOrgRoleParams) (*OrgRole, error)
-	SoftDeleteOrgRole(ctx context.Context, arg SoftDeleteOrgRoleParams) (*OrgRole, error)
-	ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*OrgRole, error)
-	CountOrgRoles(ctx context.Context, arg CountOrgRolesParams) (int64, error)
-
-	// OrgMembers
-	InsertOrgMember(ctx context.Context, arg InsertOrgMemberParams) (*OrgMember, error)
-	GetOrgMemberByID(ctx context.Context, arg GetOrgMemberByIDParams) (*OrgMember, error)
-	UpdateOrgMember(ctx context.Context, arg UpdateOrgMemberParams) (*OrgMember, error)
-	SoftDeleteOrgMember(ctx context.Context, arg SoftDeleteOrgMemberParams) (*OrgMember, error)
-	ListOrgMembers(ctx context.Context, arg ListOrgMembersParams) ([]*OrgMember, error)
 	CountOrgMembers(ctx context.Context, arg CountOrgMembersParams) (int64, error)
+	CountOrgRoles(ctx context.Context, arg CountOrgRolesParams) (int64, error)
+	CountOrganizations(ctx context.Context) (int64, error)
+	GetOrgMemberByID(ctx context.Context, arg GetOrgMemberByIDParams) (*OrgMember, error)
+	GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) (*OrgRole, error)
+	GetOrganizationByID(ctx context.Context, arg GetOrganizationByIDParams) (*Organization, error)
+	InsertOrgMember(ctx context.Context, arg InsertOrgMemberParams) (*OrgMember, error)
+	InsertOrgRole(ctx context.Context, arg InsertOrgRoleParams) (*OrgRole, error)
+	InsertOrganization(ctx context.Context, arg InsertOrganizationParams) (*Organization, error)
+	ListOrgMembers(ctx context.Context, arg ListOrgMembersParams) ([]*OrgMember, error)
+	ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*OrgRole, error)
+	ListOrganizations(ctx context.Context, arg ListOrganizationsParams) ([]*Organization, error)
+	SoftDeleteOrgMember(ctx context.Context, arg SoftDeleteOrgMemberParams) (*OrgMember, error)
+	SoftDeleteOrgRole(ctx context.Context, arg SoftDeleteOrgRoleParams) (*OrgRole, error)
+	SoftDeleteOrganization(ctx context.Context, arg SoftDeleteOrganizationParams) (*Organization, error)
+	UpdateOrgMember(ctx context.Context, arg UpdateOrgMemberParams) (*OrgMember, error)
+	UpdateOrgRole(ctx context.Context, arg UpdateOrgRoleParams) (*OrgRole, error)
+	UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) (*Organization, error)
 }
 
 var _ Querier = (*Queries)(nil)

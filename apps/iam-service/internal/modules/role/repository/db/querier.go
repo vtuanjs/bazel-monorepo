@@ -10,11 +10,11 @@ import (
 
 type Querier interface {
 	DeleteRole(ctx context.Context, arg DeleteRoleParams) error
-	GetPermissionsByRoleID(ctx context.Context, arg GetPermissionsByRoleIDParams) ([]*Permission, error)
-	GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*Role, error)
-	GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*Role, error)
+	GetPermissionsByRoleID(ctx context.Context, arg GetPermissionsByRoleIDParams) ([]*GetPermissionsByRoleIDRow, error)
+	GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*GetRoleByIDRow, error)
+	GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*GetRoleByNameRow, error)
 	InsertRole(ctx context.Context, arg InsertRoleParams) error
-	ListRoles(ctx context.Context) ([]*Role, error)
+	ListRoles(ctx context.Context) ([]*ListRolesRow, error)
 	UpdateRole(ctx context.Context, arg UpdateRoleParams) error
 }
 

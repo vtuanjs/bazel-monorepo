@@ -28,8 +28,8 @@ AGE-SECRET-KEY-1XXXXXXXX...
 
 **Admin combined file** (allows decrypting everything with one key file):
 ```bash
-cat ~/.config/sops/age/local.txt ~/.config/sops/age/cloud.txt > ~/.config/sops/age/keys.txt
-export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt   # add to shell profile
+cat ~/.config/sops/age/local.txt ~/.config/sops/age/cloud.txt > ./secrets/age.txt
+export SOPS_AGE_KEY_FILE=./secrets/age.txt   # add to shell profile
 ```
 
 ### Configure .sops.yaml

@@ -65,9 +65,9 @@ elif [ -f ~/.bashrc ]; then
   SHELL_RC=~/.bashrc
 fi
 if [ -n "$SHELL_RC" ]; then
-  grep -qF 'SOPS_AGE_KEY_FILE' "$SHELL_RC" || echo 'export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt' >> "$SHELL_RC"
+  grep -qF 'SOPS_AGE_KEY_FILE' "$SHELL_RC" || echo 'export SOPS_AGE_KEY_FILE=./secrets/age.txt' >> "$SHELL_RC"
 fi
-export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt
+export SOPS_AGE_KEY_FILE=./secrets/age.txt
 
 echo "==> Installing pre-commit hooks..."
 if command -v pre-commit &>/dev/null; then
@@ -80,7 +80,7 @@ echo ""
 echo "==> Setup complete!"
 echo ""
 echo "  Next steps:"
-echo "    Paste your age private key into ~/.config/sops/age/keys.txt"
+echo "    Paste your age private key into ./secrets/age.txt"
 echo "    just doctor          # verify everything is healthy"
 echo "    just deps            # start local infrastructure"
 echo "    just check           # build and test everything"

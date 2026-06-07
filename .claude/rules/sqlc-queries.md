@@ -8,13 +8,13 @@ paths: ["**/repository/queries/*.sql"]
 
 | What | Path |
 |---|---|
-| DB schema | `apps/{app}/sql/migration/*.sql` |
+| DB schema | `apps/{app}/sql/schema.sql` |
 | SQL query files | `apps/{app}/internal/modules/{module}/repository/queries/*.sql` |
 | Generated Go code | `apps/{app}/internal/modules/{module}/repository/db/` |
 | Generated mocks | `apps/{app}/internal/modules/{module}/repository/mock/querier.go` |
 | sqlc config | `apps/{app}/sqlc.yaml` |
 
-Always read the relevant migration files under `sql/migration/` first to verify exact table/column names and nullable columns.
+Always read the relevant schema files under `sql/schema.sql` first to verify exact table/column names and nullable columns.
 
 ## Query annotations
 
@@ -62,4 +62,88 @@ This runs `sqlc generate` and `go generate ./...` (which regenerates mocks via m
 ## Key behaviors
 
 - One file per table is the convention (`queries/user.sql`, not one giant file).
+
+## Soft delete
+
+Every query that reads or mutates rows must include `AND deleted_at IS NULL` in the WHERE clause. Soft delete is implemented by setting `deleted_at = now()` — never issue a physical `DELETE`:
+
+```sql
+-- name: GetOrganizationByID :one
+SELECT ...
+FROM organizations
+WHERE id = $1
+  AND deleted_at IS NULL
+LIMIT 1;
+
+-- name: SoftDeleteOrganization :one
+UPDATE organizations
+SET
+    deleted_at    = now(),
+    updated_at    = now(),
+    updated_by_id = $2
+WHERE id = $1
+  AND deleted_at IS NULL
+RETURNING ...;
+```
+
+## UPDATE conventions
+
+Every `UPDATE` must:
+1. Set `updated_at = now()` and `updated_by_id = $n`
+2. Increment `version = version + 1` for optimistic locking
+3. Include `AND deleted_at IS NULL` in WHERE
+4. `RETURNING` all columns (same column list as the corresponding SELECT)
+
+```sql
+-- name: UpdateOrganization :one
+UPDATE organizations
+SET
+    name          = $2,
+    logo_url      = $3,
+    updated_at    = now(),
+    updated_by_id = $4,
+    version       = version + 1
+WHERE id = $1
+  AND deleted_at IS NULL
+RETURNING
+    id, created_at, updated_at, deleted_at, version,
+    created_by_id, updated_by_id, name, logo_url, ...;
+```
+
+## RETURNING clause
+
+Use an explicit column list in `RETURNING` — never `RETURNING *`. The list must match exactly what the corresponding `SELECT` returns so the same Go mapper can handle both.
+
+## Pagination queries
+
+A list query must always be paired with a count query. Name them `List<Entities>` / `Count<Entities>`:
+
+```sql
+-- name: ListOrganizations :many
+SELECT ...
+FROM organizations
+WHERE deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountOrganizations :one
+SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL;
+```
+
+Apply the same WHERE filters to both queries so the count matches the list.
+
+## INSERT pattern
+
+Generate `id` (UUID v7) in the application layer, not in SQL. Do not use `DEFAULT` for `id`. Pass it as a parameter so the caller controls the ID:
+
+```sql
+-- name: InsertOrganization :one
+INSERT INTO organizations (id, created_by_id, name, ...)
+VALUES ($1, $2, $3, ...)
+RETURNING ...;
+```
+
+## Schema-first discipline
+
+Always read `apps/{app}/sql/schema.sql` before writing a query. Verify exact column names, nullable vs non-nullable, and the column type (especially for enums and JSONB) before writing params.
 

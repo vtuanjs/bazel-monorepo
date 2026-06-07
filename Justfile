@@ -177,7 +177,7 @@ update-sops-keys:
 
 # ─── Database ─────────────────────────────────────────────────────────────────
 
-# Run goose migrations for an app (requires: just deps)
+# Run goose migrations and dump schema DDL to apps/<app>/sql/schema.sql (requires: just deps)
 # Detects apps/<app>/sql/migration/ or apps/<app>/migrations/
 # Usage: just migrate payments
 migrate APP:
@@ -190,6 +190,18 @@ migrate APP:
     else
         goose -dir apps/{{APP}}/migrations postgres "$DATABASE_URL" up
     fi
+    DB_NAME=$(echo "$DATABASE_URL" | sed 's|.*://[^@]*@[^/]*/||; s|?.*||')
+    mkdir -p apps/{{APP}}/sql
+    {{_dc}} run --rm --no-deps pg_dump \
+        --dbname="postgresql://postgres:dev@postgres:5432/${DB_NAME}" \
+        --schema=public --schema-only \
+        > "apps/{{APP}}/sql/schema.sql"
+    sed -i '' \
+        -e '/-- Dumped by pg_dump/d' \
+        -e '/\\restrict/{N;d;}' \
+        -e '/\\unrestrict/{N;d;}' \
+        "apps/{{APP}}/sql/schema.sql"
+    echo "Schema dumped to apps/{{APP}}/sql/schema.sql"
 
 # Regenerate sqlc db packages for an app
 # Usage: just sqlc iam-service

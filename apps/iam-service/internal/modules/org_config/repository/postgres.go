@@ -24,7 +24,7 @@ func ptrString(s string) *string {
 
 // ── mappers ────────────────────────────────────────────────────────
 
-func toConfigKeyDomain(row *ocdb.ConfigKey) *domain.ConfigKey {
+func toConfigKeyDomain(row *ocdb.GetConfigKeyByNameRow) *domain.ConfigKey {
 	return &domain.ConfigKey{
 		ID:          row.ID,
 		Name:        row.Name,
@@ -49,7 +49,23 @@ func toOrgConfigDomain(row *ocdb.OrgConfig, keyName string) *domain.OrgConfig {
 	}
 }
 
-func toOrgConfigWithKeyDomain(row *ocdb.OrgConfigWithKey) *domain.OrgConfig {
+func toOrgConfigWithKeyDomain(row *ocdb.GetOrgConfigByKeyNameRow) *domain.OrgConfig {
+	return &domain.OrgConfig{
+		ID:          row.ID,
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+		DeletedAt:   row.DeletedAt,
+		Version:     int(row.Version),
+		CreatedByID: row.CreatedByID,
+		UpdatedByID: row.UpdatedByID,
+		OrgID:       row.OrgID,
+		KeyID:       row.KeyID,
+		KeyName:     row.KeyName,
+		Value:       row.Value,
+	}
+}
+
+func toListOrgConfigDomain(row *ocdb.ListOrgConfigsRow) *domain.OrgConfig {
 	return &domain.OrgConfig{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
@@ -97,8 +113,8 @@ func (r *ocRepo) UpsertOrgConfig(ctx context.Context, input domain.SetOrgConfigI
 func (r *ocRepo) SoftDeleteOrgConfig(ctx context.Context, orgID, key string, deletedByID string) (*domain.OrgConfig, error) {
 	row, err := r.q.SoftDeleteOrgConfig(ctx, ocdb.SoftDeleteOrgConfigParams{
 		OrgID:       orgID,
-		KeyName:     key,
-		DeletedByID: ptrString(deletedByID),
+		Name:        key,
+		UpdatedByID: ptrString(deletedByID),
 	})
 	if err != nil {
 		return nil, err
@@ -111,8 +127,8 @@ func (r *ocRepo) SoftDeleteOrgConfig(ctx context.Context, orgID, key string, del
 
 func (r *ocRepo) GetOrgConfigByKey(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
 	row, err := r.q.GetOrgConfigByKeyName(ctx, ocdb.GetOrgConfigByKeyNameParams{
-		OrgID:   orgID,
-		KeyName: key,
+		OrgID: orgID,
+		Name:  key,
 	})
 	if err != nil {
 		return nil, err
@@ -136,13 +152,13 @@ func (r *ocRepo) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigs
 	if err != nil {
 		return nil, err
 	}
-	total, err := r.q.CountOrgConfigs(ctx, input.OrgID)
+	total, err := r.q.CountOrgConfigs(ctx, ocdb.CountOrgConfigsParams{OrgID: input.OrgID})
 	if err != nil {
 		return nil, err
 	}
 	configs := make([]domain.OrgConfig, len(rows))
 	for i, row := range rows {
-		configs[i] = *toOrgConfigWithKeyDomain(row)
+		configs[i] = *toListOrgConfigDomain(row)
 	}
 	return &domain.ListOrgConfigsResult{Items: configs, Total: int(total)}, nil
 }

@@ -56,10 +56,10 @@ func (mr *MockQuerierMockRecorder) DeleteExpiredTokens(ctx any) *gomock.Call {
 }
 
 // GetTokenByJTI mocks base method.
-func (m *MockQuerier) GetTokenByJTI(ctx context.Context, arg db.GetTokenByJTIParams) (*db.Token, error) {
+func (m *MockQuerier) GetTokenByJTI(ctx context.Context, arg db.GetTokenByJTIParams) (*db.GetTokenByJTIRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetTokenByJTI", ctx, arg)
-	ret0, _ := ret[0].(*db.Token)
+	ret0, _ := ret[0].(*db.GetTokenByJTIRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

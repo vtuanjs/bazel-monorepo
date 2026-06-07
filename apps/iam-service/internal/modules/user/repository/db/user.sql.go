@@ -16,11 +16,15 @@ const countUsers = `-- name: CountUsers :one
 SELECT COUNT(*)
 FROM users
 WHERE
-    deleted_at IS NULL
-    AND ($1::boolean IS NULL OR is_internal = $1)
-    AND ($2::boolean IS NULL OR activated = $2)
-    AND ($3::boolean IS NULL OR locked = $3)
+    1 = 1
+    AND deleted_at IS NULL
+    AND is_internal = $1 -- :if $1
+    AND activated = $2 -- :if $2
+    AND locked = $3 -- :if $3
+    AND TRUE
 `
+
+var _countUsersDynQ = dynCompile(countUsers)
 
 type CountUsersParams struct {
 	IsInternal *bool
@@ -31,7 +35,8 @@ type CountUsersParams struct {
 func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountUsers")
 	defer span.End()
-	row := q.db.QueryRow(ctx, countUsers, arg.IsInternal, arg.Activated, arg.Locked)
+	dynQuery, dynArgs := _countUsersDynQ.Build([]any{arg.IsInternal, arg.Activated, arg.Locked})
+	row := q.db.QueryRow(ctx, dynQuery, dynArgs...)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -58,7 +63,7 @@ func (q *Queries) DeleteUser(ctx context.Context, arg DeleteUserParams) error {
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
-       status, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+       created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
 WHERE email = $1 AND deleted_at IS NULL
 LIMIT 1
@@ -68,11 +73,35 @@ type GetUserByEmailParams struct {
 	Email string
 }
 
-func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) (*User, error) {
+type GetUserByEmailRow struct {
+	ID                 string
+	Email              string
+	Password           string
+	IsInternal         bool
+	Name               string
+	Salutation         *string
+	FirstName          *string
+	LastName           *string
+	AvatarUrl          *string
+	LastLogin          *time.Time
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	RefID              *string
+	RefDescription     *string
+	CreatedAt          time.Time
+	UpdatedAt          *time.Time
+	DeletedAt          *time.Time
+	Version            int32
+	CreatedByID        *string
+	UpdatedByID        *string
+}
+
+func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) (*GetUserByEmailRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByEmail")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getUserByEmail, arg.Email)
-	var i User
+	var i GetUserByEmailRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
@@ -82,14 +111,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) 
 		&i.Salutation,
 		&i.FirstName,
 		&i.LastName,
-		&i.AvatarURL,
+		&i.AvatarUrl,
 		&i.LastLogin,
 		&i.ChangePassRequired,
 		&i.Locked,
 		&i.Activated,
 		&i.RefID,
 		&i.RefDescription,
-		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -106,7 +134,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) 
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
-       status, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+       created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
 WHERE id = $1 AND deleted_at IS NULL
 LIMIT 1
@@ -116,11 +144,35 @@ type GetUserByIDParams struct {
 	ID string
 }
 
-func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User, error) {
+type GetUserByIDRow struct {
+	ID                 string
+	Email              string
+	Password           string
+	IsInternal         bool
+	Name               string
+	Salutation         *string
+	FirstName          *string
+	LastName           *string
+	AvatarUrl          *string
+	LastLogin          *time.Time
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	RefID              *string
+	RefDescription     *string
+	CreatedAt          time.Time
+	UpdatedAt          *time.Time
+	DeletedAt          *time.Time
+	Version            int32
+	CreatedByID        *string
+	UpdatedByID        *string
+}
+
+func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*GetUserByIDRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getUserByID, arg.ID)
-	var i User
+	var i GetUserByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
@@ -130,14 +182,13 @@ func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User
 		&i.Salutation,
 		&i.FirstName,
 		&i.LastName,
-		&i.AvatarURL,
+		&i.AvatarUrl,
 		&i.LastLogin,
 		&i.ChangePassRequired,
 		&i.Locked,
 		&i.Activated,
 		&i.RefID,
 		&i.RefDescription,
-		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -153,11 +204,11 @@ func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*User
 
 const insertUser = `-- name: InsertUser :exec
 INSERT INTO users (
-  id, email, password, is_internal, name, salutation, first_name, last_name,
-  change_pass_required, activated, locked, ref_id, ref_description, status,
-  created_by_id
+    id, email, password, is_internal, name, salutation, first_name, last_name,
+    change_pass_required, activated, locked, ref_id, ref_description, created_by_id
 ) VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
+    $1, $2, $3, $4, $5, $6, $7, $8,
+    $9, $10, $11, $12, $13, $14
 )
 `
 
@@ -168,14 +219,13 @@ type InsertUserParams struct {
 	IsInternal         bool
 	Name               string
 	Salutation         *string
-	FirstName          string
-	LastName           string
+	FirstName          *string
+	LastName           *string
 	ChangePassRequired bool
 	Activated          bool
 	Locked             bool
 	RefID              *string
 	RefDescription     *string
-	Status             string
 	CreatedByID        *string
 }
 
@@ -196,7 +246,6 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
 		arg.Locked,
 		arg.RefID,
 		arg.RefDescription,
-		arg.Status,
 		arg.CreatedByID,
 	)
 	return err
@@ -205,16 +254,19 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
 const listUsers = `-- name: ListUsers :many
 SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
-       status, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+       created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
 WHERE
-    deleted_at IS NULL
-    AND ($1::boolean IS NULL OR is_internal = $1)
-    AND ($2::boolean IS NULL OR activated = $2)
-    AND ($3::boolean IS NULL OR locked = $3)
+    1 = 1
+    AND deleted_at IS NULL
+    AND is_internal = $1 -- :if $1
+    AND activated = $2 -- :if $2
+    AND locked = $3 -- :if $3
 ORDER BY created_at DESC
 LIMIT $5 OFFSET $4
 `
+
+var _listUsersDynQ = dynCompile(listUsers)
 
 type ListUsersParams struct {
 	IsInternal *bool
@@ -224,18 +276,42 @@ type ListUsersParams struct {
 	Lmt        int32
 }
 
-func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*User, error) {
+type ListUsersRow struct {
+	ID                 string
+	Email              string
+	Password           string
+	IsInternal         bool
+	Name               string
+	Salutation         *string
+	FirstName          *string
+	LastName           *string
+	AvatarUrl          *string
+	LastLogin          *time.Time
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	RefID              *string
+	RefDescription     *string
+	CreatedAt          time.Time
+	UpdatedAt          *time.Time
+	DeletedAt          *time.Time
+	Version            int32
+	CreatedByID        *string
+	UpdatedByID        *string
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*ListUsersRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListUsers")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listUsers,
-		arg.IsInternal, arg.Activated, arg.Locked, arg.Off, arg.Lmt)
+	dynQuery, dynArgs := _listUsersDynQ.Build([]any{arg.IsInternal, arg.Activated, arg.Locked, arg.Off, arg.Lmt})
+	rows, err := q.db.Query(ctx, dynQuery, dynArgs...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*User{}
+	items := []*ListUsersRow{}
 	for rows.Next() {
-		var i User
+		var i ListUsersRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Email,
@@ -245,14 +321,13 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*User, 
 			&i.Salutation,
 			&i.FirstName,
 			&i.LastName,
-			&i.AvatarURL,
+			&i.AvatarUrl,
 			&i.LastLogin,
 			&i.ChangePassRequired,
 			&i.Locked,
 			&i.Activated,
 			&i.RefID,
 			&i.RefDescription,
-			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
@@ -281,14 +356,14 @@ WHERE id = $12 AND deleted_at IS NULL
 type UpdateUserParams struct {
 	Name               string
 	Salutation         *string
-	FirstName          string
-	LastName           string
-	AvatarURL          *string
+	FirstName          *string
+	LastName           *string
+	AvatarUrl          *string
 	ChangePassRequired bool
 	Locked             bool
 	Activated          bool
 	Password           string
-	UpdatedAt          time.Time
+	UpdatedAt          *time.Time
 	UpdatedByID        *string
 	ID                 string
 }
@@ -301,7 +376,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
 		arg.Salutation,
 		arg.FirstName,
 		arg.LastName,
-		arg.AvatarURL,
+		arg.AvatarUrl,
 		arg.ChangePassRequired,
 		arg.Locked,
 		arg.Activated,

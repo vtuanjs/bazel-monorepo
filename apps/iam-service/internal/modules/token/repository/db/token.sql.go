@@ -34,11 +34,21 @@ type GetTokenByJTIParams struct {
 	Jti string
 }
 
-func (q *Queries) GetTokenByJTI(ctx context.Context, arg GetTokenByJTIParams) (*Token, error) {
+type GetTokenByJTIRow struct {
+	ID        string
+	UserID    string
+	Jti       string
+	Kind      string
+	ExpiresAt time.Time
+	RevokedAt *time.Time
+	CreatedAt time.Time
+}
+
+func (q *Queries) GetTokenByJTI(ctx context.Context, arg GetTokenByJTIParams) (*GetTokenByJTIRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetTokenByJTI")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getTokenByJTI, arg.Jti)
-	var i Token
+	var i GetTokenByJTIRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,

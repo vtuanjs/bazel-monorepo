@@ -30,7 +30,7 @@ The script installs toolchains (Go, Node, Bazel, pnpm, just, …), JS deps, and 
 Service config is stored encrypted. Get the age private key (`AGE-SECRET-KEY-1...`) from your team lead, then:
 
 ```bash
-echo "AGE-SECRET-KEY-1..." >> ~/.config/sops/age/keys.txt
+echo "AGE-SECRET-KEY-1..." >> ./secrets/age.txt
 just decrypt-env <service>   # e.g. payments, identity, api-gateway
 ```
 
@@ -105,7 +105,7 @@ just dev web
 |---|---|
 | `bazel: command not found` | Restart shell or `eval "$(mise activate zsh)"` |
 | Go import not found by Bazel | `bazel run //:gazelle` |
-| Can't decrypt `.env.enc` | Verify age key in `~/.config/sops/age/keys.txt` |
+| Can't decrypt `.env.enc` | Verify age key in `./secrets/age.txt` |
 | Tests pass locally, fail in CI | `just check` locally first |
 | ibazel restarts too often | Use `just run <service>` for stability |
 

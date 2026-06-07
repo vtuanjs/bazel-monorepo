@@ -130,7 +130,7 @@ func (r *ffRepo) RemoveOrgs(ctx context.Context, featureFlagID string, orgIDs []
 }
 
 func (r *ffRepo) ListOrgsByFlagID(ctx context.Context, featureFlagID string) ([]string, error) {
-	return r.q.ListOrgsByFlagID(ctx, featureFlagID)
+	return r.q.ListOrgsByFlagID(ctx, ffdb.ListOrgsByFlagIDParams{FeatureFlagID: featureFlagID})
 }
 
 func (r *ffRepo) ExistsFeatureFlagOrg(ctx context.Context, featureFlagID, orgID string) (bool, error) {

@@ -9,15 +9,15 @@ import (
 )
 
 type Querier interface {
+	CountFeatureFlags(ctx context.Context) (int64, error)
+	DeleteFeatureFlagOrg(ctx context.Context, arg DeleteFeatureFlagOrgParams) error
+	ExistsFeatureFlagOrg(ctx context.Context, arg ExistsFeatureFlagOrgParams) (bool, error)
 	GetFeatureFlagByID(ctx context.Context, arg GetFeatureFlagByIDParams) (*FeatureFlag, error)
 	GetFeatureFlagByName(ctx context.Context, arg GetFeatureFlagByNameParams) (*FeatureFlag, error)
-	UpdateFeatureFlag(ctx context.Context, arg UpdateFeatureFlagParams) (*FeatureFlag, error)
-	ListFeatureFlags(ctx context.Context, arg ListFeatureFlagsParams) ([]*FeatureFlag, error)
-	CountFeatureFlags(ctx context.Context) (int64, error)
 	InsertFeatureFlagOrg(ctx context.Context, arg InsertFeatureFlagOrgParams) error
-	DeleteFeatureFlagOrg(ctx context.Context, arg DeleteFeatureFlagOrgParams) error
-	ListOrgsByFlagID(ctx context.Context, featureFlagID string) ([]string, error)
-	ExistsFeatureFlagOrg(ctx context.Context, arg ExistsFeatureFlagOrgParams) (bool, error)
+	ListFeatureFlags(ctx context.Context, arg ListFeatureFlagsParams) ([]*FeatureFlag, error)
+	ListOrgsByFlagID(ctx context.Context, arg ListOrgsByFlagIDParams) ([]string, error)
+	UpdateFeatureFlag(ctx context.Context, arg UpdateFeatureFlagParams) (*FeatureFlag, error)
 }
 
 var _ Querier = (*Queries)(nil)

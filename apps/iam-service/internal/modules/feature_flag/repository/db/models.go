@@ -19,11 +19,3 @@ type FeatureFlag struct {
 	Enabled       bool
 	OrgPercentage int16
 }
-
-type FeatureFlagOrg struct {
-	ID            string
-	CreatedAt     time.Time
-	CreatedByID   *string
-	FeatureFlagID string
-	OrgID         string
-}

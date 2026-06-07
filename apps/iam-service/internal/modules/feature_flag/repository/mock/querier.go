@@ -145,18 +145,18 @@ func (mr *MockQuerierMockRecorder) ListFeatureFlags(ctx, arg any) *gomock.Call {
 }
 
 // ListOrgsByFlagID mocks base method.
-func (m *MockQuerier) ListOrgsByFlagID(ctx context.Context, featureFlagID string) ([]string, error) {
+func (m *MockQuerier) ListOrgsByFlagID(ctx context.Context, arg db.ListOrgsByFlagIDParams) ([]string, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListOrgsByFlagID", ctx, featureFlagID)
+	ret := m.ctrl.Call(m, "ListOrgsByFlagID", ctx, arg)
 	ret0, _ := ret[0].([]string)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListOrgsByFlagID indicates an expected call of ListOrgsByFlagID.
-func (mr *MockQuerierMockRecorder) ListOrgsByFlagID(ctx, featureFlagID any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) ListOrgsByFlagID(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgsByFlagID", reflect.TypeOf((*MockQuerier)(nil).ListOrgsByFlagID), ctx, featureFlagID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgsByFlagID", reflect.TypeOf((*MockQuerier)(nil).ListOrgsByFlagID), ctx, arg)
 }
 
 // UpdateFeatureFlag mocks base method.

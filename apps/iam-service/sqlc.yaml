@@ -3,8 +3,8 @@ version: "2"
 plugins:
   - name: golang
     wasm:
-      url: https://github.com/vtuanjs/sqlc-gen-go/releases/download/v1.7.4/sqlc-gen-go.wasm
-      sha256: 2ab2608c832c0cded17f0e679ae8209c7bb6ba9fd1c53f7e46a882d2a1986307
+      url: https://github.com/vtuanjs/sqlc-gen-go/releases/download/v2.4.1/sqlc-gen-go.wasm
+      sha256: 4b90887b709c3b531add02d8cfcc342f01d4ca50c55549df6ee101efc33cd340
 
 options:
   golang:
@@ -76,7 +76,7 @@ options:
           type: "Decimal"
 
 sql:
-  - schema: sql/migration
+  - schema: sql/schema.sql
     queries: internal/modules/organization/repository/queries
     engine: postgresql
     codegen:
@@ -104,7 +104,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
 
-  - schema: sql/migration
+  - schema: sql/schema.sql
     queries: internal/modules/role/repository/queries
     engine: postgresql
     codegen:
@@ -132,7 +132,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
 
-  - schema: sql/migration
+  - schema: sql/schema.sql
     queries: internal/modules/token/repository/queries
     engine: postgresql
     codegen:
@@ -160,7 +160,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
 
-  - schema: sql/migration
+  - schema: sql/schema.sql
     queries: internal/modules/user/repository/queries
     engine: postgresql
     codegen:
@@ -188,7 +188,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
 
-  - schema: sql/migration
+  - schema: sql/schema.sql
     queries: internal/modules/feature_flag/repository/queries
     engine: postgresql
     codegen:
@@ -216,7 +216,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
 
-  - schema: sql/migration
+  - schema: sql/schema.sql
     queries: internal/modules/org_config/repository/queries
     engine: postgresql
     codegen:

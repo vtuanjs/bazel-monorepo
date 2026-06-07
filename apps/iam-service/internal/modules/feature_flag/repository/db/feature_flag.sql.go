@@ -11,6 +11,65 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
+const countFeatureFlags = `-- name: CountFeatureFlags :one
+SELECT COUNT(*) FROM feature_flags WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountFeatureFlags(ctx context.Context) (int64, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.CountFeatureFlags")
+	defer span.End()
+	row := q.db.QueryRow(ctx, countFeatureFlags)
+	var count int64
+	err := row.Scan(&count)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return count, nil
+	}
+	return count, err
+}
+
+const deleteFeatureFlagOrg = `-- name: DeleteFeatureFlagOrg :exec
+DELETE FROM feature_flag_orgs
+WHERE feature_flag_id = $1
+  AND org_id = $2
+`
+
+type DeleteFeatureFlagOrgParams struct {
+	FeatureFlagID string
+	OrgID         string
+}
+
+func (q *Queries) DeleteFeatureFlagOrg(ctx context.Context, arg DeleteFeatureFlagOrgParams) error {
+	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteFeatureFlagOrg")
+	defer span.End()
+	_, err := q.db.Exec(ctx, deleteFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID)
+	return err
+}
+
+const existsFeatureFlagOrg = `-- name: ExistsFeatureFlagOrg :one
+SELECT EXISTS(
+    SELECT 1 FROM feature_flag_orgs
+    WHERE feature_flag_id = $1
+      AND org_id = $2
+)
+`
+
+type ExistsFeatureFlagOrgParams struct {
+	FeatureFlagID string
+	OrgID         string
+}
+
+func (q *Queries) ExistsFeatureFlagOrg(ctx context.Context, arg ExistsFeatureFlagOrgParams) (bool, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.ExistsFeatureFlagOrg")
+	defer span.End()
+	row := q.db.QueryRow(ctx, existsFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID)
+	var exists bool
+	err := row.Scan(&exists)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return exists, nil
+	}
+	return exists, err
+}
+
 const getFeatureFlagByID = `-- name: GetFeatureFlagByID :one
 SELECT
     id,
@@ -105,67 +164,23 @@ func (q *Queries) GetFeatureFlagByName(ctx context.Context, arg GetFeatureFlagBy
 	return &i, err
 }
 
-const updateFeatureFlag = `-- name: UpdateFeatureFlag :one
-UPDATE feature_flags
-SET
-    description   = $2,
-    enabled       = $3,
-    org_percentage = $4,
-    updated_at    = now(),
-    updated_by_id = $5,
-    version       = version + 1
-WHERE id = $1
-  AND deleted_at IS NULL
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    description,
-    enabled,
-    org_percentage
+const insertFeatureFlagOrg = `-- name: InsertFeatureFlagOrg :exec
+INSERT INTO feature_flag_orgs (feature_flag_id, org_id, created_by_id)
+VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
 `
 
-type UpdateFeatureFlagParams struct {
-	ID            string
-	Description   *string
-	Enabled       bool
-	OrgPercentage int16
-	UpdatedByID   *string
+type InsertFeatureFlagOrgParams struct {
+	FeatureFlagID string
+	OrgID         string
+	CreatedByID   *string
 }
 
-func (q *Queries) UpdateFeatureFlag(ctx context.Context, arg UpdateFeatureFlagParams) (*FeatureFlag, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateFeatureFlag")
+func (q *Queries) InsertFeatureFlagOrg(ctx context.Context, arg InsertFeatureFlagOrgParams) error {
+	ctx, span := tracing.StartTracing(ctx, "Queries.InsertFeatureFlagOrg")
 	defer span.End()
-	row := q.db.QueryRow(ctx, updateFeatureFlag,
-		arg.ID,
-		arg.Description,
-		arg.Enabled,
-		arg.OrgPercentage,
-		arg.UpdatedByID,
-	)
-	var i FeatureFlag
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.Name,
-		&i.Description,
-		&i.Enabled,
-		&i.OrgPercentage,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
+	_, err := q.db.Exec(ctx, insertFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID, arg.CreatedByID)
+	return err
 }
 
 const listFeatureFlags = `-- name: ListFeatureFlags :many
@@ -226,78 +241,29 @@ func (q *Queries) ListFeatureFlags(ctx context.Context, arg ListFeatureFlagsPara
 	return items, nil
 }
 
-const countFeatureFlags = `-- name: CountFeatureFlags :one
-SELECT COUNT(*) FROM feature_flags WHERE deleted_at IS NULL
-`
-
-func (q *Queries) CountFeatureFlags(ctx context.Context) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountFeatureFlags")
-	defer span.End()
-	row := q.db.QueryRow(ctx, countFeatureFlags)
-	var count int64
-	err := row.Scan(&count)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return count, nil
-	}
-	return count, err
-}
-
-const insertFeatureFlagOrg = `-- name: InsertFeatureFlagOrg :exec
-INSERT INTO feature_flag_orgs (feature_flag_id, org_id, created_by_id)
-VALUES ($1, $2, $3)
-ON CONFLICT DO NOTHING
-`
-
-type InsertFeatureFlagOrgParams struct {
-	FeatureFlagID string
-	OrgID         string
-	CreatedByID   *string
-}
-
-func (q *Queries) InsertFeatureFlagOrg(ctx context.Context, arg InsertFeatureFlagOrgParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertFeatureFlagOrg")
-	defer span.End()
-	_, err := q.db.Exec(ctx, insertFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID, arg.CreatedByID)
-	return err
-}
-
-const deleteFeatureFlagOrg = `-- name: DeleteFeatureFlagOrg :exec
-DELETE FROM feature_flag_orgs
-WHERE feature_flag_id = $1
-  AND org_id = $2
-`
-
-type DeleteFeatureFlagOrgParams struct {
-	FeatureFlagID string
-	OrgID         string
-}
-
-func (q *Queries) DeleteFeatureFlagOrg(ctx context.Context, arg DeleteFeatureFlagOrgParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteFeatureFlagOrg")
-	defer span.End()
-	_, err := q.db.Exec(ctx, deleteFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID)
-	return err
-}
-
 const listOrgsByFlagID = `-- name: ListOrgsByFlagID :many
 SELECT org_id FROM feature_flag_orgs WHERE feature_flag_id = $1
 `
 
-func (q *Queries) ListOrgsByFlagID(ctx context.Context, featureFlagID string) ([]string, error) {
+type ListOrgsByFlagIDParams struct {
+	FeatureFlagID string
+}
+
+func (q *Queries) ListOrgsByFlagID(ctx context.Context, arg ListOrgsByFlagIDParams) ([]string, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgsByFlagID")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listOrgsByFlagID, featureFlagID)
+	rows, err := q.db.Query(ctx, listOrgsByFlagID, arg.FeatureFlagID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	items := []string{}
 	for rows.Next() {
-		var orgID string
-		if err := rows.Scan(&orgID); err != nil {
+		var org_id string
+		if err := rows.Scan(&org_id); err != nil {
 			return nil, err
 		}
-		items = append(items, orgID)
+		items = append(items, org_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -305,27 +271,62 @@ func (q *Queries) ListOrgsByFlagID(ctx context.Context, featureFlagID string) ([
 	return items, nil
 }
 
-const existsFeatureFlagOrg = `-- name: ExistsFeatureFlagOrg :one
-SELECT EXISTS(
-    SELECT 1 FROM feature_flag_orgs
-    WHERE feature_flag_id = $1
-      AND org_id = $2
-)
+const updateFeatureFlag = `-- name: UpdateFeatureFlag :one
+UPDATE feature_flags
+SET
+    description   = $2,
+    enabled       = $3,
+    org_percentage = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    version       = version + 1
+WHERE id = $1
+  AND deleted_at IS NULL
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    description,
+    enabled,
+    org_percentage
 `
 
-type ExistsFeatureFlagOrgParams struct {
-	FeatureFlagID string
-	OrgID         string
+type UpdateFeatureFlagParams struct {
+	ID            string
+	Description   *string
+	Enabled       bool
+	OrgPercentage int16
+	UpdatedByID   *string
 }
 
-func (q *Queries) ExistsFeatureFlagOrg(ctx context.Context, arg ExistsFeatureFlagOrgParams) (bool, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ExistsFeatureFlagOrg")
+func (q *Queries) UpdateFeatureFlag(ctx context.Context, arg UpdateFeatureFlagParams) (*FeatureFlag, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateFeatureFlag")
 	defer span.End()
-	row := q.db.QueryRow(ctx, existsFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID)
-	var exists bool
-	err := row.Scan(&exists)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	return exists, err
+	row := q.db.QueryRow(ctx, updateFeatureFlag,
+		arg.ID,
+		arg.Description,
+		arg.Enabled,
+		arg.OrgPercentage,
+		arg.UpdatedByID,
+	)
+	var i FeatureFlag
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Name,
+		&i.Description,
+		&i.Enabled,
+		&i.OrgPercentage,
+	)
+	return &i, err
 }

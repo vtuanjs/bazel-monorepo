@@ -6,13 +6,14 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
 const deleteRole = `-- name: DeleteRole :exec
-DELETE FROM roles WHERE id = $1
+UPDATE internal_roles SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL
 `
 
 type DeleteRoleParams struct {
@@ -27,9 +28,9 @@ func (q *Queries) DeleteRole(ctx context.Context, arg DeleteRoleParams) error {
 }
 
 const getPermissionsByRoleID = `-- name: GetPermissionsByRoleID :many
-SELECT p.id, p.action
-FROM permissions p
-JOIN role_permissions rp ON rp.permission_id = p.id
+SELECT p.display_order AS id, p.name AS action
+FROM internal_permissions p
+JOIN internal_roles_on_permissions rp ON rp.permission_id = p.id
 WHERE rp.role_id = $1
 `
 
@@ -37,7 +38,12 @@ type GetPermissionsByRoleIDParams struct {
 	RoleID string
 }
 
-func (q *Queries) GetPermissionsByRoleID(ctx context.Context, arg GetPermissionsByRoleIDParams) ([]*Permission, error) {
+type GetPermissionsByRoleIDRow struct {
+	ID     int32
+	Action string
+}
+
+func (q *Queries) GetPermissionsByRoleID(ctx context.Context, arg GetPermissionsByRoleIDParams) ([]*GetPermissionsByRoleIDRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetPermissionsByRoleID")
 	defer span.End()
 	rows, err := q.db.Query(ctx, getPermissionsByRoleID, arg.RoleID)
@@ -45,9 +51,9 @@ func (q *Queries) GetPermissionsByRoleID(ctx context.Context, arg GetPermissions
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*Permission{}
+	items := []*GetPermissionsByRoleIDRow{}
 	for rows.Next() {
-		var i Permission
+		var i GetPermissionsByRoleIDRow
 		if err := rows.Scan(&i.ID, &i.Action); err != nil {
 			return nil, err
 		}
@@ -60,9 +66,10 @@ func (q *Queries) GetPermissionsByRoleID(ctx context.Context, arg GetPermissions
 }
 
 const getRoleByID = `-- name: GetRoleByID :one
-SELECT id, name, description, created_at, updated_at, organization_id
-FROM roles
+SELECT id, name, description, created_at, updated_at
+FROM internal_roles
 WHERE id = $1
+  AND deleted_at IS NULL
 LIMIT 1
 `
 
@@ -70,18 +77,25 @@ type GetRoleByIDParams struct {
 	ID string
 }
 
-func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*Role, error) {
+type GetRoleByIDRow struct {
+	ID          string
+	Name        string
+	Description *string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+}
+
+func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*GetRoleByIDRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByID")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getRoleByID, arg.ID)
-	var i Role
+	var i GetRoleByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.OrganizationID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -90,9 +104,10 @@ func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*Role
 }
 
 const getRoleByName = `-- name: GetRoleByName :one
-SELECT id, name, description, created_at, updated_at, organization_id
-FROM roles
+SELECT id, name, description, created_at, updated_at
+FROM internal_roles
 WHERE name = $1
+  AND deleted_at IS NULL
 LIMIT 1
 `
 
@@ -100,18 +115,25 @@ type GetRoleByNameParams struct {
 	Name string
 }
 
-func (q *Queries) GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*Role, error) {
+type GetRoleByNameRow struct {
+	ID          string
+	Name        string
+	Description *string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+}
+
+func (q *Queries) GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*GetRoleByNameRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByName")
 	defer span.End()
 	row := q.db.QueryRow(ctx, getRoleByName, arg.Name)
-	var i Role
+	var i GetRoleByNameRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.OrganizationID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -120,13 +142,13 @@ func (q *Queries) GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*
 }
 
 const insertRole = `-- name: InsertRole :exec
-INSERT INTO roles (id, name, description) VALUES ($1, $2, $3)
+INSERT INTO internal_roles (id, name, description) VALUES ($1, $2, $3)
 `
 
 type InsertRoleParams struct {
 	ID          string
 	Name        string
-	Description string
+	Description *string
 }
 
 func (q *Queries) InsertRole(ctx context.Context, arg InsertRoleParams) error {
@@ -137,12 +159,21 @@ func (q *Queries) InsertRole(ctx context.Context, arg InsertRoleParams) error {
 }
 
 const listRoles = `-- name: ListRoles :many
-SELECT id, name, description, created_at, updated_at, organization_id
-FROM roles
+SELECT id, name, description, created_at, updated_at
+FROM internal_roles
+WHERE deleted_at IS NULL
 ORDER BY name
 `
 
-func (q *Queries) ListRoles(ctx context.Context) ([]*Role, error) {
+type ListRolesRow struct {
+	ID          string
+	Name        string
+	Description *string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+}
+
+func (q *Queries) ListRoles(ctx context.Context) ([]*ListRolesRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListRoles")
 	defer span.End()
 	rows, err := q.db.Query(ctx, listRoles)
@@ -150,16 +181,15 @@ func (q *Queries) ListRoles(ctx context.Context) ([]*Role, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*Role{}
+	items := []*ListRolesRow{}
 	for rows.Next() {
-		var i Role
+		var i ListRolesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
 			&i.Description,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.OrganizationID,
 		); err != nil {
 			return nil, err
 		}
@@ -172,13 +202,13 @@ func (q *Queries) ListRoles(ctx context.Context) ([]*Role, error) {
 }
 
 const updateRole = `-- name: UpdateRole :exec
-UPDATE roles SET name = $2, description = $3, updated_at = NOW() WHERE id = $1
+UPDATE internal_roles SET name = $2, description = $3, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL
 `
 
 type UpdateRoleParams struct {
 	ID          string
 	Name        string
-	Description string
+	Description *string
 }
 
 func (q *Queries) UpdateRole(ctx context.Context, arg UpdateRoleParams) error {

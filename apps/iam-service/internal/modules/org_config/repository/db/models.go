@@ -6,13 +6,6 @@ import (
 	"time"
 )
 
-type ConfigKey struct {
-	ID          string
-	Name        string
-	Description *string
-	ValueType   string
-}
-
 type OrgConfig struct {
 	ID          string
 	CreatedAt   time.Time
@@ -24,19 +17,4 @@ type OrgConfig struct {
 	OrgID       string
 	KeyID       string
 	Value       string
-}
-
-// OrgConfigWithKey is used for JOIN queries that include config_keys.name.
-type OrgConfigWithKey struct {
-	ID          string
-	CreatedAt   time.Time
-	UpdatedAt   *time.Time
-	DeletedAt   *time.Time
-	Version     int32
-	CreatedByID *string
-	UpdatedByID *string
-	OrgID       string
-	KeyID       string
-	Value       string
-	KeyName     string
 }

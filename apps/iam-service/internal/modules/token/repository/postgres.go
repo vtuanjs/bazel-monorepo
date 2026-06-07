@@ -13,7 +13,7 @@ func NewPostgres(q tokendb.Querier) *tokenRepo {
 	return &tokenRepo{q}
 }
 
-func tokenToDomain(row *tokendb.Token) *domain.Token {
+func tokenToDomain(row *tokendb.GetTokenByJTIRow) *domain.Token {
 	t := &domain.Token{
 		ID:        row.ID,
 		UserID:    row.UserID,

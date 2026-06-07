@@ -56,10 +56,10 @@ func (mr *MockQuerierMockRecorder) DeleteRole(ctx, arg any) *gomock.Call {
 }
 
 // GetPermissionsByRoleID mocks base method.
-func (m *MockQuerier) GetPermissionsByRoleID(ctx context.Context, arg db.GetPermissionsByRoleIDParams) ([]*db.Permission, error) {
+func (m *MockQuerier) GetPermissionsByRoleID(ctx context.Context, arg db.GetPermissionsByRoleIDParams) ([]*db.GetPermissionsByRoleIDRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetPermissionsByRoleID", ctx, arg)
-	ret0, _ := ret[0].([]*db.Permission)
+	ret0, _ := ret[0].([]*db.GetPermissionsByRoleIDRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -71,10 +71,10 @@ func (mr *MockQuerierMockRecorder) GetPermissionsByRoleID(ctx, arg any) *gomock.
 }
 
 // GetRoleByID mocks base method.
-func (m *MockQuerier) GetRoleByID(ctx context.Context, arg db.GetRoleByIDParams) (*db.Role, error) {
+func (m *MockQuerier) GetRoleByID(ctx context.Context, arg db.GetRoleByIDParams) (*db.GetRoleByIDRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetRoleByID", ctx, arg)
-	ret0, _ := ret[0].(*db.Role)
+	ret0, _ := ret[0].(*db.GetRoleByIDRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -86,10 +86,10 @@ func (mr *MockQuerierMockRecorder) GetRoleByID(ctx, arg any) *gomock.Call {
 }
 
 // GetRoleByName mocks base method.
-func (m *MockQuerier) GetRoleByName(ctx context.Context, arg db.GetRoleByNameParams) (*db.Role, error) {
+func (m *MockQuerier) GetRoleByName(ctx context.Context, arg db.GetRoleByNameParams) (*db.GetRoleByNameRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetRoleByName", ctx, arg)
-	ret0, _ := ret[0].(*db.Role)
+	ret0, _ := ret[0].(*db.GetRoleByNameRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -115,10 +115,10 @@ func (mr *MockQuerierMockRecorder) InsertRole(ctx, arg any) *gomock.Call {
 }
 
 // ListRoles mocks base method.
-func (m *MockQuerier) ListRoles(ctx context.Context) ([]*db.Role, error) {
+func (m *MockQuerier) ListRoles(ctx context.Context) ([]*db.ListRolesRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListRoles", ctx)
-	ret0, _ := ret[0].([]*db.Role)
+	ret0, _ := ret[0].([]*db.ListRolesRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

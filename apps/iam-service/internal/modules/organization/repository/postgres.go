@@ -37,9 +37,13 @@ func ptrString(s string) *string {
 
 func orgToDomain(row *orgdb.Organization) *domain.Organization {
 	var metadata *string
-	if len(row.Metadata) > 0 {
-		s := string(row.Metadata)
+	if row.Metadata != nil && len(*row.Metadata) > 0 {
+		s := string(*row.Metadata)
 		metadata = &s
+	}
+	var app string
+	if row.App != nil {
+		app = *row.App
 	}
 	return &domain.Organization{
 		ID:          row.ID,
@@ -49,9 +53,9 @@ func orgToDomain(row *orgdb.Organization) *domain.Organization {
 		Version:     int(row.Version),
 		CreatedByID: row.CreatedByID,
 		UpdatedByID: row.UpdatedByID,
-		App:         row.App,
+		App:         app,
 		Name:        row.Name,
-		LogoURL:     row.LogoURL,
+		LogoURL:     row.LogoUrl,
 		Locked:      row.Locked,
 		Metadata:    metadata,
 		Address:     row.Address,
@@ -100,16 +104,17 @@ func orgMemberToDomain(row *orgdb.OrgMember) *domain.OrgMember {
 // ── Organization CRUD ──────────────────────────────────────────────
 
 func (r *orgRepo) CreateOrganization(ctx context.Context, input domain.CreateOrganizationInput) (*domain.Organization, error) {
-	var metadata []byte
+	var metadata *[]byte
 	if input.Metadata != "" {
-		metadata = []byte(input.Metadata)
+		b := []byte(input.Metadata)
+		metadata = &b
 	}
 	row, err := r.q.InsertOrganization(ctx, orgdb.InsertOrganizationParams{
 		ID:          uuid.Must(uuid.NewV7()).String(),
 		CreatedByID: ptrString(input.CreatedByID),
-		App:         input.App,
+		App:         ptrString(input.App),
 		Name:        input.Name,
-		LogoURL:     ptrString(input.LogoURL),
+		LogoUrl:     ptrString(input.LogoURL),
 		Locked:      false,
 		Metadata:    metadata,
 		Address:     ptrString(input.Address),
@@ -136,14 +141,15 @@ func (r *orgRepo) GetOrganizationByID(ctx context.Context, id string) (*domain.O
 }
 
 func (r *orgRepo) UpdateOrganization(ctx context.Context, input domain.UpdateOrganizationInput) (*domain.Organization, error) {
-	var metadata []byte
+	var metadata *[]byte
 	if input.Metadata != "" {
-		metadata = []byte(input.Metadata)
+		b := []byte(input.Metadata)
+		metadata = &b
 	}
 	row, err := r.q.UpdateOrganization(ctx, orgdb.UpdateOrganizationParams{
 		ID:          input.ID,
 		Name:        input.Name,
-		LogoURL:     ptrString(input.LogoURL),
+		LogoUrl:     ptrString(input.LogoURL),
 		Address:     ptrString(input.Address),
 		Metadata:    metadata,
 		UpdatedByID: ptrString(input.UpdatedByID),

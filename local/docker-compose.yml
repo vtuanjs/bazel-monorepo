@@ -115,5 +115,10 @@ services:
       - path: apps/web/.env.local
         required: false
 
+  pg_dump:
+    image: postgres:16-alpine
+    profiles: ["tools"]
+    entrypoint: ["pg_dump"]
+
 volumes:
   pgdata:
