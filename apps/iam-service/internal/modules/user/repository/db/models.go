@@ -2,17 +2,39 @@
 
 package db
 
-import (
-	"time"
-)
+import "time"
 
 type User struct {
+	ID                 string
+	Email              string
+	Password           string
+	IsInternal         bool
+	Name               string
+	Salutation         *string
+	FirstName          string
+	LastName           string
+	AvatarURL          *string
+	LastLogin          *time.Time
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	RefID              *string
+	RefDescription     *string
+	Status             string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DeletedAt          *time.Time
+	Version            int32
+	CreatedByID        *string
+	UpdatedByID        *string
+}
+
+type UserCode struct {
 	ID        string
-	Email     string
-	Password  string
-	FirstName string
-	LastName  string
-	Status    string
+	UserID    string
+	Code      string
+	Kind      string
+	ExpiresAt time.Time
+	UsedAt    *time.Time
 	CreatedAt time.Time
-	UpdatedAt time.Time
 }

@@ -7,19 +7,17 @@ import (
 )
 
 func (q *Query) List(ctx context.Context, in domain.ListInput) ([]*domain.UserOutput, int64, error) {
-	page, limit := in.Page, in.Limit
-	if page < 1 {
-		page = 1
-	}
+	skip, limit := in.Skip, in.Limit
 	if limit < 1 || limit > 100 {
-		limit = 20
+		limit = 50
 	}
-	var status *domain.Status
-	if in.Status != "" {
-		s := domain.Status(in.Status)
-		status = &s
-	}
-	users, total, err := q.Users.List(ctx, domain.ListParams{Status: status, Page: page, Limit: limit})
+	users, total, err := q.Users.List(ctx, domain.ListParams{
+		IsInternal: in.IsInternal,
+		Activated:  in.Activated,
+		Locked:     in.Locked,
+		Skip:       skip,
+		Limit:      limit,
+	})
 	if err != nil {
 		return nil, 0, err
 	}

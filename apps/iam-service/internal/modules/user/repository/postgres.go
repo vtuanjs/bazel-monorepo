@@ -2,38 +2,106 @@ package repository
 
 import (
 	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 )
 
-type userRepo struct{ q userdb.Querier }
+type userRepo struct {
+	q  userdb.Querier
+	db userdb.DBTX
+}
 
 func NewPostgres(q userdb.Querier) *userRepo {
-	return &userRepo{q}
+	// We need the underlying DBTX for SaveCode/FindCode/MarkCodeUsed.
+	// Cast q to *userdb.Queries to access the embedded db field via a helper.
+	if qImpl, ok := q.(*userdb.Queries); ok {
+		return &userRepo{q: q, db: qImpl.DB()}
+	}
+	return &userRepo{q: q}
 }
 
 func userToDomain(row *userdb.User) *domain.User {
-	return &domain.User{
-		ID:        row.ID,
-		Email:     row.Email,
-		Password:  row.Password,
-		FirstName: row.FirstName,
-		LastName:  row.LastName,
-		Status:    domain.Status(row.Status),
-		CreatedAt: row.CreatedAt,
-		UpdatedAt: row.UpdatedAt,
+	u := &domain.User{
+		ID:                 row.ID,
+		Email:              row.Email,
+		Password:           row.Password,
+		IsInternal:         row.IsInternal,
+		Name:               row.Name,
+		FirstName:          row.FirstName,
+		LastName:           row.LastName,
+		ChangePassRequired: row.ChangePassRequired,
+		Locked:             row.Locked,
+		Activated:          row.Activated,
+		CreatedAt:          row.CreatedAt,
+		Version:            int(row.Version),
+		DeletedAt:          row.DeletedAt,
 	}
+	if row.Salutation != nil {
+		u.Salutation = *row.Salutation
+	}
+	if row.AvatarURL != nil {
+		u.AvatarURL = *row.AvatarURL
+	}
+	if row.LastLogin != nil {
+		u.LastLogin = row.LastLogin
+	}
+	if row.RefID != nil {
+		u.RefID = *row.RefID
+	}
+	if row.RefDescription != nil {
+		u.RefDescription = *row.RefDescription
+	}
+	updatedAt := row.UpdatedAt
+	u.UpdatedAt = &updatedAt
+	if row.CreatedByID != nil {
+		u.CreatedByID = *row.CreatedByID
+	}
+	if row.UpdatedByID != nil {
+		u.UpdatedByID = *row.UpdatedByID
+	}
+	return u
 }
 
 func (r *userRepo) Save(ctx context.Context, u *domain.User) error {
+	var salutation *string
+	if u.Salutation != "" {
+		salutation = &u.Salutation
+	}
+	var refID *string
+	if u.RefID != "" {
+		refID = &u.RefID
+	}
+	var refDesc *string
+	if u.RefDescription != "" {
+		refDesc = &u.RefDescription
+	}
+	var createdByID *string
+	if u.CreatedByID != "" {
+		createdByID = &u.CreatedByID
+	}
 	return r.q.InsertUser(ctx, userdb.InsertUserParams{
-		ID:        u.ID,
-		Email:     u.Email,
-		Password:  u.Password,
-		FirstName: u.FirstName,
-		LastName:  u.LastName,
-		Status:    string(u.Status),
+		ID:                 u.ID,
+		Email:              u.Email,
+		Password:           u.Password,
+		IsInternal:         u.IsInternal,
+		Name:               u.Name,
+		Salutation:         salutation,
+		FirstName:          u.FirstName,
+		LastName:           u.LastName,
+		ChangePassRequired: u.ChangePassRequired,
+		Activated:          u.Activated,
+		Locked:             u.Locked,
+		RefID:              refID,
+		RefDescription:     refDesc,
+		Status:             "ACTIVE",
+		CreatedByID:        createdByID,
 	})
 }
 
@@ -68,12 +136,32 @@ func (r *userRepo) ExistsByEmail(ctx context.Context, email string) (bool, error
 }
 
 func (r *userRepo) Update(ctx context.Context, u *domain.User) error {
+	now := time.Now().UTC()
+	var salutation *string
+	if u.Salutation != "" {
+		salutation = &u.Salutation
+	}
+	var avatarURL *string
+	if u.AvatarURL != "" {
+		avatarURL = &u.AvatarURL
+	}
+	var updatedByID *string
+	if u.UpdatedByID != "" {
+		updatedByID = &u.UpdatedByID
+	}
 	return r.q.UpdateUser(ctx, userdb.UpdateUserParams{
-		ID:        u.ID,
-		FirstName: u.FirstName,
-		LastName:  u.LastName,
-		Status:    string(u.Status),
-		UpdatedAt: u.UpdatedAt,
+		ID:                 u.ID,
+		Name:               u.Name,
+		Salutation:         salutation,
+		FirstName:          u.FirstName,
+		LastName:           u.LastName,
+		AvatarURL:          avatarURL,
+		ChangePassRequired: u.ChangePassRequired,
+		Locked:             u.Locked,
+		Activated:          u.Activated,
+		Password:           u.Password,
+		UpdatedAt:          now,
+		UpdatedByID:        updatedByID,
 	})
 }
 
@@ -82,24 +170,21 @@ func (r *userRepo) Delete(ctx context.Context, id string) error {
 }
 
 func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domain.User, int64, error) {
-	var status *string
-	if params.Status != nil {
-		s := string(*params.Status)
-		status = &s
-	}
 	rows, err := r.q.ListUsers(ctx, userdb.ListUsersParams{
-		Status: status,
-		Off:    int32((params.Page - 1) * params.Limit),
-		Lmt:    int32(params.Limit),
+		IsInternal: params.IsInternal,
+		Activated:  params.Activated,
+		Locked:     params.Locked,
+		Off:        int32(params.Skip),
+		Lmt:        int32(params.Limit),
 	})
 	if err != nil {
 		return nil, 0, err
 	}
-	var statusStr string
-	if status != nil {
-		statusStr = *status
-	}
-	total, err := r.q.CountUsers(ctx, userdb.CountUsersParams{Status: statusStr})
+	total, err := r.q.CountUsers(ctx, userdb.CountUsersParams{
+		IsInternal: params.IsInternal,
+		Activated:  params.Activated,
+		Locked:     params.Locked,
+	})
 	if err != nil {
 		return nil, 0, err
 	}
@@ -108,4 +193,62 @@ func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domai
 		users[i] = userToDomain(row)
 	}
 	return users, total, nil
+}
+
+// SaveCode inserts a new user_codes row.
+func (r *userRepo) SaveCode(ctx context.Context, code *domain.UserCode) error {
+	ctx, span := tracing.StartTracing(ctx, "userRepo.SaveCode")
+	defer span.End()
+	if r.db == nil {
+		return nil
+	}
+	if code.ID == "" {
+		code.ID = uuid.Must(uuid.NewV7()).String()
+	}
+	now := time.Now().UTC()
+	_, err := r.db.Exec(ctx,
+		`INSERT INTO user_codes (id, user_id, code, kind, expires_at, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6)`,
+		code.ID, code.UserID, code.Code, code.Kind, code.ExpiresAt, now,
+	)
+	return err
+}
+
+// FindCode retrieves a user_codes row by code + kind.
+func (r *userRepo) FindCode(ctx context.Context, code, kind string) (*domain.UserCode, error) {
+	ctx, span := tracing.StartTracing(ctx, "userRepo.FindCode")
+	defer span.End()
+	if r.db == nil {
+		return nil, domain.ErrCodeNotFound
+	}
+	row := r.db.QueryRow(ctx,
+		`SELECT id, user_id, code, kind, expires_at, used_at, created_at
+		 FROM user_codes
+		 WHERE code = $1 AND kind = $2
+		 LIMIT 1`,
+		code, kind,
+	)
+	var uc domain.UserCode
+	err := row.Scan(&uc.ID, &uc.UserID, &uc.Code, &uc.Kind, &uc.ExpiresAt, &uc.UsedAt, &uc.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, domain.ErrCodeNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &uc, nil
+}
+
+// MarkCodeUsed sets used_at = now() for the given code ID.
+func (r *userRepo) MarkCodeUsed(ctx context.Context, id string) error {
+	ctx, span := tracing.StartTracing(ctx, "userRepo.MarkCodeUsed")
+	defer span.End()
+	if r.db == nil {
+		return nil
+	}
+	_, err := r.db.Exec(ctx,
+		`UPDATE user_codes SET used_at = now() WHERE id = $1`,
+		id,
+	)
+	return err
 }
