@@ -1,22 +1,21 @@
-package auth_test
+package auth
 
 import (
 	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/vtuanjsorg/monorepo/libs/go/auth"
 )
 
 func TestNoOpValidator_Validate(t *testing.T) {
 	t.Parallel()
 
-	v := &auth.NoOpValidator{}
+	v := &NoOpValidator{}
 
 	t.Run("empty token returns ErrInvalidToken", func(t *testing.T) {
 		claims, err := v.Validate("")
 		assert.Nil(t, claims)
-		assert.ErrorIs(t, err, auth.ErrInvalidToken)
+		assert.ErrorIs(t, err, ErrInvalidToken)
 	})
 
 	t.Run("non-empty token returns claims", func(t *testing.T) {
@@ -34,7 +33,7 @@ func TestNoOpValidator_Validate(t *testing.T) {
 	})
 
 	t.Run("implements Validator interface", func(t *testing.T) {
-		var _ auth.Validator = &auth.NoOpValidator{}
+		var _ Validator = &NoOpValidator{}
 	})
 }
 
@@ -42,14 +41,14 @@ func TestErrorConstants(t *testing.T) {
 	t.Parallel()
 
 	t.Run("ErrInvalidToken is not nil", func(t *testing.T) {
-		assert.NotNil(t, auth.ErrInvalidToken)
+		assert.NotNil(t, ErrInvalidToken)
 	})
 
 	t.Run("ErrExpiredToken is not nil", func(t *testing.T) {
-		assert.NotNil(t, auth.ErrExpiredToken)
+		assert.NotNil(t, ErrExpiredToken)
 	})
 
 	t.Run("ErrInvalidToken and ErrExpiredToken are distinct", func(t *testing.T) {
-		assert.False(t, errors.Is(auth.ErrInvalidToken, auth.ErrExpiredToken))
+		assert.False(t, errors.Is(ErrInvalidToken, ErrExpiredToken))
 	})
 }

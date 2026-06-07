@@ -11,8 +11,6 @@ go_library(
 go_test(
     name = "transaction_test",
     srcs = ["transaction_test.go"],
-    deps = [
-        ":transaction",
-        "@com_github_stretchr_testify//assert",
-    ],
+    embed = [":transaction"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

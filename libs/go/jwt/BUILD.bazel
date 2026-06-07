@@ -14,8 +14,6 @@ go_library(
 go_test(
     name = "jwt_test",
     srcs = ["jwt_test.go"],
-    deps = [
-        ":jwt",
-        "@com_github_stretchr_testify//assert",
-    ],
+    embed = [":jwt"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

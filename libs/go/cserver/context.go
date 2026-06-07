@@ -5,18 +5,20 @@ import "context"
 type ctxKey int
 
 const (
-	ctxUserID ctxKey = iota
+	ctxUserID    ctxKey = iota
 	ctxJTI
 	ctxRoles
 	ctxRequestID
 	ctxOrgID
+	ctxIsInternal
 )
 
 // SetAuthClaims stores JWT auth claims in the context.
-func SetAuthClaims(ctx context.Context, userID, jti string, roles []string) context.Context {
+func SetAuthClaims(ctx context.Context, userID, jti string, roles []string, isInternal bool) context.Context {
 	ctx = context.WithValue(ctx, ctxUserID, userID)
 	ctx = context.WithValue(ctx, ctxJTI, jti)
 	ctx = context.WithValue(ctx, ctxRoles, roles)
+	ctx = context.WithValue(ctx, ctxIsInternal, isInternal)
 	return ctx
 }
 
@@ -57,5 +59,11 @@ func SetOrgID(ctx context.Context, orgID string) context.Context {
 // OrgIDFromCtx retrieves the organization ID from the context.
 func OrgIDFromCtx(ctx context.Context) string {
 	v, _ := ctx.Value(ctxOrgID).(string)
+	return v
+}
+
+// IsInternalFromCtx retrieves the is_internal flag from the context.
+func IsInternalFromCtx(ctx context.Context) bool {
+	v, _ := ctx.Value(ctxIsInternal).(bool)
 	return v
 }

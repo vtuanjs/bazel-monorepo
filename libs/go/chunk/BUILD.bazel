@@ -10,8 +10,6 @@ go_library(
 go_test(
     name = "chunk_test",
     srcs = ["chunk_test.go"],
-    deps = [
-        ":chunk",
-        "@com_github_stretchr_testify//assert",
-    ],
+    embed = [":chunk"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )
