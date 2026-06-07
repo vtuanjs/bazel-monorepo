@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	usecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/usecase"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -41,11 +41,26 @@ func (m *MockAuthCommandPort) EXPECT() *MockAuthCommandPortMockRecorder {
 	return m.recorder
 }
 
+// GenerateToken mocks base method.
+func (m *MockAuthCommandPort) GenerateToken(ctx context.Context, refreshToken string) (*domain.GenerateTokenOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GenerateToken", ctx, refreshToken)
+	ret0, _ := ret[0].(*domain.GenerateTokenOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GenerateToken indicates an expected call of GenerateToken.
+func (mr *MockAuthCommandPortMockRecorder) GenerateToken(ctx, refreshToken any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateToken", reflect.TypeOf((*MockAuthCommandPort)(nil).GenerateToken), ctx, refreshToken)
+}
+
 // Login mocks base method.
-func (m *MockAuthCommandPort) Login(ctx context.Context, in usecase.LoginInput) (*usecase.TokenPairOutput, error) {
+func (m *MockAuthCommandPort) Login(ctx context.Context, in domain.LoginInput) (*domain.LoginOutput, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Login", ctx, in)
-	ret0, _ := ret[0].(*usecase.TokenPairOutput)
+	ret0, _ := ret[0].(*domain.LoginOutput)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -56,31 +71,61 @@ func (mr *MockAuthCommandPortMockRecorder) Login(ctx, in any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Login", reflect.TypeOf((*MockAuthCommandPort)(nil).Login), ctx, in)
 }
 
-// Logout mocks base method.
-func (m *MockAuthCommandPort) Logout(ctx context.Context, in usecase.LogoutInput) error {
+// LoginByCode mocks base method.
+func (m *MockAuthCommandPort) LoginByCode(ctx context.Context, code string) (*domain.RefreshLoginOutput, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Logout", ctx, in)
+	ret := m.ctrl.Call(m, "LoginByCode", ctx, code)
+	ret0, _ := ret[0].(*domain.RefreshLoginOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LoginByCode indicates an expected call of LoginByCode.
+func (mr *MockAuthCommandPortMockRecorder) LoginByCode(ctx, code any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoginByCode", reflect.TypeOf((*MockAuthCommandPort)(nil).LoginByCode), ctx, code)
+}
+
+// LoginCode mocks base method.
+func (m *MockAuthCommandPort) LoginCode(ctx context.Context, in domain.LoginInput) (*domain.LoginCodeOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LoginCode", ctx, in)
+	ret0, _ := ret[0].(*domain.LoginCodeOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LoginCode indicates an expected call of LoginCode.
+func (mr *MockAuthCommandPortMockRecorder) LoginCode(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoginCode", reflect.TypeOf((*MockAuthCommandPort)(nil).LoginCode), ctx, in)
+}
+
+// Logout mocks base method.
+func (m *MockAuthCommandPort) Logout(ctx context.Context, refreshToken string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Logout", ctx, refreshToken)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Logout indicates an expected call of Logout.
-func (mr *MockAuthCommandPortMockRecorder) Logout(ctx, in any) *gomock.Call {
+func (mr *MockAuthCommandPortMockRecorder) Logout(ctx, refreshToken any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockAuthCommandPort)(nil).Logout), ctx, in)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockAuthCommandPort)(nil).Logout), ctx, refreshToken)
 }
 
-// Refresh mocks base method.
-func (m *MockAuthCommandPort) Refresh(ctx context.Context, in usecase.RefreshInput) (*usecase.TokenPairOutput, error) {
+// RefreshLogin mocks base method.
+func (m *MockAuthCommandPort) RefreshLogin(ctx context.Context, in domain.LoginInput) (*domain.RefreshLoginOutput, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Refresh", ctx, in)
-	ret0, _ := ret[0].(*usecase.TokenPairOutput)
+	ret := m.ctrl.Call(m, "RefreshLogin", ctx, in)
+	ret0, _ := ret[0].(*domain.RefreshLoginOutput)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// Refresh indicates an expected call of Refresh.
-func (mr *MockAuthCommandPortMockRecorder) Refresh(ctx, in any) *gomock.Call {
+// RefreshLogin indicates an expected call of RefreshLogin.
+func (mr *MockAuthCommandPortMockRecorder) RefreshLogin(ctx, in any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockAuthCommandPort)(nil).Refresh), ctx, in)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RefreshLogin", reflect.TypeOf((*MockAuthCommandPort)(nil).RefreshLogin), ctx, in)
 }
