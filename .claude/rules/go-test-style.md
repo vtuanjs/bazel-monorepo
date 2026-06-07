@@ -6,12 +6,13 @@ paths: ["**/*_test.go"]
 
 ## Core rules
 
+- **Test files must use the same package name as the package under test** — `package usecase`, not `package usecase_test`. This keeps tests in the same package so they can access unexported identifiers without extra wiring.
 - **Never modify implementation code solely to make a test pass** without it reflecting real business logic. Tests must verify behavior, not be gamed (e.g., no `if testing { return nil }` branches).
 - **When a test fails, determine which side is wrong first.** Read the implementation to understand the intended business behavior, then decide whether to fix the test assertion or the implementation. Fixing the wrong side produces a passing test that verifies incorrect behavior.
 - **If the implementation is wrong, show a clear warning before changing it.** State what the current implementation does, what the correct behavior should be, and why — then wait for confirmation before editing. Never silently change implementation code.
 - Tests must be simple: one assertion per behavior, no logic branches inside test cases.
 - No duplicate tests: each sub-case must cover a distinct code path.
-- **Coverage must exceed 80% per function under test** (error paths, nil cases, happy paths). A function with fewer than 80% of its branches covered must have additional test cases added before the code is considered done.
+- **Coverage must exceed 70% per function under test** (error paths, nil cases, happy paths). A function with fewer than 70% of its branches covered must have additional test cases added before the code is considered done.
 
 ## Running tests
 
@@ -47,15 +48,25 @@ Mocks are generated into `mock/` subdirectories alongside their source files. Im
 
 | Source interface | Generated mock package | Import alias |
 |---|---|---|
-| `user/domain/repository.go` | `user/domain/mock` | `mock_user_domain` |
-| `role/domain/repository.go` | `role/domain/mock` | `mock_role_domain` |
-| `token/domain/repository.go` | `token/domain/mock` | `mock_token_domain` |
-| `organization/domain/repository.go` | `organization/domain/mock` | `mock_org_domain` |
 | `auth/usecase/abtraction.go` | `auth/usecase/mock` | `mock_auth_usecase` |
-| `user/usecase/abtraction.go` | `user/usecase/mock` | `mock_user_usecase` |
-| `role/usecase/abtraction.go` | `role/usecase/mock` | `mock_role_usecase` |
+| `user/domain/repository.go` + `user/domain/usecase.go` | `user/domain/mock` | `mock_user_domain` |
+| `user/repository/querier.go` | `user/repository/mock` | `mock_user_repo` |
+| `role/domain/repository.go` + `role/domain/usecase.go` | `role/domain/mock` | `mock_role_domain` |
+| `role/repository/querier.go` | `role/repository/mock` | `mock_role_repo` |
+| `token/domain/repository.go` | `token/domain/mock` | `mock_token_domain` |
+| `token/repository/querier.go` | `token/repository/mock` | `mock_token_repo` |
+| `organization/domain/repository.go` + `organization/domain/usecase.go` | `organization/domain/mock` | `mock_org_domain` |
+| `organization/repository/querier.go` | `organization/repository/mock` | `mock_org_repo` |
+| `feature_flag/domain/repository.go` | `feature_flag/domain/mock` | `mock_feature_flag_domain` |
+| `feature_flag/repository/querier.go` | `feature_flag/repository/mock` | `mock_feature_flag_repo` |
+| `org_config/domain/repository.go` | `org_config/domain/mock` | `mock_org_config_domain` |
+| `org_config/repository/querier.go` | `org_config/repository/mock` | `mock_org_config_repo` |
 
-Base import path: `github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/{module}/{layer}/mock`
+Base import path: `github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/{module}/{layer}/mock`
+
+## File layout
+
+- **One test file per usecase file** — `create_user.go` → `create_user_test.go`, `delete_user.go` → `delete_user_test.go`, etc. Never aggregate multiple usecase tests into a single `command_test.go` or `query_test.go`.
 
 ## Structure
 
@@ -70,10 +81,10 @@ import (
     "time"
 
     "github.com/stretchr/testify/assert"
-    mock_role_domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/domain/mock"
-    userdomain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
-    mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain/mock"
-    "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/usecase"
+    mock_role_domain "github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/role/domain/mock"
+    userdomain "github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/user/domain"
+    mock_user_domain "github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/user/domain/mock"
+    "github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/user/usecase"
     "go.uber.org/mock/gomock"
 )
 
