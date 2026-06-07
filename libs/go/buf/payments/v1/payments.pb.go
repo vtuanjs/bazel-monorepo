@@ -316,7 +316,7 @@ const file_payments_v1_payments_proto_rawDesc = "" +
 	"\x0fPaymentsService\x12c\n" +
 	"\n" +
 	"GetPayment\x12).vtuanjsorg.payments.v1.GetPaymentRequest\x1a*.vtuanjsorg.payments.v1.GetPaymentResponse\x12i\n" +
-	"\fListPayments\x12+.vtuanjsorg.payments.v1.ListPaymentsRequest\x1a,.vtuanjsorg.payments.v1.ListPaymentsResponseB=Z;github.com/vtuanjsorg/monorepo/proto/payments/v1;paymentsv1b\x06proto3"
+	"\fListPayments\x12+.vtuanjsorg.payments.v1.ListPaymentsRequest\x1a,.vtuanjsorg.payments.v1.ListPaymentsResponseBCZAgithub.com/vtuanjsorg/monorepo/libs/go/buf/payments/v1;paymentsv1b\x06proto3"
 
 var (
 	file_payments_v1_payments_proto_rawDescOnce sync.Once

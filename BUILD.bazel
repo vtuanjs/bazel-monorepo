@@ -12,7 +12,6 @@ js_library(
 
 # gazelle:prefix github.com/vtuanjsorg/monorepo
 # gazelle:proto disable_global
-# gazelle:resolve go github.com/vtuanjsorg/monorepo/libs/go/buf/payments/v1 //proto:payments_go_proto
 
 gazelle_binary(
     name = "gazelle_bin",

@@ -9,7 +9,7 @@ go_library(
         "//apps/iam-service/internal/modules/org_config/domain",
         "//apps/iam-service/internal/modules/org_config/usecase",
         "//libs/go/api",
-        "//libs/go/buf/iam/v1:iamv1",
+        "//libs/go/buf/iam/v1:iam",
         "//libs/go/cserver",
         "@com_connectrpc_connect//:connect",
     ],

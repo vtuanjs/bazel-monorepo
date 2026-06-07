@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "iamv1connect",
+    srcs = [
+        "auth.connect.go",
+        "feature_flag.connect.go",
+        "health.connect.go",
+        "org_config.connect.go",
+        "organization.connect.go",
+        "role.connect.go",
+        "user.connect.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/buf/iam/v1:iam",
+        "@com_connectrpc_connect//:connect",
+    ],
+)

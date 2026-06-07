@@ -63,6 +63,7 @@ test APP:
 check:
     go mod tidy
     bazel mod tidy
+    just proto
     just generate
     bazel build //...
     bazel test //...

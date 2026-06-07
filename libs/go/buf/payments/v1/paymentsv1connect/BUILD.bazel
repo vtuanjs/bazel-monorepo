@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "paymentsv1connect",
+    srcs = ["payments.connect.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/buf/payments/v1/paymentsv1connect",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/buf/payments/v1:payments",
+        "@com_connectrpc_connect//:connect",
+    ],
+)
