@@ -1,0 +1,14 @@
+package usecase
+
+import (
+	"context"
+
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
+)
+
+func (c *Command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string, createdByID string) (*domain.FeatureFlag, error) {
+	if err := c.repo.AddOrgs(ctx, featureFlagID, orgIDs, createdByID); err != nil {
+		return nil, err
+	}
+	return c.repo.GetByID(ctx, featureFlagID)
+}

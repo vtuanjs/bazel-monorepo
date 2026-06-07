@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "transport",
+    srcs = ["api.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/transport",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = [
+        "//apps/iam-service/internal/modules/feature_flag/domain",
+        "//apps/iam-service/internal/modules/feature_flag/usecase",
+        "//libs/go/api",
+        "//libs/go/buf/iam/v1:iamv1",
+        "//libs/go/cserver",
+        "@com_connectrpc_connect//:connect",
+    ],
+)

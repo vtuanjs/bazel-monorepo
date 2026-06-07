@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abtraction.go",
+        "add_orgs.go",
+        "get_feature_flag.go",
+        "get_feature_flag_org_ids.go",
+        "is_enabled.go",
+        "list_feature_flags.go",
+        "remove_orgs.go",
+        "update_feature_flag.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = [
+        "//apps/iam-service/internal/modules/feature_flag/domain",
+        "//libs/go/errs",
+    ],
+)
