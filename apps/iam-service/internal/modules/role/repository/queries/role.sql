@@ -26,9 +26,3 @@ SELECT id, name, description, created_at, updated_at
 FROM internal_roles
 WHERE deleted_at IS NULL
 ORDER BY name;
-
--- name: GetPermissionsByRoleID :many
-SELECT p.display_order AS id, p.name AS action
-FROM internal_permissions p
-JOIN internal_roles_on_permissions rp ON rp.permission_id = p.id
-WHERE rp.role_id = $1;

@@ -39,23 +39,22 @@ type ParsedToken struct {
 	IsInternal bool
 }
 
-type claims struct {
-	Roles      []string `json:"roles"`
-	Kind       string   `json:"kind"`
-	IsInternal bool     `json:"is_internal"`
+type Claims struct {
+	Kind       string `json:"kind"`
+	IsInternal bool   `json:"is_internal"`
 	gojwt.RegisteredClaims
 }
 
-func GenerateAccessToken(cfg Config, userID string, roles []string, isInternal bool) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.AccessTTL, "access", userID, roles, isInternal)
+func GenerateAccessToken(cfg Config, userID string, isInternal bool) (*GeneratedToken, error) {
+	return sign(cfg.Secret, cfg.AccessTTL, "access", userID, isInternal)
 }
 
 func GenerateRefreshToken(cfg Config, userID string) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.RefreshTTL, "refresh", userID, nil, false)
+	return sign(cfg.Secret, cfg.RefreshTTL, "refresh", userID, false)
 }
 
 func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
-	cl := &claims{}
+	cl := &Claims{}
 	tok, err := gojwt.ParseWithClaims(tokenStr, cl, func(t *gojwt.Token) (any, error) {
 		if _, ok := t.Method.(*gojwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method")
@@ -68,11 +67,10 @@ func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
 	return &ParsedToken{JTI: cl.ID, Kind: cl.Kind, UserID: cl.Subject, IsInternal: cl.IsInternal}, nil
 }
 
-func sign(secret []byte, duration time.Duration, kind, userID string, roles []string, isInternal bool) (*GeneratedToken, error) {
+func sign(secret []byte, duration time.Duration, kind, userID string, isInternal bool) (*GeneratedToken, error) {
 	jti := uuid.Must(uuid.NewV7()).String()
 	exp := time.Now().UTC().Add(duration)
-	cl := claims{
-		Roles:      roles,
+	cl := Claims{
 		Kind:       kind,
 		IsInternal: isInternal,
 		RegisteredClaims: gojwt.RegisteredClaims{

@@ -1,24 +1,8 @@
 -- +goose Up
 
-CREATE TABLE IF NOT EXISTS permissions (
-    id            TEXT        PRIMARY KEY,
-    name          TEXT        NOT NULL,
-    type          TEXT        NOT NULL,
-    display_order INT         NOT NULL DEFAULT 50,
-    deleted_at    TIMESTAMPTZ
-);
-
-CREATE TABLE IF NOT EXISTS internal_permissions (
-    id            TEXT        PRIMARY KEY,
-    name          TEXT        NOT NULL,
-    type          TEXT        NOT NULL,
-    display_order INT         NOT NULL DEFAULT 50,
-    deleted_at    TIMESTAMPTZ
-);
-
 -- Internal (platform) roles — not scoped to any org
 CREATE TABLE IF NOT EXISTS internal_roles (
-    id            TEXT        PRIMARY KEY DEFAULT uuid_generate_v7(),
+    id            TEXT        PRIMARY KEY,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ,
     deleted_at    TIMESTAMPTZ,
@@ -29,17 +13,6 @@ CREATE TABLE IF NOT EXISTS internal_roles (
     name          TEXT        NOT NULL,
     description   TEXT,
     is_system     BOOLEAN     NOT NULL DEFAULT FALSE
-);
-
-CREATE TABLE IF NOT EXISTS internal_roles_on_permissions (
-    id            TEXT        UNIQUE NOT NULL DEFAULT uuid_generate_v7(),
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    created_by_id TEXT        REFERENCES users(id),
-
-    role_id       TEXT        NOT NULL REFERENCES internal_roles(id),
-    permission_id TEXT        NOT NULL REFERENCES internal_permissions(id),
-
-    PRIMARY KEY (role_id, permission_id)
 );
 
 CREATE TABLE IF NOT EXISTS internal_role_users (
@@ -59,7 +32,7 @@ CREATE TABLE IF NOT EXISTS internal_role_users (
 
 -- Org-scoped roles
 CREATE TABLE IF NOT EXISTS org_roles (
-    id            TEXT        PRIMARY KEY DEFAULT uuid_generate_v7(),
+    id            TEXT        PRIMARY KEY,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ,
     deleted_at    TIMESTAMPTZ,
@@ -73,17 +46,6 @@ CREATE TABLE IF NOT EXISTS org_roles (
     description   TEXT,
 
     UNIQUE (org_id, id)
-);
-
-CREATE TABLE IF NOT EXISTS org_roles_on_permissions (
-    id            TEXT        UNIQUE NOT NULL DEFAULT uuid_generate_v7(),
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    created_by_id TEXT        REFERENCES users(id),
-
-    role_id       TEXT        NOT NULL REFERENCES org_roles(id),
-    permission_id TEXT        NOT NULL REFERENCES permissions(id),
-
-    PRIMARY KEY (role_id, permission_id)
 );
 
 CREATE TABLE IF NOT EXISTS org_members (
@@ -110,10 +72,6 @@ CREATE TABLE IF NOT EXISTS org_members (
 -- +goose Down
 
 DROP TABLE IF EXISTS org_members;
-DROP TABLE IF EXISTS org_roles_on_permissions;
 DROP TABLE IF EXISTS org_roles;
 DROP TABLE IF EXISTS internal_role_users;
-DROP TABLE IF EXISTS internal_roles_on_permissions;
 DROP TABLE IF EXISTS internal_roles;
-DROP TABLE IF EXISTS internal_permissions;
-DROP TABLE IF EXISTS permissions;

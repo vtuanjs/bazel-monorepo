@@ -133,72 +133,19 @@ func (x *RoleSummary) GetName() string {
 	return ""
 }
 
-type SystemPermissionMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SystemPermissionMessage) Reset() {
-	*x = SystemPermissionMessage{}
-	mi := &file_iam_v1_common_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SystemPermissionMessage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SystemPermissionMessage) ProtoMessage() {}
-
-func (x *SystemPermissionMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_common_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SystemPermissionMessage.ProtoReflect.Descriptor instead.
-func (*SystemPermissionMessage) Descriptor() ([]byte, []int) {
-	return file_iam_v1_common_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *SystemPermissionMessage) GetId() uint32 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *SystemPermissionMessage) GetAction() string {
-	if x != nil {
-		return x.Action
-	}
-	return ""
-}
-
 type SystemRoleMessage struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	Id            string                     `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                     `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Description   string                     `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	Permissions   []*SystemPermissionMessage `protobuf:"bytes,4,rep,name=permissions,proto3" json:"permissions,omitempty"`
-	CreatedAt     string                     `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SystemRoleMessage) Reset() {
 	*x = SystemRoleMessage{}
-	mi := &file_iam_v1_common_proto_msgTypes[3]
+	mi := &file_iam_v1_common_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -210,7 +157,7 @@ func (x *SystemRoleMessage) String() string {
 func (*SystemRoleMessage) ProtoMessage() {}
 
 func (x *SystemRoleMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_common_proto_msgTypes[3]
+	mi := &file_iam_v1_common_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -223,7 +170,7 @@ func (x *SystemRoleMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SystemRoleMessage.ProtoReflect.Descriptor instead.
 func (*SystemRoleMessage) Descriptor() ([]byte, []int) {
-	return file_iam_v1_common_proto_rawDescGZIP(), []int{3}
+	return file_iam_v1_common_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SystemRoleMessage) GetId() string {
@@ -247,13 +194,6 @@ func (x *SystemRoleMessage) GetDescription() string {
 	return ""
 }
 
-func (x *SystemRoleMessage) GetPermissions() []*SystemPermissionMessage {
-	if x != nil {
-		return x.Permissions
-	}
-	return nil
-}
-
 func (x *SystemRoleMessage) GetCreatedAt() string {
 	if x != nil {
 		return x.CreatedAt
@@ -273,7 +213,7 @@ type PaginationRequest struct {
 
 func (x *PaginationRequest) Reset() {
 	*x = PaginationRequest{}
-	mi := &file_iam_v1_common_proto_msgTypes[4]
+	mi := &file_iam_v1_common_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -285,7 +225,7 @@ func (x *PaginationRequest) String() string {
 func (*PaginationRequest) ProtoMessage() {}
 
 func (x *PaginationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_common_proto_msgTypes[4]
+	mi := &file_iam_v1_common_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -298,7 +238,7 @@ func (x *PaginationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaginationRequest.ProtoReflect.Descriptor instead.
 func (*PaginationRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_common_proto_rawDescGZIP(), []int{4}
+	return file_iam_v1_common_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *PaginationRequest) GetSkip() int32 {
@@ -341,7 +281,7 @@ type PaginationResponse struct {
 
 func (x *PaginationResponse) Reset() {
 	*x = PaginationResponse{}
-	mi := &file_iam_v1_common_proto_msgTypes[5]
+	mi := &file_iam_v1_common_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -353,7 +293,7 @@ func (x *PaginationResponse) String() string {
 func (*PaginationResponse) ProtoMessage() {}
 
 func (x *PaginationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_common_proto_msgTypes[5]
+	mi := &file_iam_v1_common_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -366,7 +306,7 @@ func (x *PaginationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaginationResponse.ProtoReflect.Descriptor instead.
 func (*PaginationResponse) Descriptor() ([]byte, []int) {
-	return file_iam_v1_common_proto_rawDescGZIP(), []int{5}
+	return file_iam_v1_common_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PaginationResponse) GetTotal() int32 {
@@ -409,15 +349,11 @@ const file_iam_v1_common_proto_rawDesc = "" +
 	"token_type\x18\x03 \x01(\tR\ttokenType\"1\n" +
 	"\vRoleSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"A\n" +
-	"\x17SystemPermissionMessage\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\rR\x02id\x12\x16\n" +
-	"\x06action\x18\x02 \x01(\tR\x06action\"\xbb\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"x\n" +
 	"\x11SystemRoleMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\x12A\n" +
-	"\vpermissions\x18\x04 \x03(\v2\x1f.iam.v1.SystemPermissionMessageR\vpermissions\x12\x1d\n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\x05 \x01(\tR\tcreatedAt\"i\n" +
 	"\x11PaginationRequest\x12\x12\n" +
@@ -443,22 +379,20 @@ func file_iam_v1_common_proto_rawDescGZIP() []byte {
 	return file_iam_v1_common_proto_rawDescData
 }
 
-var file_iam_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_iam_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_iam_v1_common_proto_goTypes = []any{
-	(*TokenPair)(nil),               // 0: iam.v1.TokenPair
-	(*RoleSummary)(nil),             // 1: iam.v1.RoleSummary
-	(*SystemPermissionMessage)(nil), // 2: iam.v1.SystemPermissionMessage
-	(*SystemRoleMessage)(nil),       // 3: iam.v1.SystemRoleMessage
-	(*PaginationRequest)(nil),       // 4: iam.v1.PaginationRequest
-	(*PaginationResponse)(nil),      // 5: iam.v1.PaginationResponse
+	(*TokenPair)(nil),          // 0: iam.v1.TokenPair
+	(*RoleSummary)(nil),        // 1: iam.v1.RoleSummary
+	(*SystemRoleMessage)(nil),  // 2: iam.v1.SystemRoleMessage
+	(*PaginationRequest)(nil),  // 3: iam.v1.PaginationRequest
+	(*PaginationResponse)(nil), // 4: iam.v1.PaginationResponse
 }
 var file_iam_v1_common_proto_depIdxs = []int32{
-	2, // 0: iam.v1.SystemRoleMessage.permissions:type_name -> iam.v1.SystemPermissionMessage
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0, // [0:0] is the sub-list for method output_type
+	0, // [0:0] is the sub-list for method input_type
+	0, // [0:0] is the sub-list for extension type_name
+	0, // [0:0] is the sub-list for extension extendee
+	0, // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_common_proto_init() }
@@ -472,7 +406,7 @@ func file_iam_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_iam_v1_common_proto_rawDesc), len(file_iam_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

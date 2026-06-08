@@ -6,21 +6,13 @@ option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
 import "iam/v1/common.proto";
 
-message PermissionMessage {
-  string id            = 1;
-  string name          = 2;
-  string type          = 3;
-  int32  display_order = 4;
-}
-
 message RoleMessage {
-  string                   id          = 1;
-  string                   name        = 2;
-  string                   description = 3;
-  bool                     is_system   = 4;
-  repeated PermissionMessage permissions = 5;
-  string                   created_at  = 6;
-  string                   updated_at  = 7;
+  string id          = 1;
+  string name        = 2;
+  string description = 3;
+  bool   is_system   = 4;
+  string created_at  = 6;
+  string updated_at  = 7;
 }
 
 message OrganizationMessage {
@@ -37,14 +29,13 @@ message OrganizationMessage {
 }
 
 message OrgRoleMessage {
-  string                   id          = 1;
-  string                   name        = 2;
-  bool                     is_system   = 3;
-  string                   org_id      = 4;
-  string                   description = 5;
-  repeated PermissionMessage permissions = 6;
-  string                   created_at  = 7;
-  string                   updated_at  = 8;
+  string id          = 1;
+  string name        = 2;
+  bool   is_system   = 3;
+  string org_id      = 4;
+  string description = 5;
+  string created_at  = 7;
+  string updated_at  = 8;
 }
 
 message OrgMemberMessage {

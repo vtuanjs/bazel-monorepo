@@ -27,44 +27,6 @@ func (q *Queries) DeleteRole(ctx context.Context, arg DeleteRoleParams) error {
 	return err
 }
 
-const getPermissionsByRoleID = `-- name: GetPermissionsByRoleID :many
-SELECT p.display_order AS id, p.name AS action
-FROM internal_permissions p
-JOIN internal_roles_on_permissions rp ON rp.permission_id = p.id
-WHERE rp.role_id = $1
-`
-
-type GetPermissionsByRoleIDParams struct {
-	RoleID string
-}
-
-type GetPermissionsByRoleIDRow struct {
-	ID     int32
-	Action string
-}
-
-func (q *Queries) GetPermissionsByRoleID(ctx context.Context, arg GetPermissionsByRoleIDParams) ([]*GetPermissionsByRoleIDRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetPermissionsByRoleID")
-	defer span.End()
-	rows, err := q.db.Query(ctx, getPermissionsByRoleID, arg.RoleID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []*GetPermissionsByRoleIDRow{}
-	for rows.Next() {
-		var i GetPermissionsByRoleIDRow
-		if err := rows.Scan(&i.ID, &i.Action); err != nil {
-			return nil, err
-		}
-		items = append(items, &i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getRoleByID = `-- name: GetRoleByID :one
 SELECT id, name, description, created_at, updated_at
 FROM internal_roles

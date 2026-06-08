@@ -87,12 +87,10 @@ message ResetPasswordResponse {
 }
 
 message GetCurrentUserRequest {
-  bool   include_permissions = 1;
-  string org_id              = 2;
+  string org_id = 2;
 }
 message GetCurrentUserResponse {
-  UserMessage      user        = 1;
-  repeated string  permissions = 2;
+  UserMessage user = 1;
 }
 
 message ChangePasswordRequest {

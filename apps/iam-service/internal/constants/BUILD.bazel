@@ -1,0 +1,8 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "constants",
+    srcs = ["role.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants",
+    visibility = ["//apps/iam-service:__subpackages__"],
+)

@@ -12,8 +12,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
 
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/config"
 	middleware "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/middlewares"
@@ -106,33 +104,8 @@ func main() {
 	orgConfigQry := orgconfiguc.NewQuery(orgConfigPostgres)
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
-	// Auth interceptor — public procedures are exempt from JWT validation
-	authInterceptor := middleware.NewAuthWithPublicProcedures(
-		cfg.JWT.Secret,
-		// AuthService — all public
-		iamv1connect.AuthServiceLoginProcedure,
-		iamv1connect.AuthServiceLoginCodeProcedure,
-		iamv1connect.AuthServiceLoginByCodeProcedure,
-		iamv1connect.AuthServiceRefreshLoginProcedure,
-		iamv1connect.AuthServiceGenerateTokenProcedure,
-		iamv1connect.AuthServiceLogoutProcedure,
-		// UserService public procedures
-		iamv1connect.UserServiceRegisterUserProcedure,
-		iamv1connect.UserServiceVerifyEmailProcedure,
-		iamv1connect.UserServiceResendVerificationProcedure,
-		iamv1connect.UserServiceForgotPasswordProcedure,
-		iamv1connect.UserServiceResetPasswordProcedure,
-		// HealthService
-		iamv1connect.HealthServiceCheckProcedure,
-	)
-
-	// opts: JWT required
-	opts := connect.WithInterceptors(authInterceptor)
+	opts := buildAuthInterceptor(cfg.JWT.Secret)
 	optsSlice := []connect.HandlerOption{opts}
-
-	// internalOpts: JWT + is_internal required
-	internalOpts := connect.WithInterceptors(authInterceptor, middleware.NewRequireInternal())
-	internalOptsSlice := []connect.HandlerOption{internalOpts}
 
 	mux := http.NewServeMux()
 
@@ -152,30 +125,17 @@ func main() {
 	path, svc = iamv1connect.NewHealthServiceHandler(healthtransport.NewHandler(), opts)
 	mux.Handle(path, svc)
 
-	// OrganizationService — JWT + is_internal
+	// OrganizationService
 	orgHandler := orgtransport.NewHandler(orgCmd, orgQry)
-	mux.Handle("/iam.v1.OrganizationService/CreateOrganization", connect.NewUnaryHandler("/iam.v1.OrganizationService/CreateOrganization", orgHandler.CreateOrganization, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/UpdateOrganization", connect.NewUnaryHandler("/iam.v1.OrganizationService/UpdateOrganization", orgHandler.UpdateOrganization, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/DeleteOrganization", connect.NewUnaryHandler("/iam.v1.OrganizationService/DeleteOrganization", orgHandler.DeleteOrganization, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/GetOrganization", connect.NewUnaryHandler("/iam.v1.OrganizationService/GetOrganization", orgHandler.GetOrganization, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/ListOrganizations", connect.NewUnaryHandler("/iam.v1.OrganizationService/ListOrganizations", orgHandler.ListOrganizations, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/CreateOrgRole", connect.NewUnaryHandler("/iam.v1.OrganizationService/CreateOrgRole", orgHandler.CreateOrgRole, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/UpdateOrgRole", connect.NewUnaryHandler("/iam.v1.OrganizationService/UpdateOrgRole", orgHandler.UpdateOrgRole, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/DeleteOrgRole", connect.NewUnaryHandler("/iam.v1.OrganizationService/DeleteOrgRole", orgHandler.DeleteOrgRole, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/GetOrgRole", connect.NewUnaryHandler("/iam.v1.OrganizationService/GetOrgRole", orgHandler.GetOrgRole, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/ListOrgRoles", connect.NewUnaryHandler("/iam.v1.OrganizationService/ListOrgRoles", orgHandler.ListOrgRoles, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/CreateOrgMember", connect.NewUnaryHandler("/iam.v1.OrganizationService/CreateOrgMember", orgHandler.CreateOrgMember, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/UpdateOrgMember", connect.NewUnaryHandler("/iam.v1.OrganizationService/UpdateOrgMember", orgHandler.UpdateOrgMember, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/DeleteOrgMember", connect.NewUnaryHandler("/iam.v1.OrganizationService/DeleteOrgMember", orgHandler.DeleteOrgMember, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/GetOrgMember", connect.NewUnaryHandler("/iam.v1.OrganizationService/GetOrgMember", orgHandler.GetOrgMember, internalOpts))
-	mux.Handle("/iam.v1.OrganizationService/ListOrgMembers", connect.NewUnaryHandler("/iam.v1.OrganizationService/ListOrgMembers", orgHandler.ListOrgMembers, internalOpts))
-
-	// FeatureFlagService — write RPCs (JWT + is_internal); Get/List/IsEnabled (JWT only)
-	path, svc = featureflagtransport.NewFeatureFlagServiceHandler(featureflagtransport.NewHandler(featureFlagCmd, featureFlagQry), internalOptsSlice, optsSlice)
+	path, svc = iamv1connect.NewOrganizationServiceHandler(orgHandler, opts)
 	mux.Handle(path, svc)
 
-	// OrgConfigService — Set/Delete (JWT + is_internal); Get/List (JWT only)
-	path, svc = orgconfigtransport.NewOrgConfigServiceHandler(orgconfigtransport.NewHandler(orgConfigCmd, orgConfigQry), internalOptsSlice, optsSlice)
+	// FeatureFlagService
+	path, svc = featureflagtransport.NewFeatureFlagServiceHandler(featureflagtransport.NewHandler(featureFlagCmd, featureFlagQry), optsSlice, optsSlice)
+	mux.Handle(path, svc)
+
+	// OrgConfigService
+	path, svc = orgconfigtransport.NewOrgConfigServiceHandler(orgconfigtransport.NewHandler(orgConfigCmd, orgConfigQry), optsSlice, optsSlice)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,
@@ -189,10 +149,13 @@ func main() {
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Server.Port,
-		Handler:      h2c.NewHandler(handler, &http2.Server{}),
+		Handler:      handler,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 	}
+	srv.Protocols = new(http.Protocols)
+	srv.Protocols.SetHTTP1(true)
+	srv.Protocols.SetUnencryptedHTTP2(true)
 
 	go func() {
 		log.Printf("listening on %s", srv.Addr)

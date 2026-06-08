@@ -22,6 +22,7 @@ const (
 	CodeCancelledError
 	CodeAbortedError
 	CodeRetryableError
+	CodeUnimplementedError
 )
 
 type Error struct {
@@ -61,6 +62,8 @@ func (e Error) GetCodeMessage() string {
 		return "Aborted error"
 	case CodeRetryableError:
 		return "Retryable error"
+	case CodeUnimplementedError:
+		return "Unimplemented error"
 	default:
 		return "Unknown error"
 	}
@@ -110,6 +113,9 @@ func NewAbortedError(key, message string, root error) error {
 func NewRetryableError(key, message string, root error) error {
 	return NewError(CodeRetryableError, key, message, root)
 }
+func NewUnimplementedError(key, message string, root error) error {
+	return NewError(CodeUnimplementedError, key, message, root)
+}
 
 func Check(err error) (*Error, bool) {
 	var appErr *Error
@@ -119,18 +125,19 @@ func Check(err error) (*Error, bool) {
 	return nil, false
 }
 
-func IsValidationError(err error) bool   { return IsCode(err, CodeValidationError) }
-func IsNotFoundError(err error) bool     { return IsCode(err, CodeNotFoundError) }
-func IsUnauthorizedError(err error) bool { return IsCode(err, CodeUnauthorizedError) }
-func IsForbiddenError(err error) bool    { return IsCode(err, CodeForbiddenError) }
-func IsDuplicateError(err error) bool    { return IsCode(err, CodeDuplicateError) }
-func IsConflictError(err error) bool     { return IsCode(err, CodeConflictError) }
-func IsTimeoutError(err error) bool      { return IsCode(err, CodeTimeoutError) }
-func IsInternalError(err error) bool     { return IsCode(err, CodeInternalError) }
-func IsTransactionError(err error) bool  { return IsCode(err, CodeTransactionError) }
-func IsCancelledError(err error) bool    { return IsCode(err, CodeCancelledError) }
-func IsAbortedError(err error) bool      { return IsCode(err, CodeAbortedError) }
-func IsRetryableError(err error) bool    { return IsCode(err, CodeRetryableError) }
+func IsValidationError(err error) bool    { return IsCode(err, CodeValidationError) }
+func IsNotFoundError(err error) bool      { return IsCode(err, CodeNotFoundError) }
+func IsUnauthorizedError(err error) bool  { return IsCode(err, CodeUnauthorizedError) }
+func IsForbiddenError(err error) bool     { return IsCode(err, CodeForbiddenError) }
+func IsDuplicateError(err error) bool     { return IsCode(err, CodeDuplicateError) }
+func IsConflictError(err error) bool      { return IsCode(err, CodeConflictError) }
+func IsTimeoutError(err error) bool       { return IsCode(err, CodeTimeoutError) }
+func IsInternalError(err error) bool      { return IsCode(err, CodeInternalError) }
+func IsTransactionError(err error) bool   { return IsCode(err, CodeTransactionError) }
+func IsCancelledError(err error) bool     { return IsCode(err, CodeCancelledError) }
+func IsAbortedError(err error) bool       { return IsCode(err, CodeAbortedError) }
+func IsRetryableError(err error) bool     { return IsCode(err, CodeRetryableError) }
+func IsUnimplementedError(err error) bool { return IsCode(err, CodeUnimplementedError) }
 
 func IsCode(err error, code Code) bool {
 	var appErr *Error

@@ -39,42 +39,31 @@ func derefTime(t *time.Time) time.Time {
 	return *t
 }
 
-func buildPermissions(perms []*roledb.GetPermissionsByRoleIDRow) []domain.Permission {
-	permissions := make([]domain.Permission, len(perms))
-	for i, p := range perms {
-		permissions[i] = domain.Permission{ID: uint(p.ID), Action: p.Action}
-	}
-	return permissions
-}
-
-func roleByIDToDomain(row *roledb.GetRoleByIDRow, perms []*roledb.GetPermissionsByRoleIDRow) *domain.Role {
+func roleByIDToDomain(row *roledb.GetRoleByIDRow) *domain.Role {
 	return &domain.Role{
 		ID:          row.ID,
 		Name:        row.Name,
 		Description: derefString(row.Description),
-		Permissions: buildPermissions(perms),
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   derefTime(row.UpdatedAt),
 	}
 }
 
-func roleByNameToDomain(row *roledb.GetRoleByNameRow, perms []*roledb.GetPermissionsByRoleIDRow) *domain.Role {
+func roleByNameToDomain(row *roledb.GetRoleByNameRow) *domain.Role {
 	return &domain.Role{
 		ID:          row.ID,
 		Name:        row.Name,
 		Description: derefString(row.Description),
-		Permissions: buildPermissions(perms),
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   derefTime(row.UpdatedAt),
 	}
 }
 
-func listRoleToDomain(row *roledb.ListRolesRow, perms []*roledb.GetPermissionsByRoleIDRow) *domain.Role {
+func listRoleToDomain(row *roledb.ListRolesRow) *domain.Role {
 	return &domain.Role{
 		ID:          row.ID,
 		Name:        row.Name,
 		Description: derefString(row.Description),
-		Permissions: buildPermissions(perms),
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   derefTime(row.UpdatedAt),
 	}
@@ -96,8 +85,7 @@ func (r *roleRepo) FindByID(ctx context.Context, id string) (*domain.Role, error
 	if row == nil {
 		return nil, domain.ErrNotFound
 	}
-	perms, _ := r.q.GetPermissionsByRoleID(ctx, roledb.GetPermissionsByRoleIDParams{RoleID: id})
-	return roleByIDToDomain(row, perms), nil
+	return roleByIDToDomain(row), nil
 }
 
 func (r *roleRepo) FindByName(ctx context.Context, name string) (*domain.Role, error) {
@@ -108,8 +96,7 @@ func (r *roleRepo) FindByName(ctx context.Context, name string) (*domain.Role, e
 	if row == nil {
 		return nil, domain.ErrNotFound
 	}
-	perms, _ := r.q.GetPermissionsByRoleID(ctx, roledb.GetPermissionsByRoleIDParams{RoleID: row.ID})
-	return roleByNameToDomain(row, perms), nil
+	return roleByNameToDomain(row), nil
 }
 
 func (r *roleRepo) FindByIDs(ctx context.Context, ids []string) ([]*domain.Role, error) {
@@ -131,8 +118,7 @@ func (r *roleRepo) List(ctx context.Context) ([]*domain.Role, error) {
 	}
 	roles := make([]*domain.Role, len(rows))
 	for i, row := range rows {
-		perms, _ := r.q.GetPermissionsByRoleID(ctx, roledb.GetPermissionsByRoleIDParams{RoleID: row.ID})
-		roles[i] = listRoleToDomain(row, perms)
+		roles[i] = listRoleToDomain(row)
 	}
 	return roles, nil
 }

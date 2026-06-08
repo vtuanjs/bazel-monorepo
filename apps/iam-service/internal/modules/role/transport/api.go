@@ -30,7 +30,6 @@ func (h *Handler) CreateRole(
 	out, err := h.cmd.Create(ctx, domain.CreateInput{
 		Name:        req.Msg.Name,
 		Description: req.Msg.Description,
-		Permissions: req.Msg.Permissions,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -75,15 +74,10 @@ func (h *Handler) DeleteRole(
 }
 
 func toRoleMsg(r *domain.RoleOutput) *iamv1.SystemRoleMessage {
-	perms := make([]*iamv1.SystemPermissionMessage, len(r.Permissions))
-	for i, p := range r.Permissions {
-		perms[i] = &iamv1.SystemPermissionMessage{Id: uint32(p.ID), Action: p.Action}
-	}
 	return &iamv1.SystemRoleMessage{
 		Id:          r.ID,
 		Name:        r.Name,
 		Description: r.Description,
-		Permissions: perms,
 		CreatedAt:   r.CreatedAt.String(),
 	}
 }

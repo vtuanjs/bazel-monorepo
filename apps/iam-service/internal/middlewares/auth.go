@@ -6,17 +6,11 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
-	jwt "github.com/golang-jwt/jwt/v5"
+	gojwt "github.com/golang-jwt/jwt/v5"
 
 	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	libjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
-
-type jwtClaims struct {
-	Roles      []string `json:"roles"`
-	Kind       string   `json:"kind"`
-	IsInternal bool     `json:"is_internal"`
-	jwt.RegisteredClaims
-}
 
 // Auth validates a Bearer JWT on every request and stores claims in the context.
 // Requests without a valid access token receive 401 Unauthorized.
@@ -31,10 +25,10 @@ func Auth(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			cl := &jwtClaims{}
-			tok, err := jwt.ParseWithClaims(parts[1], cl, func(t *jwt.Token) (any, error) {
-				if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-					return nil, jwt.ErrSignatureInvalid
+			cl := &libjwt.Claims{}
+			tok, err := gojwt.ParseWithClaims(parts[1], cl, func(t *gojwt.Token) (any, error) {
+				if _, ok := t.Method.(*gojwt.SigningMethodHMAC); !ok {
+					return nil, gojwt.ErrSignatureInvalid
 				}
 				return key, nil
 			})
@@ -43,7 +37,7 @@ func Auth(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			ctx := cserver.SetAuthClaims(r.Context(), cl.Subject, cl.ID, cl.Roles, cl.IsInternal)
+			ctx := cserver.SetAuthClaims(r.Context(), cl.Subject, cl.ID, nil, cl.IsInternal)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -70,9 +64,9 @@ func NewAuthWithPublicProcedures(secret string, publicProcedures ...string) conn
 				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 			}
 
-			cl := &jwtClaims{}
-			tok, err := jwt.ParseWithClaims(parts[1], cl, func(t *jwt.Token) (any, error) {
-				if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			cl := &libjwt.Claims{}
+			tok, err := gojwt.ParseWithClaims(parts[1], cl, func(t *gojwt.Token) (any, error) {
+				if _, ok := t.Method.(*gojwt.SigningMethodHMAC); !ok {
 					return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 				}
 				return key, nil
@@ -81,7 +75,7 @@ func NewAuthWithPublicProcedures(secret string, publicProcedures ...string) conn
 				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 			}
 
-			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, cl.Roles, cl.IsInternal)
+			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, nil, cl.IsInternal)
 			return next(ctx, req)
 		}
 	})

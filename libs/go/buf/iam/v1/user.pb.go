@@ -674,11 +674,10 @@ func (x *ResetPasswordResponse) GetUser() *UserMessage {
 }
 
 type GetCurrentUserRequest struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	IncludePermissions bool                   `protobuf:"varint,1,opt,name=include_permissions,json=includePermissions,proto3" json:"include_permissions,omitempty"`
-	OrgId              string                 `protobuf:"bytes,2,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrgId         string                 `protobuf:"bytes,2,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetCurrentUserRequest) Reset() {
@@ -711,13 +710,6 @@ func (*GetCurrentUserRequest) Descriptor() ([]byte, []int) {
 	return file_iam_v1_user_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *GetCurrentUserRequest) GetIncludePermissions() bool {
-	if x != nil {
-		return x.IncludePermissions
-	}
-	return false
-}
-
 func (x *GetCurrentUserRequest) GetOrgId() string {
 	if x != nil {
 		return x.OrgId
@@ -728,7 +720,6 @@ func (x *GetCurrentUserRequest) GetOrgId() string {
 type GetCurrentUserResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	User          *UserMessage           `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
-	Permissions   []string               `protobuf:"bytes,2,rep,name=permissions,proto3" json:"permissions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -766,13 +757,6 @@ func (*GetCurrentUserResponse) Descriptor() ([]byte, []int) {
 func (x *GetCurrentUserResponse) GetUser() *UserMessage {
 	if x != nil {
 		return x.User
-	}
-	return nil
-}
-
-func (x *GetCurrentUserResponse) GetPermissions() []string {
-	if x != nil {
-		return x.Permissions
 	}
 	return nil
 }
@@ -1448,13 +1432,11 @@ const file_iam_v1_user_proto_rawDesc = "" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"@\n" +
 	"\x15ResetPasswordResponse\x12'\n" +
-	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\"_\n" +
-	"\x15GetCurrentUserRequest\x12/\n" +
-	"\x13include_permissions\x18\x01 \x01(\bR\x12includePermissions\x12\x15\n" +
-	"\x06org_id\x18\x02 \x01(\tR\x05orgId\"c\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\".\n" +
+	"\x15GetCurrentUserRequest\x12\x15\n" +
+	"\x06org_id\x18\x02 \x01(\tR\x05orgId\"A\n" +
 	"\x16GetCurrentUserResponse\x12'\n" +
-	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\x12 \n" +
-	"\vpermissions\x18\x02 \x03(\tR\vpermissions\"]\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\"]\n" +
 	"\x15ChangePasswordRequest\x12!\n" +
 	"\fold_password\x18\x01 \x01(\tR\voldPassword\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"A\n" +

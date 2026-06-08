@@ -35,14 +35,14 @@ func TestGenerateAccessToken(t *testing.T) {
 	cfg, _ := NewConfig("test-secret", "15m", "168h")
 
 	t.Run("returns non-empty token and JTI", func(t *testing.T) {
-		tok, err := GenerateAccessToken(cfg, "user-1", []string{"admin"}, false)
+		tok, err := GenerateAccessToken(cfg, "user-1", false)
 		assert.NoError(t, err)
 		assert.NotEmpty(t, tok.Token)
 		assert.NotEmpty(t, tok.JTI)
 	})
 
 	t.Run("ExpiresAt is in the future", func(t *testing.T) {
-		tok, _ := GenerateAccessToken(cfg, "user-1", nil, false)
+		tok, _ := GenerateAccessToken(cfg, "user-1", false)
 		assert.True(t, tok.ExpiresAt.After(time.Now()))
 	})
 }
@@ -60,7 +60,7 @@ func TestGenerateRefreshToken(t *testing.T) {
 	})
 
 	t.Run("refresh token has longer TTL than access token", func(t *testing.T) {
-		access, _ := GenerateAccessToken(cfg, "user-1", nil, false)
+		access, _ := GenerateAccessToken(cfg, "user-1", false)
 		refresh, _ := GenerateRefreshToken(cfg, "user-1")
 		assert.True(t, refresh.ExpiresAt.After(access.ExpiresAt))
 	})
@@ -77,7 +77,7 @@ func TestParseJTI(t *testing.T) {
 	}
 
 	t.Run("round-trip access token returns correct claims", func(t *testing.T) {
-		generated, err := GenerateAccessToken(cfg, "user-42", []string{"admin"}, true)
+		generated, err := GenerateAccessToken(cfg, "user-42", true)
 		assert.NoError(t, err)
 		parsed, err := ParseJTI(secret, generated.Token)
 		assert.NoError(t, err)
@@ -101,7 +101,7 @@ func TestParseJTI(t *testing.T) {
 	})
 
 	t.Run("returns error for wrong secret", func(t *testing.T) {
-		generated, _ := GenerateAccessToken(cfg, "user-1", nil, false)
+		generated, _ := GenerateAccessToken(cfg, "user-1", false)
 		_, err := ParseJTI([]byte("wrong-secret"), generated.Token)
 		assert.Error(t, err)
 	})

@@ -1,0 +1,133 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"connectrpc.com/connect"
+	gojwt "github.com/golang-jwt/jwt/v5"
+
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
+	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
+	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	libjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
+)
+
+// procedurePermissions declares every gRPC procedure and its required access level.
+//
+//	nil              = unauthenticated (public)
+//	[]Role{}         = valid JWT required
+//	[]Role{...}      = valid JWT + all listed roles required
+var procedurePermissions = map[string][]constants.Role{
+	// AuthService
+	iamv1connect.AuthServiceLoginProcedure:         nil,
+	iamv1connect.AuthServiceLoginCodeProcedure:     nil,
+	iamv1connect.AuthServiceLoginByCodeProcedure:   nil,
+	iamv1connect.AuthServiceRefreshLoginProcedure:  nil,
+	iamv1connect.AuthServiceGenerateTokenProcedure: nil,
+	iamv1connect.AuthServiceLogoutProcedure:        nil,
+	// UserService
+	iamv1connect.UserServiceRegisterUserProcedure:       nil,
+	iamv1connect.UserServiceVerifyEmailProcedure:        nil,
+	iamv1connect.UserServiceResendVerificationProcedure: nil,
+	iamv1connect.UserServiceForgotPasswordProcedure:     nil,
+	iamv1connect.UserServiceResetPasswordProcedure:      nil,
+	iamv1connect.UserServiceGetCurrentUserProcedure:     {},
+	iamv1connect.UserServiceGetUserProcedure:            {},
+	iamv1connect.UserServiceListUsersProcedure:          {},
+	iamv1connect.UserServiceActivateUserProcedure:       {},
+	iamv1connect.UserServiceBlockUserProcedure:          {},
+	iamv1connect.UserServiceUnlockUserProcedure:         {},
+	iamv1connect.UserServiceChangePasswordProcedure:     {},
+	// RoleService
+	iamv1connect.RoleServiceCreateRoleProcedure: {},
+	iamv1connect.RoleServiceDeleteRoleProcedure: {},
+	iamv1connect.RoleServiceGetRoleProcedure:    {},
+	iamv1connect.RoleServiceListRolesProcedure:  {},
+	// HealthService
+	iamv1connect.HealthServiceCheckProcedure: nil,
+	// OrganizationService
+	iamv1connect.OrganizationServiceCreateOrganizationProcedure: {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceGetOrganizationProcedure:    {constants.RoleOrgRead},
+	iamv1connect.OrganizationServiceListOrganizationsProcedure:  {constants.RoleOrgRead},
+	iamv1connect.OrganizationServiceUpdateOrganizationProcedure: {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceDeleteOrganizationProcedure: {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceCreateOrgMemberProcedure:    {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceGetOrgMemberProcedure:       {constants.RoleOrgRead},
+	iamv1connect.OrganizationServiceListOrgMembersProcedure:     {constants.RoleOrgRead},
+	iamv1connect.OrganizationServiceUpdateOrgMemberProcedure:    {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceDeleteOrgMemberProcedure:    {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceCreateOrgRoleProcedure:      {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceGetOrgRoleProcedure:         {constants.RoleOrgRead},
+	iamv1connect.OrganizationServiceListOrgRolesProcedure:       {constants.RoleOrgRead},
+	iamv1connect.OrganizationServiceUpdateOrgRoleProcedure:      {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceDeleteOrgRoleProcedure:      {constants.RoleOrgWrite},
+	// FeatureFlagService
+	iamv1connect.FeatureFlagServiceAddFeatureFlagOrgsProcedure:    {constants.RoleInternalAdmin},
+	iamv1connect.FeatureFlagServiceRemoveFeatureFlagOrgsProcedure: {constants.RoleInternalAdmin},
+	iamv1connect.FeatureFlagServiceUpdateFeatureFlagProcedure:     {constants.RoleInternalAdmin},
+	iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure:        {},
+	iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure:      {},
+	iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure:      {},
+	// OrgConfigService
+	iamv1connect.OrgConfigServiceSetOrgConfigProcedure:    {constants.RoleInternalAdmin},
+	iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure: {constants.RoleInternalAdmin},
+	iamv1connect.OrgConfigServiceGetOrgConfigProcedure:    {},
+	iamv1connect.OrgConfigServiceListOrgConfigsProcedure:  {},
+}
+
+// buildAuthInterceptor returns a single ConnectRPC HandlerOption that enforces
+// auth and permissions for every procedure via procedurePermissions.
+// Procedures not declared in the map receive CodeUnimplemented at request time.
+func buildAuthInterceptor(secret string) connect.HandlerOption {
+	key := []byte(secret)
+	return connect.WithInterceptors(connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			perms, ok := procedurePermissions[req.Spec().Procedure]
+			if !ok {
+				return nil, connect.NewError(connect.CodeUnimplemented, fmt.Errorf("auth: undeclared procedure %q", req.Spec().Procedure))
+			}
+			if perms == nil {
+				return next(ctx, req)
+			}
+
+			cl, err := parseBearer(key, req.Header().Get("Authorization"))
+			if err != nil {
+				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
+			}
+
+			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, nil, cl.IsInternal)
+
+			for _, p := range perms {
+				switch p {
+				case constants.RoleInternalAdmin:
+					if !cl.IsInternal {
+						return nil, connect.NewError(connect.CodePermissionDenied, nil)
+					}
+				}
+			}
+
+			return next(ctx, req)
+		}
+	}))
+}
+
+func parseBearer(key []byte, authHeader string) (*libjwt.Claims, error) {
+	parts := strings.SplitN(authHeader, " ", 2)
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "bearer") {
+		return nil, fmt.Errorf("missing bearer token")
+	}
+
+	cl := &libjwt.Claims{}
+	tok, err := gojwt.ParseWithClaims(parts[1], cl, func(t *gojwt.Token) (any, error) {
+		if _, ok := t.Method.(*gojwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method")
+		}
+		return key, nil
+	})
+	if err != nil || !tok.Valid || cl.Kind != "ACCESS" {
+		return nil, fmt.Errorf("invalid token")
+	}
+	return cl, nil
+}

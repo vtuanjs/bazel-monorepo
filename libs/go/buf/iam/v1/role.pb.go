@@ -25,7 +25,6 @@ type CreateRoleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	Permissions   []string               `protobuf:"bytes,3,rep,name=permissions,proto3" json:"permissions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -72,13 +71,6 @@ func (x *CreateRoleRequest) GetDescription() string {
 		return x.Description
 	}
 	return ""
-}
-
-func (x *CreateRoleRequest) GetPermissions() []string {
-	if x != nil {
-		return x.Permissions
-	}
-	return nil
 }
 
 type CreateRoleResponse struct {
@@ -377,11 +369,10 @@ var File_iam_v1_role_proto protoreflect.FileDescriptor
 
 const file_iam_v1_role_proto_rawDesc = "" +
 	"\n" +
-	"\x11iam/v1/role.proto\x12\x06iam.v1\x1a\x13iam/v1/common.proto\"k\n" +
+	"\x11iam/v1/role.proto\x12\x06iam.v1\x1a\x13iam/v1/common.proto\"I\n" +
 	"\x11CreateRoleRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x12 \n" +
-	"\vpermissions\x18\x03 \x03(\tR\vpermissions\"C\n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\"C\n" +
 	"\x12CreateRoleResponse\x12-\n" +
 	"\x04role\x18\x01 \x01(\v2\x19.iam.v1.SystemRoleMessageR\x04role\"\x12\n" +
 	"\x10ListRolesRequest\"D\n" +

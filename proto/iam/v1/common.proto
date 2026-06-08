@@ -15,17 +15,11 @@ message RoleSummary {
   string name = 2;
 }
 
-message SystemPermissionMessage {
-  uint32 id     = 1;
-  string action = 2;
-}
-
 message SystemRoleMessage {
-  string                   id          = 1;
-  string                   name        = 2;
-  string                   description = 3;
-  repeated SystemPermissionMessage permissions = 4;
-  string                   created_at  = 5;
+  string id          = 1;
+  string name        = 2;
+  string description = 3;
+  string created_at  = 5;
 }
 
 message PaginationRequest {

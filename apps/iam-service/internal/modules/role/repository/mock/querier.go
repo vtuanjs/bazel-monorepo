@@ -55,21 +55,6 @@ func (mr *MockQuerierMockRecorder) DeleteRole(ctx, arg any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRole", reflect.TypeOf((*MockQuerier)(nil).DeleteRole), ctx, arg)
 }
 
-// GetPermissionsByRoleID mocks base method.
-func (m *MockQuerier) GetPermissionsByRoleID(ctx context.Context, arg db.GetPermissionsByRoleIDParams) ([]*db.GetPermissionsByRoleIDRow, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetPermissionsByRoleID", ctx, arg)
-	ret0, _ := ret[0].([]*db.GetPermissionsByRoleIDRow)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetPermissionsByRoleID indicates an expected call of GetPermissionsByRoleID.
-func (mr *MockQuerierMockRecorder) GetPermissionsByRoleID(ctx, arg any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPermissionsByRoleID", reflect.TypeOf((*MockQuerier)(nil).GetPermissionsByRoleID), ctx, arg)
-}
-
 // GetRoleByID mocks base method.
 func (m *MockQuerier) GetRoleByID(ctx context.Context, arg db.GetRoleByIDParams) (*db.GetRoleByIDRow, error) {
 	m.ctrl.T.Helper()
