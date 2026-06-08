@@ -5,6 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > **Every change must be tested before shipping. If no test exists for the changed behavior, write one.**
 > **After any edit, run `just check` to verify (gazelle + build + test all).**
 > **After editing any `.proto` file, run `just proto` to regenerate the stubs.**
+> **Before writing Go code, read `.claude/rules/go-code-style.md`.**
+> **Before writing Go tests, read `.claude/rules/go-test-style.md`.**
+> **Before writing SQL queries, read `.claude/rules/sqlc-queries.md`.**
 
 ## Commands
 
@@ -55,15 +58,7 @@ deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 
 ### Shared Go libs (`libs/go/`)
 
-| Library | Key exports |
-|---|---|
-| `database` | `Connect` |
-| `tracing` | `Init` — OTLP traces + Prometheus metrics; `StartTracing(ctx, name)` — start a span |
-| `auth` | `Validator`, `NoOpValidator`, `Claims` |
-| `errs` | Typed error codes, `NewXxxError()`, `Check()`, `IsCode()` |
-| `api` | `NewRPCError(err)`, `ResOK[T](msg)` |
-| `val` | `Or[T]()`, `Ptr[T]()`, `Deref[T]()` |
-| `must` | `Must[T](v, err)`, `OK(err)` — panic helpers for init code |
+See `libs/go/CLAUDE.md` for the full package reference and conventions.
 
 ### Bazel notes
 

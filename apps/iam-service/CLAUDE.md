@@ -35,7 +35,6 @@ usecase/*.go              ← one file per operation (login.go, create_user.go, 
 domain/usecase.go         ← <Module>CommandPort + <Module>QueryPort interfaces
 domain/repository.go      ← <Module>Repository interface
 domain/dto.go             ← input/output types used across layers
-domain/errors.go          ← typed domain errors
 domain/<module>.go        ← aggregate types + factory funcs
 domain/mock/              ← generated mocks for repository.go and usecase.go
 repository/postgres.go    ← implements domain.<Module>Repository via db/ Querier
@@ -96,7 +95,7 @@ The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) 
 - **Port interfaces**: `<Module>CommandPort` and `<Module>QueryPort` live in `domain/usecase.go`, not in the usecase package. Mocks are generated into `domain/mock/usecase.go`.
 - **Repository naming**: the repository interface is named `<Module>Repository` (e.g. `UserRepository`, `RoleRepository`) and lives in `domain/repository.go`. Its mock is generated into `domain/mock/repository.go`.
 - **DTOs**: input/output types belong in `domain/dto.go` (or inline in `domain/<module>.go` for org-style modules). Never define DTOs in the usecase package.
-- **Errors**: use `errs.NewXxxError(code, message, cause)` from `libs/go/errs`; domain errors live in `domain/errors.go`.
+- **Errors**: use `errs.NewXxxError()` from `libs/go/errs` only. Do not define domain-level error variables. There is no `domain/errors.go`.
 - **Token pair issuance**: always goes through the private `issueTokenPair` helper in `auth/usecase/issue_token_pair.go`; never generate JWTs elsewhere.
 - **Mock regeneration**: after changing any interface in `domain/repository.go` or `domain/usecase.go`, run `go generate ./apps/iam-service/...` to regenerate `domain/mock/`.
 

@@ -87,15 +87,15 @@ func (h *Handler) RefreshLogin(
 		return nil, api.NewRPCError(err)
 	}
 	return api.ResOK(&iamv1.RefreshLoginResponse{
-		Id:                   out.ID,
-		Name:                 out.Name,
-		Email:                out.Email,
-		Token:                out.Token,
-		Expired:              out.Expired,
-		IsInternal:           out.IsInternal,
-		ChangePassRequired:   out.ChangePassRequired,
-		RefreshToken:         out.RefreshToken,
-		RefreshTokenExpired:  out.RefreshTokenExpired,
+		Id:                  out.ID,
+		Name:                out.Name,
+		Email:               out.Email,
+		Token:               out.Token,
+		Expired:             out.Expired,
+		IsInternal:          out.IsInternal,
+		ChangePassRequired:  out.ChangePassRequired,
+		RefreshToken:        out.RefreshToken,
+		RefreshTokenExpired: out.RefreshTokenExpired,
 	})
 }
 
@@ -108,10 +108,10 @@ func (h *Handler) GenerateToken(
 		return nil, api.NewRPCError(err)
 	}
 	return api.ResOK(&iamv1.GenerateTokenResponse{
-		AccessToken:            out.AccessToken,
-		AccessTokenExpiresAt:   out.AccessTokenExpiresAt,
-		RefreshToken:           out.RefreshToken,
-		RefreshTokenExpiresAt:  out.RefreshTokenExpiresAt,
+		AccessToken:           out.AccessToken,
+		AccessTokenExpiresAt:  out.AccessTokenExpiresAt,
+		RefreshToken:          out.RefreshToken,
+		RefreshTokenExpiresAt: out.RefreshTokenExpiresAt,
 	})
 }
 

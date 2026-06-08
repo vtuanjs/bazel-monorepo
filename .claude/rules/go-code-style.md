@@ -50,8 +50,36 @@ func (s *svc) CreateItem(ctx context.Context, db database.Ext, input CreateItemI
 ## Pointer usage
 
 - Use pointers only for: receivers, modify-in-place args, large structs, disambiguating `(nil, err)` returns
-- Never pointer for: slices, maps, channels, strings, functions, interfaces — these already hold internal pointers
-- Prefer `[]Book` over `[]*Book` unless you need to share/mutate individual elements
+- Never pointer for: maps, channels, functions, interfaces — these already hold internal pointers
+- **Nullable DB fields**: use `*string`, `*bool`, `*time.Time`, `*[]byte` to represent SQL NULL — both in sqlc-generated models and domain types that mirror them
+- **sqlc `:many` queries generate `[]*T`** — accept this in the `repository/db/` layer; do not fight it
+- **Domain list results use `[]T`** (non-pointer slice) — mapper functions convert `[]*T` from the db layer to `[]T` for domain types
+
+## Layer architecture
+
+### Domain owns business logic
+
+Validation, invariants, and rules belong in `domain/<module>.go`. Usecases must not contain business logic — call domain functions instead.
+
+### Usecase is an orchestrator
+
+A usecase sequences calls to domain functions and repository/db methods. It must not contain `if`/`switch` that encode business rules.
+
+### Read path — call `db/` Querier directly
+
+For queries, usecases call the sqlc-generated `db/Querier` directly. Do not route reads through `repository/postgres.go` — the extra indirection adds no value for reads.
+
+```go
+// usecase/list_users.go
+func (q *Query) ListUsers(ctx context.Context, cmd ListUsersCommand) (*domain.ListUsersResult, error) {
+    rows, err := q.db.ListUsers(ctx, userdb.ListUsersParams{Limit: int32(cmd.Limit), Offset: int32(cmd.Offset)})
+    // ...
+}
+```
+
+### Write path — always go through `repository/postgres.go`
+
+Mutations must use the repository interface (`domain.<Module>Repository`). Never call `db/Querier` directly for writes.
 
 ## Repository layer
 
@@ -64,7 +92,6 @@ Repository interfaces live in `domain/repository.go` and must use only domain ty
 type OrgRepository interface {
     CreateOrganization(ctx context.Context, input CreateOrganizationInput) (*Organization, error)
     GetOrganizationByID(ctx context.Context, id string) (*Organization, error)
-    ListOrganizations(ctx context.Context, input ListOrganizationsInput) (*ListOrganizationsResult, error)
 }
 ```
 
@@ -99,80 +126,19 @@ func orgToDomain(row *orgdb.Organization) *domain.Organization {
 }
 ```
 
-### nil row from `:one` → domain not-found error
+### Unique constraint → duplicate error
 
-The custom sqlc plugin returns `nil, nil` on no rows (never `pgx.ErrNoRows`). Always check for a nil row and return the domain error:
-
-```go
-row, err := r.q.GetOrganizationByID(ctx, params)
-if err != nil {
-    return nil, err
-}
-if row == nil {
-    return nil, domain.ErrOrganizationNotFound
-}
-return orgToDomain(row), nil
-```
-
-### Unique constraint → domain duplicate error
-
-Detect Postgres error code `23505` and translate it to the domain error. Keep the detection in a package-level helper:
+Detect Postgres error code `23505` and translate it using `errs`. Use `database.IsUniqueViolation` from `libs/go/database` — do not rewrite this helper locally. Do not define domain-level error vars (e.g. `domain.ErrOrgMemberAlreadyExists`):
 
 ```go
-func isUniqueViolation(err error) bool {
-    var pgErr *pgconn.PgError
-    return errors.As(err, &pgErr) && pgErr.Code == "23505"
-}
+import "github.com/vtuanjsorg/monorepo/libs/go/database"
 
 // in the method:
 if err != nil {
-    if isUniqueViolation(err) {
-        return nil, domain.ErrOrgMemberAlreadyExists
+    if database.IsUniqueViolation(err) {
+        return nil, errs.NewDuplicateError("member already exists", nil)
     }
     return nil, err
 }
 ```
 
-### Optional string fields → pointer helper
-
-Nullable string columns map to `*string` in the generated params. Use a local `ptrString` helper that returns nil for empty input — don't scatter `&s` conversions in every method:
-
-```go
-func ptrString(s string) *string {
-    if s == "" { return nil }
-    return &s
-}
-```
-
-### JSONB columns
-
-Store JSONB as `[]byte` in the DB layer; expose as `*string` in the domain. Convert in the mapper, not in the method body:
-
-```go
-// in orgToDomain:
-var metadata *string
-if len(row.Metadata) > 0 {
-    s := string(row.Metadata)
-    metadata = &s
-}
-```
-
-### Pagination: List + Count always paired
-
-A paginated list query must be paired with a count query. Cap the limit in the repo (not in the usecase); default to 50:
-
-```go
-func (r *orgRepo) ListOrganizations(ctx context.Context, input domain.ListOrganizationsInput) (*domain.ListOrganizationsResult, error) {
-    limit := int32(input.Limit)
-    if limit <= 0 {
-        limit = 50
-    }
-    rows, err := r.q.ListOrganizations(ctx, orgdb.ListOrganizationsParams{Limit: limit, Offset: int32(input.Skip)})
-    if err != nil { return nil, err }
-    total, err := r.q.CountOrganizations(ctx)
-    if err != nil { return nil, err }
-    items := make([]domain.Organization, len(rows))
-    for i, row := range rows { items[i] = *orgToDomain(row) }
-    return &domain.ListOrganizationsResult{Items: items, Total: int(total)}, nil
-}
-```

@@ -22,7 +22,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `retry` | `Do(maxAttempts, baseDelay, fn)` | Exponential backoff retry |
 | `tracing` | `Init(ctx, cfg)`, `StartTracing(ctx, name)` | OpenTelemetry + Prometheus metrics |
 | `transaction` | `WithTx(ctx, db, fn)`, `TxFromCtx(ctx)` | Context-scoped DB transactions with auto-retry |
-| `val` | `Or[T](vals...)`, `Ptr[T](v)`, `Deref[T](v, fallback)` | Generic pointer/zero-value helpers |
+| `val` | `Or[T](vals...)`, `PtrStr/Int32/Int64/Bool/Float64(v)`, `DerefStr/Int32/Int64/Bool/Float64(v, fallback)` | Generic/typed pointer and zero-value helpers |
 | `buf/iam/v1` | Generated ConnectRPC stubs | IAM service proto bindings |
 | `buf/payments/v1` | Generated ConnectRPC stubs | Payments service proto bindings |
 

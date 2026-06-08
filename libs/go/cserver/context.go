@@ -5,7 +5,7 @@ import "context"
 type ctxKey int
 
 const (
-	ctxUserID    ctxKey = iota
+	ctxUserID ctxKey = iota
 	ctxJTI
 	ctxRoles
 	ctxRequestID

@@ -32,6 +32,15 @@ logs SERVICE:
 doctor:
     ./scripts/doctor.sh
 
+check:
+    go mod tidy
+    bazel mod tidy
+    just proto
+    just generate
+    bazel build //...
+    bazel test //...
+    go fmt ./...
+
 # ─── Build & development ──────────────────────────────────────────────────────
 
 generate:
@@ -59,14 +68,6 @@ build-all:
 test APP:
     go generate ./apps/{{APP}}/...
     bazel test //apps/{{APP}}/...
-
-check:
-    go mod tidy
-    bazel mod tidy
-    just proto
-    just generate
-    bazel build //...
-    bazel test //...
 
 # Run with hot reload — rebuilds on file changes
 # Web: pnpm dev (HMR always on)  |  Go: reflex watches .go files, updates BUILD files if imports change, then rebuilds and restarts
@@ -107,6 +108,8 @@ debug APP:
             --listen=:40000 --headless --api-version=2 --accept-multiclient --continue --log
     '
 
+format APP:
+    go fmt ./apps/{{APP}}/...
 # ─── Secrets (SOPS) ───────────────────────────────────────────────────────────
 
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env
