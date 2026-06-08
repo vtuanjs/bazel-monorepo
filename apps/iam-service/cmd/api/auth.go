@@ -48,31 +48,31 @@ var procedurePermissions = map[string][]constants.Role{
 	// HealthService
 	iamv1connect.HealthServiceCheckProcedure: nil,
 	// OrganizationService
-	iamv1connect.OrganizationServiceCreateOrganizationProcedure: {constants.RoleOrgWrite},
-	iamv1connect.OrganizationServiceGetOrganizationProcedure:    {constants.RoleOrgRead},
-	iamv1connect.OrganizationServiceListOrganizationsProcedure:  {constants.RoleOrgRead},
-	iamv1connect.OrganizationServiceUpdateOrganizationProcedure: {constants.RoleOrgWrite},
-	iamv1connect.OrganizationServiceDeleteOrganizationProcedure: {constants.RoleOrgWrite},
-	iamv1connect.OrganizationServiceCreateOrgMemberProcedure:    {constants.RoleOrgWrite},
-	iamv1connect.OrganizationServiceGetOrgMemberProcedure:       {constants.RoleOrgRead},
-	iamv1connect.OrganizationServiceListOrgMembersProcedure:     {constants.RoleOrgRead},
-	iamv1connect.OrganizationServiceUpdateOrgMemberProcedure:    {constants.RoleOrgWrite},
-	iamv1connect.OrganizationServiceDeleteOrgMemberProcedure:    {constants.RoleOrgWrite},
-	iamv1connect.OrganizationServiceCreateOrgRoleProcedure:      {constants.RoleOrgWrite},
-	iamv1connect.OrganizationServiceGetOrgRoleProcedure:         {constants.RoleOrgRead},
-	iamv1connect.OrganizationServiceListOrgRolesProcedure:       {constants.RoleOrgRead},
-	iamv1connect.OrganizationServiceUpdateOrgRoleProcedure:      {constants.RoleOrgWrite},
-	iamv1connect.OrganizationServiceDeleteOrgRoleProcedure:      {constants.RoleOrgWrite},
+	iamv1connect.OrganizationServiceCreateOrganizationProcedure: {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceGetOrganizationProcedure:    {constants.RoleAdmin, constants.RoleViewer},
+	iamv1connect.OrganizationServiceListOrganizationsProcedure:  {constants.RoleAdmin, constants.RoleViewer},
+	iamv1connect.OrganizationServiceUpdateOrganizationProcedure: {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceDeleteOrganizationProcedure: {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceCreateOrgMemberProcedure:    {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceGetOrgMemberProcedure:       {constants.RoleAdmin, constants.RoleViewer},
+	iamv1connect.OrganizationServiceListOrgMembersProcedure:     {constants.RoleAdmin, constants.RoleViewer},
+	iamv1connect.OrganizationServiceUpdateOrgMemberProcedure:    {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceDeleteOrgMemberProcedure:    {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceCreateOrgRoleProcedure:      {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceGetOrgRoleProcedure:         {constants.RoleAdmin, constants.RoleViewer},
+	iamv1connect.OrganizationServiceListOrgRolesProcedure:       {constants.RoleAdmin, constants.RoleViewer},
+	iamv1connect.OrganizationServiceUpdateOrgRoleProcedure:      {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceDeleteOrgRoleProcedure:      {constants.RoleAdmin},
 	// FeatureFlagService
-	iamv1connect.FeatureFlagServiceAddFeatureFlagOrgsProcedure:    {constants.RoleInternalAdmin},
-	iamv1connect.FeatureFlagServiceRemoveFeatureFlagOrgsProcedure: {constants.RoleInternalAdmin},
-	iamv1connect.FeatureFlagServiceUpdateFeatureFlagProcedure:     {constants.RoleInternalAdmin},
+	iamv1connect.FeatureFlagServiceAddFeatureFlagOrgsProcedure:    {constants.RoleAdmin},
+	iamv1connect.FeatureFlagServiceRemoveFeatureFlagOrgsProcedure: {constants.RoleAdmin},
+	iamv1connect.FeatureFlagServiceUpdateFeatureFlagProcedure:     {constants.RoleAdmin},
 	iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure:        {},
 	iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure:      {},
 	iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure:      {},
 	// OrgConfigService
-	iamv1connect.OrgConfigServiceSetOrgConfigProcedure:    {constants.RoleInternalAdmin},
-	iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure: {constants.RoleInternalAdmin},
+	iamv1connect.OrgConfigServiceSetOrgConfigProcedure:    {constants.RoleAdmin},
+	iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure: {constants.RoleAdmin},
 	iamv1connect.OrgConfigServiceGetOrgConfigProcedure:    {},
 	iamv1connect.OrgConfigServiceListOrgConfigsProcedure:  {},
 }
@@ -99,13 +99,8 @@ func buildAuthInterceptor(secret string) connect.HandlerOption {
 
 			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, nil, cl.IsInternal)
 
-			for _, p := range perms {
-				switch p {
-				case constants.RoleInternalAdmin:
-					if !cl.IsInternal {
-						return nil, connect.NewError(connect.CodePermissionDenied, nil)
-					}
-				}
+			if len(perms) > 0 && !cl.IsInternal {
+				return nil, connect.NewError(connect.CodePermissionDenied, nil)
 			}
 
 			return next(ctx, req)

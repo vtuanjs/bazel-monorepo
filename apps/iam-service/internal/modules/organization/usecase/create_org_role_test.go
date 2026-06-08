@@ -35,8 +35,8 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrgRoleInput{OrgID: "org-1", Name: "Admin"}
-		s.mockRepo.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{OrgID: "org-1", Name: "Admin", CreatedByID: "actor-1"}).Return(nil, errors.New("db error"))
+		in := domain.CreateOrgRoleInput{Name: "Admin", Group: "ORG"}
+		s.mockRepo.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{Name: "Admin", Group: "ORG", CreatedByID: "actor-1"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.CreateOrgRole(ctx, in)
 		// assert
@@ -48,9 +48,9 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrgRoleInput{OrgID: "org-1", Name: "Admin"}
-		expected := &domain.OrgRole{ID: "role-1", Name: "Admin", OrgID: "org-1"}
-		s.mockRepo.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{OrgID: "org-1", Name: "Admin", CreatedByID: "actor-1"}).Return(expected, nil)
+		in := domain.CreateOrgRoleInput{Name: "Admin", Group: "ORG"}
+		expected := &domain.OrgRole{ID: "role-1", Name: "Admin", Group: "ORG"}
+		s.mockRepo.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{Name: "Admin", Group: "ORG", CreatedByID: "actor-1"}).Return(expected, nil)
 		// act
 		out, err := s.sut.CreateOrgRole(ctx, in)
 		// assert

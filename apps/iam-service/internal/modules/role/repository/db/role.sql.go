@@ -13,7 +13,7 @@ import (
 )
 
 const deleteRole = `-- name: DeleteRole :exec
-UPDATE internal_roles SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL
+UPDATE roles SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL
 `
 
 type DeleteRoleParams struct {
@@ -28,8 +28,8 @@ func (q *Queries) DeleteRole(ctx context.Context, arg DeleteRoleParams) error {
 }
 
 const getRoleByID = `-- name: GetRoleByID :one
-SELECT id, name, description, created_at, updated_at
-FROM internal_roles
+SELECT id, name, "group", description, created_at, updated_at
+FROM roles
 WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1
@@ -42,6 +42,7 @@ type GetRoleByIDParams struct {
 type GetRoleByIDRow struct {
 	ID          string
 	Name        string
+	Group       string
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -55,6 +56,7 @@ func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*GetR
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.Group,
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -66,8 +68,8 @@ func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*GetR
 }
 
 const getRoleByName = `-- name: GetRoleByName :one
-SELECT id, name, description, created_at, updated_at
-FROM internal_roles
+SELECT id, name, "group", description, created_at, updated_at
+FROM roles
 WHERE name = $1
   AND deleted_at IS NULL
 LIMIT 1
@@ -80,6 +82,7 @@ type GetRoleByNameParams struct {
 type GetRoleByNameRow struct {
 	ID          string
 	Name        string
+	Group       string
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -93,6 +96,7 @@ func (q *Queries) GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.Group,
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -104,25 +108,31 @@ func (q *Queries) GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*
 }
 
 const insertRole = `-- name: InsertRole :exec
-INSERT INTO internal_roles (id, name, description) VALUES ($1, $2, $3)
+INSERT INTO roles (id, name, "group", description) VALUES ($1, $2, $3, $4)
 `
 
 type InsertRoleParams struct {
 	ID          string
 	Name        string
+	Group       string
 	Description *string
 }
 
 func (q *Queries) InsertRole(ctx context.Context, arg InsertRoleParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.InsertRole")
 	defer span.End()
-	_, err := q.db.Exec(ctx, insertRole, arg.ID, arg.Name, arg.Description)
+	_, err := q.db.Exec(ctx, insertRole,
+		arg.ID,
+		arg.Name,
+		arg.Group,
+		arg.Description,
+	)
 	return err
 }
 
 const listRoles = `-- name: ListRoles :many
-SELECT id, name, description, created_at, updated_at
-FROM internal_roles
+SELECT id, name, "group", description, created_at, updated_at
+FROM roles
 WHERE deleted_at IS NULL
 ORDER BY name
 `
@@ -130,6 +140,7 @@ ORDER BY name
 type ListRolesRow struct {
 	ID          string
 	Name        string
+	Group       string
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -149,6 +160,7 @@ func (q *Queries) ListRoles(ctx context.Context) ([]*ListRolesRow, error) {
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
+			&i.Group,
 			&i.Description,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -164,7 +176,7 @@ func (q *Queries) ListRoles(ctx context.Context) ([]*ListRolesRow, error) {
 }
 
 const updateRole = `-- name: UpdateRole :exec
-UPDATE internal_roles SET name = $2, description = $3, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL
+UPDATE roles SET name = $2, description = $3, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL
 `
 
 type UpdateRoleParams struct {

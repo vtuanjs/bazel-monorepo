@@ -35,8 +35,8 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgRoleInput{OrgID: "org-1", RoleID: "role-1", Name: "Updated"}
-		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "org-1", "role-1").Return(nil, errors.New("not found"))
+		in := domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated"}
+		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "role-1").Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.UpdateOrgRole(ctx, in)
 		// assert
@@ -48,9 +48,9 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgRoleInput{OrgID: "org-1", RoleID: "role-1", Name: "Updated"}
-		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "org-1", "role-1").Return(&domain.OrgRole{ID: "role-1"}, nil)
-		s.mockRepo.EXPECT().UpdateOrgRole(ctx, domain.UpdateOrgRoleInput{OrgID: "org-1", RoleID: "role-1", Name: "Updated", UpdatedByID: "actor-1"}).Return(nil, errors.New("db error"))
+		in := domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated"}
+		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "role-1").Return(&domain.OrgRole{ID: "role-1"}, nil)
+		s.mockRepo.EXPECT().UpdateOrgRole(ctx, domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated", UpdatedByID: "actor-1"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.UpdateOrgRole(ctx, in)
 		// assert
@@ -62,10 +62,10 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgRoleInput{OrgID: "org-1", RoleID: "role-1", Name: "Updated"}
-		expected := &domain.OrgRole{ID: "role-1", Name: "Updated", OrgID: "org-1"}
-		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "org-1", "role-1").Return(&domain.OrgRole{ID: "role-1"}, nil)
-		s.mockRepo.EXPECT().UpdateOrgRole(ctx, domain.UpdateOrgRoleInput{OrgID: "org-1", RoleID: "role-1", Name: "Updated", UpdatedByID: "actor-1"}).Return(expected, nil)
+		in := domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated"}
+		expected := &domain.OrgRole{ID: "role-1", Name: "Updated"}
+		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "role-1").Return(&domain.OrgRole{ID: "role-1"}, nil)
+		s.mockRepo.EXPECT().UpdateOrgRole(ctx, domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated", UpdatedByID: "actor-1"}).Return(expected, nil)
 		// act
 		out, err := s.sut.UpdateOrgRole(ctx, in)
 		// assert

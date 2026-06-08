@@ -1,14 +1,14 @@
 -- name: InsertUser :exec
 INSERT INTO users (
-    id, email, password, is_internal, name, salutation, first_name, last_name,
+    id, email, password, role, name, salutation, first_name, last_name,
     change_pass_required, activated, locked, ref_id, ref_description, created_by_id
 ) VALUES (
-    @id, @email, @password, @is_internal, @name, @salutation, @first_name, @last_name,
+    @id, @email, @password, @role, @name, @salutation, @first_name, @last_name,
     @change_pass_required, @activated, @locked, @ref_id, @ref_description, @created_by_id
 );
 
 -- name: GetUserByID :one
-SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
        created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
@@ -16,7 +16,7 @@ WHERE id = @id AND deleted_at IS NULL
 LIMIT 1;
 
 -- name: GetUserByEmail :one
-SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
        created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
@@ -34,14 +34,14 @@ WHERE id = @id AND deleted_at IS NULL;
 UPDATE users SET deleted_at = now(), version = version + 1 WHERE id = @id AND deleted_at IS NULL;
 
 -- name: ListUsers :many
-SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
        created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
 WHERE
     1 = 1
     AND deleted_at IS NULL
-    AND is_internal = @is_internal -- :if @is_internal
+    AND (role IS NOT NULL) = @is_internal::boolean -- :if @is_internal
     AND activated = @activated -- :if @activated
     AND locked = @locked -- :if @locked
 ORDER BY created_at DESC
@@ -53,7 +53,7 @@ FROM users
 WHERE
     1 = 1
     AND deleted_at IS NULL
-    AND is_internal = @is_internal -- :if @is_internal
+    AND (role IS NOT NULL) = @is_internal::boolean -- :if @is_internal
     AND activated = @activated -- :if @activated
     AND locked = @locked -- :if @locked
     AND TRUE;

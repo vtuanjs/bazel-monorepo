@@ -11,7 +11,7 @@ type LoginOutput struct {
 	Email              string
 	Token              string // access token
 	Expired            int64  // Unix ms
-	IsInternal         bool
+	Role               string
 	ChangePassRequired bool
 }
 
@@ -26,7 +26,7 @@ type RefreshLoginOutput struct {
 	Email               string
 	Token               string
 	Expired             int64
-	IsInternal          bool
+	Role                string
 	ChangePassRequired  bool
 	RefreshToken        string
 	RefreshTokenExpired int64

@@ -12,17 +12,13 @@ import (
 )
 
 const countOrgRoles = `-- name: CountOrgRoles :one
-SELECT COUNT(*) FROM org_roles WHERE org_id = $1 AND deleted_at IS NULL
+SELECT COUNT(*) FROM roles WHERE deleted_at IS NULL
 `
 
-type CountOrgRolesParams struct {
-	OrgID string
-}
-
-func (q *Queries) CountOrgRoles(ctx context.Context, arg CountOrgRolesParams) (int64, error) {
+func (q *Queries) CountOrgRoles(ctx context.Context) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgRoles")
 	defer span.End()
-	row := q.db.QueryRow(ctx, countOrgRoles, arg.OrgID)
+	row := q.db.QueryRow(ctx, countOrgRoles)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -41,26 +37,23 @@ SELECT
     created_by_id,
     updated_by_id,
     name,
-    is_system,
-    org_id,
+    "group",
     description
-FROM org_roles
+FROM roles
 WHERE id = $1
-  AND org_id = $2
   AND deleted_at IS NULL
 LIMIT 1
 `
 
 type GetOrgRoleByIDParams struct {
-	ID    string
-	OrgID string
+	ID string
 }
 
-func (q *Queries) GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) (*OrgRole, error) {
+func (q *Queries) GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByID")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgRoleByID, arg.ID, arg.OrgID)
-	var i OrgRole
+	row := q.db.QueryRow(ctx, getOrgRoleByID, arg.ID)
+	var i Role
 	err := row.Scan(
 		&i.ID,
 		&i.CreatedAt,
@@ -70,8 +63,7 @@ func (q *Queries) GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) 
 		&i.CreatedByID,
 		&i.UpdatedByID,
 		&i.Name,
-		&i.IsSystem,
-		&i.OrgID,
+		&i.Group,
 		&i.Description,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -90,26 +82,23 @@ SELECT
     created_by_id,
     updated_by_id,
     name,
-    is_system,
-    org_id,
+    "group",
     description
-FROM org_roles
+FROM roles
 WHERE id = $1
-  AND org_id = $2
   AND deleted_at IS NULL
 LIMIT 1
 `
 
 type GetOrgRoleByIDForWriteParams struct {
-	ID    string
-	OrgID string
+	ID string
 }
 
-func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, arg GetOrgRoleByIDForWriteParams) (*OrgRole, error) {
+func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, arg GetOrgRoleByIDForWriteParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByIDForWrite")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgRoleByIDForWrite, arg.ID, arg.OrgID)
-	var i OrgRole
+	row := q.db.QueryRow(ctx, getOrgRoleByIDForWrite, arg.ID)
+	var i Role
 	err := row.Scan(
 		&i.ID,
 		&i.CreatedAt,
@@ -119,8 +108,7 @@ func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, arg GetOrgRoleByID
 		&i.CreatedByID,
 		&i.UpdatedByID,
 		&i.Name,
-		&i.IsSystem,
-		&i.OrgID,
+		&i.Group,
 		&i.Description,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -130,10 +118,10 @@ func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, arg GetOrgRoleByID
 }
 
 const insertOrgRole = `-- name: InsertOrgRole :one
-INSERT INTO org_roles (
-    id, created_by_id, name, is_system, org_id, description
+INSERT INTO roles (
+    id, created_by_id, name, "group", description
 ) VALUES (
-    uuid_generate_v7(), $1, $2, false, $3, $4
+    uuid_generate_v7(), $1, $2, $3, $4
 )
 RETURNING
     id,
@@ -144,28 +132,27 @@ RETURNING
     created_by_id,
     updated_by_id,
     name,
-    is_system,
-    org_id,
+    "group",
     description
 `
 
 type InsertOrgRoleParams struct {
 	CreatedByID *string
 	Name        string
-	OrgID       string
+	Group       string
 	Description *string
 }
 
-func (q *Queries) InsertOrgRole(ctx context.Context, arg InsertOrgRoleParams) (*OrgRole, error) {
+func (q *Queries) InsertOrgRole(ctx context.Context, arg InsertOrgRoleParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrgRole")
 	defer span.End()
 	row := q.db.QueryRow(ctx, insertOrgRole,
 		arg.CreatedByID,
 		arg.Name,
-		arg.OrgID,
+		arg.Group,
 		arg.Description,
 	)
-	var i OrgRole
+	var i Role
 	err := row.Scan(
 		&i.ID,
 		&i.CreatedAt,
@@ -175,8 +162,7 @@ func (q *Queries) InsertOrgRole(ctx context.Context, arg InsertOrgRoleParams) (*
 		&i.CreatedByID,
 		&i.UpdatedByID,
 		&i.Name,
-		&i.IsSystem,
-		&i.OrgID,
+		&i.Group,
 		&i.Description,
 	)
 	return &i, err
@@ -192,33 +178,30 @@ SELECT
     created_by_id,
     updated_by_id,
     name,
-    is_system,
-    org_id,
+    "group",
     description
-FROM org_roles
-WHERE org_id = $1
-  AND deleted_at IS NULL
+FROM roles
+WHERE deleted_at IS NULL
 ORDER BY created_at DESC
-LIMIT $2 OFFSET $3
+LIMIT $1 OFFSET $2
 `
 
 type ListOrgRolesParams struct {
-	OrgID  string
 	Limit  int32
 	Offset int32
 }
 
-func (q *Queries) ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*OrgRole, error) {
+func (q *Queries) ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgRoles")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listOrgRoles, arg.OrgID, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, listOrgRoles, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*OrgRole{}
+	items := []*Role{}
 	for rows.Next() {
-		var i OrgRole
+		var i Role
 		if err := rows.Scan(
 			&i.ID,
 			&i.CreatedAt,
@@ -228,8 +211,7 @@ func (q *Queries) ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*
 			&i.CreatedByID,
 			&i.UpdatedByID,
 			&i.Name,
-			&i.IsSystem,
-			&i.OrgID,
+			&i.Group,
 			&i.Description,
 		); err != nil {
 			return nil, err
@@ -243,13 +225,12 @@ func (q *Queries) ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*
 }
 
 const softDeleteOrgRole = `-- name: SoftDeleteOrgRole :one
-UPDATE org_roles
+UPDATE roles
 SET
     deleted_at    = now(),
     updated_at    = now(),
-    updated_by_id = $3
+    updated_by_id = $2
 WHERE id = $1
-  AND org_id = $2
   AND deleted_at IS NULL
 RETURNING
     id,
@@ -260,22 +241,20 @@ RETURNING
     created_by_id,
     updated_by_id,
     name,
-    is_system,
-    org_id,
+    "group",
     description
 `
 
 type SoftDeleteOrgRoleParams struct {
 	ID          string
-	OrgID       string
 	UpdatedByID *string
 }
 
-func (q *Queries) SoftDeleteOrgRole(ctx context.Context, arg SoftDeleteOrgRoleParams) (*OrgRole, error) {
+func (q *Queries) SoftDeleteOrgRole(ctx context.Context, arg SoftDeleteOrgRoleParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgRole")
 	defer span.End()
-	row := q.db.QueryRow(ctx, softDeleteOrgRole, arg.ID, arg.OrgID, arg.UpdatedByID)
-	var i OrgRole
+	row := q.db.QueryRow(ctx, softDeleteOrgRole, arg.ID, arg.UpdatedByID)
+	var i Role
 	err := row.Scan(
 		&i.ID,
 		&i.CreatedAt,
@@ -285,23 +264,21 @@ func (q *Queries) SoftDeleteOrgRole(ctx context.Context, arg SoftDeleteOrgRolePa
 		&i.CreatedByID,
 		&i.UpdatedByID,
 		&i.Name,
-		&i.IsSystem,
-		&i.OrgID,
+		&i.Group,
 		&i.Description,
 	)
 	return &i, err
 }
 
 const updateOrgRole = `-- name: UpdateOrgRole :one
-UPDATE org_roles
+UPDATE roles
 SET
-    name          = $3,
-    description   = $4,
+    name          = $2,
+    description   = $3,
     updated_at    = now(),
-    updated_by_id = $5,
+    updated_by_id = $4,
     version       = version + 1
 WHERE id = $1
-  AND org_id = $2
   AND deleted_at IS NULL
 RETURNING
     id,
@@ -312,30 +289,27 @@ RETURNING
     created_by_id,
     updated_by_id,
     name,
-    is_system,
-    org_id,
+    "group",
     description
 `
 
 type UpdateOrgRoleParams struct {
 	ID          string
-	OrgID       string
 	Name        string
 	Description *string
 	UpdatedByID *string
 }
 
-func (q *Queries) UpdateOrgRole(ctx context.Context, arg UpdateOrgRoleParams) (*OrgRole, error) {
+func (q *Queries) UpdateOrgRole(ctx context.Context, arg UpdateOrgRoleParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgRole")
 	defer span.End()
 	row := q.db.QueryRow(ctx, updateOrgRole,
 		arg.ID,
-		arg.OrgID,
 		arg.Name,
 		arg.Description,
 		arg.UpdatedByID,
 	)
-	var i OrgRole
+	var i Role
 	err := row.Scan(
 		&i.ID,
 		&i.CreatedAt,
@@ -345,8 +319,7 @@ func (q *Queries) UpdateOrgRole(ctx context.Context, arg UpdateOrgRoleParams) (*
 		&i.CreatedByID,
 		&i.UpdatedByID,
 		&i.Name,
-		&i.IsSystem,
-		&i.OrgID,
+		&i.Group,
 		&i.Description,
 	)
 	return &i, err

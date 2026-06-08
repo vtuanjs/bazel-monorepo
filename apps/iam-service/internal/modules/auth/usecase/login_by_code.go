@@ -6,6 +6,7 @@ import (
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 func (c *Command) LoginByCode(ctx context.Context, code string) (*authdomain.RefreshLoginOutput, error) {
@@ -35,7 +36,7 @@ func (c *Command) LoginByCode(ctx context.Context, code string) (*authdomain.Ref
 		Email:               u.Email,
 		Token:               pair.AccessToken,
 		Expired:             pair.AccessExpiry.UnixMilli(),
-		IsInternal:          u.IsInternal,
+		Role:                val.DerefStr(u.Role, ""),
 		ChangePassRequired:  u.ChangePassRequired,
 		RefreshToken:        pair.RefreshToken,
 		RefreshTokenExpired: pair.RefreshExpiry.UnixMilli(),

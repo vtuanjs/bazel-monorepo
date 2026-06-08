@@ -79,12 +79,10 @@ func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 }
 
 // orgRoleRowToMsg converts a db row (query path) to proto message.
-func orgRoleRowToMsg(r *orgdb.OrgRole) *iamv1.OrgRoleMessage {
+func orgRoleRowToMsg(r *orgdb.Role) *iamv1.OrgRoleMessage {
 	msg := &iamv1.OrgRoleMessage{
 		Id:        r.ID,
 		Name:      r.Name,
-		IsSystem:  r.IsSystem,
-		OrgId:     r.OrgID,
 		CreatedAt: r.CreatedAt.String(),
 	}
 	if r.Description != nil {
@@ -101,8 +99,6 @@ func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
 	msg := &iamv1.OrgRoleMessage{
 		Id:        r.ID,
 		Name:      r.Name,
-		IsSystem:  r.IsSystem,
-		OrgId:     r.OrgID,
 		CreatedAt: r.CreatedAt.String(),
 	}
 	if r.Description != nil {
@@ -267,8 +263,8 @@ func (h *Handler) CreateOrgRole(
 	req *connect.Request[iamv1.CreateOrgRoleRequest],
 ) (*connect.Response[iamv1.CreateOrgRoleResponse], error) {
 	role, err := h.cmd.CreateOrgRole(ctx, domain.CreateOrgRoleInput{
-		OrgID:       req.Msg.OrgId,
 		Name:        req.Msg.Name,
+		Group:       "ORG",
 		Description: req.Msg.Description,
 	})
 	if err != nil {
@@ -282,7 +278,6 @@ func (h *Handler) UpdateOrgRole(
 	req *connect.Request[iamv1.UpdateOrgRoleRequest],
 ) (*connect.Response[iamv1.UpdateOrgRoleResponse], error) {
 	role, err := h.cmd.UpdateOrgRole(ctx, domain.UpdateOrgRoleInput{
-		OrgID:       req.Msg.OrgId,
 		RoleID:      req.Msg.RoleId,
 		Name:        req.Msg.Name,
 		Description: req.Msg.Description,
@@ -332,7 +327,6 @@ func (h *Handler) ListOrgRoles(
 		limit = 50
 	}
 	rows, total, err := h.qry.ListOrgRoles(ctx, domain.ListOrgRolesInput{
-		OrgID: req.Msg.OrgId,
 		Skip:  skip,
 		Limit: limit,
 	})

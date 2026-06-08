@@ -8,7 +8,7 @@ import (
 )
 
 func (c *Command) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleInput) (*domain.OrgRole, error) {
-	if _, err := c.repo.GetOrgRoleByIDForWrite(ctx, input.OrgID, input.RoleID); err != nil {
+	if _, err := c.repo.GetOrgRoleByIDForWrite(ctx, input.RoleID); err != nil {
 		return nil, err
 	}
 	input.UpdatedByID = cserver.UserIDFromCtx(ctx)

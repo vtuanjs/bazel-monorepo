@@ -18,7 +18,7 @@ type tokenPairResult struct {
 }
 
 func (c *Command) issueTokenPair(ctx context.Context, u *userdomain.User) (*tokenPairResult, error) {
-	access, err := sharedjwt.GenerateAccessToken(c.jwt, u.ID, u.IsInternal)
+	access, err := sharedjwt.GenerateAccessToken(c.jwt, u.ID, u.Role != nil)
 	if err != nil {
 		return nil, fmt.Errorf("generate access token: %w", err)
 	}
@@ -37,7 +37,7 @@ func (c *Command) issueTokenPair(ctx context.Context, u *userdomain.User) (*toke
 }
 
 func (c *Command) issueAccessToken(ctx context.Context, u *userdomain.User) (*sharedjwt.GeneratedToken, error) {
-	access, err := sharedjwt.GenerateAccessToken(c.jwt, u.ID, u.IsInternal)
+	access, err := sharedjwt.GenerateAccessToken(c.jwt, u.ID, u.Role != nil)
 	if err != nil {
 		return nil, fmt.Errorf("generate access token: %w", err)
 	}

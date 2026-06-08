@@ -57,18 +57,18 @@ func (mr *MockQuerierMockRecorder) CountOrgMembers(ctx, arg any) *gomock.Call {
 }
 
 // CountOrgRoles mocks base method.
-func (m *MockQuerier) CountOrgRoles(ctx context.Context, arg db.CountOrgRolesParams) (int64, error) {
+func (m *MockQuerier) CountOrgRoles(ctx context.Context) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CountOrgRoles", ctx, arg)
+	ret := m.ctrl.Call(m, "CountOrgRoles", ctx)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CountOrgRoles indicates an expected call of CountOrgRoles.
-func (mr *MockQuerierMockRecorder) CountOrgRoles(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) CountOrgRoles(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountOrgRoles", reflect.TypeOf((*MockQuerier)(nil).CountOrgRoles), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountOrgRoles", reflect.TypeOf((*MockQuerier)(nil).CountOrgRoles), ctx)
 }
 
 // CountOrganizations mocks base method.
@@ -117,10 +117,10 @@ func (mr *MockQuerierMockRecorder) GetOrgMemberByIDForWrite(ctx, arg any) *gomoc
 }
 
 // GetOrgRoleByID mocks base method.
-func (m *MockQuerier) GetOrgRoleByID(ctx context.Context, arg db.GetOrgRoleByIDParams) (*db.OrgRole, error) {
+func (m *MockQuerier) GetOrgRoleByID(ctx context.Context, arg db.GetOrgRoleByIDParams) (*db.Role, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetOrgRoleByID", ctx, arg)
-	ret0, _ := ret[0].(*db.OrgRole)
+	ret0, _ := ret[0].(*db.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -132,10 +132,10 @@ func (mr *MockQuerierMockRecorder) GetOrgRoleByID(ctx, arg any) *gomock.Call {
 }
 
 // GetOrgRoleByIDForWrite mocks base method.
-func (m *MockQuerier) GetOrgRoleByIDForWrite(ctx context.Context, arg db.GetOrgRoleByIDForWriteParams) (*db.OrgRole, error) {
+func (m *MockQuerier) GetOrgRoleByIDForWrite(ctx context.Context, arg db.GetOrgRoleByIDForWriteParams) (*db.Role, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetOrgRoleByIDForWrite", ctx, arg)
-	ret0, _ := ret[0].(*db.OrgRole)
+	ret0, _ := ret[0].(*db.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -192,10 +192,10 @@ func (mr *MockQuerierMockRecorder) InsertOrgMember(ctx, arg any) *gomock.Call {
 }
 
 // InsertOrgRole mocks base method.
-func (m *MockQuerier) InsertOrgRole(ctx context.Context, arg db.InsertOrgRoleParams) (*db.OrgRole, error) {
+func (m *MockQuerier) InsertOrgRole(ctx context.Context, arg db.InsertOrgRoleParams) (*db.Role, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "InsertOrgRole", ctx, arg)
-	ret0, _ := ret[0].(*db.OrgRole)
+	ret0, _ := ret[0].(*db.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -237,10 +237,10 @@ func (mr *MockQuerierMockRecorder) ListOrgMembers(ctx, arg any) *gomock.Call {
 }
 
 // ListOrgRoles mocks base method.
-func (m *MockQuerier) ListOrgRoles(ctx context.Context, arg db.ListOrgRolesParams) ([]*db.OrgRole, error) {
+func (m *MockQuerier) ListOrgRoles(ctx context.Context, arg db.ListOrgRolesParams) ([]*db.Role, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListOrgRoles", ctx, arg)
-	ret0, _ := ret[0].([]*db.OrgRole)
+	ret0, _ := ret[0].([]*db.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -282,10 +282,10 @@ func (mr *MockQuerierMockRecorder) SoftDeleteOrgMember(ctx, arg any) *gomock.Cal
 }
 
 // SoftDeleteOrgRole mocks base method.
-func (m *MockQuerier) SoftDeleteOrgRole(ctx context.Context, arg db.SoftDeleteOrgRoleParams) (*db.OrgRole, error) {
+func (m *MockQuerier) SoftDeleteOrgRole(ctx context.Context, arg db.SoftDeleteOrgRoleParams) (*db.Role, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SoftDeleteOrgRole", ctx, arg)
-	ret0, _ := ret[0].(*db.OrgRole)
+	ret0, _ := ret[0].(*db.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -327,10 +327,10 @@ func (mr *MockQuerierMockRecorder) UpdateOrgMember(ctx, arg any) *gomock.Call {
 }
 
 // UpdateOrgRole mocks base method.
-func (m *MockQuerier) UpdateOrgRole(ctx context.Context, arg db.UpdateOrgRoleParams) (*db.OrgRole, error) {
+func (m *MockQuerier) UpdateOrgRole(ctx context.Context, arg db.UpdateOrgRoleParams) (*db.Role, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateOrgRole", ctx, arg)
-	ret0, _ := ret[0].(*db.OrgRole)
+	ret0, _ := ret[0].(*db.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

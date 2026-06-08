@@ -18,7 +18,7 @@ FROM users
 WHERE
     1 = 1
     AND deleted_at IS NULL
-    AND is_internal = $1 -- :if $1
+    AND (role IS NOT NULL) = $1::boolean -- :if $1
     AND activated = $2 -- :if $2
     AND locked = $3 -- :if $3
     AND TRUE
@@ -61,7 +61,7 @@ func (q *Queries) DeleteUser(ctx context.Context, arg DeleteUserParams) error {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
        created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
@@ -77,7 +77,7 @@ type GetUserByEmailRow struct {
 	ID                 string
 	Email              string
 	Password           string
-	IsInternal         bool
+	Role               *InternalRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -106,7 +106,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) 
 		&i.ID,
 		&i.Email,
 		&i.Password,
-		&i.IsInternal,
+		&i.Role,
 		&i.Name,
 		&i.Salutation,
 		&i.FirstName,
@@ -132,7 +132,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) 
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
        created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
@@ -148,7 +148,7 @@ type GetUserByIDRow struct {
 	ID                 string
 	Email              string
 	Password           string
-	IsInternal         bool
+	Role               *InternalRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -177,7 +177,7 @@ func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*GetU
 		&i.ID,
 		&i.Email,
 		&i.Password,
-		&i.IsInternal,
+		&i.Role,
 		&i.Name,
 		&i.Salutation,
 		&i.FirstName,
@@ -204,7 +204,7 @@ func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*GetU
 
 const insertUser = `-- name: InsertUser :exec
 INSERT INTO users (
-    id, email, password, is_internal, name, salutation, first_name, last_name,
+    id, email, password, role, name, salutation, first_name, last_name,
     change_pass_required, activated, locked, ref_id, ref_description, created_by_id
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8,
@@ -216,7 +216,7 @@ type InsertUserParams struct {
 	ID                 string
 	Email              string
 	Password           string
-	IsInternal         bool
+	Role               *InternalRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -236,7 +236,7 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
 		arg.ID,
 		arg.Email,
 		arg.Password,
-		arg.IsInternal,
+		arg.Role,
 		arg.Name,
 		arg.Salutation,
 		arg.FirstName,
@@ -252,14 +252,14 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, email, password, is_internal, name, salutation, first_name, last_name, avatar_url,
+SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
        created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM users
 WHERE
     1 = 1
     AND deleted_at IS NULL
-    AND is_internal = $1 -- :if $1
+    AND (role IS NOT NULL) = $1::boolean -- :if $1
     AND activated = $2 -- :if $2
     AND locked = $3 -- :if $3
 ORDER BY created_at DESC
@@ -280,7 +280,7 @@ type ListUsersRow struct {
 	ID                 string
 	Email              string
 	Password           string
-	IsInternal         bool
+	Role               *InternalRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -316,7 +316,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*ListUs
 			&i.ID,
 			&i.Email,
 			&i.Password,
-			&i.IsInternal,
+			&i.Role,
 			&i.Name,
 			&i.Salutation,
 			&i.FirstName,

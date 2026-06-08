@@ -43,6 +43,7 @@ func roleByIDToDomain(row *roledb.GetRoleByIDRow) *domain.Role {
 	return &domain.Role{
 		ID:          row.ID,
 		Name:        row.Name,
+		Group:       row.Group,
 		Description: derefString(row.Description),
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   derefTime(row.UpdatedAt),
@@ -53,6 +54,7 @@ func roleByNameToDomain(row *roledb.GetRoleByNameRow) *domain.Role {
 	return &domain.Role{
 		ID:          row.ID,
 		Name:        row.Name,
+		Group:       row.Group,
 		Description: derefString(row.Description),
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   derefTime(row.UpdatedAt),
@@ -63,6 +65,7 @@ func listRoleToDomain(row *roledb.ListRolesRow) *domain.Role {
 	return &domain.Role{
 		ID:          row.ID,
 		Name:        row.Name,
+		Group:       row.Group,
 		Description: derefString(row.Description),
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   derefTime(row.UpdatedAt),
@@ -73,6 +76,7 @@ func (r *roleRepo) Save(ctx context.Context, ro *domain.Role) error {
 	return r.q.InsertRole(ctx, roledb.InsertRoleParams{
 		ID:          ro.ID,
 		Name:        ro.Name,
+		Group:       ro.Group,
 		Description: ptrString(ro.Description),
 	})
 }

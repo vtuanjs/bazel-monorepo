@@ -6,6 +6,7 @@ import (
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 func (c *Command) RefreshLogin(ctx context.Context, in authdomain.LoginInput) (*authdomain.RefreshLoginOutput, error) {
@@ -29,7 +30,7 @@ func (c *Command) RefreshLogin(ctx context.Context, in authdomain.LoginInput) (*
 		Email:               u.Email,
 		Token:               pair.AccessToken,
 		Expired:             pair.AccessExpiry.UnixMilli(),
-		IsInternal:          u.IsInternal,
+		Role:                val.DerefStr(u.Role, ""),
 		ChangePassRequired:  u.ChangePassRequired,
 		RefreshToken:        pair.RefreshToken,
 		RefreshTokenExpired: pair.RefreshExpiry.UnixMilli(),

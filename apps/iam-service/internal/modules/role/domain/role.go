@@ -9,15 +9,17 @@ import (
 type Role struct {
 	ID          string
 	Name        string
+	Group       string
 	Description string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
 
-func New(name, description string) *Role {
+func New(name, group, description string) *Role {
 	return &Role{
 		ID:          uuid.Must(uuid.NewV7()).String(),
 		Name:        name,
+		Group:       group,
 		Description: description,
 		CreatedAt:   time.Now().UTC(),
 		UpdatedAt:   time.Now().UTC(),

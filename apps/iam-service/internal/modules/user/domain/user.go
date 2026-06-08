@@ -10,7 +10,7 @@ type User struct {
 	ID                 string
 	Email              string
 	Password           string // bcrypt hash
-	IsInternal         bool
+	Role               *string
 	Name               string
 	Salutation         string
 	FirstName          string

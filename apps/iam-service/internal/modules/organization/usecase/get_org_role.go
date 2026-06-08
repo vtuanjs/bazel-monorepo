@@ -7,8 +7,8 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-func (q *Query) GetOrgRole(ctx context.Context, orgID, roleID string) (*orgdb.OrgRole, error) {
-	row, err := q.db.GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: roleID, OrgID: orgID})
+func (q *Query) GetOrgRole(ctx context.Context, _, roleID string) (*orgdb.Role, error) {
+	row, err := q.db.GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: roleID})
 	if err != nil {
 		return nil, err
 	}

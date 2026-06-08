@@ -29,6 +29,7 @@ func (h *Handler) CreateRole(
 ) (*connect.Response[iamv1.CreateRoleResponse], error) {
 	out, err := h.cmd.Create(ctx, domain.CreateInput{
 		Name:        req.Msg.Name,
+		Group:       "INTERNAL",
 		Description: req.Msg.Description,
 	})
 	if err != nil {

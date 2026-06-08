@@ -20,6 +20,7 @@ go_library(
         "//apps/iam-service/internal/modules/user/domain",
         "//libs/go/crypto",
         "//libs/go/jwt",
+        "//libs/go/val",
     ],
 )
 

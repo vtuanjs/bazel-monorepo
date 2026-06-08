@@ -10,7 +10,7 @@ func (c *Command) Create(ctx context.Context, in domain.CreateInput) (*domain.Ro
 	if existing, _ := c.Roles.FindByName(ctx, in.Name); existing != nil {
 		return nil, domain.ErrNameAlreadyExists
 	}
-	r := domain.New(in.Name, in.Description)
+	r := domain.New(in.Name, in.Group, in.Description)
 	if err := c.Roles.Save(ctx, r); err != nil {
 		return nil, err
 	}

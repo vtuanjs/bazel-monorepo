@@ -156,7 +156,7 @@ type LoginResponse struct {
 	Email              string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	Token              string                 `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
 	Expired            int64                  `protobuf:"varint,5,opt,name=expired,proto3" json:"expired,omitempty"` // Unix ms
-	IsInternal         bool                   `protobuf:"varint,6,opt,name=is_internal,json=isInternal,proto3" json:"is_internal,omitempty"`
+	Role               string                 `protobuf:"bytes,6,opt,name=role,proto3" json:"role,omitempty"`
 	ChangePassRequired bool                   `protobuf:"varint,7,opt,name=change_pass_required,json=changePassRequired,proto3" json:"change_pass_required,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -227,11 +227,11 @@ func (x *LoginResponse) GetExpired() int64 {
 	return 0
 }
 
-func (x *LoginResponse) GetIsInternal() bool {
+func (x *LoginResponse) GetRole() string {
 	if x != nil {
-		return x.IsInternal
+		return x.Role
 	}
-	return false
+	return ""
 }
 
 func (x *LoginResponse) GetChangePassRequired() bool {
@@ -396,7 +396,7 @@ type LoginByCodeResponse struct {
 	Email              string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	Token              string                 `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
 	Expired            int64                  `protobuf:"varint,5,opt,name=expired,proto3" json:"expired,omitempty"`
-	IsInternal         bool                   `protobuf:"varint,6,opt,name=is_internal,json=isInternal,proto3" json:"is_internal,omitempty"`
+	Role               string                 `protobuf:"bytes,6,opt,name=role,proto3" json:"role,omitempty"`
 	ChangePassRequired bool                   `protobuf:"varint,7,opt,name=change_pass_required,json=changePassRequired,proto3" json:"change_pass_required,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -467,11 +467,11 @@ func (x *LoginByCodeResponse) GetExpired() int64 {
 	return 0
 }
 
-func (x *LoginByCodeResponse) GetIsInternal() bool {
+func (x *LoginByCodeResponse) GetRole() string {
 	if x != nil {
-		return x.IsInternal
+		return x.Role
 	}
-	return false
+	return ""
 }
 
 func (x *LoginByCodeResponse) GetChangePassRequired() bool {
@@ -542,7 +542,7 @@ type RefreshLoginResponse struct {
 	Email               string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	Token               string                 `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
 	Expired             int64                  `protobuf:"varint,5,opt,name=expired,proto3" json:"expired,omitempty"`
-	IsInternal          bool                   `protobuf:"varint,6,opt,name=is_internal,json=isInternal,proto3" json:"is_internal,omitempty"`
+	Role                string                 `protobuf:"bytes,6,opt,name=role,proto3" json:"role,omitempty"`
 	ChangePassRequired  bool                   `protobuf:"varint,7,opt,name=change_pass_required,json=changePassRequired,proto3" json:"change_pass_required,omitempty"`
 	RefreshToken        string                 `protobuf:"bytes,8,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	RefreshTokenExpired int64                  `protobuf:"varint,9,opt,name=refresh_token_expired,json=refreshTokenExpired,proto3" json:"refresh_token_expired,omitempty"` // Unix ms
@@ -615,11 +615,11 @@ func (x *RefreshLoginResponse) GetExpired() int64 {
 	return 0
 }
 
-func (x *RefreshLoginResponse) GetIsInternal() bool {
+func (x *RefreshLoginResponse) GetRole() string {
 	if x != nil {
-		return x.IsInternal
+		return x.Role
 	}
-	return false
+	return ""
 }
 
 func (x *RefreshLoginResponse) GetChangePassRequired() bool {
@@ -848,15 +848,14 @@ const file_iam_v1_auth_proto_rawDesc = "" +
 	"\x06locale\x18\x05 \x01(\tR\x06locale\"F\n" +
 	"\fLoginRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"\xcc\x01\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"\xbf\x01\n" +
 	"\rLoginResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x14\n" +
 	"\x05token\x18\x04 \x01(\tR\x05token\x12\x18\n" +
-	"\aexpired\x18\x05 \x01(\x03R\aexpired\x12\x1f\n" +
-	"\vis_internal\x18\x06 \x01(\bR\n" +
-	"isInternal\x120\n" +
+	"\aexpired\x18\x05 \x01(\x03R\aexpired\x12\x12\n" +
+	"\x04role\x18\x06 \x01(\tR\x04role\x120\n" +
 	"\x14change_pass_required\x18\a \x01(\bR\x12changePassRequired\"J\n" +
 	"\x10LoginCodeRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
@@ -865,27 +864,25 @@ const file_iam_v1_auth_proto_rawDesc = "" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
 	"\aexpired\x18\x02 \x01(\x03R\aexpired\"(\n" +
 	"\x12LoginByCodeRequest\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\tR\x04code\"\xd2\x01\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"\xc5\x01\n" +
 	"\x13LoginByCodeResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x14\n" +
 	"\x05token\x18\x04 \x01(\tR\x05token\x12\x18\n" +
-	"\aexpired\x18\x05 \x01(\x03R\aexpired\x12\x1f\n" +
-	"\vis_internal\x18\x06 \x01(\bR\n" +
-	"isInternal\x120\n" +
+	"\aexpired\x18\x05 \x01(\x03R\aexpired\x12\x12\n" +
+	"\x04role\x18\x06 \x01(\tR\x04role\x120\n" +
 	"\x14change_pass_required\x18\a \x01(\bR\x12changePassRequired\"M\n" +
 	"\x13RefreshLoginRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"\xac\x02\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"\x9f\x02\n" +
 	"\x14RefreshLoginResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x14\n" +
 	"\x05token\x18\x04 \x01(\tR\x05token\x12\x18\n" +
-	"\aexpired\x18\x05 \x01(\x03R\aexpired\x12\x1f\n" +
-	"\vis_internal\x18\x06 \x01(\bR\n" +
-	"isInternal\x120\n" +
+	"\aexpired\x18\x05 \x01(\x03R\aexpired\x12\x12\n" +
+	"\x04role\x18\x06 \x01(\tR\x04role\x120\n" +
 	"\x14change_pass_required\x18\a \x01(\bR\x12changePassRequired\x12#\n" +
 	"\rrefresh_token\x18\b \x01(\tR\frefreshToken\x122\n" +
 	"\x15refresh_token_expired\x18\t \x01(\x03R\x13refreshTokenExpired\";\n" +

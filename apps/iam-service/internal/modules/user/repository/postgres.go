@@ -27,12 +27,20 @@ func NewPostgres(q userdb.Querier) *userRepo {
 	return &userRepo{q: q}
 }
 
+func internalRoleToStr(r *userdb.InternalRole) *string {
+	if r == nil {
+		return nil
+	}
+	s := string(*r)
+	return &s
+}
+
 func userByIDRowToDomain(row *userdb.GetUserByIDRow) *domain.User {
 	u := &domain.User{
 		ID:                 row.ID,
 		Email:              row.Email,
 		Password:           row.Password,
-		IsInternal:         row.IsInternal,
+		Role:               internalRoleToStr(row.Role),
 		Name:               row.Name,
 		ChangePassRequired: row.ChangePassRequired,
 		Locked:             row.Locked,
@@ -77,7 +85,7 @@ func userByEmailRowToDomain(row *userdb.GetUserByEmailRow) *domain.User {
 		ID:                 row.ID,
 		Email:              row.Email,
 		Password:           row.Password,
-		IsInternal:         row.IsInternal,
+		Role:               internalRoleToStr(row.Role),
 		Name:               row.Name,
 		ChangePassRequired: row.ChangePassRequired,
 		Locked:             row.Locked,
@@ -122,7 +130,7 @@ func listUsersRowToDomain(row *userdb.ListUsersRow) *domain.User {
 		ID:                 row.ID,
 		Email:              row.Email,
 		Password:           row.Password,
-		IsInternal:         row.IsInternal,
+		Role:               internalRoleToStr(row.Role),
 		Name:               row.Name,
 		ChangePassRequired: row.ChangePassRequired,
 		Locked:             row.Locked,
@@ -179,11 +187,16 @@ func (r *userRepo) Save(ctx context.Context, u *domain.User) error {
 	if u.CreatedByID != "" {
 		createdByID = &u.CreatedByID
 	}
+	var role *userdb.InternalRole
+	if u.Role != nil {
+		v := userdb.InternalRole(*u.Role)
+		role = &v
+	}
 	return r.q.InsertUser(ctx, userdb.InsertUserParams{
 		ID:                 u.ID,
 		Email:              u.Email,
 		Password:           u.Password,
-		IsInternal:         u.IsInternal,
+		Role:               role,
 		Name:               u.Name,
 		Salutation:         salutation,
 		FirstName:          &u.FirstName,

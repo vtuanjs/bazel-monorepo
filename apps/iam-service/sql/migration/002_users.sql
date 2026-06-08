@@ -1,5 +1,7 @@
 -- +goose Up
 
+CREATE TYPE internal_role AS ENUM ('INTERNAL_ADMIN', 'INTERNAL_VIEWER', 'INTERNAL_OPERATOR', 'USER');
+
 CREATE TABLE IF NOT EXISTS users (
     id                   TEXT        PRIMARY KEY DEFAULT uuid_generate_v7(),
     created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -9,7 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_by_id        TEXT        REFERENCES users(id),
     updated_by_id        TEXT        REFERENCES users(id),
 
-    is_internal          BOOLEAN     NOT NULL DEFAULT FALSE,
+    role                 internal_role,
     email                TEXT        NOT NULL UNIQUE,
     password             TEXT        NOT NULL,
 
@@ -57,3 +59,4 @@ CREATE INDEX IF NOT EXISTS user_codes_user_id_kind_idx ON user_codes(user_id, ki
 DROP TABLE IF EXISTS user_codes;
 DROP TABLE IF EXISTS refresh_tokens;
 DROP TABLE IF EXISTS users;
+DROP TYPE IF EXISTS internal_role;

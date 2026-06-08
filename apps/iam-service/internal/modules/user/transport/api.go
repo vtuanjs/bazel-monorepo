@@ -26,7 +26,7 @@ func NewHandler(cmd *userapp.Command, qry *userapp.Query) *Handler {
 func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
 	msg := &iamv1.UserMessage{
 		Id:                 u.ID,
-		IsInternal:         u.IsInternal,
+		IsInternal:         u.Role != nil,
 		Email:              u.Email,
 		Salutation:         u.Salutation,
 		FirstName:          u.FirstName,

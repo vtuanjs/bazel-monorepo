@@ -31,7 +31,7 @@ message LoginResponse {
   string email                = 3;
   string token                = 4;
   int64  expired              = 5; // Unix ms
-  bool   is_internal          = 6;
+  string role                 = 6;
   bool   change_pass_required = 7;
 }
 
@@ -53,7 +53,7 @@ message LoginByCodeResponse {
   string email                = 3;
   string token                = 4;
   int64  expired              = 5;
-  bool   is_internal          = 6;
+  string role                 = 6;
   bool   change_pass_required = 7;
 }
 
@@ -69,7 +69,7 @@ message RefreshLoginResponse {
   string email                 = 3;
   string token                 = 4;
   int64  expired               = 5;
-  bool   is_internal           = 6;
+  string role                  = 6;
   bool   change_pass_required  = 7;
   string refresh_token         = 8;
   int64  refresh_token_expired = 9; // Unix ms

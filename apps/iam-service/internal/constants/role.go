@@ -3,7 +3,8 @@ package constants
 type Role string
 
 const (
-	RoleInternalAdmin Role = "INTERNAL_ADMIN"
-	RoleOrgWrite      Role = "ORG_WRITE"
-	RoleOrgRead       Role = "ORG_READ"
+	RoleAdmin    Role = "INTERNAL_ADMIN"
+	RoleViewer   Role = "INTERNAL_VIEWER"
+	RoleOperator Role = "INTERNAL_OPERATOR"
+	RoleUser     Role = "USER"
 )

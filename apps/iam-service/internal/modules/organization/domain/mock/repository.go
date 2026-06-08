@@ -102,18 +102,18 @@ func (mr *MockOrgRepositoryMockRecorder) GetOrgMemberByIDForWrite(ctx, orgID, me
 }
 
 // GetOrgRoleByIDForWrite mocks base method.
-func (m *MockOrgRepository) GetOrgRoleByIDForWrite(ctx context.Context, orgID, roleID string) (*domain.OrgRole, error) {
+func (m *MockOrgRepository) GetOrgRoleByIDForWrite(ctx context.Context, roleID string) (*domain.OrgRole, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOrgRoleByIDForWrite", ctx, orgID, roleID)
+	ret := m.ctrl.Call(m, "GetOrgRoleByIDForWrite", ctx, roleID)
 	ret0, _ := ret[0].(*domain.OrgRole)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetOrgRoleByIDForWrite indicates an expected call of GetOrgRoleByIDForWrite.
-func (mr *MockOrgRepositoryMockRecorder) GetOrgRoleByIDForWrite(ctx, orgID, roleID any) *gomock.Call {
+func (mr *MockOrgRepositoryMockRecorder) GetOrgRoleByIDForWrite(ctx, roleID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgRoleByIDForWrite", reflect.TypeOf((*MockOrgRepository)(nil).GetOrgRoleByIDForWrite), ctx, orgID, roleID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgRoleByIDForWrite", reflect.TypeOf((*MockOrgRepository)(nil).GetOrgRoleByIDForWrite), ctx, roleID)
 }
 
 // GetOrganizationByIDForWrite mocks base method.
@@ -147,18 +147,18 @@ func (mr *MockOrgRepositoryMockRecorder) SoftDeleteOrgMember(ctx, orgID, memberI
 }
 
 // SoftDeleteOrgRole mocks base method.
-func (m *MockOrgRepository) SoftDeleteOrgRole(ctx context.Context, orgID, roleID, deletedByID string) (*domain.OrgRole, error) {
+func (m *MockOrgRepository) SoftDeleteOrgRole(ctx context.Context, roleID, deletedByID string) (*domain.OrgRole, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SoftDeleteOrgRole", ctx, orgID, roleID, deletedByID)
+	ret := m.ctrl.Call(m, "SoftDeleteOrgRole", ctx, roleID, deletedByID)
 	ret0, _ := ret[0].(*domain.OrgRole)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // SoftDeleteOrgRole indicates an expected call of SoftDeleteOrgRole.
-func (mr *MockOrgRepositoryMockRecorder) SoftDeleteOrgRole(ctx, orgID, roleID, deletedByID any) *gomock.Call {
+func (mr *MockOrgRepositoryMockRecorder) SoftDeleteOrgRole(ctx, roleID, deletedByID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SoftDeleteOrgRole", reflect.TypeOf((*MockOrgRepository)(nil).SoftDeleteOrgRole), ctx, orgID, roleID, deletedByID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SoftDeleteOrgRole", reflect.TypeOf((*MockOrgRepository)(nil).SoftDeleteOrgRole), ctx, roleID, deletedByID)
 }
 
 // SoftDeleteOrganization mocks base method.

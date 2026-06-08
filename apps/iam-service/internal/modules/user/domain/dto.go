@@ -30,7 +30,7 @@ type ListInput struct {
 type UserOutput struct {
 	ID                 string
 	Email              string
-	IsInternal         bool
+	Role               *string
 	Name               string
 	Salutation         string
 	FirstName          string
@@ -50,7 +50,7 @@ func ToOutput(u *User) *UserOutput {
 	return &UserOutput{
 		ID:                 u.ID,
 		Email:              u.Email,
-		IsInternal:         u.IsInternal,
+		Role:               u.Role,
 		Name:               u.Name,
 		Salutation:         u.Salutation,
 		FirstName:          u.FirstName,

@@ -45,7 +45,7 @@ func orgToDomain(row *orgdb.Organization) *domain.Organization {
 
 // ── OrgRole mapper ─────────────────────────────────────────────────
 
-func orgRoleToDomain(row *orgdb.OrgRole) *domain.OrgRole {
+func orgRoleToDomain(row *orgdb.Role) *domain.OrgRole {
 	return &domain.OrgRole{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
@@ -55,8 +55,7 @@ func orgRoleToDomain(row *orgdb.OrgRole) *domain.OrgRole {
 		CreatedByID: row.CreatedByID,
 		UpdatedByID: row.UpdatedByID,
 		Name:        row.Name,
-		IsSystem:    row.IsSystem,
-		OrgID:       row.OrgID,
+		Group:       row.Group,
 		Description: row.Description,
 	}
 }
@@ -163,7 +162,7 @@ func (r *orgRepo) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleI
 	row, err := r.q.InsertOrgRole(ctx, orgdb.InsertOrgRoleParams{
 		CreatedByID: val.PtrStr(input.CreatedByID),
 		Name:        input.Name,
-		OrgID:       input.OrgID,
+		Group:       input.Group,
 		Description: val.PtrStr(input.Description),
 	})
 	if err != nil {
@@ -175,8 +174,8 @@ func (r *orgRepo) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleI
 	return orgRoleToDomain(row), nil
 }
 
-func (r *orgRepo) GetOrgRoleByIDForWrite(ctx context.Context, orgID, roleID string) (*domain.OrgRole, error) {
-	row, err := r.q.GetOrgRoleByIDForWrite(ctx, orgdb.GetOrgRoleByIDForWriteParams{ID: roleID, OrgID: orgID})
+func (r *orgRepo) GetOrgRoleByIDForWrite(ctx context.Context, roleID string) (*domain.OrgRole, error) {
+	row, err := r.q.GetOrgRoleByIDForWrite(ctx, orgdb.GetOrgRoleByIDForWriteParams{ID: roleID})
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +188,6 @@ func (r *orgRepo) GetOrgRoleByIDForWrite(ctx context.Context, orgID, roleID stri
 func (r *orgRepo) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleInput) (*domain.OrgRole, error) {
 	row, err := r.q.UpdateOrgRole(ctx, orgdb.UpdateOrgRoleParams{
 		ID:          input.RoleID,
-		OrgID:       input.OrgID,
 		Name:        input.Name,
 		Description: val.PtrStr(input.Description),
 		UpdatedByID: val.PtrStr(input.UpdatedByID),
@@ -203,10 +201,9 @@ func (r *orgRepo) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleI
 	return orgRoleToDomain(row), nil
 }
 
-func (r *orgRepo) SoftDeleteOrgRole(ctx context.Context, orgID, roleID string, deletedByID string) (*domain.OrgRole, error) {
+func (r *orgRepo) SoftDeleteOrgRole(ctx context.Context, roleID string, deletedByID string) (*domain.OrgRole, error) {
 	row, err := r.q.SoftDeleteOrgRole(ctx, orgdb.SoftDeleteOrgRoleParams{
 		ID:          roleID,
-		OrgID:       orgID,
 		UpdatedByID: val.PtrStr(deletedByID),
 	})
 	if err != nil {

@@ -34,7 +34,7 @@ func (h *Handler) Login(
 		Email:              out.Email,
 		Token:              out.Token,
 		Expired:            out.Expired,
-		IsInternal:         out.IsInternal,
+		Role:               out.Role,
 		ChangePassRequired: out.ChangePassRequired,
 	})
 }
@@ -70,7 +70,7 @@ func (h *Handler) LoginByCode(
 		Email:              out.Email,
 		Token:              out.Token,
 		Expired:            out.Expired,
-		IsInternal:         out.IsInternal,
+		Role:               out.Role,
 		ChangePassRequired: out.ChangePassRequired,
 	})
 }
@@ -92,7 +92,7 @@ func (h *Handler) RefreshLogin(
 		Email:               out.Email,
 		Token:               out.Token,
 		Expired:             out.Expired,
-		IsInternal:          out.IsInternal,
+		Role:                out.Role,
 		ChangePassRequired:  out.ChangePassRequired,
 		RefreshToken:        out.RefreshToken,
 		RefreshTokenExpired: out.RefreshTokenExpired,

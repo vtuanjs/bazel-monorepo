@@ -22,20 +22,6 @@ type OrgMember struct {
 	IsMainContact *bool
 }
 
-type OrgRole struct {
-	ID          string
-	CreatedAt   time.Time
-	UpdatedAt   *time.Time
-	DeletedAt   *time.Time
-	Version     int32
-	CreatedByID *string
-	UpdatedByID *string
-	Name        string
-	IsSystem    bool
-	OrgID       string
-	Description *string
-}
-
 type Organization struct {
 	ID          string
 	CreatedAt   time.Time
@@ -51,4 +37,17 @@ type Organization struct {
 	Metadata    *[]byte
 	Address     *string
 	OwnerID     *string
+}
+
+type Role struct {
+	ID          string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
+	Name        string
+	Group       string
+	Description *string
 }

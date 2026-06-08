@@ -9,5 +9,4 @@ go_library(
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain",
     visibility = ["//apps/iam-service:__subpackages__"],
-    deps = ["//libs/go/errs"],
 )
