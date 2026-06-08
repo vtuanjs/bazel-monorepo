@@ -2,12 +2,14 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	mock_org_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"go.uber.org/mock/gomock"
 )
 
@@ -15,6 +17,7 @@ func TestCommand_DeleteOrganization(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	ctx = cserver.SetAuthClaims(ctx, "user-1", "jti", []string{}, false)
 
 	type testSuite struct {
 		sut      *Command
@@ -28,16 +31,29 @@ func TestCommand_DeleteOrganization(t *testing.T) {
 		}
 	}
 
-	t.Run("return error when repo fails", func(t *testing.T) {
+	t.Run("return error when organization not found", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().SoftDeleteOrganization(ctx, "org-1", "user-1").Return(nil, domain.ErrOrganizationNotFound)
+		s.mockRepo.EXPECT().GetOrganizationByIDForWrite(ctx, "org-1").Return(nil, errors.New("not found"))
 		// act
-		out, err := s.sut.DeleteOrganization(ctx, "org-1", "user-1")
+		out, err := s.sut.DeleteOrganization(ctx, "org-1")
 		// assert
 		assert.Nil(t, out)
-		assert.ErrorIs(t, err, domain.ErrOrganizationNotFound)
+		assert.Error(t, err)
+	})
+
+	t.Run("return error when delete fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		s.mockRepo.EXPECT().GetOrganizationByIDForWrite(ctx, "org-1").Return(&domain.Organization{ID: "org-1"}, nil)
+		s.mockRepo.EXPECT().SoftDeleteOrganization(ctx, "org-1", "user-1").Return(nil, errors.New("db error"))
+		// act
+		out, err := s.sut.DeleteOrganization(ctx, "org-1")
+		// assert
+		assert.Nil(t, out)
+		assert.Error(t, err)
 	})
 
 	t.Run("return organization when deleted successfully", func(t *testing.T) {
@@ -45,9 +61,10 @@ func TestCommand_DeleteOrganization(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		expected := &domain.Organization{ID: "org-1"}
+		s.mockRepo.EXPECT().GetOrganizationByIDForWrite(ctx, "org-1").Return(&domain.Organization{ID: "org-1"}, nil)
 		s.mockRepo.EXPECT().SoftDeleteOrganization(ctx, "org-1", "user-1").Return(expected, nil)
 		// act
-		out, err := s.sut.DeleteOrganization(ctx, "org-1", "user-1")
+		out, err := s.sut.DeleteOrganization(ctx, "org-1")
 		// assert
 		assert.Nil(t, err)
 		assert.Equal(t, expected, out)

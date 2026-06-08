@@ -116,3 +116,24 @@ LIMIT $1 OFFSET $2;
 
 -- name: CountOrganizations :one
 SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL;
+
+-- name: GetOrganizationByIDForWrite :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    code,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
+FROM organizations
+WHERE id = $1
+  AND deleted_at IS NULL
+LIMIT 1;

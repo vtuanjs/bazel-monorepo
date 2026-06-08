@@ -87,48 +87,48 @@ func (mr *MockOrgCommandPortMockRecorder) CreateOrganization(ctx, input any) *go
 }
 
 // DeleteOrgMember mocks base method.
-func (m *MockOrgCommandPort) DeleteOrgMember(ctx context.Context, orgID, memberID, deletedByID string) (*domain.OrgMember, error) {
+func (m *MockOrgCommandPort) DeleteOrgMember(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteOrgMember", ctx, orgID, memberID, deletedByID)
+	ret := m.ctrl.Call(m, "DeleteOrgMember", ctx, orgID, memberID)
 	ret0, _ := ret[0].(*domain.OrgMember)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // DeleteOrgMember indicates an expected call of DeleteOrgMember.
-func (mr *MockOrgCommandPortMockRecorder) DeleteOrgMember(ctx, orgID, memberID, deletedByID any) *gomock.Call {
+func (mr *MockOrgCommandPortMockRecorder) DeleteOrgMember(ctx, orgID, memberID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrgMember", reflect.TypeOf((*MockOrgCommandPort)(nil).DeleteOrgMember), ctx, orgID, memberID, deletedByID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrgMember", reflect.TypeOf((*MockOrgCommandPort)(nil).DeleteOrgMember), ctx, orgID, memberID)
 }
 
 // DeleteOrgRole mocks base method.
-func (m *MockOrgCommandPort) DeleteOrgRole(ctx context.Context, orgID, roleID, deletedByID string) (*domain.OrgRole, error) {
+func (m *MockOrgCommandPort) DeleteOrgRole(ctx context.Context, orgID, roleID string) (*domain.OrgRole, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteOrgRole", ctx, orgID, roleID, deletedByID)
+	ret := m.ctrl.Call(m, "DeleteOrgRole", ctx, orgID, roleID)
 	ret0, _ := ret[0].(*domain.OrgRole)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // DeleteOrgRole indicates an expected call of DeleteOrgRole.
-func (mr *MockOrgCommandPortMockRecorder) DeleteOrgRole(ctx, orgID, roleID, deletedByID any) *gomock.Call {
+func (mr *MockOrgCommandPortMockRecorder) DeleteOrgRole(ctx, orgID, roleID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrgRole", reflect.TypeOf((*MockOrgCommandPort)(nil).DeleteOrgRole), ctx, orgID, roleID, deletedByID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrgRole", reflect.TypeOf((*MockOrgCommandPort)(nil).DeleteOrgRole), ctx, orgID, roleID)
 }
 
 // DeleteOrganization mocks base method.
-func (m *MockOrgCommandPort) DeleteOrganization(ctx context.Context, id, deletedByID string) (*domain.Organization, error) {
+func (m *MockOrgCommandPort) DeleteOrganization(ctx context.Context, id string) (*domain.Organization, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteOrganization", ctx, id, deletedByID)
+	ret := m.ctrl.Call(m, "DeleteOrganization", ctx, id)
 	ret0, _ := ret[0].(*domain.Organization)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // DeleteOrganization indicates an expected call of DeleteOrganization.
-func (mr *MockOrgCommandPortMockRecorder) DeleteOrganization(ctx, id, deletedByID any) *gomock.Call {
+func (mr *MockOrgCommandPortMockRecorder) DeleteOrganization(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrganization", reflect.TypeOf((*MockOrgCommandPort)(nil).DeleteOrganization), ctx, id, deletedByID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrganization", reflect.TypeOf((*MockOrgCommandPort)(nil).DeleteOrganization), ctx, id)
 }
 
 // UpdateOrgMember mocks base method.
@@ -174,118 +174,4 @@ func (m *MockOrgCommandPort) UpdateOrganization(ctx context.Context, input domai
 func (mr *MockOrgCommandPortMockRecorder) UpdateOrganization(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOrganization", reflect.TypeOf((*MockOrgCommandPort)(nil).UpdateOrganization), ctx, input)
-}
-
-// MockOrgQueryPort is a mock of OrgQueryPort interface.
-type MockOrgQueryPort struct {
-	ctrl     *gomock.Controller
-	recorder *MockOrgQueryPortMockRecorder
-	isgomock struct{}
-}
-
-// MockOrgQueryPortMockRecorder is the mock recorder for MockOrgQueryPort.
-type MockOrgQueryPortMockRecorder struct {
-	mock *MockOrgQueryPort
-}
-
-// NewMockOrgQueryPort creates a new mock instance.
-func NewMockOrgQueryPort(ctrl *gomock.Controller) *MockOrgQueryPort {
-	mock := &MockOrgQueryPort{ctrl: ctrl}
-	mock.recorder = &MockOrgQueryPortMockRecorder{mock}
-	return mock
-}
-
-// EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockOrgQueryPort) EXPECT() *MockOrgQueryPortMockRecorder {
-	return m.recorder
-}
-
-// GetOrgMember mocks base method.
-func (m *MockOrgQueryPort) GetOrgMember(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOrgMember", ctx, orgID, memberID)
-	ret0, _ := ret[0].(*domain.OrgMember)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetOrgMember indicates an expected call of GetOrgMember.
-func (mr *MockOrgQueryPortMockRecorder) GetOrgMember(ctx, orgID, memberID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgMember", reflect.TypeOf((*MockOrgQueryPort)(nil).GetOrgMember), ctx, orgID, memberID)
-}
-
-// GetOrgRole mocks base method.
-func (m *MockOrgQueryPort) GetOrgRole(ctx context.Context, orgID, roleID string) (*domain.OrgRole, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOrgRole", ctx, orgID, roleID)
-	ret0, _ := ret[0].(*domain.OrgRole)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetOrgRole indicates an expected call of GetOrgRole.
-func (mr *MockOrgQueryPortMockRecorder) GetOrgRole(ctx, orgID, roleID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgRole", reflect.TypeOf((*MockOrgQueryPort)(nil).GetOrgRole), ctx, orgID, roleID)
-}
-
-// GetOrganization mocks base method.
-func (m *MockOrgQueryPort) GetOrganization(ctx context.Context, id string) (*domain.Organization, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOrganization", ctx, id)
-	ret0, _ := ret[0].(*domain.Organization)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetOrganization indicates an expected call of GetOrganization.
-func (mr *MockOrgQueryPortMockRecorder) GetOrganization(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrganization", reflect.TypeOf((*MockOrgQueryPort)(nil).GetOrganization), ctx, id)
-}
-
-// ListOrgMembers mocks base method.
-func (m *MockOrgQueryPort) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) (*domain.ListOrgMembersResult, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListOrgMembers", ctx, input)
-	ret0, _ := ret[0].(*domain.ListOrgMembersResult)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListOrgMembers indicates an expected call of ListOrgMembers.
-func (mr *MockOrgQueryPortMockRecorder) ListOrgMembers(ctx, input any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgMembers", reflect.TypeOf((*MockOrgQueryPort)(nil).ListOrgMembers), ctx, input)
-}
-
-// ListOrgRoles mocks base method.
-func (m *MockOrgQueryPort) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput) (*domain.ListOrgRolesResult, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListOrgRoles", ctx, input)
-	ret0, _ := ret[0].(*domain.ListOrgRolesResult)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListOrgRoles indicates an expected call of ListOrgRoles.
-func (mr *MockOrgQueryPortMockRecorder) ListOrgRoles(ctx, input any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgRoles", reflect.TypeOf((*MockOrgQueryPort)(nil).ListOrgRoles), ctx, input)
-}
-
-// ListOrganizations mocks base method.
-func (m *MockOrgQueryPort) ListOrganizations(ctx context.Context, input domain.ListOrganizationsInput) (*domain.ListOrganizationsResult, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListOrganizations", ctx, input)
-	ret0, _ := ret[0].(*domain.ListOrganizationsResult)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListOrganizations indicates an expected call of ListOrganizations.
-func (mr *MockOrgQueryPortMockRecorder) ListOrganizations(ctx, input any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrganizations", reflect.TypeOf((*MockOrgQueryPort)(nil).ListOrganizations), ctx, input)
 }

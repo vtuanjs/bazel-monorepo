@@ -80,6 +80,59 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, arg GetOrganizationBy
 	return &i, err
 }
 
+const getOrganizationByIDForWrite = `-- name: GetOrganizationByIDForWrite :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    code,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
+FROM organizations
+WHERE id = $1
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetOrganizationByIDForWriteParams struct {
+	ID string
+}
+
+func (q *Queries) GetOrganizationByIDForWrite(ctx context.Context, arg GetOrganizationByIDForWriteParams) (*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByIDForWrite")
+	defer span.End()
+	row := q.db.QueryRow(ctx, getOrganizationByIDForWrite, arg.ID)
+	var i Organization
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Code,
+		&i.Name,
+		&i.LogoUrl,
+		&i.Locked,
+		&i.Metadata,
+		&i.Address,
+		&i.OwnerID,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
 const insertOrganization = `-- name: InsertOrganization :one
 INSERT INTO organizations (
     id, created_by_id, code, name, logo_url, locked, metadata, address, owner_id

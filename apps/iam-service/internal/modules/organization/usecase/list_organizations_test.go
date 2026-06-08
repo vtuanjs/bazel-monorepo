@@ -8,7 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
-	mock_org_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain/mock"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+	mock_org_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/mock"
 	"go.uber.org/mock/gomock"
 )
 
@@ -18,27 +19,43 @@ func TestQuery_ListOrganizations(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *Query
-		mockRepo *mock_org_domain.MockOrgRepository
+		sut    *Query
+		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
+		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      NewQuery(mockRepo),
-			mockRepo: mockRepo,
+			sut:    NewQuery(mockDB),
+			mockDB: mockDB,
 		}
 	}
 
-	t.Run("return error when repo fails", func(t *testing.T) {
+	t.Run("return error when ListOrganizations fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.ListOrganizationsInput{Skip: 0, Limit: 10}
-		s.mockRepo.EXPECT().ListOrganizations(ctx, in).Return(nil, errors.New("db error"))
+		s.mockDB.EXPECT().ListOrganizations(ctx, orgdb.ListOrganizationsParams{Limit: 10, Offset: 0}).Return(nil, errors.New("db error"))
 		// act
-		out, err := s.sut.ListOrganizations(ctx, in)
+		rows, total, err := s.sut.ListOrganizations(ctx, in)
 		// assert
-		assert.Nil(t, out)
+		assert.Nil(t, rows)
+		assert.Zero(t, total)
+		assert.Error(t, err)
+	})
+
+	t.Run("return error when CountOrganizations fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		in := domain.ListOrganizationsInput{Skip: 0, Limit: 10}
+		s.mockDB.EXPECT().ListOrganizations(ctx, orgdb.ListOrganizationsParams{Limit: 10, Offset: 0}).Return([]*orgdb.Organization{{ID: "org-1"}}, nil)
+		s.mockDB.EXPECT().CountOrganizations(ctx).Return(int64(0), errors.New("db error"))
+		// act
+		rows, total, err := s.sut.ListOrganizations(ctx, in)
+		// assert
+		assert.Nil(t, rows)
+		assert.Zero(t, total)
 		assert.Error(t, err)
 	})
 
@@ -47,15 +64,14 @@ func TestQuery_ListOrganizations(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.ListOrganizationsInput{Skip: 0, Limit: 10}
-		expected := &domain.ListOrganizationsResult{
-			Items: []domain.Organization{{ID: "org-1"}, {ID: "org-2"}},
-			Total: 2,
-		}
-		s.mockRepo.EXPECT().ListOrganizations(ctx, in).Return(expected, nil)
+		dbRows := []*orgdb.Organization{{ID: "org-1"}, {ID: "org-2"}}
+		s.mockDB.EXPECT().ListOrganizations(ctx, orgdb.ListOrganizationsParams{Limit: 10, Offset: 0}).Return(dbRows, nil)
+		s.mockDB.EXPECT().CountOrganizations(ctx).Return(int64(2), nil)
 		// act
-		out, err := s.sut.ListOrganizations(ctx, in)
+		rows, total, err := s.sut.ListOrganizations(ctx, in)
 		// assert
 		assert.Nil(t, err)
-		assert.Equal(t, expected, out)
+		assert.Len(t, rows, 2)
+		assert.Equal(t, int64(2), total)
 	})
 }

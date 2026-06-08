@@ -84,6 +84,59 @@ func (q *Queries) GetOrgMemberByID(ctx context.Context, arg GetOrgMemberByIDPara
 	return &i, err
 }
 
+const getOrgMemberByIDForWrite = `-- name: GetOrgMemberByIDForWrite :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+FROM org_members
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetOrgMemberByIDForWriteParams struct {
+	ID    string
+	OrgID string
+}
+
+func (q *Queries) GetOrgMemberByIDForWrite(ctx context.Context, arg GetOrgMemberByIDForWriteParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByIDForWrite")
+	defer span.End()
+	row := q.db.QueryRow(ctx, getOrgMemberByIDForWrite, arg.ID, arg.OrgID)
+	var i OrgMember
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.UserID,
+		&i.RoleID,
+		&i.Disabled,
+		&i.JobTitle,
+		&i.IsMainContact,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
 const insertOrgMember = `-- name: InsertOrgMember :one
 INSERT INTO org_members (
     id, created_by_id, org_id, user_id, role_id, disabled, job_title, is_main_contact

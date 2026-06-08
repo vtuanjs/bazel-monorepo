@@ -103,3 +103,22 @@ LIMIT $2 OFFSET $3;
 
 -- name: CountOrgRoles :one
 SELECT COUNT(*) FROM org_roles WHERE org_id = $1 AND deleted_at IS NULL;
+
+-- name: GetOrgRoleByIDForWrite :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+FROM org_roles
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+LIMIT 1;

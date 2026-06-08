@@ -87,7 +87,8 @@ func main() {
 	userPostgres := userrepo.NewPostgres(userdb.New(pool))
 	rolePostgres := rolerepo.NewPostgres(roledb.New(pool))
 	tokenPostgres := tokenrepo.NewPostgres(tokendb.New(pool))
-	orgPostgres := orgrepo.NewPostgres(orgdb.New(pool))
+	orgQuerier := orgdb.New(pool)
+	orgPostgres := orgrepo.NewPostgres(orgQuerier)
 	featureFlagPostgres := featureflagrepo.NewPostgres(featureflagdb.New(pool))
 	orgConfigPostgres := orgconfigrepo.NewPostgres(orgconfigdb.New(pool))
 
@@ -98,7 +99,7 @@ func main() {
 	roleCmd := roleusecase.NewCommand(rolePostgres)
 	roleQry := roleusecase.NewQuery(rolePostgres)
 	orgCmd := orgusecase.NewCommand(orgPostgres)
-	orgQry := orgusecase.NewQuery(orgPostgres)
+	orgQry := orgusecase.NewQuery(orgQuerier)
 	featureFlagCmd := featureflaguc.NewCommand(featureFlagPostgres)
 	featureFlagQry := featureflaguc.NewQuery(featureFlagPostgres)
 	orgConfigCmd := orgconfiguc.NewCommand(orgConfigPostgres)

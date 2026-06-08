@@ -6,5 +6,19 @@
       "Read(**/**/tokens.yaml)",
       "Read(**/**/.env.yaml)"
     ]
+  },
+  "hooks": {
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "just check",
+            "timeout": 600,
+            "statusMessage": "Running just check..."
+          }
+        ]
+      }
+    ]
   }
 }

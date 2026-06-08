@@ -22,7 +22,12 @@ go_library(
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
-    deps = ["//apps/iam-service/internal/modules/organization/domain"],
+    deps = [
+        "//apps/iam-service/internal/modules/organization/domain",
+        "//apps/iam-service/internal/modules/organization/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/errs",
+    ],
 )
 
 go_test(
@@ -48,6 +53,10 @@ go_test(
     deps = [
         "//apps/iam-service/internal/modules/organization/domain",
         "//apps/iam-service/internal/modules/organization/domain/mock",
+        "//apps/iam-service/internal/modules/organization/repository/db",
+        "//apps/iam-service/internal/modules/organization/repository/mock",
+        "//libs/go/cserver",
+        "//libs/go/errs",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",
     ],

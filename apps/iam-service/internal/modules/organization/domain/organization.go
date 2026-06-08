@@ -1,6 +1,10 @@
 package domain
 
-import "time"
+import (
+	"time"
+
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+)
 
 // Organization represents a tenant organization.
 type Organization struct {
@@ -125,17 +129,9 @@ type ListOrgMembersInput struct {
 	Limit int
 }
 
-type ListOrganizationsResult struct {
-	Items []Organization
-	Total int
-}
-
-type ListOrgRolesResult struct {
-	Items []OrgRole
-	Total int
-}
-
-type ListOrgMembersResult struct {
-	Items []OrgMember
-	Total int
+func (r *OrgRole) ValidateDelete() error {
+	if r.IsSystem {
+		return errs.NewConflictError("ORG_ROLE_IS_SYSTEM", "system roles cannot be deleted", nil)
+	}
+	return nil
 }

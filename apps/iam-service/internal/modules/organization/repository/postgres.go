@@ -2,35 +2,19 @@ package repository
 
 import (
 	"context"
-	"errors"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 type orgRepo struct{ q orgdb.Querier }
 
 func NewPostgres(q orgdb.Querier) *orgRepo {
 	return &orgRepo{q}
-}
-
-// ── helpers ────────────────────────────────────────────────────────
-
-func isUniqueViolation(err error) bool {
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
-		return pgErr.Code == "23505"
-	}
-	return false
-}
-
-func ptrString(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 // ── Organization mappers ───────────────────────────────────────────
@@ -107,31 +91,31 @@ func (r *orgRepo) CreateOrganization(ctx context.Context, input domain.CreateOrg
 	}
 	row, err := r.q.InsertOrganization(ctx, orgdb.InsertOrganizationParams{
 		ID:          uuid.Must(uuid.NewV7()).String(),
-		CreatedByID: ptrString(input.CreatedByID),
+		CreatedByID: val.PtrStr(input.CreatedByID),
 		Code:        input.Code,
 		Name:        input.Name,
-		LogoUrl:     ptrString(input.LogoURL),
+		LogoUrl:     val.PtrStr(input.LogoURL),
 		Locked:      false,
 		Metadata:    metadata,
-		Address:     ptrString(input.Address),
-		OwnerID:     ptrString(input.CreatedByID),
+		Address:     val.PtrStr(input.Address),
+		OwnerID:     val.PtrStr(input.CreatedByID),
 	})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrganizationNotFound
+		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
 	return orgToDomain(row), nil
 }
 
-func (r *orgRepo) GetOrganizationByID(ctx context.Context, id string) (*domain.Organization, error) {
-	row, err := r.q.GetOrganizationByID(ctx, orgdb.GetOrganizationByIDParams{ID: id})
+func (r *orgRepo) GetOrganizationByIDForWrite(ctx context.Context, id string) (*domain.Organization, error) {
+	row, err := r.q.GetOrganizationByIDForWrite(ctx, orgdb.GetOrganizationByIDForWriteParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrganizationNotFound
+		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
 	return orgToDomain(row), nil
 }
@@ -145,16 +129,16 @@ func (r *orgRepo) UpdateOrganization(ctx context.Context, input domain.UpdateOrg
 	row, err := r.q.UpdateOrganization(ctx, orgdb.UpdateOrganizationParams{
 		ID:          input.ID,
 		Name:        input.Name,
-		LogoUrl:     ptrString(input.LogoURL),
-		Address:     ptrString(input.Address),
+		LogoUrl:     val.PtrStr(input.LogoURL),
+		Address:     val.PtrStr(input.Address),
 		Metadata:    metadata,
-		UpdatedByID: ptrString(input.UpdatedByID),
+		UpdatedByID: val.PtrStr(input.UpdatedByID),
 	})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrganizationNotFound
+		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
 	return orgToDomain(row), nil
 }
@@ -162,65 +146,42 @@ func (r *orgRepo) UpdateOrganization(ctx context.Context, input domain.UpdateOrg
 func (r *orgRepo) SoftDeleteOrganization(ctx context.Context, id string, deletedByID string) (*domain.Organization, error) {
 	row, err := r.q.SoftDeleteOrganization(ctx, orgdb.SoftDeleteOrganizationParams{
 		ID:          id,
-		UpdatedByID: ptrString(deletedByID),
+		UpdatedByID: val.PtrStr(deletedByID),
 	})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrganizationNotFound
+		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
 	return orgToDomain(row), nil
-}
-
-func (r *orgRepo) ListOrganizations(ctx context.Context, input domain.ListOrganizationsInput) (*domain.ListOrganizationsResult, error) {
-	limit := int32(input.Limit)
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := r.q.ListOrganizations(ctx, orgdb.ListOrganizationsParams{
-		Limit:  limit,
-		Offset: int32(input.Skip),
-	})
-	if err != nil {
-		return nil, err
-	}
-	total, err := r.q.CountOrganizations(ctx)
-	if err != nil {
-		return nil, err
-	}
-	orgs := make([]domain.Organization, len(rows))
-	for i, row := range rows {
-		orgs[i] = *orgToDomain(row)
-	}
-	return &domain.ListOrganizationsResult{Items: orgs, Total: int(total)}, nil
 }
 
 // ── OrgRole CRUD ───────────────────────────────────────────────────
 
 func (r *orgRepo) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleInput) (*domain.OrgRole, error) {
 	row, err := r.q.InsertOrgRole(ctx, orgdb.InsertOrgRoleParams{
-		CreatedByID: ptrString(input.CreatedByID),
+		CreatedByID: val.PtrStr(input.CreatedByID),
 		Name:        input.Name,
 		OrgID:       input.OrgID,
-		Description: ptrString(input.Description),
+		Description: val.PtrStr(input.Description),
 	})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgRoleNotFound
+		return nil, errs.NewNotFoundError("ORG_ROLE_NOT_FOUND", "org role not found", nil)
 	}
 	return orgRoleToDomain(row), nil
 }
 
-func (r *orgRepo) GetOrgRoleByID(ctx context.Context, orgID, roleID string) (*domain.OrgRole, error) {
-	row, err := r.q.GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: roleID, OrgID: orgID})
+func (r *orgRepo) GetOrgRoleByIDForWrite(ctx context.Context, orgID, roleID string) (*domain.OrgRole, error) {
+	row, err := r.q.GetOrgRoleByIDForWrite(ctx, orgdb.GetOrgRoleByIDForWriteParams{ID: roleID, OrgID: orgID})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgRoleNotFound
+		return nil, errs.NewNotFoundError("ORG_ROLE_NOT_FOUND", "org role not found", nil)
 	}
 	return orgRoleToDomain(row), nil
 }
@@ -230,14 +191,14 @@ func (r *orgRepo) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleI
 		ID:          input.RoleID,
 		OrgID:       input.OrgID,
 		Name:        input.Name,
-		Description: ptrString(input.Description),
-		UpdatedByID: ptrString(input.UpdatedByID),
+		Description: val.PtrStr(input.Description),
+		UpdatedByID: val.PtrStr(input.UpdatedByID),
 	})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgRoleNotFound
+		return nil, errs.NewNotFoundError("ORG_ROLE_NOT_FOUND", "org role not found", nil)
 	}
 	return orgRoleToDomain(row), nil
 }
@@ -246,39 +207,15 @@ func (r *orgRepo) SoftDeleteOrgRole(ctx context.Context, orgID, roleID string, d
 	row, err := r.q.SoftDeleteOrgRole(ctx, orgdb.SoftDeleteOrgRoleParams{
 		ID:          roleID,
 		OrgID:       orgID,
-		UpdatedByID: ptrString(deletedByID),
+		UpdatedByID: val.PtrStr(deletedByID),
 	})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgRoleNotFound
+		return nil, errs.NewNotFoundError("ORG_ROLE_NOT_FOUND", "org role not found", nil)
 	}
 	return orgRoleToDomain(row), nil
-}
-
-func (r *orgRepo) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput) (*domain.ListOrgRolesResult, error) {
-	limit := int32(input.Limit)
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := r.q.ListOrgRoles(ctx, orgdb.ListOrgRolesParams{
-		OrgID:  input.OrgID,
-		Limit:  limit,
-		Offset: int32(input.Skip),
-	})
-	if err != nil {
-		return nil, err
-	}
-	total, err := r.q.CountOrgRoles(ctx, orgdb.CountOrgRolesParams{OrgID: input.OrgID})
-	if err != nil {
-		return nil, err
-	}
-	roles := make([]domain.OrgRole, len(rows))
-	for i, row := range rows {
-		roles[i] = *orgRoleToDomain(row)
-	}
-	return &domain.ListOrgRolesResult{Items: roles, Total: int(total)}, nil
 }
 
 // ── OrgMember CRUD ─────────────────────────────────────────────────
@@ -286,32 +223,32 @@ func (r *orgRepo) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInp
 func (r *orgRepo) CreateOrgMember(ctx context.Context, input domain.CreateOrgMemberInput) (*domain.OrgMember, error) {
 	isMainContact := input.IsMainContact
 	row, err := r.q.InsertOrgMember(ctx, orgdb.InsertOrgMemberParams{
-		CreatedByID:   ptrString(input.CreatedByID),
+		CreatedByID:   val.PtrStr(input.CreatedByID),
 		OrgID:         input.OrgID,
 		UserID:        input.UserID,
 		RoleID:        input.RoleID,
-		JobTitle:      ptrString(input.JobTitle),
+		JobTitle:      val.PtrStr(input.JobTitle),
 		IsMainContact: &isMainContact,
 	})
 	if err != nil {
-		if isUniqueViolation(err) {
-			return nil, domain.ErrOrgMemberAlreadyExists
+		if database.IsUniqueViolation(err) {
+			return nil, errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil)
 		}
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgMemberNotFound
+		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
 	return orgMemberToDomain(row), nil
 }
 
-func (r *orgRepo) GetOrgMemberByID(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
-	row, err := r.q.GetOrgMemberByID(ctx, orgdb.GetOrgMemberByIDParams{ID: memberID, OrgID: orgID})
+func (r *orgRepo) GetOrgMemberByIDForWrite(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
+	row, err := r.q.GetOrgMemberByIDForWrite(ctx, orgdb.GetOrgMemberByIDForWriteParams{ID: memberID, OrgID: orgID})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgMemberNotFound
+		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
 	return orgMemberToDomain(row), nil
 }
@@ -322,15 +259,15 @@ func (r *orgRepo) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMem
 		ID:            input.MemberID,
 		OrgID:         input.OrgID,
 		RoleID:        input.RoleID,
-		JobTitle:      ptrString(input.JobTitle),
+		JobTitle:      val.PtrStr(input.JobTitle),
 		IsMainContact: &isMainContact,
-		UpdatedByID:   ptrString(input.UpdatedByID),
+		UpdatedByID:   val.PtrStr(input.UpdatedByID),
 	})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgMemberNotFound
+		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
 	return orgMemberToDomain(row), nil
 }
@@ -339,37 +276,13 @@ func (r *orgRepo) SoftDeleteOrgMember(ctx context.Context, orgID, memberID strin
 	row, err := r.q.SoftDeleteOrgMember(ctx, orgdb.SoftDeleteOrgMemberParams{
 		ID:          memberID,
 		OrgID:       orgID,
-		UpdatedByID: ptrString(deletedByID),
+		UpdatedByID: val.PtrStr(deletedByID),
 	})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgMemberNotFound
+		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
 	return orgMemberToDomain(row), nil
-}
-
-func (r *orgRepo) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) (*domain.ListOrgMembersResult, error) {
-	limit := int32(input.Limit)
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := r.q.ListOrgMembers(ctx, orgdb.ListOrgMembersParams{
-		OrgID:  input.OrgID,
-		Limit:  limit,
-		Offset: int32(input.Skip),
-	})
-	if err != nil {
-		return nil, err
-	}
-	total, err := r.q.CountOrgMembers(ctx, orgdb.CountOrgMembersParams{OrgID: input.OrgID})
-	if err != nil {
-		return nil, err
-	}
-	members := make([]domain.OrgMember, len(rows))
-	for i, row := range rows {
-		members[i] = *orgMemberToDomain(row)
-	}
-	return &domain.ListOrgMembersResult{Items: members, Total: int(total)}, nil
 }

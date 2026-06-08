@@ -2,12 +2,14 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
-	mock_org_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain/mock"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+	mock_org_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -17,39 +19,52 @@ func TestQuery_GetOrgRole(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *Query
-		mockRepo *mock_org_domain.MockOrgRepository
+		sut    *Query
+		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
+		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      NewQuery(mockRepo),
-			mockRepo: mockRepo,
+			sut:    NewQuery(mockDB),
+			mockDB: mockDB,
 		}
 	}
 
-	t.Run("return error when role not found", func(t *testing.T) {
+	t.Run("return error when db fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrgRoleByID(ctx, "org-1", "role-1").Return(nil, domain.ErrOrgRoleNotFound)
+		s.mockDB.EXPECT().GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: "role-1", OrgID: "org-1"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.GetOrgRole(ctx, "org-1", "role-1")
 		// assert
 		assert.Nil(t, out)
-		assert.ErrorIs(t, err, domain.ErrOrgRoleNotFound)
+		assert.Error(t, err)
+	})
+
+	t.Run("return not found when row is nil", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		s.mockDB.EXPECT().GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: "role-1", OrgID: "org-1"}).Return(nil, nil)
+		// act
+		out, err := s.sut.GetOrgRole(ctx, "org-1", "role-1")
+		// assert
+		assert.Nil(t, out)
+		assert.True(t, errs.IsNotFoundError(err))
 	})
 
 	t.Run("return role when found", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		expected := &domain.OrgRole{ID: "role-1", OrgID: "org-1", Name: "Admin"}
-		s.mockRepo.EXPECT().GetOrgRoleByID(ctx, "org-1", "role-1").Return(expected, nil)
+		row := &orgdb.OrgRole{ID: "role-1", OrgID: "org-1", Name: "Admin"}
+		s.mockDB.EXPECT().GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: "role-1", OrgID: "org-1"}).Return(row, nil)
 		// act
 		out, err := s.sut.GetOrgRole(ctx, "org-1", "role-1")
 		// assert
 		assert.Nil(t, err)
-		assert.Equal(t, expected, out)
+		assert.Equal(t, "role-1", out.ID)
+		assert.Equal(t, "Admin", out.Name)
 	})
 }

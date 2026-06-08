@@ -3,7 +3,6 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 > **Every change must be tested before shipping. If no test exists for the changed behavior, write one.**
-> **After any edit, run `just check` to verify (gazelle + build + test all).**
 > **After editing any `.proto` file, run `just proto` to regenerate the stubs.**
 > **Before writing Go code, read `.claude/rules/go-code-style.md`.**
 > **Before writing Go tests, read `.claude/rules/go-test-style.md`.**

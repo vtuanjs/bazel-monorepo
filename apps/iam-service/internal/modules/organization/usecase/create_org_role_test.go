@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	mock_org_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"go.uber.org/mock/gomock"
 )
 
@@ -16,6 +17,7 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, false)
 
 	type testSuite struct {
 		sut      *Command
@@ -34,7 +36,7 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateOrgRoleInput{OrgID: "org-1", Name: "Admin"}
-		s.mockRepo.EXPECT().CreateOrgRole(ctx, in).Return(nil, errors.New("db error"))
+		s.mockRepo.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{OrgID: "org-1", Name: "Admin", CreatedByID: "actor-1"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.CreateOrgRole(ctx, in)
 		// assert
@@ -48,7 +50,7 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.CreateOrgRoleInput{OrgID: "org-1", Name: "Admin"}
 		expected := &domain.OrgRole{ID: "role-1", Name: "Admin", OrgID: "org-1"}
-		s.mockRepo.EXPECT().CreateOrgRole(ctx, in).Return(expected, nil)
+		s.mockRepo.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{OrgID: "org-1", Name: "Admin", CreatedByID: "actor-1"}).Return(expected, nil)
 		// act
 		out, err := s.sut.CreateOrgRole(ctx, in)
 		// assert

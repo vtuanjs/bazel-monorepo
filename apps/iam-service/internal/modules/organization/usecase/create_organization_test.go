@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	mock_org_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"go.uber.org/mock/gomock"
 )
 
@@ -16,6 +17,7 @@ func TestCommand_CreateOrganization(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, false)
 
 	type testSuite struct {
 		sut      *Command
@@ -34,7 +36,7 @@ func TestCommand_CreateOrganization(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateOrganizationInput{Code: "ORG001", Name: "Org"}
-		s.mockRepo.EXPECT().CreateOrganization(ctx, in).Return(nil, errors.New("db error"))
+		s.mockRepo.EXPECT().CreateOrganization(ctx, domain.CreateOrganizationInput{Code: "ORG001", Name: "Org", CreatedByID: "actor-1"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.CreateOrganization(ctx, in)
 		// assert
@@ -48,7 +50,7 @@ func TestCommand_CreateOrganization(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.CreateOrganizationInput{Code: "ORG001", Name: "Org"}
 		expected := &domain.Organization{ID: "org-1", Name: "Org"}
-		s.mockRepo.EXPECT().CreateOrganization(ctx, in).Return(expected, nil)
+		s.mockRepo.EXPECT().CreateOrganization(ctx, domain.CreateOrganizationInput{Code: "ORG001", Name: "Org", CreatedByID: "actor-1"}).Return(expected, nil)
 		// act
 		out, err := s.sut.CreateOrganization(ctx, in)
 		// assert

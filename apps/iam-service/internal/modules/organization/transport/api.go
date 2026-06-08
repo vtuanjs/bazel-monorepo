@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	orgapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 )
@@ -24,6 +24,34 @@ func NewHandler(cmd *orgapp.Command, qry *orgapp.Query) *Handler {
 
 // ── helpers ────────────────────────────────────────────────────────
 
+// orgRowToMsg converts a db row (query path) to proto message.
+func orgRowToMsg(o *orgdb.Organization) *iamv1.OrganizationMessage {
+	msg := &iamv1.OrganizationMessage{
+		Id:        o.ID,
+		Code:      o.Code,
+		Name:      o.Name,
+		Locked:    o.Locked,
+		CreatedAt: o.CreatedAt.String(),
+	}
+	if o.LogoUrl != nil {
+		msg.LogoUrl = *o.LogoUrl
+	}
+	if o.Metadata != nil && len(*o.Metadata) > 0 {
+		msg.Metadata = string(*o.Metadata)
+	}
+	if o.Address != nil {
+		msg.Address = *o.Address
+	}
+	if o.OwnerID != nil {
+		msg.OwnerId = *o.OwnerID
+	}
+	if o.UpdatedAt != nil {
+		msg.UpdatedAt = o.UpdatedAt.String()
+	}
+	return msg
+}
+
+// toOrgMsg converts a domain org (command path) to proto message.
 func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 	msg := &iamv1.OrganizationMessage{
 		Id:        o.ID,
@@ -50,6 +78,25 @@ func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 	return msg
 }
 
+// orgRoleRowToMsg converts a db row (query path) to proto message.
+func orgRoleRowToMsg(r *orgdb.OrgRole) *iamv1.OrgRoleMessage {
+	msg := &iamv1.OrgRoleMessage{
+		Id:        r.ID,
+		Name:      r.Name,
+		IsSystem:  r.IsSystem,
+		OrgId:     r.OrgID,
+		CreatedAt: r.CreatedAt.String(),
+	}
+	if r.Description != nil {
+		msg.Description = *r.Description
+	}
+	if r.UpdatedAt != nil {
+		msg.UpdatedAt = r.UpdatedAt.String()
+	}
+	return msg
+}
+
+// toOrgRoleMsg converts a domain role (command path) to proto message.
 func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
 	msg := &iamv1.OrgRoleMessage{
 		Id:        r.ID,
@@ -67,13 +114,15 @@ func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
 	return msg
 }
 
-func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
+// orgMemberRowToMsg converts a db row (query path) to proto message.
+func orgMemberRowToMsg(m *orgdb.OrgMember) *iamv1.OrgMemberMessage {
 	msg := &iamv1.OrgMemberMessage{
-		Id:       m.ID,
-		OrgId:    m.OrgID,
-		UserId:   m.UserID,
-		RoleId:   m.RoleID,
-		Disabled: m.Disabled,
+		Id:        m.ID,
+		OrgId:     m.OrgID,
+		UserId:    m.UserID,
+		RoleId:    m.RoleID,
+		Disabled:  m.Disabled,
+		CreatedAt: m.CreatedAt.String(),
 	}
 	if m.JobTitle != nil {
 		msg.JobTitle = *m.JobTitle
@@ -81,7 +130,28 @@ func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
 	if m.IsMainContact != nil {
 		msg.IsMainContact = *m.IsMainContact
 	}
-	msg.CreatedAt = m.CreatedAt.String()
+	if m.UpdatedAt != nil {
+		msg.UpdatedAt = m.UpdatedAt.String()
+	}
+	return msg
+}
+
+// toOrgMemberMsg converts a domain member (command path) to proto message.
+func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
+	msg := &iamv1.OrgMemberMessage{
+		Id:        m.ID,
+		OrgId:     m.OrgID,
+		UserId:    m.UserID,
+		RoleId:    m.RoleID,
+		Disabled:  m.Disabled,
+		CreatedAt: m.CreatedAt.String(),
+	}
+	if m.JobTitle != nil {
+		msg.JobTitle = *m.JobTitle
+	}
+	if m.IsMainContact != nil {
+		msg.IsMainContact = *m.IsMainContact
+	}
 	if m.UpdatedAt != nil {
 		msg.UpdatedAt = m.UpdatedAt.String()
 	}
@@ -102,7 +172,6 @@ func (h *Handler) CreateOrganization(
 	ctx context.Context,
 	req *connect.Request[iamv1.CreateOrganizationRequest],
 ) (*connect.Response[iamv1.CreateOrganizationResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
 	org, err := h.cmd.CreateOrganization(ctx, domain.CreateOrganizationInput{
 		Code:           req.Msg.Code,
 		Name:           req.Msg.Name,
@@ -112,7 +181,6 @@ func (h *Handler) CreateOrganization(
 		AdminEmail:     req.Msg.AdminEmail,
 		AdminFirstName: req.Msg.AdminFirstName,
 		AdminLastName:  req.Msg.AdminLastName,
-		CreatedByID:    userID,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -124,14 +192,12 @@ func (h *Handler) UpdateOrganization(
 	ctx context.Context,
 	req *connect.Request[iamv1.UpdateOrganizationRequest],
 ) (*connect.Response[iamv1.UpdateOrganizationResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
 	org, err := h.cmd.UpdateOrganization(ctx, domain.UpdateOrganizationInput{
-		ID:          req.Msg.Id,
-		Name:        req.Msg.Name,
-		LogoURL:     req.Msg.LogoUrl,
-		Address:     req.Msg.Address,
-		Metadata:    req.Msg.Metadata,
-		UpdatedByID: userID,
+		ID:       req.Msg.Id,
+		Name:     req.Msg.Name,
+		LogoURL:  req.Msg.LogoUrl,
+		Address:  req.Msg.Address,
+		Metadata: req.Msg.Metadata,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -143,8 +209,7 @@ func (h *Handler) DeleteOrganization(
 	ctx context.Context,
 	req *connect.Request[iamv1.DeleteOrganizationRequest],
 ) (*connect.Response[iamv1.DeleteOrganizationResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
-	org, err := h.cmd.DeleteOrganization(ctx, req.Msg.Id, userID)
+	org, err := h.cmd.DeleteOrganization(ctx, req.Msg.Id)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -159,7 +224,7 @@ func (h *Handler) GetOrganization(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&iamv1.GetOrganizationResponse{Organization: toOrgMsg(org)})
+	return api.ResOK(&iamv1.GetOrganizationResponse{Organization: orgRowToMsg(org)})
 }
 
 func (h *Handler) ListOrganizations(
@@ -178,20 +243,20 @@ func (h *Handler) ListOrganizations(
 	if limit <= 0 {
 		limit = 50
 	}
-	result, err := h.qry.ListOrganizations(ctx, domain.ListOrganizationsInput{
+	rows, total, err := h.qry.ListOrganizations(ctx, domain.ListOrganizationsInput{
 		Skip:  skip,
 		Limit: limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	msgs := make([]*iamv1.OrganizationMessage, len(result.Items))
-	for i := range result.Items {
-		msgs[i] = toOrgMsg(&result.Items[i])
+	msgs := make([]*iamv1.OrganizationMessage, len(rows))
+	for i, row := range rows {
+		msgs[i] = orgRowToMsg(row)
 	}
 	return api.ResOK(&iamv1.ListOrganizationsResponse{
 		Organizations: msgs,
-		Pagination:    paginationResponse(result.Total, skip, limit),
+		Pagination:    paginationResponse(int(total), skip, limit),
 	})
 }
 
@@ -201,12 +266,10 @@ func (h *Handler) CreateOrgRole(
 	ctx context.Context,
 	req *connect.Request[iamv1.CreateOrgRoleRequest],
 ) (*connect.Response[iamv1.CreateOrgRoleResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
 	role, err := h.cmd.CreateOrgRole(ctx, domain.CreateOrgRoleInput{
 		OrgID:       req.Msg.OrgId,
 		Name:        req.Msg.Name,
 		Description: req.Msg.Description,
-		CreatedByID: userID,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -218,13 +281,11 @@ func (h *Handler) UpdateOrgRole(
 	ctx context.Context,
 	req *connect.Request[iamv1.UpdateOrgRoleRequest],
 ) (*connect.Response[iamv1.UpdateOrgRoleResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
 	role, err := h.cmd.UpdateOrgRole(ctx, domain.UpdateOrgRoleInput{
 		OrgID:       req.Msg.OrgId,
 		RoleID:      req.Msg.RoleId,
 		Name:        req.Msg.Name,
 		Description: req.Msg.Description,
-		UpdatedByID: userID,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -236,8 +297,7 @@ func (h *Handler) DeleteOrgRole(
 	ctx context.Context,
 	req *connect.Request[iamv1.DeleteOrgRoleRequest],
 ) (*connect.Response[iamv1.DeleteOrgRoleResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
-	role, err := h.cmd.DeleteOrgRole(ctx, req.Msg.OrgId, req.Msg.RoleId, userID)
+	role, err := h.cmd.DeleteOrgRole(ctx, req.Msg.OrgId, req.Msg.RoleId)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -252,7 +312,7 @@ func (h *Handler) GetOrgRole(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&iamv1.GetOrgRoleResponse{Role: toOrgRoleMsg(role)})
+	return api.ResOK(&iamv1.GetOrgRoleResponse{Role: orgRoleRowToMsg(role)})
 }
 
 func (h *Handler) ListOrgRoles(
@@ -271,7 +331,7 @@ func (h *Handler) ListOrgRoles(
 	if limit <= 0 {
 		limit = 50
 	}
-	result, err := h.qry.ListOrgRoles(ctx, domain.ListOrgRolesInput{
+	rows, total, err := h.qry.ListOrgRoles(ctx, domain.ListOrgRolesInput{
 		OrgID: req.Msg.OrgId,
 		Skip:  skip,
 		Limit: limit,
@@ -279,13 +339,13 @@ func (h *Handler) ListOrgRoles(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	msgs := make([]*iamv1.OrgRoleMessage, len(result.Items))
-	for i := range result.Items {
-		msgs[i] = toOrgRoleMsg(&result.Items[i])
+	msgs := make([]*iamv1.OrgRoleMessage, len(rows))
+	for i, row := range rows {
+		msgs[i] = orgRoleRowToMsg(row)
 	}
 	return api.ResOK(&iamv1.ListOrgRolesResponse{
 		Roles:      msgs,
-		Pagination: paginationResponse(result.Total, skip, limit),
+		Pagination: paginationResponse(int(total), skip, limit),
 	})
 }
 
@@ -295,14 +355,12 @@ func (h *Handler) CreateOrgMember(
 	ctx context.Context,
 	req *connect.Request[iamv1.CreateOrgMemberRequest],
 ) (*connect.Response[iamv1.CreateOrgMemberResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
 	member, err := h.cmd.CreateOrgMember(ctx, domain.CreateOrgMemberInput{
 		OrgID:         req.Msg.OrgId,
 		UserID:        req.Msg.UserId,
 		RoleID:        req.Msg.RoleId,
 		JobTitle:      req.Msg.JobTitle,
 		IsMainContact: req.Msg.IsMainContact,
-		CreatedByID:   userID,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -314,14 +372,12 @@ func (h *Handler) UpdateOrgMember(
 	ctx context.Context,
 	req *connect.Request[iamv1.UpdateOrgMemberRequest],
 ) (*connect.Response[iamv1.UpdateOrgMemberResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
 	member, err := h.cmd.UpdateOrgMember(ctx, domain.UpdateOrgMemberInput{
 		OrgID:         req.Msg.OrgId,
 		MemberID:      req.Msg.MemberId,
 		RoleID:        req.Msg.RoleId,
 		JobTitle:      req.Msg.JobTitle,
 		IsMainContact: req.Msg.IsMainContact,
-		UpdatedByID:   userID,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -333,8 +389,7 @@ func (h *Handler) DeleteOrgMember(
 	ctx context.Context,
 	req *connect.Request[iamv1.DeleteOrgMemberRequest],
 ) (*connect.Response[iamv1.DeleteOrgMemberResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
-	member, err := h.cmd.DeleteOrgMember(ctx, req.Msg.OrgId, req.Msg.MemberId, userID)
+	member, err := h.cmd.DeleteOrgMember(ctx, req.Msg.OrgId, req.Msg.MemberId)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -349,7 +404,7 @@ func (h *Handler) GetOrgMember(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&iamv1.GetOrgMemberResponse{Member: toOrgMemberMsg(member)})
+	return api.ResOK(&iamv1.GetOrgMemberResponse{Member: orgMemberRowToMsg(member)})
 }
 
 func (h *Handler) ListOrgMembers(
@@ -368,7 +423,7 @@ func (h *Handler) ListOrgMembers(
 	if limit <= 0 {
 		limit = 50
 	}
-	result, err := h.qry.ListOrgMembers(ctx, domain.ListOrgMembersInput{
+	rows, total, err := h.qry.ListOrgMembers(ctx, domain.ListOrgMembersInput{
 		OrgID: req.Msg.OrgId,
 		Skip:  skip,
 		Limit: limit,
@@ -376,12 +431,12 @@ func (h *Handler) ListOrgMembers(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	msgs := make([]*iamv1.OrgMemberMessage, len(result.Items))
-	for i := range result.Items {
-		msgs[i] = toOrgMemberMsg(&result.Items[i])
+	msgs := make([]*iamv1.OrgMemberMessage, len(rows))
+	for i, row := range rows {
+		msgs[i] = orgMemberRowToMsg(row)
 	}
 	return api.ResOK(&iamv1.ListOrgMembersResponse{
 		Members:    msgs,
-		Pagination: paginationResponse(result.Total, skip, limit),
+		Pagination: paginationResponse(int(total), skip, limit),
 	})
 }

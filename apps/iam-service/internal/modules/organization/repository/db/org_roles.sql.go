@@ -80,6 +80,55 @@ func (q *Queries) GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) 
 	return &i, err
 }
 
+const getOrgRoleByIDForWrite = `-- name: GetOrgRoleByIDForWrite :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    is_system,
+    org_id,
+    description
+FROM org_roles
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetOrgRoleByIDForWriteParams struct {
+	ID    string
+	OrgID string
+}
+
+func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, arg GetOrgRoleByIDForWriteParams) (*OrgRole, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByIDForWrite")
+	defer span.End()
+	row := q.db.QueryRow(ctx, getOrgRoleByIDForWrite, arg.ID, arg.OrgID)
+	var i OrgRole
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Name,
+		&i.IsSystem,
+		&i.OrgID,
+		&i.Description,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
 const insertOrgRole = `-- name: InsertOrgRole :one
 INSERT INTO org_roles (
     id, created_by_id, name, is_system, org_id, description

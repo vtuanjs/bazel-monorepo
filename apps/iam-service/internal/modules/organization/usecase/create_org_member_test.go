@@ -2,12 +2,15 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	mock_org_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -15,6 +18,7 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, false)
 
 	type testSuite struct {
 		sut      *Command
@@ -33,12 +37,25 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
-		s.mockRepo.EXPECT().CreateOrgMember(ctx, in).Return(nil, domain.ErrOrgMemberAlreadyExists)
+		s.mockRepo.EXPECT().CreateOrgMember(ctx, domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedByID: "actor-1"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.CreateOrgMember(ctx, in)
 		// assert
 		assert.Nil(t, out)
-		assert.ErrorIs(t, err, domain.ErrOrgMemberAlreadyExists)
+		assert.Error(t, err)
+	})
+
+	t.Run("return error when member already exists", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
+		s.mockRepo.EXPECT().CreateOrgMember(ctx, domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedByID: "actor-1"}).Return(nil, errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil))
+		// act
+		out, err := s.sut.CreateOrgMember(ctx, in)
+		// assert
+		assert.Nil(t, out)
+		assert.True(t, errs.IsDuplicateError(err))
 	})
 
 	t.Run("return member when created successfully", func(t *testing.T) {
@@ -47,7 +64,7 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
 		expected := &domain.OrgMember{ID: "member-1", OrgID: "org-1", UserID: "user-1"}
-		s.mockRepo.EXPECT().CreateOrgMember(ctx, in).Return(expected, nil)
+		s.mockRepo.EXPECT().CreateOrgMember(ctx, domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedByID: "actor-1"}).Return(expected, nil)
 		// act
 		out, err := s.sut.CreateOrgMember(ctx, in)
 		// assert

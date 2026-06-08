@@ -114,3 +114,24 @@ LIMIT $2 OFFSET $3;
 
 -- name: CountOrgMembers :one
 SELECT COUNT(*) FROM org_members WHERE org_id = $1 AND deleted_at IS NULL;
+
+-- name: GetOrgMemberByIDForWrite :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+FROM org_members
+WHERE id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+LIMIT 1;

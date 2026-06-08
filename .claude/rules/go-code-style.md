@@ -65,6 +65,27 @@ Validation, invariants, and rules belong in `domain/<module>.go`. Usecases must 
 
 A usecase sequences calls to domain functions and repository/db methods. It must not contain `if`/`switch` that encode business rules.
 
+### Current user ID belongs in the usecase, not the transport
+
+Never extract the actor identity in the transport handler and pass it as a parameter. The usecase is responsible for reading it from context:
+
+```go
+// wrong — transport extracts and passes userID
+func (h *Handler) CreateOrgRole(ctx context.Context, req *connect.Request[...]) (...) {
+    userID := cserver.UserIDFromCtx(ctx)
+    h.cmd.CreateOrgRole(ctx, domain.CreateOrgRoleInput{..., CreatedByID: userID})
+}
+
+// correct — usecase reads from context
+func (c *Command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleInput) (*domain.OrgRole, error) {
+    input.CreatedByID = cserver.UserIDFromCtx(ctx)
+    return c.repo.CreateOrgRole(ctx, input)
+}
+```
+
+- Input DTOs must not include `CreatedByID`/`UpdatedByID`/`DeletedByID` as fields the caller sets — the usecase sets them internally
+- In tests, inject the actor via `cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, false)` and assert the full struct (including the actor field) in mock expectations
+
 ### Read path — call `db/` Querier directly
 
 For queries, usecases call the sqlc-generated `db/Querier` directly. Do not route reads through `repository/postgres.go` — the extra indirection adds no value for reads.
