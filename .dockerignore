@@ -8,7 +8,5 @@ bazel-*
 deploy/
 docs/
 proto/
-apps/api-gateway/
-apps/payments/
-apps/identity/
+apps/iam-service/
 libs/go/
