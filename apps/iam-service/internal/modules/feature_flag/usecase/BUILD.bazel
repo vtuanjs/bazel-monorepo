@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "usecase",
@@ -16,6 +16,29 @@ go_library(
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
         "//apps/iam-service/internal/modules/feature_flag/domain",
+        "//libs/go/cserver",
         "//libs/go/errs",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "add_orgs_test.go",
+        "get_feature_flag_org_ids_test.go",
+        "get_feature_flag_test.go",
+        "is_enabled_test.go",
+        "list_feature_flags_test.go",
+        "remove_orgs_test.go",
+        "update_feature_flag_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/iam-service/internal/modules/feature_flag/domain",
+        "//apps/iam-service/internal/modules/feature_flag/domain/mock",
+        "//libs/go/cserver",
+        "//libs/go/errs",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
     ],
 )

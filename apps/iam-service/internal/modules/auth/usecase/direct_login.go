@@ -9,7 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (c *Command) RefreshLogin(ctx context.Context, in authdomain.LoginInput) (*authdomain.RefreshLoginOutput, error) {
+func (c *Command) DirectLogin(ctx context.Context, in authdomain.LoginInput) (*authdomain.DirectLoginOutput, error) {
 	u, err := c.users.FindByEmail(ctx, in.Username)
 	if err != nil {
 		return nil, userdomain.ErrInvalidCredentials
@@ -24,7 +24,7 @@ func (c *Command) RefreshLogin(ctx context.Context, in authdomain.LoginInput) (*
 	if err != nil {
 		return nil, err
 	}
-	return &authdomain.RefreshLoginOutput{
+	return &authdomain.DirectLoginOutput{
 		ID:                  u.ID,
 		Name:                u.Name,
 		Email:               u.Email,

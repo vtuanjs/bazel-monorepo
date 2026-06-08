@@ -5,6 +5,7 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
 type ffRepo struct{ q ffdb.Querier }
@@ -48,7 +49,7 @@ func (r *ffRepo) GetByID(ctx context.Context, id string) (*domain.FeatureFlag, e
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrFeatureFlagNotFound
+		return nil, errs.NewNotFoundError("FEATURE_FLAG_NOT_FOUND", "feature flag not found", nil)
 	}
 	return toDomain(row), nil
 }
@@ -59,7 +60,7 @@ func (r *ffRepo) GetByName(ctx context.Context, name string) (*domain.FeatureFla
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrFeatureFlagNotFound
+		return nil, errs.NewNotFoundError("FEATURE_FLAG_NOT_FOUND", "feature flag not found", nil)
 	}
 	return toDomain(row), nil
 }
@@ -76,7 +77,7 @@ func (r *ffRepo) Update(ctx context.Context, input domain.UpdateFeatureFlagInput
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrFeatureFlagNotFound
+		return nil, errs.NewNotFoundError("FEATURE_FLAG_NOT_FOUND", "feature flag not found", nil)
 	}
 	return toDomain(row), nil
 }

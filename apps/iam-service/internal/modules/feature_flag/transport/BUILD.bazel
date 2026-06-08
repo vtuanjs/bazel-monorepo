@@ -10,7 +10,6 @@ go_library(
         "//apps/iam-service/internal/modules/feature_flag/usecase",
         "//libs/go/api",
         "//libs/go/buf/iam/v1:iam",
-        "//libs/go/cserver",
         "@com_connectrpc_connect//:connect",
     ],
 )

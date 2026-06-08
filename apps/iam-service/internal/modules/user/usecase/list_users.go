@@ -12,11 +12,11 @@ func (q *Query) List(ctx context.Context, in domain.ListInput) ([]*domain.UserOu
 		limit = 50
 	}
 	users, total, err := q.Users.List(ctx, domain.ListParams{
-		IsInternal: in.IsInternal,
-		Activated:  in.Activated,
-		Locked:     in.Locked,
-		Skip:       skip,
-		Limit:      limit,
+		Role:      in.Role,
+		Activated: in.Activated,
+		Locked:    in.Locked,
+		Skip:      skip,
+		Limit:     limit,
 	})
 	if err != nil {
 		return nil, 0, err

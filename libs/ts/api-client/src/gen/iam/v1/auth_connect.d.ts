@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GenerateTokenRequest, GenerateTokenResponse, LoginByCodeRequest, LoginByCodeResponse, LoginCodeRequest, LoginCodeResponse, LoginRequest, LoginResponse, LogoutRequest, LogoutResponse, RefreshLoginRequest, RefreshLoginResponse } from "./auth_pb.js";
+import { DirectLoginRequest, DirectLoginResponse, ExchangeTokenRequest, ExchangeTokenResponse, GenerateTokenRequest, GenerateTokenResponse, LoginByCodeRequest, LoginByCodeResponse, LoginRequest, LoginResponse, LogoutRequest, LogoutResponse } from "./auth_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -22,15 +22,6 @@ export declare const AuthService: {
       readonly kind: MethodKind.Unary,
     },
     /**
-     * @generated from rpc iam.v1.AuthService.LoginCode
-     */
-    readonly loginCode: {
-      readonly name: "LoginCode",
-      readonly I: typeof LoginCodeRequest,
-      readonly O: typeof LoginCodeResponse,
-      readonly kind: MethodKind.Unary,
-    },
-    /**
      * @generated from rpc iam.v1.AuthService.LoginByCode
      */
     readonly loginByCode: {
@@ -40,12 +31,12 @@ export declare const AuthService: {
       readonly kind: MethodKind.Unary,
     },
     /**
-     * @generated from rpc iam.v1.AuthService.RefreshLogin
+     * @generated from rpc iam.v1.AuthService.DirectLogin
      */
-    readonly refreshLogin: {
-      readonly name: "RefreshLogin",
-      readonly I: typeof RefreshLoginRequest,
-      readonly O: typeof RefreshLoginResponse,
+    readonly directLogin: {
+      readonly name: "DirectLogin",
+      readonly I: typeof DirectLoginRequest,
+      readonly O: typeof DirectLoginResponse,
       readonly kind: MethodKind.Unary,
     },
     /**
@@ -55,6 +46,15 @@ export declare const AuthService: {
       readonly name: "GenerateToken",
       readonly I: typeof GenerateTokenRequest,
       readonly O: typeof GenerateTokenResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc iam.v1.AuthService.ExchangeToken
+     */
+    readonly exchangeToken: {
+      readonly name: "ExchangeToken",
+      readonly I: typeof ExchangeTokenRequest,
+      readonly O: typeof ExchangeTokenResponse,
       readonly kind: MethodKind.Unary,
     },
     /**

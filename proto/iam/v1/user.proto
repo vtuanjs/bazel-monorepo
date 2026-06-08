@@ -8,7 +8,7 @@ import "iam/v1/common.proto";
 
 message UserMessage {
   string id                   = 1;
-  bool   is_internal          = 2;
+  string role                 = 2;
   string email                = 3;
   string salutation           = 4;
   string first_name           = 5;
@@ -37,7 +37,7 @@ service UserService {
   rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse) {}
   rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse) {}
 
-  // JWT + is_internal
+  // JWT + role
   rpc ListUsers(ListUsersRequest)       returns (ListUsersResponse) {}
   rpc GetUser(GetUserRequest)           returns (GetUserResponse) {}
   rpc ActivateUser(ActivateUserRequest) returns (ActivateUserResponse) {}
@@ -102,9 +102,9 @@ message ChangePasswordResponse {
 }
 
 message UserFilter {
-  bool is_internal = 1;
-  bool activated   = 2;
-  bool locked      = 3;
+  string role      = 1;
+  bool   activated = 2;
+  bool   locked    = 3;
 }
 
 message ListUsersRequest {

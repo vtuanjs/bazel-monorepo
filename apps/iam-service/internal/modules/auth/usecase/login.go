@@ -2,11 +2,13 @@ package usecase
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"time"
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
-	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 func (c *Command) Login(ctx context.Context, in authdomain.LoginInput) (*authdomain.LoginOutput, error) {
@@ -20,17 +22,18 @@ func (c *Command) Login(ctx context.Context, in authdomain.LoginInput) (*authdom
 	if err := sharedcrypto.Verify(in.Password, u.Password); err != nil {
 		return nil, userdomain.ErrInvalidCredentials
 	}
-	access, err := c.issueAccessToken(ctx, u)
-	if err != nil {
-		return nil, err
-	}
+	b := make([]byte, 32)
+	_, _ = rand.Read(b)
+	code := base64.URLEncoding.EncodeToString(b)
+	expiresAt := time.Now().UTC().Add(5 * time.Minute)
+	_ = c.users.SaveCode(ctx, &userdomain.UserCode{
+		UserID:    u.ID,
+		Code:      code,
+		Kind:      userdomain.CodeKindLoginCode,
+		ExpiresAt: expiresAt,
+	})
 	return &authdomain.LoginOutput{
-		ID:                 u.ID,
-		Name:               u.Name,
-		Email:              u.Email,
-		Token:              access.Token,
-		Expired:            access.ExpiresAt.UnixMilli(),
-		Role:               val.DerefStr(u.Role, ""),
-		ChangePassRequired: u.ChangePassRequired,
+		Code:    code,
+		Expired: expiresAt.UnixMilli(),
 	}, nil
 }

@@ -11,6 +11,7 @@ go_library(
         "//libs/go/api",
         "//libs/go/buf/iam/v1:iam",
         "//libs/go/cserver",
+        "//libs/go/val",
         "@com_connectrpc_connect//:connect",
     ],
 )

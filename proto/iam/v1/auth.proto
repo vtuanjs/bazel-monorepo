@@ -14,32 +14,18 @@ message CurrentDeviceMessage {
 
 service AuthService {
   rpc Login(LoginRequest)                 returns (LoginResponse) {}
-  rpc LoginCode(LoginCodeRequest)         returns (LoginCodeResponse) {}
   rpc LoginByCode(LoginByCodeRequest)     returns (LoginByCodeResponse) {}
-  rpc RefreshLogin(RefreshLoginRequest)   returns (RefreshLoginResponse) {}
+  rpc DirectLogin(DirectLoginRequest)     returns (DirectLoginResponse) {}
   rpc GenerateToken(GenerateTokenRequest) returns (GenerateTokenResponse) {}
+  rpc ExchangeToken(ExchangeTokenRequest) returns (ExchangeTokenResponse) {}
   rpc Logout(LogoutRequest)               returns (LogoutResponse) {}
 }
 
 message LoginRequest {
-  string username = 1; // email
-  string password = 2;
-}
-message LoginResponse {
-  string id                   = 1;
-  string name                 = 2;
-  string email                = 3;
-  string token                = 4;
-  int64  expired              = 5; // Unix ms
-  string role                 = 6;
-  bool   change_pass_required = 7;
-}
-
-message LoginCodeRequest {
   string username = 1;
   string password = 2;
 }
-message LoginCodeResponse {
+message LoginResponse {
   string code    = 1; // base64-encoded
   int64  expired = 2; // Unix ms
 }
@@ -47,23 +33,32 @@ message LoginCodeResponse {
 message LoginByCodeRequest {
   string code = 1;
 }
+message OrgInfo {
+  string id       = 1;
+  string name     = 2;
+  string code     = 3;
+  string logo_url = 4;
+}
 message LoginByCodeResponse {
-  string id                   = 1;
-  string name                 = 2;
-  string email                = 3;
-  string token                = 4;
-  int64  expired              = 5;
-  string role                 = 6;
-  bool   change_pass_required = 7;
+  string id                    = 1;
+  string name                  = 2;
+  string email                 = 3;
+  string token                 = 4;
+  int64  expired               = 5;
+  string role                  = 6;
+  bool   change_pass_required  = 7;
+  repeated OrgInfo orgs        = 8;
+  string refresh_token         = 9;
+  int64  refresh_token_expired = 10; // Unix ms
 }
 
-// RefreshLogin = "login with persistent session" — returns both access + refresh tokens.
+// DirectLogin = "login with persistent session" — returns both access + refresh tokens.
 // Use GenerateToken to silently rotate tokens once a refresh token exists.
-message RefreshLoginRequest {
+message DirectLoginRequest {
   string username = 1;
   string password = 2;
 }
-message RefreshLoginResponse {
+message DirectLoginResponse {
   string id                    = 1;
   string name                  = 2;
   string email                 = 3;
@@ -79,6 +74,17 @@ message GenerateTokenRequest {
   string refresh_token = 1;
 }
 message GenerateTokenResponse {
+  string access_token             = 1;
+  int64  access_token_expires_at  = 2; // Unix ms
+  string refresh_token            = 3;
+  int64  refresh_token_expires_at = 4; // Unix ms
+}
+
+message ExchangeTokenRequest {
+  string access_token = 1;
+  string org_code     = 2;
+}
+message ExchangeTokenResponse {
   string access_token             = 1;
   int64  access_token_expires_at  = 2; // Unix ms
   string refresh_token            = 3;

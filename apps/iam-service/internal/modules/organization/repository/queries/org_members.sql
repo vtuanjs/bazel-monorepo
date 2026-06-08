@@ -1,3 +1,24 @@
+-- name: GetOrgMemberByUserAndOrg :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+FROM org_members
+WHERE user_id = $1
+  AND org_id = $2
+  AND deleted_at IS NULL
+LIMIT 1;
+
 -- name: InsertOrgMember :one
 INSERT INTO org_members (
     id, created_by_id, org_id, user_id, role_id, disabled, job_title, is_main_contact

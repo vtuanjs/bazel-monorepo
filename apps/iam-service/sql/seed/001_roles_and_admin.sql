@@ -1,12 +1,5 @@
 -- +goose Up
 
-INSERT INTO roles (id, "group", description)
-VALUES
-    ('INTERNAL_ADMIN',    'INTERNAL', 'Full platform access'),
-    ('INTERNAL_VIEWER',   'INTERNAL', 'Read-only platform access'),
-    ('INTERNAL_OPERATOR', 'INTERNAL', 'Operational platform access')
-ON CONFLICT DO NOTHING;
-
 INSERT INTO users (email, password, name, role)
 VALUES (
     'admin@example.com',

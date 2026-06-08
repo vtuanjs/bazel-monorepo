@@ -33,24 +33,38 @@ type GeneratedToken struct {
 }
 
 type ParsedToken struct {
-	JTI        string
-	Kind       string
-	UserID     string
-	IsInternal bool
+	JTI     string
+	Kind    string
+	UserID  string
+	Role    string
+	OrgID   string
+	OrgCode string
+	OrgRole string
 }
 
 type Claims struct {
-	Kind       string `json:"kind"`
-	IsInternal bool   `json:"is_internal"`
+	Kind    string `json:"kind"`
+	Role    string `json:"role"`
+	OrgID   string `json:"org_id,omitempty"`
+	OrgCode string `json:"org_code,omitempty"`
+	OrgRole string `json:"org_role,omitempty"`
 	gojwt.RegisteredClaims
 }
 
-func GenerateAccessToken(cfg Config, userID string, isInternal bool) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.AccessTTL, "access", userID, isInternal)
+type AccessTokenInput struct {
+	UserID  string
+	Role    string
+	OrgID   string
+	OrgCode string
+	OrgRole string
+}
+
+func GenerateAccessToken(cfg Config, input AccessTokenInput) (*GeneratedToken, error) {
+	return sign(cfg.Secret, cfg.AccessTTL, "access", input)
 }
 
 func GenerateRefreshToken(cfg Config, userID string) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.RefreshTTL, "refresh", userID, false)
+	return sign(cfg.Secret, cfg.RefreshTTL, "refresh", AccessTokenInput{UserID: userID})
 }
 
 func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
@@ -64,18 +78,29 @@ func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
 	if err != nil || !tok.Valid {
 		return nil, fmt.Errorf("invalid token")
 	}
-	return &ParsedToken{JTI: cl.ID, Kind: cl.Kind, UserID: cl.Subject, IsInternal: cl.IsInternal}, nil
+	return &ParsedToken{
+		JTI:     cl.ID,
+		Kind:    cl.Kind,
+		UserID:  cl.Subject,
+		Role:    cl.Role,
+		OrgID:   cl.OrgID,
+		OrgCode: cl.OrgCode,
+		OrgRole: cl.OrgRole,
+	}, nil
 }
 
-func sign(secret []byte, duration time.Duration, kind, userID string, isInternal bool) (*GeneratedToken, error) {
+func sign(secret []byte, duration time.Duration, kind string, input AccessTokenInput) (*GeneratedToken, error) {
 	jti := uuid.Must(uuid.NewV7()).String()
 	exp := time.Now().UTC().Add(duration)
 	cl := Claims{
-		Kind:       kind,
-		IsInternal: isInternal,
+		Kind:    kind,
+		Role:    input.Role,
+		OrgID:   input.OrgID,
+		OrgCode: input.OrgCode,
+		OrgRole: input.OrgRole,
 		RegisteredClaims: gojwt.RegisteredClaims{
 			ID:        jti,
-			Subject:   userID,
+			Subject:   input.UserID,
 			ExpiresAt: gojwt.NewNumericDate(exp),
 			IssuedAt:  gojwt.NewNumericDate(time.Now().UTC()),
 		},

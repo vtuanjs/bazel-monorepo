@@ -10,7 +10,7 @@ import (
 func TestSetAuthClaims(t *testing.T) {
 	t.Parallel()
 
-	ctx := SetAuthClaims(context.Background(), "user-1", "jti-abc", []string{"admin", "user"}, true)
+	ctx := SetAuthClaims(context.Background(), "user-1", "jti-abc", []string{"admin", "user"}, "ADMIN")
 
 	t.Run("UserIDFromCtx returns stored userID", func(t *testing.T) {
 		assert.Equal(t, "user-1", UserIDFromCtx(ctx))
@@ -24,8 +24,8 @@ func TestSetAuthClaims(t *testing.T) {
 		assert.Equal(t, []string{"admin", "user"}, RolesFromCtx(ctx))
 	})
 
-	t.Run("IsInternalFromCtx returns stored isInternal", func(t *testing.T) {
-		assert.True(t, IsInternalFromCtx(ctx))
+	t.Run("RoleFromCtx returns stored role", func(t *testing.T) {
+		assert.Equal(t, "ADMIN", RoleFromCtx(ctx))
 	})
 }
 
@@ -54,8 +54,8 @@ func TestGetters_EmptyContext(t *testing.T) {
 		assert.Empty(t, OrgIDFromCtx(bg))
 	})
 
-	t.Run("IsInternalFromCtx returns false", func(t *testing.T) {
-		assert.False(t, IsInternalFromCtx(bg))
+	t.Run("RoleFromCtx returns empty string", func(t *testing.T) {
+		assert.Empty(t, RoleFromCtx(bg))
 	})
 }
 
@@ -87,7 +87,7 @@ func TestSetAuthClaims_OriginalContextUnchanged(t *testing.T) {
 	t.Parallel()
 
 	bg := context.Background()
-	_ = SetAuthClaims(bg, "user", "jti", nil, false)
+	_ = SetAuthClaims(bg, "user", "jti", nil, "")
 
 	assert.Empty(t, UserIDFromCtx(bg))
 }

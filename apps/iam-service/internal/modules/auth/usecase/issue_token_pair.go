@@ -8,6 +8,7 @@ import (
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 type tokenPairResult struct {
@@ -18,7 +19,10 @@ type tokenPairResult struct {
 }
 
 func (c *Command) issueTokenPair(ctx context.Context, u *userdomain.User) (*tokenPairResult, error) {
-	access, err := sharedjwt.GenerateAccessToken(c.jwt, u.ID, u.Role != nil)
+	access, err := sharedjwt.GenerateAccessToken(c.jwt, sharedjwt.AccessTokenInput{
+		UserID: u.ID,
+		Role:   val.DerefStr(u.Role, ""),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("generate access token: %w", err)
 	}
@@ -37,7 +41,10 @@ func (c *Command) issueTokenPair(ctx context.Context, u *userdomain.User) (*toke
 }
 
 func (c *Command) issueAccessToken(ctx context.Context, u *userdomain.User) (*sharedjwt.GeneratedToken, error) {
-	access, err := sharedjwt.GenerateAccessToken(c.jwt, u.ID, u.Role != nil)
+	access, err := sharedjwt.GenerateAccessToken(c.jwt, sharedjwt.AccessTokenInput{
+		UserID: u.ID,
+		Role:   val.DerefStr(u.Role, ""),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("generate access token: %w", err)
 	}

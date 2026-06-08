@@ -80,7 +80,7 @@ export const UserService = {
       kind: MethodKind.Unary,
     },
     /**
-     * JWT + is_internal
+     * JWT + role
      *
      * @generated from rpc iam.v1.UserService.ListUsers
      */

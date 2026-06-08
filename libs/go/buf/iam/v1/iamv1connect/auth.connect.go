@@ -35,16 +35,16 @@ const (
 const (
 	// AuthServiceLoginProcedure is the fully-qualified name of the AuthService's Login RPC.
 	AuthServiceLoginProcedure = "/iam.v1.AuthService/Login"
-	// AuthServiceLoginCodeProcedure is the fully-qualified name of the AuthService's LoginCode RPC.
-	AuthServiceLoginCodeProcedure = "/iam.v1.AuthService/LoginCode"
 	// AuthServiceLoginByCodeProcedure is the fully-qualified name of the AuthService's LoginByCode RPC.
 	AuthServiceLoginByCodeProcedure = "/iam.v1.AuthService/LoginByCode"
-	// AuthServiceRefreshLoginProcedure is the fully-qualified name of the AuthService's RefreshLogin
-	// RPC.
-	AuthServiceRefreshLoginProcedure = "/iam.v1.AuthService/RefreshLogin"
+	// AuthServiceDirectLoginProcedure is the fully-qualified name of the AuthService's DirectLogin RPC.
+	AuthServiceDirectLoginProcedure = "/iam.v1.AuthService/DirectLogin"
 	// AuthServiceGenerateTokenProcedure is the fully-qualified name of the AuthService's GenerateToken
 	// RPC.
 	AuthServiceGenerateTokenProcedure = "/iam.v1.AuthService/GenerateToken"
+	// AuthServiceExchangeTokenProcedure is the fully-qualified name of the AuthService's ExchangeToken
+	// RPC.
+	AuthServiceExchangeTokenProcedure = "/iam.v1.AuthService/ExchangeToken"
 	// AuthServiceLogoutProcedure is the fully-qualified name of the AuthService's Logout RPC.
 	AuthServiceLogoutProcedure = "/iam.v1.AuthService/Logout"
 )
@@ -53,20 +53,20 @@ const (
 var (
 	authServiceServiceDescriptor             = v1.File_iam_v1_auth_proto.Services().ByName("AuthService")
 	authServiceLoginMethodDescriptor         = authServiceServiceDescriptor.Methods().ByName("Login")
-	authServiceLoginCodeMethodDescriptor     = authServiceServiceDescriptor.Methods().ByName("LoginCode")
 	authServiceLoginByCodeMethodDescriptor   = authServiceServiceDescriptor.Methods().ByName("LoginByCode")
-	authServiceRefreshLoginMethodDescriptor  = authServiceServiceDescriptor.Methods().ByName("RefreshLogin")
+	authServiceDirectLoginMethodDescriptor   = authServiceServiceDescriptor.Methods().ByName("DirectLogin")
 	authServiceGenerateTokenMethodDescriptor = authServiceServiceDescriptor.Methods().ByName("GenerateToken")
+	authServiceExchangeTokenMethodDescriptor = authServiceServiceDescriptor.Methods().ByName("ExchangeToken")
 	authServiceLogoutMethodDescriptor        = authServiceServiceDescriptor.Methods().ByName("Logout")
 )
 
 // AuthServiceClient is a client for the iam.v1.AuthService service.
 type AuthServiceClient interface {
 	Login(context.Context, *connect.Request[v1.LoginRequest]) (*connect.Response[v1.LoginResponse], error)
-	LoginCode(context.Context, *connect.Request[v1.LoginCodeRequest]) (*connect.Response[v1.LoginCodeResponse], error)
 	LoginByCode(context.Context, *connect.Request[v1.LoginByCodeRequest]) (*connect.Response[v1.LoginByCodeResponse], error)
-	RefreshLogin(context.Context, *connect.Request[v1.RefreshLoginRequest]) (*connect.Response[v1.RefreshLoginResponse], error)
+	DirectLogin(context.Context, *connect.Request[v1.DirectLoginRequest]) (*connect.Response[v1.DirectLoginResponse], error)
 	GenerateToken(context.Context, *connect.Request[v1.GenerateTokenRequest]) (*connect.Response[v1.GenerateTokenResponse], error)
+	ExchangeToken(context.Context, *connect.Request[v1.ExchangeTokenRequest]) (*connect.Response[v1.ExchangeTokenResponse], error)
 	Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error)
 }
 
@@ -86,28 +86,28 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceLoginMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
-		loginCode: connect.NewClient[v1.LoginCodeRequest, v1.LoginCodeResponse](
-			httpClient,
-			baseURL+AuthServiceLoginCodeProcedure,
-			connect.WithSchema(authServiceLoginCodeMethodDescriptor),
-			connect.WithClientOptions(opts...),
-		),
 		loginByCode: connect.NewClient[v1.LoginByCodeRequest, v1.LoginByCodeResponse](
 			httpClient,
 			baseURL+AuthServiceLoginByCodeProcedure,
 			connect.WithSchema(authServiceLoginByCodeMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
-		refreshLogin: connect.NewClient[v1.RefreshLoginRequest, v1.RefreshLoginResponse](
+		directLogin: connect.NewClient[v1.DirectLoginRequest, v1.DirectLoginResponse](
 			httpClient,
-			baseURL+AuthServiceRefreshLoginProcedure,
-			connect.WithSchema(authServiceRefreshLoginMethodDescriptor),
+			baseURL+AuthServiceDirectLoginProcedure,
+			connect.WithSchema(authServiceDirectLoginMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		generateToken: connect.NewClient[v1.GenerateTokenRequest, v1.GenerateTokenResponse](
 			httpClient,
 			baseURL+AuthServiceGenerateTokenProcedure,
 			connect.WithSchema(authServiceGenerateTokenMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		exchangeToken: connect.NewClient[v1.ExchangeTokenRequest, v1.ExchangeTokenResponse](
+			httpClient,
+			baseURL+AuthServiceExchangeTokenProcedure,
+			connect.WithSchema(authServiceExchangeTokenMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		logout: connect.NewClient[v1.LogoutRequest, v1.LogoutResponse](
@@ -122,10 +122,10 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 // authServiceClient implements AuthServiceClient.
 type authServiceClient struct {
 	login         *connect.Client[v1.LoginRequest, v1.LoginResponse]
-	loginCode     *connect.Client[v1.LoginCodeRequest, v1.LoginCodeResponse]
 	loginByCode   *connect.Client[v1.LoginByCodeRequest, v1.LoginByCodeResponse]
-	refreshLogin  *connect.Client[v1.RefreshLoginRequest, v1.RefreshLoginResponse]
+	directLogin   *connect.Client[v1.DirectLoginRequest, v1.DirectLoginResponse]
 	generateToken *connect.Client[v1.GenerateTokenRequest, v1.GenerateTokenResponse]
+	exchangeToken *connect.Client[v1.ExchangeTokenRequest, v1.ExchangeTokenResponse]
 	logout        *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
 }
 
@@ -134,24 +134,24 @@ func (c *authServiceClient) Login(ctx context.Context, req *connect.Request[v1.L
 	return c.login.CallUnary(ctx, req)
 }
 
-// LoginCode calls iam.v1.AuthService.LoginCode.
-func (c *authServiceClient) LoginCode(ctx context.Context, req *connect.Request[v1.LoginCodeRequest]) (*connect.Response[v1.LoginCodeResponse], error) {
-	return c.loginCode.CallUnary(ctx, req)
-}
-
 // LoginByCode calls iam.v1.AuthService.LoginByCode.
 func (c *authServiceClient) LoginByCode(ctx context.Context, req *connect.Request[v1.LoginByCodeRequest]) (*connect.Response[v1.LoginByCodeResponse], error) {
 	return c.loginByCode.CallUnary(ctx, req)
 }
 
-// RefreshLogin calls iam.v1.AuthService.RefreshLogin.
-func (c *authServiceClient) RefreshLogin(ctx context.Context, req *connect.Request[v1.RefreshLoginRequest]) (*connect.Response[v1.RefreshLoginResponse], error) {
-	return c.refreshLogin.CallUnary(ctx, req)
+// DirectLogin calls iam.v1.AuthService.DirectLogin.
+func (c *authServiceClient) DirectLogin(ctx context.Context, req *connect.Request[v1.DirectLoginRequest]) (*connect.Response[v1.DirectLoginResponse], error) {
+	return c.directLogin.CallUnary(ctx, req)
 }
 
 // GenerateToken calls iam.v1.AuthService.GenerateToken.
 func (c *authServiceClient) GenerateToken(ctx context.Context, req *connect.Request[v1.GenerateTokenRequest]) (*connect.Response[v1.GenerateTokenResponse], error) {
 	return c.generateToken.CallUnary(ctx, req)
+}
+
+// ExchangeToken calls iam.v1.AuthService.ExchangeToken.
+func (c *authServiceClient) ExchangeToken(ctx context.Context, req *connect.Request[v1.ExchangeTokenRequest]) (*connect.Response[v1.ExchangeTokenResponse], error) {
+	return c.exchangeToken.CallUnary(ctx, req)
 }
 
 // Logout calls iam.v1.AuthService.Logout.
@@ -162,10 +162,10 @@ func (c *authServiceClient) Logout(ctx context.Context, req *connect.Request[v1.
 // AuthServiceHandler is an implementation of the iam.v1.AuthService service.
 type AuthServiceHandler interface {
 	Login(context.Context, *connect.Request[v1.LoginRequest]) (*connect.Response[v1.LoginResponse], error)
-	LoginCode(context.Context, *connect.Request[v1.LoginCodeRequest]) (*connect.Response[v1.LoginCodeResponse], error)
 	LoginByCode(context.Context, *connect.Request[v1.LoginByCodeRequest]) (*connect.Response[v1.LoginByCodeResponse], error)
-	RefreshLogin(context.Context, *connect.Request[v1.RefreshLoginRequest]) (*connect.Response[v1.RefreshLoginResponse], error)
+	DirectLogin(context.Context, *connect.Request[v1.DirectLoginRequest]) (*connect.Response[v1.DirectLoginResponse], error)
 	GenerateToken(context.Context, *connect.Request[v1.GenerateTokenRequest]) (*connect.Response[v1.GenerateTokenResponse], error)
+	ExchangeToken(context.Context, *connect.Request[v1.ExchangeTokenRequest]) (*connect.Response[v1.ExchangeTokenResponse], error)
 	Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error)
 }
 
@@ -181,28 +181,28 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceLoginMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
-	authServiceLoginCodeHandler := connect.NewUnaryHandler(
-		AuthServiceLoginCodeProcedure,
-		svc.LoginCode,
-		connect.WithSchema(authServiceLoginCodeMethodDescriptor),
-		connect.WithHandlerOptions(opts...),
-	)
 	authServiceLoginByCodeHandler := connect.NewUnaryHandler(
 		AuthServiceLoginByCodeProcedure,
 		svc.LoginByCode,
 		connect.WithSchema(authServiceLoginByCodeMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
-	authServiceRefreshLoginHandler := connect.NewUnaryHandler(
-		AuthServiceRefreshLoginProcedure,
-		svc.RefreshLogin,
-		connect.WithSchema(authServiceRefreshLoginMethodDescriptor),
+	authServiceDirectLoginHandler := connect.NewUnaryHandler(
+		AuthServiceDirectLoginProcedure,
+		svc.DirectLogin,
+		connect.WithSchema(authServiceDirectLoginMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	authServiceGenerateTokenHandler := connect.NewUnaryHandler(
 		AuthServiceGenerateTokenProcedure,
 		svc.GenerateToken,
 		connect.WithSchema(authServiceGenerateTokenMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	authServiceExchangeTokenHandler := connect.NewUnaryHandler(
+		AuthServiceExchangeTokenProcedure,
+		svc.ExchangeToken,
+		connect.WithSchema(authServiceExchangeTokenMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	authServiceLogoutHandler := connect.NewUnaryHandler(
@@ -215,14 +215,14 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		switch r.URL.Path {
 		case AuthServiceLoginProcedure:
 			authServiceLoginHandler.ServeHTTP(w, r)
-		case AuthServiceLoginCodeProcedure:
-			authServiceLoginCodeHandler.ServeHTTP(w, r)
 		case AuthServiceLoginByCodeProcedure:
 			authServiceLoginByCodeHandler.ServeHTTP(w, r)
-		case AuthServiceRefreshLoginProcedure:
-			authServiceRefreshLoginHandler.ServeHTTP(w, r)
+		case AuthServiceDirectLoginProcedure:
+			authServiceDirectLoginHandler.ServeHTTP(w, r)
 		case AuthServiceGenerateTokenProcedure:
 			authServiceGenerateTokenHandler.ServeHTTP(w, r)
+		case AuthServiceExchangeTokenProcedure:
+			authServiceExchangeTokenHandler.ServeHTTP(w, r)
 		case AuthServiceLogoutProcedure:
 			authServiceLogoutHandler.ServeHTTP(w, r)
 		default:
@@ -238,20 +238,20 @@ func (UnimplementedAuthServiceHandler) Login(context.Context, *connect.Request[v
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.Login is not implemented"))
 }
 
-func (UnimplementedAuthServiceHandler) LoginCode(context.Context, *connect.Request[v1.LoginCodeRequest]) (*connect.Response[v1.LoginCodeResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.LoginCode is not implemented"))
-}
-
 func (UnimplementedAuthServiceHandler) LoginByCode(context.Context, *connect.Request[v1.LoginByCodeRequest]) (*connect.Response[v1.LoginByCodeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.LoginByCode is not implemented"))
 }
 
-func (UnimplementedAuthServiceHandler) RefreshLogin(context.Context, *connect.Request[v1.RefreshLoginRequest]) (*connect.Response[v1.RefreshLoginResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.RefreshLogin is not implemented"))
+func (UnimplementedAuthServiceHandler) DirectLogin(context.Context, *connect.Request[v1.DirectLoginRequest]) (*connect.Response[v1.DirectLoginResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.DirectLogin is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) GenerateToken(context.Context, *connect.Request[v1.GenerateTokenRequest]) (*connect.Response[v1.GenerateTokenResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.GenerateToken is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) ExchangeToken(context.Context, *connect.Request[v1.ExchangeTokenRequest]) (*connect.Response[v1.ExchangeTokenResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.ExchangeToken is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error) {

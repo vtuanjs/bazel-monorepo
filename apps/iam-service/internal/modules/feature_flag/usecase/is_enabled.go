@@ -4,6 +4,7 @@ import (
 	"context"
 	"hash/fnv"
 
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
@@ -50,7 +51,7 @@ func (q *Query) IsFeatureEnabled(ctx context.Context, name string, orgID string)
 }
 
 // ensure Query implements FeatureFlagQueryPort
-var _ FeatureFlagQueryPort = (*Query)(nil)
+var _ domain.FeatureFlagQueryPort = (*Query)(nil)
 
 // ensure Command implements FeatureFlagCommandPort
-var _ FeatureFlagCommandPort = (*Command)(nil)
+var _ domain.FeatureFlagCommandPort = (*Command)(nil)

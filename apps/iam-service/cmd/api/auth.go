@@ -22,10 +22,10 @@ import (
 var procedurePermissions = map[string][]constants.Role{
 	// AuthService
 	iamv1connect.AuthServiceLoginProcedure:         nil,
-	iamv1connect.AuthServiceLoginCodeProcedure:     nil,
 	iamv1connect.AuthServiceLoginByCodeProcedure:   nil,
-	iamv1connect.AuthServiceRefreshLoginProcedure:  nil,
+	iamv1connect.AuthServiceDirectLoginProcedure:   nil,
 	iamv1connect.AuthServiceGenerateTokenProcedure: nil,
+	iamv1connect.AuthServiceExchangeTokenProcedure: nil,
 	iamv1connect.AuthServiceLogoutProcedure:        nil,
 	// UserService
 	iamv1connect.UserServiceRegisterUserProcedure:       nil,
@@ -97,9 +97,10 @@ func buildAuthInterceptor(secret string) connect.HandlerOption {
 				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 			}
 
-			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, nil, cl.IsInternal)
+			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, nil, cl.Role)
+			ctx = cserver.SetOrgContext(ctx, cl.OrgID, cl.OrgCode, cl.OrgRole)
 
-			if len(perms) > 0 && !cl.IsInternal {
+			if len(perms) > 0 && cl.Role == "" {
 				return nil, connect.NewError(connect.CodePermissionDenied, nil)
 			}
 

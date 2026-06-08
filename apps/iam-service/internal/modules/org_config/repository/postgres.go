@@ -5,6 +5,7 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
 type ocRepo struct{ q ocdb.Querier }
@@ -49,38 +50,6 @@ func toOrgConfigDomain(row *ocdb.OrgConfig, keyName string) *domain.OrgConfig {
 	}
 }
 
-func toOrgConfigWithKeyDomain(row *ocdb.GetOrgConfigByKeyNameRow) *domain.OrgConfig {
-	return &domain.OrgConfig{
-		ID:          row.ID,
-		CreatedAt:   row.CreatedAt,
-		UpdatedAt:   row.UpdatedAt,
-		DeletedAt:   row.DeletedAt,
-		Version:     int(row.Version),
-		CreatedByID: row.CreatedByID,
-		UpdatedByID: row.UpdatedByID,
-		OrgID:       row.OrgID,
-		KeyID:       row.KeyID,
-		KeyName:     row.KeyName,
-		Value:       row.Value,
-	}
-}
-
-func toListOrgConfigDomain(row *ocdb.ListOrgConfigsRow) *domain.OrgConfig {
-	return &domain.OrgConfig{
-		ID:          row.ID,
-		CreatedAt:   row.CreatedAt,
-		UpdatedAt:   row.UpdatedAt,
-		DeletedAt:   row.DeletedAt,
-		Version:     int(row.Version),
-		CreatedByID: row.CreatedByID,
-		UpdatedByID: row.UpdatedByID,
-		OrgID:       row.OrgID,
-		KeyID:       row.KeyID,
-		KeyName:     row.KeyName,
-		Value:       row.Value,
-	}
-}
-
 // ── Repository implementation ──────────────────────────────────────
 
 func (r *ocRepo) GetConfigKeyByName(ctx context.Context, name string) (*domain.ConfigKey, error) {
@@ -89,7 +58,7 @@ func (r *ocRepo) GetConfigKeyByName(ctx context.Context, name string) (*domain.C
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrConfigKeyNotFound
+		return nil, errs.NewNotFoundError("CONFIG_KEY_NOT_FOUND", "config key not found", nil)
 	}
 	return toConfigKeyDomain(row), nil
 }
@@ -105,12 +74,12 @@ func (r *ocRepo) UpsertOrgConfig(ctx context.Context, input domain.SetOrgConfigI
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgConfigNotFound
+		return nil, errs.NewNotFoundError("ORG_CONFIG_NOT_FOUND", "org config not found", nil)
 	}
 	return toOrgConfigDomain(row, input.Key), nil
 }
 
-func (r *ocRepo) SoftDeleteOrgConfig(ctx context.Context, orgID, key string, deletedByID string) (*domain.OrgConfig, error) {
+func (r *ocRepo) SoftDeleteOrgConfig(ctx context.Context, orgID, key, deletedByID string) (*domain.OrgConfig, error) {
 	row, err := r.q.SoftDeleteOrgConfig(ctx, ocdb.SoftDeleteOrgConfigParams{
 		OrgID:       orgID,
 		Name:        key,
@@ -120,45 +89,7 @@ func (r *ocRepo) SoftDeleteOrgConfig(ctx context.Context, orgID, key string, del
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrOrgConfigNotFound
+		return nil, errs.NewNotFoundError("ORG_CONFIG_NOT_FOUND", "org config not found", nil)
 	}
 	return toOrgConfigDomain(row, key), nil
-}
-
-func (r *ocRepo) GetOrgConfigByKey(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
-	row, err := r.q.GetOrgConfigByKeyName(ctx, ocdb.GetOrgConfigByKeyNameParams{
-		OrgID: orgID,
-		Name:  key,
-	})
-	if err != nil {
-		return nil, err
-	}
-	if row == nil {
-		return nil, domain.ErrOrgConfigNotFound
-	}
-	return toOrgConfigWithKeyDomain(row), nil
-}
-
-func (r *ocRepo) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
-	limit := int32(input.Limit)
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := r.q.ListOrgConfigs(ctx, ocdb.ListOrgConfigsParams{
-		OrgID:  input.OrgID,
-		Limit:  limit,
-		Offset: int32(input.Skip),
-	})
-	if err != nil {
-		return nil, err
-	}
-	total, err := r.q.CountOrgConfigs(ctx, ocdb.CountOrgConfigsParams{OrgID: input.OrgID})
-	if err != nil {
-		return nil, err
-	}
-	configs := make([]domain.OrgConfig, len(rows))
-	for i, row := range rows {
-		configs[i] = *toListOrgConfigDomain(row)
-	}
-	return &domain.ListOrgConfigsResult{Items: configs, Total: int(total)}, nil
 }

@@ -4,9 +4,11 @@ import (
 	"context"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *Command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string, createdByID string) (*domain.FeatureFlag, error) {
+func (c *Command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string) (*domain.FeatureFlag, error) {
+	createdByID := cserver.UserIDFromCtx(ctx)
 	if err := c.repo.AddOrgs(ctx, featureFlagID, orgIDs, createdByID); err != nil {
 		return nil, err
 	}

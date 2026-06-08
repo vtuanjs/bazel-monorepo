@@ -41,6 +41,36 @@ func (m *MockAuthCommandPort) EXPECT() *MockAuthCommandPortMockRecorder {
 	return m.recorder
 }
 
+// DirectLogin mocks base method.
+func (m *MockAuthCommandPort) DirectLogin(ctx context.Context, in domain.LoginInput) (*domain.DirectLoginOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DirectLogin", ctx, in)
+	ret0, _ := ret[0].(*domain.DirectLoginOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DirectLogin indicates an expected call of DirectLogin.
+func (mr *MockAuthCommandPortMockRecorder) DirectLogin(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DirectLogin", reflect.TypeOf((*MockAuthCommandPort)(nil).DirectLogin), ctx, in)
+}
+
+// ExchangeToken mocks base method.
+func (m *MockAuthCommandPort) ExchangeToken(ctx context.Context, in domain.ExchangeTokenInput) (*domain.ExchangeTokenOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ExchangeToken", ctx, in)
+	ret0, _ := ret[0].(*domain.ExchangeTokenOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ExchangeToken indicates an expected call of ExchangeToken.
+func (mr *MockAuthCommandPortMockRecorder) ExchangeToken(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExchangeToken", reflect.TypeOf((*MockAuthCommandPort)(nil).ExchangeToken), ctx, in)
+}
+
 // GenerateToken mocks base method.
 func (m *MockAuthCommandPort) GenerateToken(ctx context.Context, refreshToken string) (*domain.GenerateTokenOutput, error) {
 	m.ctrl.T.Helper()
@@ -72,10 +102,10 @@ func (mr *MockAuthCommandPortMockRecorder) Login(ctx, in any) *gomock.Call {
 }
 
 // LoginByCode mocks base method.
-func (m *MockAuthCommandPort) LoginByCode(ctx context.Context, code string) (*domain.RefreshLoginOutput, error) {
+func (m *MockAuthCommandPort) LoginByCode(ctx context.Context, code string) (*domain.LoginByCodeOutput, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "LoginByCode", ctx, code)
-	ret0, _ := ret[0].(*domain.RefreshLoginOutput)
+	ret0, _ := ret[0].(*domain.LoginByCodeOutput)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -84,21 +114,6 @@ func (m *MockAuthCommandPort) LoginByCode(ctx context.Context, code string) (*do
 func (mr *MockAuthCommandPortMockRecorder) LoginByCode(ctx, code any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoginByCode", reflect.TypeOf((*MockAuthCommandPort)(nil).LoginByCode), ctx, code)
-}
-
-// LoginCode mocks base method.
-func (m *MockAuthCommandPort) LoginCode(ctx context.Context, in domain.LoginInput) (*domain.LoginCodeOutput, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "LoginCode", ctx, in)
-	ret0, _ := ret[0].(*domain.LoginCodeOutput)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// LoginCode indicates an expected call of LoginCode.
-func (mr *MockAuthCommandPortMockRecorder) LoginCode(ctx, in any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoginCode", reflect.TypeOf((*MockAuthCommandPort)(nil).LoginCode), ctx, in)
 }
 
 // Logout mocks base method.
@@ -113,19 +128,4 @@ func (m *MockAuthCommandPort) Logout(ctx context.Context, refreshToken string) e
 func (mr *MockAuthCommandPortMockRecorder) Logout(ctx, refreshToken any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockAuthCommandPort)(nil).Logout), ctx, refreshToken)
-}
-
-// RefreshLogin mocks base method.
-func (m *MockAuthCommandPort) RefreshLogin(ctx context.Context, in domain.LoginInput) (*domain.RefreshLoginOutput, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RefreshLogin", ctx, in)
-	ret0, _ := ret[0].(*domain.RefreshLoginOutput)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// RefreshLogin indicates an expected call of RefreshLogin.
-func (mr *MockAuthCommandPortMockRecorder) RefreshLogin(ctx, in any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RefreshLogin", reflect.TypeOf((*MockAuthCommandPort)(nil).RefreshLogin), ctx, in)
 }

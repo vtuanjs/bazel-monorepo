@@ -1,0 +1,71 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	mock_feature_flag_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain/mock"
+	"go.uber.org/mock/gomock"
+
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
+)
+
+func TestCommand_RemoveFeatureFlagOrgs(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	type testSuite struct {
+		sut      *Command
+		mockRepo *mock_feature_flag_domain.MockRepository
+	}
+	newSuite := func(ctrl *gomock.Controller) *testSuite {
+		mockRepo := mock_feature_flag_domain.NewMockRepository(ctrl)
+		return &testSuite{
+			sut:      NewCommand(mockRepo),
+			mockRepo: mockRepo,
+		}
+	}
+
+	t.Run("return error when RemoveOrgs fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		repoErr := errors.New("db error")
+		s.mockRepo.EXPECT().RemoveOrgs(ctx, "f1", []string{"org1"}).Return(repoErr)
+		// act
+		_, err := s.sut.RemoveFeatureFlagOrgs(ctx, "f1", []string{"org1"})
+		// assert
+		assert.ErrorIs(t, err, repoErr)
+	})
+
+	t.Run("return error when GetByID fails after RemoveOrgs", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		repoErr := errors.New("db error")
+		s.mockRepo.EXPECT().RemoveOrgs(ctx, "f1", []string{"org1"}).Return(nil)
+		s.mockRepo.EXPECT().GetByID(ctx, "f1").Return(nil, repoErr)
+		// act
+		_, err := s.sut.RemoveFeatureFlagOrgs(ctx, "f1", []string{"org1"})
+		// assert
+		assert.ErrorIs(t, err, repoErr)
+	})
+
+	t.Run("return feature flag when orgs removed successfully", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		flag := &domain.FeatureFlag{ID: "f1", Name: "my-flag"}
+		s.mockRepo.EXPECT().RemoveOrgs(ctx, "f1", []string{"org1"}).Return(nil)
+		s.mockRepo.EXPECT().GetByID(ctx, "f1").Return(flag, nil)
+		// act
+		out, err := s.sut.RemoveFeatureFlagOrgs(ctx, "f1", []string{"org1"})
+		// assert
+		assert.Nil(t, err)
+		assert.Equal(t, flag, out)
+	})
+}

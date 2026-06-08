@@ -1,0 +1,62 @@
+package usecase
+
+import (
+	"context"
+	"fmt"
+
+	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
+)
+
+func (c *Command) ExchangeToken(ctx context.Context, in authdomain.ExchangeTokenInput) (*authdomain.ExchangeTokenOutput, error) {
+	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, in.AccessToken)
+	if err != nil {
+		return nil, errs.NewUnauthorizedError("auth", "invalid access token", nil)
+	}
+	userID := parsed.UserID
+
+	org, err := c.orgq.GetOrganizationByCode(ctx, orgdb.GetOrganizationByCodeParams{Code: in.OrgCode})
+	if err != nil {
+		return nil, errs.NewNotFoundError("org", "organization not found", nil)
+	}
+
+	member, err := c.orgq.GetOrgMemberByUserAndOrg(ctx, orgdb.GetOrgMemberByUserAndOrgParams{
+		UserID: userID,
+		OrgID:  org.ID,
+	})
+	if err != nil {
+		return nil, errs.NewForbiddenError("org_member", "not a member of this organization", nil)
+	}
+
+	role, err := c.orgq.GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: member.RoleID})
+	if err != nil {
+		return nil, fmt.Errorf("get org role: %w", err)
+	}
+
+	access, err := sharedjwt.GenerateAccessToken(c.jwt, sharedjwt.AccessTokenInput{
+		UserID:  userID,
+		OrgID:   org.ID,
+		OrgCode: org.Code,
+		OrgRole: role.Name,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("generate access token: %w", err)
+	}
+	refresh, err := sharedjwt.GenerateRefreshToken(c.jwt, userID)
+	if err != nil {
+		return nil, fmt.Errorf("generate refresh token: %w", err)
+	}
+
+	_ = c.tokens.Save(ctx, tokendomain.New(userID, access.JTI, tokendomain.KindAccess, access.ExpiresAt))
+	_ = c.tokens.Save(ctx, tokendomain.New(userID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt))
+
+	return &authdomain.ExchangeTokenOutput{
+		AccessToken:           access.Token,
+		AccessTokenExpiresAt:  access.ExpiresAt.UnixMilli(),
+		RefreshToken:          refresh.Token,
+		RefreshTokenExpiresAt: refresh.ExpiresAt.UnixMilli(),
+	}, nil
+}

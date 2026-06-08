@@ -27,6 +27,59 @@ func (q *Queries) CountOrganizations(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const getOrganizationByCode = `-- name: GetOrganizationByCode :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    code,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
+FROM organizations
+WHERE code = $1
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetOrganizationByCodeParams struct {
+	Code string
+}
+
+func (q *Queries) GetOrganizationByCode(ctx context.Context, arg GetOrganizationByCodeParams) (*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByCode")
+	defer span.End()
+	row := q.db.QueryRow(ctx, getOrganizationByCode, arg.Code)
+	var i Organization
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Code,
+		&i.Name,
+		&i.LogoUrl,
+		&i.Locked,
+		&i.Metadata,
+		&i.Address,
+		&i.OwnerID,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
 const getOrganizationByID = `-- name: GetOrganizationByID :one
 SELECT
     id,
@@ -233,6 +286,72 @@ func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsPa
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizations")
 	defer span.End()
 	rows, err := q.db.Query(ctx, listOrganizations, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*Organization{}
+	for rows.Next() {
+		var i Organization
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.CreatedByID,
+			&i.UpdatedByID,
+			&i.Code,
+			&i.Name,
+			&i.LogoUrl,
+			&i.Locked,
+			&i.Metadata,
+			&i.Address,
+			&i.OwnerID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrganizationsByUserID = `-- name: ListOrganizationsByUserID :many
+SELECT
+    o.id,
+    o.created_at,
+    o.updated_at,
+    o.deleted_at,
+    o.version,
+    o.created_by_id,
+    o.updated_by_id,
+    o.code,
+    o.name,
+    o.logo_url,
+    o.locked,
+    o.metadata,
+    o.address,
+    o.owner_id
+FROM organizations o
+INNER JOIN org_members m ON m.org_id = o.id
+WHERE m.user_id = $1
+  AND m.deleted_at IS NULL
+  AND m.disabled = false
+  AND o.deleted_at IS NULL
+ORDER BY o.created_at DESC
+`
+
+type ListOrganizationsByUserIDParams struct {
+	UserID string
+}
+
+func (q *Queries) ListOrganizationsByUserID(ctx context.Context, arg ListOrganizationsByUserIDParams) ([]*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizationsByUserID")
+	defer span.End()
+	rows, err := q.db.Query(ctx, listOrganizationsByUserID, arg.UserID)
 	if err != nil {
 		return nil, err
 	}

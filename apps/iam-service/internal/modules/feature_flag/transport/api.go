@@ -6,7 +6,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	ffapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase"
@@ -34,7 +33,7 @@ func NewHandler(cmd *ffapp.Command, qry *ffapp.Query) *Handler {
 }
 
 // NewFeatureFlagServiceHandler registers all FeatureFlagService routes on the mux.
-// writeOpts are applied to mutating RPCs (JWT + is_internal); readOpts to read RPCs (JWT only).
+// writeOpts are applied to mutating RPCs (JWT + role); readOpts to read RPCs (JWT only).
 func NewFeatureFlagServiceHandler(h *Handler, writeOpts []connect.HandlerOption, readOpts []connect.HandlerOption) (string, http.Handler) {
 	updateHandler := connect.NewUnaryHandler(
 		updateFeatureFlagProcedure,
@@ -112,13 +111,11 @@ func (h *Handler) UpdateFeatureFlag(
 	ctx context.Context,
 	req *connect.Request[iamv1.UpdateFeatureFlagRequest],
 ) (*connect.Response[iamv1.UpdateFeatureFlagResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
 	flag, err := h.cmd.UpdateFeatureFlag(ctx, domain.UpdateFeatureFlagInput{
 		ID:            req.Msg.Id,
 		Description:   req.Msg.Description,
 		Enabled:       req.Msg.Enabled,
 		OrgPercentage: req.Msg.OrgPercentage,
-		UpdatedByID:   userID,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -186,8 +183,7 @@ func (h *Handler) AddFeatureFlagOrgs(
 	ctx context.Context,
 	req *connect.Request[iamv1.AddFeatureFlagOrgsRequest],
 ) (*connect.Response[iamv1.AddFeatureFlagOrgsResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
-	flag, err := h.cmd.AddFeatureFlagOrgs(ctx, req.Msg.FeatureFlagId, req.Msg.OrgIds, userID)
+	flag, err := h.cmd.AddFeatureFlagOrgs(ctx, req.Msg.FeatureFlagId, req.Msg.OrgIds)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}

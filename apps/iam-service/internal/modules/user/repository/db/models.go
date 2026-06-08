@@ -13,6 +13,7 @@ const (
 	InternalRoleINTERNALADMIN    InternalRole = "INTERNAL_ADMIN"
 	InternalRoleINTERNALVIEWER   InternalRole = "INTERNAL_VIEWER"
 	InternalRoleINTERNALOPERATOR InternalRole = "INTERNAL_OPERATOR"
+	InternalRoleUSER             InternalRole = "USER"
 )
 
 func (e *InternalRole) Scan(src interface{}) error {
@@ -55,5 +56,6 @@ func AllInternalRoleValues() []InternalRole {
 		InternalRoleINTERNALADMIN,
 		InternalRoleINTERNALVIEWER,
 		InternalRoleINTERNALOPERATOR,
+		InternalRoleUSER,
 	}
 }

@@ -20,11 +20,11 @@ type UpdateInput struct {
 }
 
 type ListInput struct {
-	IsInternal *bool
-	Activated  *bool
-	Locked     *bool
-	Skip       int
-	Limit      int
+	Role      *string
+	Activated *bool
+	Locked    *bool
+	Skip      int
+	Limit     int
 }
 
 type UserOutput struct {
@@ -68,9 +68,9 @@ func ToOutput(u *User) *UserOutput {
 }
 
 type ListParams struct {
-	IsInternal *bool
-	Activated  *bool
-	Locked     *bool
-	Skip       int
-	Limit      int
+	Role      *string
+	Activated *bool
+	Locked    *bool
+	Skip      int
+	Limit     int
 }

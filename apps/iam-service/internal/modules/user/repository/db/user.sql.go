@@ -18,7 +18,7 @@ FROM users
 WHERE
     1 = 1
     AND deleted_at IS NULL
-    AND (role IS NOT NULL) = $1::boolean -- :if $1
+    AND role = $1 -- :if $1
     AND activated = $2 -- :if $2
     AND locked = $3 -- :if $3
     AND TRUE
@@ -27,15 +27,15 @@ WHERE
 var _countUsersDynQ = dynCompile(countUsers)
 
 type CountUsersParams struct {
-	IsInternal *bool
-	Activated  *bool
-	Locked     *bool
+	Role      *InternalRole
+	Activated *bool
+	Locked    *bool
 }
 
 func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountUsers")
 	defer span.End()
-	dynQuery, dynArgs := _countUsersDynQ.Build([]any{arg.IsInternal, arg.Activated, arg.Locked})
+	dynQuery, dynArgs := _countUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked})
 	row := q.db.QueryRow(ctx, dynQuery, dynArgs...)
 	var count int64
 	err := row.Scan(&count)
@@ -259,7 +259,7 @@ FROM users
 WHERE
     1 = 1
     AND deleted_at IS NULL
-    AND (role IS NOT NULL) = $1::boolean -- :if $1
+    AND role = $1 -- :if $1
     AND activated = $2 -- :if $2
     AND locked = $3 -- :if $3
 ORDER BY created_at DESC
@@ -269,11 +269,11 @@ LIMIT $5 OFFSET $4
 var _listUsersDynQ = dynCompile(listUsers)
 
 type ListUsersParams struct {
-	IsInternal *bool
-	Activated  *bool
-	Locked     *bool
-	Off        int32
-	Lmt        int32
+	Role      *InternalRole
+	Activated *bool
+	Locked    *bool
+	Off       int32
+	Lmt       int32
 }
 
 type ListUsersRow struct {
@@ -303,7 +303,7 @@ type ListUsersRow struct {
 func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*ListUsersRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListUsers")
 	defer span.End()
-	dynQuery, dynArgs := _listUsersDynQ.Build([]any{arg.IsInternal, arg.Activated, arg.Locked, arg.Off, arg.Lmt})
+	dynQuery, dynArgs := _listUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked, arg.Off, arg.Lmt})
 	rows, err := q.db.Query(ctx, dynQuery, dynArgs...)
 	if err != nil {
 		return nil, err

@@ -10,15 +10,17 @@ const (
 	ctxRoles
 	ctxRequestID
 	ctxOrgID
-	ctxIsInternal
+	ctxRole
+	ctxOrgCode
+	ctxOrgRole
 )
 
 // SetAuthClaims stores JWT auth claims in the context.
-func SetAuthClaims(ctx context.Context, userID, jti string, roles []string, isInternal bool) context.Context {
+func SetAuthClaims(ctx context.Context, userID, jti string, roles []string, role string) context.Context {
 	ctx = context.WithValue(ctx, ctxUserID, userID)
 	ctx = context.WithValue(ctx, ctxJTI, jti)
 	ctx = context.WithValue(ctx, ctxRoles, roles)
-	ctx = context.WithValue(ctx, ctxIsInternal, isInternal)
+	ctx = context.WithValue(ctx, ctxRole, role)
 	return ctx
 }
 
@@ -62,8 +64,28 @@ func OrgIDFromCtx(ctx context.Context) string {
 	return v
 }
 
-// IsInternalFromCtx retrieves the is_internal flag from the context.
-func IsInternalFromCtx(ctx context.Context) bool {
-	v, _ := ctx.Value(ctxIsInternal).(bool)
+// RoleFromCtx retrieves the role from the context.
+func RoleFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(ctxRole).(string)
+	return v
+}
+
+// SetOrgContext stores organization ID, code, and role in the context.
+func SetOrgContext(ctx context.Context, orgID, orgCode, orgRole string) context.Context {
+	ctx = context.WithValue(ctx, ctxOrgID, orgID)
+	ctx = context.WithValue(ctx, ctxOrgCode, orgCode)
+	ctx = context.WithValue(ctx, ctxOrgRole, orgRole)
+	return ctx
+}
+
+// OrgCodeFromCtx retrieves the organization code from the context.
+func OrgCodeFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(ctxOrgCode).(string)
+	return v
+}
+
+// OrgRoleFromCtx retrieves the org-scoped role from the context.
+func OrgRoleFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(ctxOrgRole).(string)
 	return v
 }

@@ -56,36 +56,6 @@ func (mr *MockRepositoryMockRecorder) GetConfigKeyByName(ctx, name any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigKeyByName", reflect.TypeOf((*MockRepository)(nil).GetConfigKeyByName), ctx, name)
 }
 
-// GetOrgConfigByKey mocks base method.
-func (m *MockRepository) GetOrgConfigByKey(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOrgConfigByKey", ctx, orgID, key)
-	ret0, _ := ret[0].(*domain.OrgConfig)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetOrgConfigByKey indicates an expected call of GetOrgConfigByKey.
-func (mr *MockRepositoryMockRecorder) GetOrgConfigByKey(ctx, orgID, key any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgConfigByKey", reflect.TypeOf((*MockRepository)(nil).GetOrgConfigByKey), ctx, orgID, key)
-}
-
-// ListOrgConfigs mocks base method.
-func (m *MockRepository) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListOrgConfigs", ctx, input)
-	ret0, _ := ret[0].(*domain.ListOrgConfigsResult)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListOrgConfigs indicates an expected call of ListOrgConfigs.
-func (mr *MockRepositoryMockRecorder) ListOrgConfigs(ctx, input any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgConfigs", reflect.TypeOf((*MockRepository)(nil).ListOrgConfigs), ctx, input)
-}
-
 // SoftDeleteOrgConfig mocks base method.
 func (m *MockRepository) SoftDeleteOrgConfig(ctx context.Context, orgID, key, deletedByID string) (*domain.OrgConfig, error) {
 	m.ctrl.T.Helper()

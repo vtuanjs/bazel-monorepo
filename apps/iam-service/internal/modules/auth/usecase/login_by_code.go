@@ -5,11 +5,12 @@ import (
 	"time"
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (c *Command) LoginByCode(ctx context.Context, code string) (*authdomain.RefreshLoginOutput, error) {
+func (c *Command) LoginByCode(ctx context.Context, code string) (*authdomain.LoginByCodeOutput, error) {
 	uc, err := c.users.FindCode(ctx, code, userdomain.CodeKindLoginCode)
 	if err != nil {
 		return nil, userdomain.ErrCodeNotFound
@@ -30,7 +31,19 @@ func (c *Command) LoginByCode(ctx context.Context, code string) (*authdomain.Ref
 	if err != nil {
 		return nil, err
 	}
-	return &authdomain.RefreshLoginOutput{
+
+	rows, _ := c.orgq.ListOrganizationsByUserID(ctx, orgdb.ListOrganizationsByUserIDParams{UserID: u.ID})
+	orgs := make([]authdomain.OrgSummary, 0, len(rows))
+	for _, r := range rows {
+		orgs = append(orgs, authdomain.OrgSummary{
+			ID:      r.ID,
+			Name:    r.Name,
+			Code:    r.Code,
+			LogoURL: val.DerefStr(r.LogoUrl, ""),
+		})
+	}
+
+	return &authdomain.LoginByCodeOutput{
 		ID:                  u.ID,
 		Name:                u.Name,
 		Email:               u.Email,
@@ -40,5 +53,6 @@ func (c *Command) LoginByCode(ctx context.Context, code string) (*authdomain.Ref
 		ChangePassRequired:  u.ChangePassRequired,
 		RefreshToken:        pair.RefreshToken,
 		RefreshTokenExpired: pair.RefreshExpiry.UnixMilli(),
+		Orgs:                orgs,
 	}, nil
 }

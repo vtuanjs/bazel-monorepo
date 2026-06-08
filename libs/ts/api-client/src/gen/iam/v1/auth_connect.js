@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GenerateTokenRequest, GenerateTokenResponse, LoginByCodeRequest, LoginByCodeResponse, LoginCodeRequest, LoginCodeResponse, LoginRequest, LoginResponse, LogoutRequest, LogoutResponse, RefreshLoginRequest, RefreshLoginResponse } from "./auth_pb.js";
+import { DirectLoginRequest, DirectLoginResponse, ExchangeTokenRequest, ExchangeTokenResponse, GenerateTokenRequest, GenerateTokenResponse, LoginByCodeRequest, LoginByCodeResponse, LoginRequest, LoginResponse, LogoutRequest, LogoutResponse } from "./auth_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -22,15 +22,6 @@ export const AuthService = {
       kind: MethodKind.Unary,
     },
     /**
-     * @generated from rpc iam.v1.AuthService.LoginCode
-     */
-    loginCode: {
-      name: "LoginCode",
-      I: LoginCodeRequest,
-      O: LoginCodeResponse,
-      kind: MethodKind.Unary,
-    },
-    /**
      * @generated from rpc iam.v1.AuthService.LoginByCode
      */
     loginByCode: {
@@ -40,12 +31,12 @@ export const AuthService = {
       kind: MethodKind.Unary,
     },
     /**
-     * @generated from rpc iam.v1.AuthService.RefreshLogin
+     * @generated from rpc iam.v1.AuthService.DirectLogin
      */
-    refreshLogin: {
-      name: "RefreshLogin",
-      I: RefreshLoginRequest,
-      O: RefreshLoginResponse,
+    directLogin: {
+      name: "DirectLogin",
+      I: DirectLoginRequest,
+      O: DirectLoginResponse,
       kind: MethodKind.Unary,
     },
     /**
@@ -55,6 +46,15 @@ export const AuthService = {
       name: "GenerateToken",
       I: GenerateTokenRequest,
       O: GenerateTokenResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc iam.v1.AuthService.ExchangeToken
+     */
+    exchangeToken: {
+      name: "ExchangeToken",
+      I: ExchangeTokenRequest,
+      O: ExchangeTokenResponse,
       kind: MethodKind.Unary,
     },
     /**

@@ -24,7 +24,7 @@ const (
 type UserMessage struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	Id                 string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	IsInternal         bool                   `protobuf:"varint,2,opt,name=is_internal,json=isInternal,proto3" json:"is_internal,omitempty"`
+	Role               string                 `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
 	Email              string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	Salutation         string                 `protobuf:"bytes,4,opt,name=salutation,proto3" json:"salutation,omitempty"`
 	FirstName          string                 `protobuf:"bytes,5,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
@@ -80,11 +80,11 @@ func (x *UserMessage) GetId() string {
 	return ""
 }
 
-func (x *UserMessage) GetIsInternal() bool {
+func (x *UserMessage) GetRole() string {
 	if x != nil {
-		return x.IsInternal
+		return x.Role
 	}
-	return false
+	return ""
 }
 
 func (x *UserMessage) GetEmail() string {
@@ -859,7 +859,7 @@ func (x *ChangePasswordResponse) GetUser() *UserMessage {
 
 type UserFilter struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	IsInternal    bool                   `protobuf:"varint,1,opt,name=is_internal,json=isInternal,proto3" json:"is_internal,omitempty"`
+	Role          string                 `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
 	Activated     bool                   `protobuf:"varint,2,opt,name=activated,proto3" json:"activated,omitempty"`
 	Locked        bool                   `protobuf:"varint,3,opt,name=locked,proto3" json:"locked,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -896,11 +896,11 @@ func (*UserFilter) Descriptor() ([]byte, []int) {
 	return file_iam_v1_user_proto_rawDescGZIP(), []int{15}
 }
 
-func (x *UserFilter) GetIsInternal() bool {
+func (x *UserFilter) GetRole() string {
 	if x != nil {
-		return x.IsInternal
+		return x.Role
 	}
-	return false
+	return ""
 }
 
 func (x *UserFilter) GetActivated() bool {
@@ -1377,11 +1377,10 @@ var File_iam_v1_user_proto protoreflect.FileDescriptor
 
 const file_iam_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x11iam/v1/user.proto\x12\x06iam.v1\x1a\x13iam/v1/common.proto\"\xe8\x03\n" +
+	"\x11iam/v1/user.proto\x12\x06iam.v1\x1a\x13iam/v1/common.proto\"\xdb\x03\n" +
 	"\vUserMessage\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
-	"\vis_internal\x18\x02 \x01(\bR\n" +
-	"isInternal\x12\x14\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x1e\n" +
 	"\n" +
 	"salutation\x18\x04 \x01(\tR\n" +
@@ -1441,11 +1440,10 @@ const file_iam_v1_user_proto_rawDesc = "" +
 	"\fold_password\x18\x01 \x01(\tR\voldPassword\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"A\n" +
 	"\x16ChangePasswordResponse\x12'\n" +
-	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\"c\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\"V\n" +
 	"\n" +
-	"UserFilter\x12\x1f\n" +
-	"\vis_internal\x18\x01 \x01(\bR\n" +
-	"isInternal\x12\x1c\n" +
+	"UserFilter\x12\x12\n" +
+	"\x04role\x18\x01 \x01(\tR\x04role\x12\x1c\n" +
 	"\tactivated\x18\x02 \x01(\bR\tactivated\x12\x16\n" +
 	"\x06locked\x18\x03 \x01(\bR\x06locked\"y\n" +
 	"\x10ListUsersRequest\x12*\n" +

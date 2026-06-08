@@ -6,6 +6,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase"
@@ -26,7 +27,7 @@ func NewHandler(cmd *userapp.Command, qry *userapp.Query) *Handler {
 func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
 	msg := &iamv1.UserMessage{
 		Id:                 u.ID,
-		IsInternal:         u.Role != nil,
+		Role:               val.DerefStr(u.Role, ""),
 		Email:              u.Email,
 		Salutation:         u.Salutation,
 		FirstName:          u.FirstName,
@@ -144,7 +145,7 @@ func (h *Handler) ChangePassword(
 	return api.ResOK(&iamv1.ChangePasswordResponse{User: toUserMsg(out)})
 }
 
-// ── JWT + is_internal ──────────────────────────────────────────────
+// ── JWT + role ─────────────────────────────────────────────────────
 
 func (h *Handler) ListUsers(
 	ctx context.Context,
@@ -165,10 +166,11 @@ func (h *Handler) ListUsers(
 
 	in := domain.ListInput{Skip: skip, Limit: limit}
 	if f := req.Msg.GetFilter(); f != nil {
-		isInternal := f.GetIsInternal()
 		activated := f.GetActivated()
 		locked := f.GetLocked()
-		in.IsInternal = &isInternal
+		if role := f.GetRole(); role != "" {
+			in.Role = &role
+		}
 		in.Activated = &activated
 		in.Locked = &locked
 	}

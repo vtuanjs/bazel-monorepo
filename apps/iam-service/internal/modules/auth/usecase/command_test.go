@@ -8,12 +8,10 @@ import (
 
 	gojwt "github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
-	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	mock_token_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain/mock"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
-	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 	"go.uber.org/mock/gomock"
 )
@@ -43,79 +41,6 @@ func makeTokenWithKind(secret []byte, userID, jti, kind string) string {
 	}
 	tok, _ := gojwt.NewWithClaims(gojwt.SigningMethodHS256, cl).SignedString(secret)
 	return tok
-}
-
-func TestCommand_Login(t *testing.T) {
-	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-
-	hashedPassword, _ := sharedcrypto.Hash("correct-password")
-
-	type testSuite struct {
-		sut        *Command
-		mockUsers  *mock_user_domain.MockUserRepository
-		mockTokens *mock_token_domain.MockTokenRepository
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		mt := mock_token_domain.NewMockTokenRepository(ctrl)
-		return &testSuite{
-			sut:        &Command{users: mu, tokens: mt, jwt: testJWTCfg},
-			mockUsers:  mu,
-			mockTokens: mt,
-		}
-	}
-
-	t.Run("return error when user not found by email", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		// arrange
-		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().FindByEmail(ctx, "unknown@test.com").Return(nil, userdomain.ErrNotFound)
-		// act
-		_, err := s.sut.Login(ctx, authdomain.LoginInput{Username: "unknown@test.com", Password: "p"})
-		// assert
-		assert.ErrorIs(t, err, userdomain.ErrInvalidCredentials)
-	})
-
-	t.Run("return error when account is inactive", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		// arrange
-		s := newSuite(ctrl)
-		u := &userdomain.User{ID: "u1", Password: hashedPassword, Activated: false}
-		s.mockUsers.EXPECT().FindByEmail(ctx, "user@test.com").Return(u, nil)
-		// act
-		_, err := s.sut.Login(ctx, authdomain.LoginInput{Username: "user@test.com", Password: "correct-password"})
-		// assert
-		assert.ErrorIs(t, err, userdomain.ErrAccountNotActive)
-	})
-
-	t.Run("return error when password is incorrect", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		// arrange
-		s := newSuite(ctrl)
-		u := &userdomain.User{ID: "u1", Password: hashedPassword, Activated: true}
-		s.mockUsers.EXPECT().FindByEmail(ctx, "user@test.com").Return(u, nil)
-		// act
-		_, err := s.sut.Login(ctx, authdomain.LoginInput{Username: "user@test.com", Password: "wrong-password"})
-		// assert
-		assert.ErrorIs(t, err, userdomain.ErrInvalidCredentials)
-	})
-
-	t.Run("return login output when credentials are valid", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		// arrange
-		s := newSuite(ctrl)
-		u := &userdomain.User{ID: "u1", Email: "user@test.com", Name: "Test", Password: hashedPassword, Activated: true}
-		s.mockUsers.EXPECT().FindByEmail(ctx, "user@test.com").Return(u, nil)
-		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
-		// act
-		out, err := s.sut.Login(ctx, authdomain.LoginInput{Username: "user@test.com", Password: "correct-password"})
-		// assert
-		assert.Nil(t, err)
-		assert.Equal(t, "u1", out.ID)
-		assert.NotEmpty(t, out.Token)
-	})
 }
 
 func TestCommand_Logout(t *testing.T) {

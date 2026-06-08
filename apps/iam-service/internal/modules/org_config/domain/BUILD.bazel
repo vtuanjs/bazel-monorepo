@@ -3,11 +3,10 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "domain",
     srcs = [
-        "errors.go",
         "org_config.go",
         "repository.go",
+        "usecase.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain",
     visibility = ["//apps/iam-service:__subpackages__"],
-    deps = ["//libs/go/errs"],
 )

@@ -2,23 +2,13 @@ package transport
 
 import (
 	"context"
-	"net/http"
 
 	"connectrpc.com/connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	ocapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
-)
-
-const (
-	orgConfigServiceName     = "/iam.v1.OrgConfigService/"
-	setOrgConfigProcedure    = "/iam.v1.OrgConfigService/SetOrgConfig"
-	deleteOrgConfigProcedure = "/iam.v1.OrgConfigService/DeleteOrgConfig"
-	getOrgConfigProcedure    = "/iam.v1.OrgConfigService/GetOrgConfig"
-	listOrgConfigsProcedure  = "/iam.v1.OrgConfigService/ListOrgConfigs"
 )
 
 // Handler implements the OrgConfigService ConnectRPC handler.
@@ -29,39 +19,6 @@ type Handler struct {
 
 func NewHandler(cmd *ocapp.Command, qry *ocapp.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
-}
-
-// NewOrgConfigServiceHandler registers all OrgConfigService routes on the mux.
-// writeOpts are applied to Set/Delete (JWT + is_internal); readOpts to Get/List (JWT only).
-func NewOrgConfigServiceHandler(h *Handler, writeOpts []connect.HandlerOption, readOpts []connect.HandlerOption) (string, http.Handler) {
-	setHandler := connect.NewUnaryHandler(
-		setOrgConfigProcedure,
-		h.SetOrgConfig,
-		writeOpts...,
-	)
-	deleteHandler := connect.NewUnaryHandler(
-		deleteOrgConfigProcedure,
-		h.DeleteOrgConfig,
-		writeOpts...,
-	)
-	getHandler := connect.NewUnaryHandler(
-		getOrgConfigProcedure,
-		h.GetOrgConfig,
-		readOpts...,
-	)
-	listHandler := connect.NewUnaryHandler(
-		listOrgConfigsProcedure,
-		h.ListOrgConfigs,
-		readOpts...,
-	)
-
-	mux := http.NewServeMux()
-	mux.Handle(setOrgConfigProcedure, setHandler)
-	mux.Handle(deleteOrgConfigProcedure, deleteHandler)
-	mux.Handle(getOrgConfigProcedure, getHandler)
-	mux.Handle(listOrgConfigsProcedure, listHandler)
-
-	return orgConfigServiceName, mux
 }
 
 // ── helpers ────────────────────────────────────────────────────────
@@ -94,12 +51,10 @@ func (h *Handler) SetOrgConfig(
 	ctx context.Context,
 	req *connect.Request[iamv1.SetOrgConfigRequest],
 ) (*connect.Response[iamv1.SetOrgConfigResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
 	cfg, err := h.cmd.SetOrgConfig(ctx, domain.SetOrgConfigInput{
-		OrgID:       req.Msg.OrgId,
-		Key:         req.Msg.Key,
-		Value:       req.Msg.Value,
-		CreatedByID: userID,
+		OrgID: req.Msg.OrgId,
+		Key:   req.Msg.Key,
+		Value: req.Msg.Value,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -111,8 +66,7 @@ func (h *Handler) DeleteOrgConfig(
 	ctx context.Context,
 	req *connect.Request[iamv1.DeleteOrgConfigRequest],
 ) (*connect.Response[iamv1.DeleteOrgConfigResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
-	cfg, err := h.cmd.DeleteOrgConfig(ctx, req.Msg.OrgId, req.Msg.Key, userID)
+	cfg, err := h.cmd.DeleteOrgConfig(ctx, req.Msg.OrgId, req.Msg.Key)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}

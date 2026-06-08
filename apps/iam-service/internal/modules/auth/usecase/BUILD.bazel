@@ -4,21 +4,23 @@ go_library(
     name = "usecase",
     srcs = [
         "abtraction.go",
+        "direct_login.go",
+        "exchange_token.go",
         "issue_token_pair.go",
         "login.go",
         "login_by_code.go",
-        "login_code.go",
         "logout.go",
         "refresh.go",
-        "refresh_login.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
         "//apps/iam-service/internal/modules/auth/domain",
+        "//apps/iam-service/internal/modules/organization/repository/db",
         "//apps/iam-service/internal/modules/token/domain",
         "//apps/iam-service/internal/modules/user/domain",
         "//libs/go/crypto",
+        "//libs/go/errs",
         "//libs/go/jwt",
         "//libs/go/val",
     ],
@@ -26,10 +28,16 @@ go_library(
 
 go_test(
     name = "usecase_test",
-    srcs = ["command_test.go"],
+    srcs = [
+        "command_test.go",
+        "login_by_code_test.go",
+        "login_test.go",
+    ],
     embed = [":usecase"],
     deps = [
         "//apps/iam-service/internal/modules/auth/domain",
+        "//apps/iam-service/internal/modules/organization/repository/db",
+        "//apps/iam-service/internal/modules/organization/repository/mock",
         "//apps/iam-service/internal/modules/token/domain",
         "//apps/iam-service/internal/modules/token/domain/mock",
         "//apps/iam-service/internal/modules/user/domain",

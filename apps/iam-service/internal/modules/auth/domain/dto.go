@@ -6,21 +6,11 @@ type LoginInput struct {
 }
 
 type LoginOutput struct {
-	ID                 string
-	Name               string
-	Email              string
-	Token              string // access token
-	Expired            int64  // Unix ms
-	Role               string
-	ChangePassRequired bool
-}
-
-type LoginCodeOutput struct {
 	Code    string
 	Expired int64 // Unix ms
 }
 
-type RefreshLoginOutput struct {
+type DirectLoginOutput struct {
 	ID                  string
 	Name                string
 	Email               string
@@ -32,11 +22,43 @@ type RefreshLoginOutput struct {
 	RefreshTokenExpired int64
 }
 
+type OrgSummary struct {
+	ID      string
+	Name    string
+	Code    string
+	LogoURL string
+}
+
+type LoginByCodeOutput struct {
+	ID                  string
+	Name                string
+	Email               string
+	Token               string
+	Expired             int64
+	Role                string
+	ChangePassRequired  bool
+	RefreshToken        string
+	RefreshTokenExpired int64
+	Orgs                []OrgSummary
+}
+
 type GenerateTokenOutput struct {
 	AccessToken           string
 	AccessTokenExpiresAt  int64
 	RefreshToken          string
 	RefreshTokenExpiresAt int64
+}
+
+type ExchangeTokenInput struct {
+	AccessToken string
+	OrgCode     string
+}
+
+type ExchangeTokenOutput struct {
+	AccessToken           string
+	AccessTokenExpiresAt  int64 // Unix ms
+	RefreshToken          string
+	RefreshTokenExpiresAt int64 // Unix ms
 }
 
 type LogoutInput struct {

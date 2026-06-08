@@ -88,10 +88,11 @@ func main() {
 	orgQuerier := orgdb.New(pool)
 	orgPostgres := orgrepo.NewPostgres(orgQuerier)
 	featureFlagPostgres := featureflagrepo.NewPostgres(featureflagdb.New(pool))
-	orgConfigPostgres := orgconfigrepo.NewPostgres(orgconfigdb.New(pool))
+	orgConfigQuerier := orgconfigdb.New(pool)
+	orgConfigPostgres := orgconfigrepo.NewPostgres(orgConfigQuerier)
 
 	// ── Usecases ─────────────────────────────────────────────────
-	authCmd := authusecase.NewCommand(userPostgres, tokenPostgres, jwtCfg)
+	authCmd := authusecase.NewCommand(userPostgres, tokenPostgres, jwtCfg, orgQuerier)
 	userCmd := userusecase.NewCommand(userPostgres)
 	userQry := userusecase.NewQuery(userPostgres)
 	roleCmd := roleusecase.NewCommand(rolePostgres)
@@ -101,7 +102,7 @@ func main() {
 	featureFlagCmd := featureflaguc.NewCommand(featureFlagPostgres)
 	featureFlagQry := featureflaguc.NewQuery(featureFlagPostgres)
 	orgConfigCmd := orgconfiguc.NewCommand(orgConfigPostgres)
-	orgConfigQry := orgconfiguc.NewQuery(orgConfigPostgres)
+	orgConfigQry := orgconfiguc.NewQuery(orgConfigQuerier)
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
 	opts := buildAuthInterceptor(cfg.JWT.Secret)
@@ -135,7 +136,7 @@ func main() {
 	mux.Handle(path, svc)
 
 	// OrgConfigService
-	path, svc = orgconfigtransport.NewOrgConfigServiceHandler(orgconfigtransport.NewHandler(orgConfigCmd, orgConfigQry), optsSlice, optsSlice)
+	path, svc = iamv1connect.NewOrgConfigServiceHandler(orgconfigtransport.NewHandler(orgConfigCmd, orgConfigQry), opts)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,

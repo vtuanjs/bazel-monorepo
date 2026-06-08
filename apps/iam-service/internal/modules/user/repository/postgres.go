@@ -275,20 +275,25 @@ func (r *userRepo) Delete(ctx context.Context, id string) error {
 }
 
 func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domain.User, int64, error) {
+	var role *userdb.InternalRole
+	if params.Role != nil {
+		v := userdb.InternalRole(*params.Role)
+		role = &v
+	}
 	rows, err := r.q.ListUsers(ctx, userdb.ListUsersParams{
-		IsInternal: params.IsInternal,
-		Activated:  params.Activated,
-		Locked:     params.Locked,
-		Off:        int32(params.Skip),
-		Lmt:        int32(params.Limit),
+		Role:      role,
+		Activated: params.Activated,
+		Locked:    params.Locked,
+		Off:       int32(params.Skip),
+		Lmt:       int32(params.Limit),
 	})
 	if err != nil {
 		return nil, 0, err
 	}
 	total, err := r.q.CountUsers(ctx, userdb.CountUsersParams{
-		IsInternal: params.IsInternal,
-		Activated:  params.Activated,
-		Locked:     params.Locked,
+		Role:      role,
+		Activated: params.Activated,
+		Locked:    params.Locked,
 	})
 	if err != nil {
 		return nil, 0, err

@@ -41,7 +41,7 @@ FROM users
 WHERE
     1 = 1
     AND deleted_at IS NULL
-    AND (role IS NOT NULL) = @is_internal::boolean -- :if @is_internal
+    AND role = @role -- :if @role
     AND activated = @activated -- :if @activated
     AND locked = @locked -- :if @locked
 ORDER BY created_at DESC
@@ -53,7 +53,7 @@ FROM users
 WHERE
     1 = 1
     AND deleted_at IS NULL
-    AND (role IS NOT NULL) = @is_internal::boolean -- :if @is_internal
+    AND role = @role -- :if @role
     AND activated = @activated -- :if @activated
     AND locked = @locked -- :if @locked
     AND TRUE;

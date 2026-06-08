@@ -17,7 +17,7 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, false)
+	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, "")
 
 	type testSuite struct {
 		sut      *Command
