@@ -17,7 +17,7 @@ Always use Bazel to build — never `pnpm build` or `go build` directly.
 bazel build //...
 bazel test //...
 bazel test //apps/<service>/...
-bazel test //apps/payments/internal/persistence:persistence_test --test_env=DB_URL=postgresql://postgres:dev@localhost:5432/app
+bazel test //apps/iam-service/internal/persistence:persistence_test --test_env=DB_URL=postgresql://postgres:dev@localhost:5432/app
 just check                    # gazelle + build + test all (run before pushing)
 
 # Code generation (run after adding Go imports or editing protos)
@@ -39,10 +39,10 @@ just deps && just seed <app>      # uses apps/<app>/sql/seed/ (goose_seed_revisi
 Polyglot monorepo (Go services, TypeScript frontend, Protocol Buffers, Terraform) built with Bazel (bzlmod).
 
 ```
-apps/      # api-gateway, payments, identity, iam-service (Go); web (TS)
+apps/      # iam-service (Go); web (TS)
 libs/go/   # auth, database, tracing, errs, api, buf (generated stubs), val, retry, chunk, must
 libs/ts/   # ui (React), api-client (committed TS proto stubs)
-proto/     # contracts versioned by domain (payments/v1, iam/v1)
+proto/     # contracts versioned by domain (iam/v1)
 deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 ```
 

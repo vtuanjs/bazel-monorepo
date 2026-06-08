@@ -19,7 +19,7 @@
 
 Each team has:
 
-- **A handle** — `@vtuanjsorg/payments`, `@vtuanjsorg/identity`, etc. — that maps to a GitHub team.
+- **A handle** — e.g. `@vtuanjsorg/iam` — that maps to a GitHub team.
 - **Owned directories** — declared in `.github/CODEOWNERS`.
 - **A runbook** — `docs/teams/<team>.md`.
 - **A communication channel** — Slack or equivalent.
@@ -29,8 +29,7 @@ Each team has:
 
 | Team | Handle | Domain |
 |---|---|---|
-| Payments | `@vtuanjsorg/payments` | Payments processing |
-| Identity | `@vtuanjsorg/identity` | Authentication, authorization, users |
+| IAM | `@vtuanjsorg/iam` | Identity and access management |
 | Frontend | `@vtuanjsorg/frontend` | Web apps, UI components, frontend infrastructure |
 | Platform | `@vtuanjsorg/platform` | Build system, CI, shared libraries, infrastructure, deployment |
 
@@ -76,7 +75,7 @@ Used when one team produces a library other teams consume directly.
 
 | Library | Owner | Consumers |
 |---|---|---|
-| `libs/go/auth` | `@vtuanjsorg/identity` | All Go services needing token validation |
+| `libs/go/auth` | `@vtuanjsorg/iam` | All Go services needing token validation |
 | `libs/go/telemetry` | `@vtuanjsorg/platform` | All Go services |
 | `libs/go/database` | `@vtuanjsorg/platform` | All Go services |
 | `libs/ts/ui` | `@vtuanjsorg/frontend` | All TS apps |
@@ -360,9 +359,7 @@ Address the negative signals fast. They compound.
 
 | Service | HTTP port | Metrics port |
 |---|---|---|
-| `api-gateway` | 8080 | 9090 |
-| `identity` | 8081 | 9091 |
-| `payments` | 8082 | 9092 |
+| `iam-service` | 8083 | 9093 |
 
 All services expose `GET /healthz` (K8s liveness/readiness probes) and `GET /metrics` (Prometheus).
 
@@ -370,13 +367,13 @@ All services expose `GET /healthz` (K8s liveness/readiness probes) and `GET /met
 
 ```bash
 # Build and push image
-bazel run //apps/payments:push -- --tag=<sha>
+bazel run //apps/iam-service:push -- --tag=<sha>
 
 # Deploy (runs migrations + rollout, --atomic auto-rollbacks on failure)
-ENV=prod ./scripts/deploy-service.sh payments <sha> prod
+ENV=prod ./scripts/deploy-service.sh iam-service <sha> prod
 
 # Roll back to previous Helm revision
-just helm-rollback develop payments
+just helm-rollback develop iam-service
 ```
 
 ### Database migrations (expand-contract)

@@ -1,7 +1,0 @@
-name: identity
-
-image:
-  repository: registry.vtuanjsorg.com
-  pullPolicy: Always
-
-port: 8081

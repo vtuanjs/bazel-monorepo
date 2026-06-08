@@ -11,17 +11,11 @@ down:
     {{_dc}} --profile full down
 
 run: deps build-all
-    just decrypt-env api-gateway
-    just decrypt-env payments
-    just decrypt-env identity
     just decrypt-env iam-service
     just decrypt-env web
-    just migrate api-gateway
-    just migrate payments
-    just migrate identity
     just migrate iam-service
     {{_dc}} --profile full up -d
-    @echo "All services running at: web=:3000 api-gateway=:8080 payments=:8082 identity=:8081 iam-service=:8083"
+    @echo "All services running at: web=:3000 iam-service=:8083"
 
 ps:
     {{_dc}} ps
@@ -58,9 +52,6 @@ build APP:
     bazel run //apps/{{APP}}:load_linux 2>/dev/null || bazel run //apps/{{APP}}:load
 
 build-all:
-    just build api-gateway
-    just build payments
-    just build identity
     just build iam-service
     just build web
     @echo "All service images built"
@@ -391,9 +382,6 @@ kind-helm-rollback SERVICE:
 # Deploy all services.
 # Usage: just kind-helm-deploy-all
 kind-helm-deploy-all:
-    just kind-helm-deploy api-gateway
-    just kind-helm-deploy payments
-    just kind-helm-deploy identity
     just kind-helm-deploy iam-service
     just kind-helm-deploy web
 

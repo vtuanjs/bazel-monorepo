@@ -46,11 +46,11 @@ After a successful preprod/prod deploy, a hotfix branch (`hotfixes/<env>/<TAG>`)
 ```bash
 # Build specific apps at a tag (no deploy)
 gh workflow run tbd.build.yml --ref develop \
-  -f tag=<TAG> -f apps=api-gateway,payments -f auto_deploy=false
+  -f tag=<TAG> -f apps=iam-service,web -f auto_deploy=false
 
 # Deploy a tag to an environment
 gh workflow run tbd.deploy.yml --ref develop \
-  -f tag=<TAG> -f environment=staging -f apps=api-gateway
+  -f tag=<TAG> -f environment=staging -f apps=iam-service
 ```
 
 ## Infra (`deployment.infra`)

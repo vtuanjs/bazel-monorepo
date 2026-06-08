@@ -24,7 +24,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `transaction` | `WithTx(ctx, db, fn)`, `TxFromCtx(ctx)` | Context-scoped DB transactions with auto-retry |
 | `val` | `Or[T](vals...)`, `PtrStr/Int32/Int64/Bool/Float64(v)`, `DerefStr/Int32/Int64/Bool/Float64(v, fallback)` | Generic/typed pointer and zero-value helpers |
 | `buf/iam/v1` | Generated ConnectRPC stubs | IAM service proto bindings |
-| `buf/payments/v1` | Generated ConnectRPC stubs | Payments service proto bindings |
 
 ## Error System (`errs`)
 
@@ -52,7 +51,7 @@ All context keys use a private `ctxKey` iota type to avoid collisions. Setters r
 
 ## Auth Package Stability
 
-`libs/go/auth` follows semver — adding fields to `Claims` is backward compatible, changing the `Validator` interface signature requires coordinating all consumers. Owner: `@vtuanjsorg/identity`.
+`libs/go/auth` follows semver — adding fields to `Claims` is backward compatible, changing the `Validator` interface signature requires coordinating all consumers. Owner: `@vtuanjsorg/iam`.
 
 ## Conventions
 

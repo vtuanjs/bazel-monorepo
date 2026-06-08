@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        svc: [api-gateway, iam-service, identity, payments, web]
+        svc: [iam-service, web]
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v4

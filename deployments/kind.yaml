@@ -4,20 +4,8 @@ name: vtuanjsorg
 nodes:
   - role: control-plane
     extraPortMappings:
-      # api-gateway accessible at localhost:18080
-      - containerPort: 30080
-        hostPort: 18080
-        protocol: TCP
       # web accessible at localhost:13000
       - containerPort: 30000
         hostPort: 13000
-        protocol: TCP
-      # payments accessible at localhost:18081
-      - containerPort: 30081
-        hostPort: 18081
-        protocol: TCP
-      # identity accessible at localhost:18082
-      - containerPort: 30082
-        hostPort: 18082
         protocol: TCP
 

@@ -26,9 +26,7 @@ just down      # stop everything
 Per-team shortcuts if you only need one service:
 
 ```bash
-just payments-dev   # infra + payments
-just identity-dev   # infra + identity
-just platform-dev   # infra + api-gateway
+just dev iam-service   # infra + iam-service
 ```
 
 ### Option B — kind (local Kubernetes)
@@ -169,8 +167,7 @@ just migrate-local <service>
 
 | Team | Owns |
 |---|---|
-| Platform | api-gateway, build system, CI, shared libs |
-| Payments | apps/payments, proto/payments/ |
-| Identity | apps/identity, pkg-auth |
+| Platform | build system, CI, shared libs |
+| IAM | apps/iam-service, proto/iam/ |
 | Frontend | apps/web, libs/ts/ui |
 

@@ -31,7 +31,7 @@ Service config is stored encrypted. Get the age private key (`AGE-SECRET-KEY-1..
 
 ```bash
 echo "AGE-SECRET-KEY-1..." >> ./secrets/age.txt
-just decrypt-env <service>   # e.g. payments, identity, api-gateway
+just decrypt-env <service>   # e.g. iam-service
 ```
 
 ### Buf Schema Registry token
@@ -55,7 +55,7 @@ just doctor   # should be all green
 ## 3. Repo layout
 
 ```
-apps/      # services you edit: payments, identity, iam-service, api-gateway (Go); web (TS)
+apps/      # services you edit: iam-service (Go); web (TS)
 libs/go/   # shared Go libs — database, auth, errs, tracing, api, val
 libs/ts/   # shared TS libs — ui, api-client
 proto/     # gRPC contracts (versioned by domain)

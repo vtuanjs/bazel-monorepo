@@ -17,7 +17,7 @@ Each service directory under `values/` contains:
 - `.env.enc` — SOPS/Age-encrypted secrets (committed)
 - `.env` — Decrypted secrets (gitignored, generated at deploy time)
 
-Services: `api-gateway`, `iam`, `identity`, `payments`, `web`
+Services: `iam`, `web`
 
 ## Local Development Commands
 
@@ -49,8 +49,8 @@ just kind-helm-deploy-all
 Deploy script directly (e.g., from CI):
 ```bash
 # SERVICE IMAGE_TAG CLUSTER NAMESPACE [--smoke-test]
-./scripts/deploy/service.sh identity abc1234 local develop
-./scripts/deploy/service.sh identity - local develop   # "-" keeps values.yaml tag
+./scripts/deploy/service.sh iam-service abc1234 local develop
+./scripts/deploy/service.sh iam-service - local develop   # "-" keeps values.yaml tag
 ```
 
 Secret management:

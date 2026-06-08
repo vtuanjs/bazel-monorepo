@@ -94,7 +94,7 @@ Cloud cluster (`deployments/helm/values/cloud/develop/<service>/`):
 
 - [ ] Add `<service_db>` to the postgres entrypoint `for db in ...` loop (use underscores, e.g. `my_service`):
   ```sh
-  for db in iam identity payments api_gateway <service_db>; do
+  for db in iam <service_db>; do
   ```
 - [ ] Add a service entry under `services:` (use hyphens for the service name, underscore for the DB name):
   ```yaml
@@ -118,7 +118,7 @@ Cloud cluster (`deployments/helm/values/cloud/develop/<service>/`):
 
 - [ ] Add `"<service>"` to `inputs.services` (Terraform creates the `<service>-db-credentials` Secret automatically):
   ```hcl
-  services = ["api-gateway", "identity", "iam-service", "payments", "<service>"]
+  services = ["iam-service", "<service>"]
   ```
 
 ### 6. Update Justfile hardcoded service lists
@@ -135,11 +135,11 @@ Three places must be updated together:
 
 - [ ] `.github/actions/app-list/action.yml` — add `<service>` to the `APPS` variable:
   ```bash
-  APPS="api-gateway,payments,identity,iam-service,web,<service>"
+  APPS="iam-service,web,<service>"
   ```
 - [ ] `.github/workflows/tbd.build.yml` — update the `apps` input default to match:
   ```yaml
-  default: 'api-gateway,payments,identity,iam-service,web,<service>'
+  default: 'iam-service,web,<service>'
   ```
 - [ ] `.github/workflows/tbd.deploy.yml` — update the `apps` input default to match
 
