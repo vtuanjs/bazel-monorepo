@@ -16,7 +16,7 @@
     "skipLibCheck": true,
     "strict": true,
     "paths": {
-      "@vtuanjsorg/api-client": ["../../libs/ts/api-client/src/gen/payments/v1/payments_pb"],
+      "@vtuanjsorg/api-client": ["../../libs/ts/api-client/src/index"],
       "@vtuanjsorg/*": ["../../libs/ts/*/src", "../../libs/ts/*/src/index.ts"]
     }
   },

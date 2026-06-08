@@ -2,8 +2,8 @@
   "name": "@vtuanjsorg/api-client",
   "version": "0.0.0",
   "private": true,
-  "main": "src/gen/payments/v1/payments_pb.ts",
-  "types": "src/gen/payments/v1/payments_pb.ts",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
   "dependencies": {
     "@bufbuild/protobuf": "^2.12.0",
     "@connectrpc/connect": "^2.1.1",
