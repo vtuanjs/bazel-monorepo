@@ -17,8 +17,10 @@ runs:
     - name: Validate tag
       id: validate
       shell: bash
+      env:
+        INPUT_TAG: ${{ inputs.tag }}
       run: |
-        TAG="${{ inputs.tag }}"
+        TAG="${INPUT_TAG}"
         TAG="${TAG// /}"
         if [[ ! "$TAG" =~ ^[0-9]{12}\.[a-f0-9]{8}$ ]]; then
           echo "::error::Invalid tag format '$TAG' — expected YYMMDDHHMMSS.COMMITHASH8 (e.g. 260528151200.abc12345)"
