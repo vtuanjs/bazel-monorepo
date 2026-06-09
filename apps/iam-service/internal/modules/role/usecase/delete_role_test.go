@@ -44,9 +44,15 @@ func TestCommand_Delete(t *testing.T) {
 	t.Run("return error when delete fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
+
 		// arrange
 		s.mockRoles.EXPECT().GetByIDForWrite(ctx, "r1").Return(&roledomain.Role{ID: "r1"}, nil)
-		s.mockRoles.EXPECT().Delete(ctx, "r1").Return(errors.New("db error"))
+		s.mockRoles.EXPECT().Save(ctx, gomock.Any()).
+			Do(func(_ context.Context, r *roledomain.Role) {
+				assert.Equal(t, "r1", r.ID)
+				assert.NotNil(t, r.DeletedAt)
+			}).
+			Return(nil, errors.New("db error"))
 		// act
 		err := s.sut.Delete(ctx, "r1")
 		// assert
@@ -58,7 +64,12 @@ func TestCommand_Delete(t *testing.T) {
 		s := newSuite(ctrl)
 		// arrange
 		s.mockRoles.EXPECT().GetByIDForWrite(ctx, "r1").Return(&roledomain.Role{ID: "r1"}, nil)
-		s.mockRoles.EXPECT().Delete(ctx, "r1").Return(nil)
+		s.mockRoles.EXPECT().Save(ctx, gomock.Any()).
+			Do(func(_ context.Context, r *roledomain.Role) {
+				assert.Equal(t, "r1", r.ID)
+				assert.NotNil(t, r.DeletedAt)
+			}).
+			Return(&roledomain.Role{ID: "r1"}, nil)
 		// act
 		err := s.sut.Delete(ctx, "r1")
 		// assert

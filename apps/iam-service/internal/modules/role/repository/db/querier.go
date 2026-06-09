@@ -9,7 +9,6 @@ import (
 )
 
 type Querier interface {
-	DeleteRole(ctx context.Context, db DBTX, arg DeleteRoleParams) error
 	GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParams) (*GetRoleByIDRow, error)
 	GetRoleByIDForWrite(ctx context.Context, db DBTX, arg GetRoleByIDForWriteParams) (*GetRoleByIDForWriteRow, error)
 	GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameParams) (*GetRoleByNameRow, error)

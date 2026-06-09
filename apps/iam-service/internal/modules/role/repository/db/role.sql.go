@@ -12,21 +12,6 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
-const deleteRole = `-- name: DeleteRole :exec
-UPDATE roles SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL
-`
-
-type DeleteRoleParams struct {
-	ID string
-}
-
-func (q *Queries) DeleteRole(ctx context.Context, db DBTX, arg DeleteRoleParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteRole")
-	defer span.End()
-	_, err := db.Exec(ctx, deleteRole, arg.ID)
-	return err
-}
-
 const getRoleByID = `-- name: GetRoleByID :one
 SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
@@ -225,15 +210,16 @@ func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, erro
 }
 
 const saveRole = `-- name: SaveRole :one
-INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO UPDATE
 SET name          = EXCLUDED.name,
     "group"       = EXCLUDED."group",
     description   = EXCLUDED.description,
     updated_at    = now(),
     updated_by_id = EXCLUDED.updated_by_id,
-    version       = roles.version + 1
+    version       = roles.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
 WHERE roles.deleted_at IS NULL
 RETURNING
     id,
@@ -255,6 +241,7 @@ type SaveRoleParams struct {
 	Description *string
 	CreatedByID *string
 	UpdatedByID *string
+	DeletedAt   *time.Time
 }
 
 type SaveRoleRow struct {
@@ -280,6 +267,7 @@ func (q *Queries) SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*S
 		arg.Description,
 		arg.CreatedByID,
 		arg.UpdatedByID,
+		arg.DeletedAt,
 	)
 	var i SaveRoleRow
 	err := row.Scan(

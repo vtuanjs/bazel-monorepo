@@ -20,15 +20,16 @@ WHERE name = $1
 LIMIT 1;
 
 -- name: SaveRole :one
-INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO UPDATE
 SET name          = EXCLUDED.name,
     "group"       = EXCLUDED."group",
     description   = EXCLUDED.description,
     updated_at    = now(),
     updated_by_id = EXCLUDED.updated_by_id,
-    version       = roles.version + 1
+    version       = roles.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
 WHERE roles.deleted_at IS NULL
 RETURNING
     id,
@@ -41,9 +42,6 @@ RETURNING
     version,
     created_by_id,
     updated_by_id;
-
--- name: DeleteRole :exec
-UPDATE roles SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: ListRoles :many
 SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id

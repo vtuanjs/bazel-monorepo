@@ -15,6 +15,7 @@ type Role struct {
 	UpdatedByID string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	DeletedAt   *time.Time
 }
 
 func New(name, group, description string) *Role {
@@ -25,5 +26,6 @@ func New(name, group, description string) *Role {
 		Description: description,
 		CreatedAt:   time.Now().UTC(),
 		UpdatedAt:   time.Now().UTC(),
+		DeletedAt:   nil,
 	}
 }

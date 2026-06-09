@@ -69,6 +69,7 @@ func (r *roleRepo) Save(ctx context.Context, ro *domain.Role) (*domain.Role, err
 		Description: val.PtrStr(ro.Description),
 		CreatedByID: val.PtrStr(ro.CreatedByID),
 		UpdatedByID: val.PtrStr(ro.UpdatedByID),
+		DeletedAt:   ro.DeletedAt,
 	})
 	if err != nil {
 		if errors.Is(err, database.ErrNoRows) {
@@ -81,9 +82,4 @@ func (r *roleRepo) Save(ctx context.Context, ro *domain.Role) (*domain.Role, err
 	}
 	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt)
 	return &result, nil
-}
-
-func (r *roleRepo) Delete(ctx context.Context, id string) error {
-	db := r.getDB(ctx)
-	return r.q.DeleteRole(ctx, db, roledb.DeleteRoleParams{ID: id})
 }

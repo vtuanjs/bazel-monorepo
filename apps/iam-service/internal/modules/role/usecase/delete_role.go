@@ -1,10 +1,17 @@
 package usecase
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 func (c *command) Delete(ctx context.Context, id string) error {
-	if _, err := c.roles.GetByIDForWrite(ctx, id); err != nil {
+	r, err := c.roles.GetByIDForWrite(ctx, id)
+	if err != nil {
 		return err
 	}
-	return c.roles.Delete(ctx, id)
+	now := time.Now()
+	r.DeletedAt = &now
+	_, err = c.roles.Save(ctx, r)
+	return err
 }

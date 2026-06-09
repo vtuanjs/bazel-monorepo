@@ -41,20 +41,6 @@ func (m *MockQuerier) EXPECT() *MockQuerierMockRecorder {
 	return m.recorder
 }
 
-// DeleteRole mocks base method.
-func (m *MockQuerier) DeleteRole(ctx context.Context, arg1 db.DBTX, arg db.DeleteRoleParams) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteRole", ctx, arg1, arg)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// DeleteRole indicates an expected call of DeleteRole.
-func (mr *MockQuerierMockRecorder) DeleteRole(ctx, arg1, arg any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRole", reflect.TypeOf((*MockQuerier)(nil).DeleteRole), ctx, arg1, arg)
-}
-
 // GetRoleByID mocks base method.
 func (m *MockQuerier) GetRoleByID(ctx context.Context, arg1 db.DBTX, arg db.GetRoleByIDParams) (*db.GetRoleByIDRow, error) {
 	m.ctrl.T.Helper()
