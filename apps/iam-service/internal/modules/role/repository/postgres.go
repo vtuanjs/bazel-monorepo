@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
@@ -73,12 +74,19 @@ func listRoleToDomain(row *roledb.ListRolesRow) *domain.Role {
 }
 
 func (r *roleRepo) Save(ctx context.Context, ro *domain.Role) error {
-	return r.q.InsertRole(ctx, roledb.InsertRoleParams{
+	err := r.q.InsertRole(ctx, roledb.InsertRoleParams{
 		ID:          ro.ID,
 		Name:        ro.Name,
 		Group:       ro.Group,
 		Description: ptrString(ro.Description),
 	})
+	if err != nil {
+		if database.IsUniqueViolation(err) {
+			return errs.NewDuplicateError("role.name_already_exists", "role name already exists", nil)
+		}
+		return err
+	}
+	return nil
 }
 
 func (r *roleRepo) FindByID(ctx context.Context, id string) (*domain.Role, error) {
@@ -87,7 +95,7 @@ func (r *roleRepo) FindByID(ctx context.Context, id string) (*domain.Role, error
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrNotFound
+		return nil, errs.NewNotFoundError("role.not_found", "role not found", nil)
 	}
 	return roleByIDToDomain(row), nil
 }
@@ -98,7 +106,7 @@ func (r *roleRepo) FindByName(ctx context.Context, name string) (*domain.Role, e
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrNotFound
+		return nil, errs.NewNotFoundError("role.not_found", "role not found", nil)
 	}
 	return roleByNameToDomain(row), nil
 }

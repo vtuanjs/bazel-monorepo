@@ -7,7 +7,7 @@ import (
 )
 
 func (q *Query) List(ctx context.Context) ([]*domain.RoleOutput, error) {
-	roles, err := q.Roles.List(ctx)
+	roles, err := q.roles.List(ctx)
 	if err != nil {
 		return nil, err
 	}

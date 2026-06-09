@@ -2,7 +2,6 @@ package transport
 
 import (
 	"context"
-	"net/http"
 
 	"connectrpc.com/connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
@@ -10,71 +9,18 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	ffapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
+	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
 )
 
-const (
-	featureFlagServiceName         = "/iam.v1.FeatureFlagService/"
-	updateFeatureFlagProcedure     = "/iam.v1.FeatureFlagService/UpdateFeatureFlag"
-	getFeatureFlagProcedure        = "/iam.v1.FeatureFlagService/GetFeatureFlag"
-	listFeatureFlagsProcedure      = "/iam.v1.FeatureFlagService/ListFeatureFlags"
-	addFeatureFlagOrgsProcedure    = "/iam.v1.FeatureFlagService/AddFeatureFlagOrgs"
-	removeFeatureFlagOrgsProcedure = "/iam.v1.FeatureFlagService/RemoveFeatureFlagOrgs"
-	isFeatureEnabledProcedure      = "/iam.v1.FeatureFlagService/IsFeatureEnabled"
-)
-
-// Handler implements the FeatureFlagService ConnectRPC handler.
 type Handler struct {
 	cmd *ffapp.Command
 	qry *ffapp.Query
 }
 
+var _ iamv1connect.FeatureFlagServiceHandler = (*Handler)(nil)
+
 func NewHandler(cmd *ffapp.Command, qry *ffapp.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
-}
-
-// NewFeatureFlagServiceHandler registers all FeatureFlagService routes on the mux.
-// writeOpts are applied to mutating RPCs (JWT + role); readOpts to read RPCs (JWT only).
-func NewFeatureFlagServiceHandler(h *Handler, writeOpts []connect.HandlerOption, readOpts []connect.HandlerOption) (string, http.Handler) {
-	updateHandler := connect.NewUnaryHandler(
-		updateFeatureFlagProcedure,
-		h.UpdateFeatureFlag,
-		writeOpts...,
-	)
-	getHandler := connect.NewUnaryHandler(
-		getFeatureFlagProcedure,
-		h.GetFeatureFlag,
-		readOpts...,
-	)
-	listHandler := connect.NewUnaryHandler(
-		listFeatureFlagsProcedure,
-		h.ListFeatureFlags,
-		readOpts...,
-	)
-	addOrgsHandler := connect.NewUnaryHandler(
-		addFeatureFlagOrgsProcedure,
-		h.AddFeatureFlagOrgs,
-		writeOpts...,
-	)
-	removeOrgsHandler := connect.NewUnaryHandler(
-		removeFeatureFlagOrgsProcedure,
-		h.RemoveFeatureFlagOrgs,
-		writeOpts...,
-	)
-	isEnabledHandler := connect.NewUnaryHandler(
-		isFeatureEnabledProcedure,
-		h.IsFeatureEnabled,
-		readOpts...,
-	)
-
-	mux := http.NewServeMux()
-	mux.Handle(updateFeatureFlagProcedure, updateHandler)
-	mux.Handle(getFeatureFlagProcedure, getHandler)
-	mux.Handle(listFeatureFlagsProcedure, listHandler)
-	mux.Handle(addFeatureFlagOrgsProcedure, addOrgsHandler)
-	mux.Handle(removeFeatureFlagOrgsProcedure, removeOrgsHandler)
-	mux.Handle(isFeatureEnabledProcedure, isEnabledHandler)
-
-	return featureFlagServiceName, mux
 }
 
 // ── helpers ────────────────────────────────────────────────────────

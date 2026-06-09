@@ -7,11 +7,8 @@ import (
 )
 
 func (c *Command) Create(ctx context.Context, in domain.CreateInput) (*domain.RoleOutput, error) {
-	if existing, _ := c.Roles.FindByName(ctx, in.Name); existing != nil {
-		return nil, domain.ErrNameAlreadyExists
-	}
 	r := domain.New(in.Name, in.Group, in.Description)
-	if err := c.Roles.Save(ctx, r); err != nil {
+	if err := c.roles.Save(ctx, r); err != nil {
 		return nil, err
 	}
 	return domain.ToOutput(r), nil

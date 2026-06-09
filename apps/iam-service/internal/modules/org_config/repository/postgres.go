@@ -93,3 +93,62 @@ func (r *ocRepo) SoftDeleteOrgConfig(ctx context.Context, orgID, key, deletedByI
 	}
 	return toOrgConfigDomain(row, key), nil
 }
+
+func (r *ocRepo) GetByOrgAndKey(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
+	row, err := r.q.GetOrgConfigByKeyName(ctx, ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: key})
+	if err != nil {
+		return nil, err
+	}
+	if row == nil {
+		return nil, errs.NewNotFoundError("ORG_CONFIG_NOT_FOUND", "org config not found", nil)
+	}
+	return &domain.OrgConfig{
+		ID:          row.ID,
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+		DeletedAt:   row.DeletedAt,
+		Version:     int(row.Version),
+		CreatedByID: row.CreatedByID,
+		UpdatedByID: row.UpdatedByID,
+		OrgID:       row.OrgID,
+		KeyID:       row.KeyID,
+		KeyName:     row.KeyName,
+		Value:       row.Value,
+	}, nil
+}
+
+func (r *ocRepo) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
+	limit := int32(input.Limit)
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := r.q.ListOrgConfigs(ctx, ocdb.ListOrgConfigsParams{
+		OrgID:  input.OrgID,
+		Limit:  limit,
+		Offset: int32(input.Skip),
+	})
+	if err != nil {
+		return nil, err
+	}
+	total, err := r.q.CountOrgConfigs(ctx, ocdb.CountOrgConfigsParams{OrgID: input.OrgID})
+	if err != nil {
+		return nil, err
+	}
+	configs := make([]domain.OrgConfig, len(rows))
+	for i, row := range rows {
+		configs[i] = domain.OrgConfig{
+			ID:          row.ID,
+			CreatedAt:   row.CreatedAt,
+			UpdatedAt:   row.UpdatedAt,
+			DeletedAt:   row.DeletedAt,
+			Version:     int(row.Version),
+			CreatedByID: row.CreatedByID,
+			UpdatedByID: row.UpdatedByID,
+			OrgID:       row.OrgID,
+			KeyID:       row.KeyID,
+			KeyName:     row.KeyName,
+			Value:       row.Value,
+		}
+	}
+	return &domain.ListOrgConfigsResult{Items: configs, Total: int(total)}, nil
+}

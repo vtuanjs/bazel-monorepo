@@ -3,7 +3,7 @@ package domain
 
 import "context"
 
-type Repository interface {
+type FeatureFlagRepository interface {
 	GetByID(ctx context.Context, id string) (*FeatureFlag, error)
 	GetByName(ctx context.Context, name string) (*FeatureFlag, error)
 	List(ctx context.Context, input ListFeatureFlagsInput) (*ListFeatureFlagsResult, error)

@@ -1,0 +1,57 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	roledomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
+	mock_role_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain/mock"
+	"go.uber.org/mock/gomock"
+)
+
+func TestQuery_GetByID(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	type testSuite struct {
+		sut       *Query
+		mockRoles *mock_role_domain.MockRoleRepository
+	}
+	newSuite := func(ctrl *gomock.Controller) *testSuite {
+		mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
+		return &testSuite{
+			sut:       NewQuery(mockRoles),
+			mockRoles: mockRoles,
+		}
+	}
+
+	t.Run("return error when find by id fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		s.mockRoles.EXPECT().FindByID(ctx, "r1").Return(nil, errors.New("db error"))
+		// act
+		out, err := s.sut.GetByID(ctx, "r1")
+		// assert
+		assert.Error(t, err)
+		assert.Nil(t, out)
+	})
+
+	t.Run("return role output when found", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		role := &roledomain.Role{ID: "r1", Name: "Admin", Group: "INTERNAL"}
+		s.mockRoles.EXPECT().FindByID(ctx, "r1").Return(role, nil)
+		// act
+		out, err := s.sut.GetByID(ctx, "r1")
+		// assert
+		assert.Nil(t, err)
+		assert.Equal(t, "r1", out.ID)
+		assert.Equal(t, "Admin", out.Name)
+	})
+}

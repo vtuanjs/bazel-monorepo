@@ -18,10 +18,10 @@ func TestQuery_GetFeatureFlagOrgIDs(t *testing.T) {
 
 	type testSuite struct {
 		sut      *Query
-		mockRepo *mock_feature_flag_domain.MockRepository
+		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		mockRepo := mock_feature_flag_domain.NewMockRepository(ctrl)
+		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
 		return &testSuite{
 			sut:      NewQuery(mockRepo),
 			mockRepo: mockRepo,

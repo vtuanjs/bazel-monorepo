@@ -10,7 +10,6 @@ import (
 	"syscall"
 	"time"
 
-	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/config"
@@ -102,11 +101,10 @@ func main() {
 	featureFlagCmd := featureflaguc.NewCommand(featureFlagPostgres)
 	featureFlagQry := featureflaguc.NewQuery(featureFlagPostgres)
 	orgConfigCmd := orgconfiguc.NewCommand(orgConfigPostgres)
-	orgConfigQry := orgconfiguc.NewQuery(orgConfigQuerier)
+	orgConfigQry := orgconfiguc.NewQuery(orgConfigPostgres)
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
 	opts := buildAuthInterceptor(cfg.JWT.Secret)
-	optsSlice := []connect.HandlerOption{opts}
 
 	mux := http.NewServeMux()
 
@@ -132,7 +130,7 @@ func main() {
 	mux.Handle(path, svc)
 
 	// FeatureFlagService
-	path, svc = featureflagtransport.NewFeatureFlagServiceHandler(featureflagtransport.NewHandler(featureFlagCmd, featureFlagQry), optsSlice, optsSlice)
+	path, svc = iamv1connect.NewFeatureFlagServiceHandler(featureflagtransport.NewHandler(featureFlagCmd, featureFlagQry), opts)
 	mux.Handle(path, svc)
 
 	// OrgConfigService

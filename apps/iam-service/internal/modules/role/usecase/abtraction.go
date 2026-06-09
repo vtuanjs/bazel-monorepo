@@ -4,10 +4,10 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 )
 
-type Command struct{ Roles domain.RoleRepository }
+type Command struct{ roles domain.RoleRepository }
 
-func NewCommand(roles domain.RoleRepository) *Command { return &Command{Roles: roles} }
+func NewCommand(roles domain.RoleRepository) *Command { return &Command{roles: roles} }
 
-type Query struct{ Roles domain.RoleRepository }
+type Query struct{ roles domain.RoleRepository }
 
-func NewQuery(roles domain.RoleRepository) *Query { return &Query{Roles: roles} }
+func NewQuery(roles domain.RoleRepository) *Query { return &Query{roles: roles} }

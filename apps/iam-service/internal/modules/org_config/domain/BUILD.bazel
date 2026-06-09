@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "domain",
     srcs = [
+        "dto.go",
         "org_config.go",
         "repository.go",
         "usecase.go",
