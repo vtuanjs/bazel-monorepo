@@ -2010,7 +2010,7 @@ var File_iam_v1_organization_proto protoreflect.FileDescriptor
 
 const file_iam_v1_organization_proto_rawDesc = "" +
 	"\n" +
-	"\x19iam/v1/organization.proto\x12\x06iam.v1\x1a\x17shared/pagination.proto\"\xae\x01\n" +
+	"\x19iam/v1/organization.proto\x12\x06iam.v1\x1a\x1ashared/v1/pagination.proto\"\xae\x01\n" +
 	"\vRoleMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -2083,15 +2083,15 @@ const file_iam_v1_organization_proto_rawDesc = "" +
 	"\x16GetOrganizationRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"Z\n" +
 	"\x17GetOrganizationResponse\x12?\n" +
-	"\forganization\x18\x01 \x01(\v2\x1b.iam.v1.OrganizationMessageR\forganization\"U\n" +
-	"\x18ListOrganizationsRequest\x129\n" +
+	"\forganization\x18\x01 \x01(\v2\x1b.iam.v1.OrganizationMessageR\forganization\"X\n" +
+	"\x18ListOrganizationsRequest\x12<\n" +
 	"\n" +
-	"pagination\x18\x01 \x01(\v2\x19.shared.PaginationRequestR\n" +
-	"pagination\"\x9a\x01\n" +
+	"pagination\x18\x01 \x01(\v2\x1c.shared.v1.PaginationRequestR\n" +
+	"pagination\"\x9d\x01\n" +
 	"\x19ListOrganizationsResponse\x12A\n" +
-	"\rorganizations\x18\x01 \x03(\v2\x1b.iam.v1.OrganizationMessageR\rorganizations\x12:\n" +
+	"\rorganizations\x18\x01 \x03(\v2\x1b.iam.v1.OrganizationMessageR\rorganizations\x12=\n" +
 	"\n" +
-	"pagination\x18\x02 \x01(\v2\x1a.shared.PaginationResponseR\n" +
+	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
 	"pagination\"c\n" +
 	"\x14CreateOrgRoleRequest\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x12\n" +
@@ -2115,16 +2115,16 @@ const file_iam_v1_organization_proto_rawDesc = "" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x17\n" +
 	"\arole_id\x18\x02 \x01(\tR\x06roleId\"@\n" +
 	"\x12GetOrgRoleResponse\x12*\n" +
-	"\x04role\x18\x01 \x01(\v2\x16.iam.v1.OrgRoleMessageR\x04role\"g\n" +
+	"\x04role\x18\x01 \x01(\v2\x16.iam.v1.OrgRoleMessageR\x04role\"j\n" +
 	"\x13ListOrgRolesRequest\x12\x15\n" +
-	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x129\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12<\n" +
 	"\n" +
-	"pagination\x18\x02 \x01(\v2\x19.shared.PaginationRequestR\n" +
-	"pagination\"\x80\x01\n" +
+	"pagination\x18\x02 \x01(\v2\x1c.shared.v1.PaginationRequestR\n" +
+	"pagination\"\x83\x01\n" +
 	"\x14ListOrgRolesResponse\x12,\n" +
-	"\x05roles\x18\x01 \x03(\v2\x16.iam.v1.OrgRoleMessageR\x05roles\x12:\n" +
+	"\x05roles\x18\x01 \x03(\v2\x16.iam.v1.OrgRoleMessageR\x05roles\x12=\n" +
 	"\n" +
-	"pagination\x18\x02 \x01(\v2\x1a.shared.PaginationResponseR\n" +
+	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
 	"pagination\"\xa6\x01\n" +
 	"\x16CreateOrgMemberRequest\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x17\n" +
@@ -2151,16 +2151,16 @@ const file_iam_v1_organization_proto_rawDesc = "" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x1b\n" +
 	"\tmember_id\x18\x02 \x01(\tR\bmemberId\"H\n" +
 	"\x14GetOrgMemberResponse\x120\n" +
-	"\x06member\x18\x01 \x01(\v2\x18.iam.v1.OrgMemberMessageR\x06member\"i\n" +
+	"\x06member\x18\x01 \x01(\v2\x18.iam.v1.OrgMemberMessageR\x06member\"l\n" +
 	"\x15ListOrgMembersRequest\x12\x15\n" +
-	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x129\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12<\n" +
 	"\n" +
-	"pagination\x18\x02 \x01(\v2\x19.shared.PaginationRequestR\n" +
-	"pagination\"\x88\x01\n" +
+	"pagination\x18\x02 \x01(\v2\x1c.shared.v1.PaginationRequestR\n" +
+	"pagination\"\x8b\x01\n" +
 	"\x16ListOrgMembersResponse\x122\n" +
-	"\amembers\x18\x01 \x03(\v2\x18.iam.v1.OrgMemberMessageR\amembers\x12:\n" +
+	"\amembers\x18\x01 \x03(\v2\x18.iam.v1.OrgMemberMessageR\amembers\x12=\n" +
 	"\n" +
-	"pagination\x18\x02 \x01(\v2\x1a.shared.PaginationResponseR\n" +
+	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
 	"pagination2\x8a\n" +
 	"\n" +
 	"\x13OrganizationService\x12]\n" +
@@ -2229,31 +2229,31 @@ var file_iam_v1_organization_proto_goTypes = []any{
 	(*GetOrgMemberResponse)(nil),       // 31: iam.v1.GetOrgMemberResponse
 	(*ListOrgMembersRequest)(nil),      // 32: iam.v1.ListOrgMembersRequest
 	(*ListOrgMembersResponse)(nil),     // 33: iam.v1.ListOrgMembersResponse
-	(*shared.PaginationRequest)(nil),   // 34: shared.PaginationRequest
-	(*shared.PaginationResponse)(nil),  // 35: shared.PaginationResponse
+	(*shared.PaginationRequest)(nil),   // 34: shared.v1.PaginationRequest
+	(*shared.PaginationResponse)(nil),  // 35: shared.v1.PaginationResponse
 }
 var file_iam_v1_organization_proto_depIdxs = []int32{
 	1,  // 0: iam.v1.CreateOrganizationResponse.organization:type_name -> iam.v1.OrganizationMessage
 	1,  // 1: iam.v1.UpdateOrganizationResponse.organization:type_name -> iam.v1.OrganizationMessage
 	1,  // 2: iam.v1.DeleteOrganizationResponse.organization:type_name -> iam.v1.OrganizationMessage
 	1,  // 3: iam.v1.GetOrganizationResponse.organization:type_name -> iam.v1.OrganizationMessage
-	34, // 4: iam.v1.ListOrganizationsRequest.pagination:type_name -> shared.PaginationRequest
+	34, // 4: iam.v1.ListOrganizationsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	1,  // 5: iam.v1.ListOrganizationsResponse.organizations:type_name -> iam.v1.OrganizationMessage
-	35, // 6: iam.v1.ListOrganizationsResponse.pagination:type_name -> shared.PaginationResponse
+	35, // 6: iam.v1.ListOrganizationsResponse.pagination:type_name -> shared.v1.PaginationResponse
 	2,  // 7: iam.v1.CreateOrgRoleResponse.role:type_name -> iam.v1.OrgRoleMessage
 	2,  // 8: iam.v1.UpdateOrgRoleResponse.role:type_name -> iam.v1.OrgRoleMessage
 	2,  // 9: iam.v1.DeleteOrgRoleResponse.role:type_name -> iam.v1.OrgRoleMessage
 	2,  // 10: iam.v1.GetOrgRoleResponse.role:type_name -> iam.v1.OrgRoleMessage
-	34, // 11: iam.v1.ListOrgRolesRequest.pagination:type_name -> shared.PaginationRequest
+	34, // 11: iam.v1.ListOrgRolesRequest.pagination:type_name -> shared.v1.PaginationRequest
 	2,  // 12: iam.v1.ListOrgRolesResponse.roles:type_name -> iam.v1.OrgRoleMessage
-	35, // 13: iam.v1.ListOrgRolesResponse.pagination:type_name -> shared.PaginationResponse
+	35, // 13: iam.v1.ListOrgRolesResponse.pagination:type_name -> shared.v1.PaginationResponse
 	3,  // 14: iam.v1.CreateOrgMemberResponse.member:type_name -> iam.v1.OrgMemberMessage
 	3,  // 15: iam.v1.UpdateOrgMemberResponse.member:type_name -> iam.v1.OrgMemberMessage
 	3,  // 16: iam.v1.DeleteOrgMemberResponse.member:type_name -> iam.v1.OrgMemberMessage
 	3,  // 17: iam.v1.GetOrgMemberResponse.member:type_name -> iam.v1.OrgMemberMessage
-	34, // 18: iam.v1.ListOrgMembersRequest.pagination:type_name -> shared.PaginationRequest
+	34, // 18: iam.v1.ListOrgMembersRequest.pagination:type_name -> shared.v1.PaginationRequest
 	3,  // 19: iam.v1.ListOrgMembersResponse.members:type_name -> iam.v1.OrgMemberMessage
-	35, // 20: iam.v1.ListOrgMembersResponse.pagination:type_name -> shared.PaginationResponse
+	35, // 20: iam.v1.ListOrgMembersResponse.pagination:type_name -> shared.v1.PaginationResponse
 	4,  // 21: iam.v1.OrganizationService.CreateOrganization:input_type -> iam.v1.CreateOrganizationRequest
 	6,  // 22: iam.v1.OrganizationService.UpdateOrganization:input_type -> iam.v1.UpdateOrganizationRequest
 	8,  // 23: iam.v1.OrganizationService.DeleteOrganization:input_type -> iam.v1.DeleteOrganizationRequest

@@ -4,7 +4,7 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
-import "shared/pagination.proto";
+import "shared/v1/pagination.proto";
 
 message RoleMessage {
   string id          = 1;
@@ -97,10 +97,10 @@ message DeleteOrganizationResponse { OrganizationMessage organization = 1; }
 message GetOrganizationRequest { string id = 1; }
 message GetOrganizationResponse { OrganizationMessage organization = 1; }
 
-message ListOrganizationsRequest { shared.PaginationRequest pagination = 1; }
+message ListOrganizationsRequest { shared.v1.PaginationRequest pagination = 1; }
 message ListOrganizationsResponse {
   repeated OrganizationMessage organizations = 1;
-  shared.PaginationResponse           pagination    = 2;
+  shared.v1.PaginationResponse           pagination    = 2;
 }
 
 message CreateOrgRoleRequest {
@@ -132,11 +132,11 @@ message GetOrgRoleResponse { OrgRoleMessage role = 1; }
 
 message ListOrgRolesRequest {
   string            org_id     = 1;
-  shared.PaginationRequest pagination = 2;
+  shared.v1.PaginationRequest pagination = 2;
 }
 message ListOrgRolesResponse {
   repeated OrgRoleMessage roles      = 1;
-  shared.PaginationResponse      pagination = 2;
+  shared.v1.PaginationResponse      pagination = 2;
 }
 
 message CreateOrgMemberRequest {
@@ -171,9 +171,9 @@ message GetOrgMemberResponse { OrgMemberMessage member = 1; }
 
 message ListOrgMembersRequest {
   string            org_id     = 1;
-  shared.PaginationRequest pagination = 2;
+  shared.v1.PaginationRequest pagination = 2;
 }
 message ListOrgMembersResponse {
   repeated OrgMemberMessage members    = 1;
-  shared.PaginationResponse        pagination = 2;
+  shared.v1.PaginationResponse        pagination = 2;
 }

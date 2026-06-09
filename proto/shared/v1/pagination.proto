@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package shared;
+package shared.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/shared;shared";
 

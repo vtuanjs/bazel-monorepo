@@ -1378,7 +1378,7 @@ var File_iam_v1_user_proto protoreflect.FileDescriptor
 
 const file_iam_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x11iam/v1/user.proto\x12\x06iam.v1\x1a\x17shared/pagination.proto\"\xdb\x03\n" +
+	"\x11iam/v1/user.proto\x12\x06iam.v1\x1a\x1ashared/v1/pagination.proto\"\xdb\x03\n" +
 	"\vUserMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
@@ -1446,16 +1446,16 @@ const file_iam_v1_user_proto_rawDesc = "" +
 	"UserFilter\x12\x12\n" +
 	"\x04role\x18\x01 \x01(\tR\x04role\x12\x1c\n" +
 	"\tactivated\x18\x02 \x01(\bR\tactivated\x12\x16\n" +
-	"\x06locked\x18\x03 \x01(\bR\x06locked\"y\n" +
+	"\x06locked\x18\x03 \x01(\bR\x06locked\"|\n" +
 	"\x10ListUsersRequest\x12*\n" +
-	"\x06filter\x18\x01 \x01(\v2\x12.iam.v1.UserFilterR\x06filter\x129\n" +
+	"\x06filter\x18\x01 \x01(\v2\x12.iam.v1.UserFilterR\x06filter\x12<\n" +
 	"\n" +
-	"pagination\x18\x02 \x01(\v2\x19.shared.PaginationRequestR\n" +
-	"pagination\"z\n" +
+	"pagination\x18\x02 \x01(\v2\x1c.shared.v1.PaginationRequestR\n" +
+	"pagination\"}\n" +
 	"\x11ListUsersResponse\x12)\n" +
-	"\x05users\x18\x01 \x03(\v2\x13.iam.v1.UserMessageR\x05users\x12:\n" +
+	"\x05users\x18\x01 \x03(\v2\x13.iam.v1.UserMessageR\x05users\x12=\n" +
 	"\n" +
-	"pagination\x18\x02 \x01(\v2\x1a.shared.PaginationResponseR\n" +
+	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
 	"pagination\" \n" +
 	"\x0eGetUserRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\":\n" +
@@ -1528,8 +1528,8 @@ var file_iam_v1_user_proto_goTypes = []any{
 	(*BlockUserResponse)(nil),          // 23: iam.v1.BlockUserResponse
 	(*UnlockUserRequest)(nil),          // 24: iam.v1.UnlockUserRequest
 	(*UnlockUserResponse)(nil),         // 25: iam.v1.UnlockUserResponse
-	(*shared.PaginationRequest)(nil),   // 26: shared.PaginationRequest
-	(*shared.PaginationResponse)(nil),  // 27: shared.PaginationResponse
+	(*shared.PaginationRequest)(nil),   // 26: shared.v1.PaginationRequest
+	(*shared.PaginationResponse)(nil),  // 27: shared.v1.PaginationResponse
 }
 var file_iam_v1_user_proto_depIdxs = []int32{
 	0,  // 0: iam.v1.RegisterUserResponse.user:type_name -> iam.v1.UserMessage
@@ -1539,9 +1539,9 @@ var file_iam_v1_user_proto_depIdxs = []int32{
 	0,  // 4: iam.v1.GetCurrentUserResponse.user:type_name -> iam.v1.UserMessage
 	0,  // 5: iam.v1.ChangePasswordResponse.user:type_name -> iam.v1.UserMessage
 	15, // 6: iam.v1.ListUsersRequest.filter:type_name -> iam.v1.UserFilter
-	26, // 7: iam.v1.ListUsersRequest.pagination:type_name -> shared.PaginationRequest
+	26, // 7: iam.v1.ListUsersRequest.pagination:type_name -> shared.v1.PaginationRequest
 	0,  // 8: iam.v1.ListUsersResponse.users:type_name -> iam.v1.UserMessage
-	27, // 9: iam.v1.ListUsersResponse.pagination:type_name -> shared.PaginationResponse
+	27, // 9: iam.v1.ListUsersResponse.pagination:type_name -> shared.v1.PaginationResponse
 	0,  // 10: iam.v1.GetUserResponse.user:type_name -> iam.v1.UserMessage
 	0,  // 11: iam.v1.ActivateUserResponse.user:type_name -> iam.v1.UserMessage
 	0,  // 12: iam.v1.BlockUserResponse.user:type_name -> iam.v1.UserMessage

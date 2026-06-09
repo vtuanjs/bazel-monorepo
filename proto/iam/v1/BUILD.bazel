@@ -15,7 +15,7 @@ proto_library(
     ],
     strip_import_prefix = "/proto",
     visibility = ["//visibility:public"],
-    deps = ["//proto/shared:shared_proto"],
+    deps = ["//proto/shared/v1:v1_proto"],
 )
 
 buf_lint_test(

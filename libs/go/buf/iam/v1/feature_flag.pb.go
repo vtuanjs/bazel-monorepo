@@ -710,7 +710,7 @@ var File_iam_v1_feature_flag_proto protoreflect.FileDescriptor
 
 const file_iam_v1_feature_flag_proto_rawDesc = "" +
 	"\n" +
-	"\x19iam/v1/feature_flag.proto\x12\x06iam.v1\x1a\x17shared/pagination.proto\"\xf2\x01\n" +
+	"\x19iam/v1/feature_flag.proto\x12\x06iam.v1\x1a\x1ashared/v1/pagination.proto\"\xf2\x01\n" +
 	"\x12FeatureFlagMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -732,15 +732,15 @@ const file_iam_v1_feature_flag_proto_rawDesc = "" +
 	"\x15GetFeatureFlagRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"W\n" +
 	"\x16GetFeatureFlagResponse\x12=\n" +
-	"\ffeature_flag\x18\x01 \x01(\v2\x1a.iam.v1.FeatureFlagMessageR\vfeatureFlag\"T\n" +
-	"\x17ListFeatureFlagsRequest\x129\n" +
+	"\ffeature_flag\x18\x01 \x01(\v2\x1a.iam.v1.FeatureFlagMessageR\vfeatureFlag\"W\n" +
+	"\x17ListFeatureFlagsRequest\x12<\n" +
 	"\n" +
-	"pagination\x18\x01 \x01(\v2\x19.shared.PaginationRequestR\n" +
-	"pagination\"\x97\x01\n" +
+	"pagination\x18\x01 \x01(\v2\x1c.shared.v1.PaginationRequestR\n" +
+	"pagination\"\x9a\x01\n" +
 	"\x18ListFeatureFlagsResponse\x12?\n" +
-	"\rfeature_flags\x18\x01 \x03(\v2\x1a.iam.v1.FeatureFlagMessageR\ffeatureFlags\x12:\n" +
+	"\rfeature_flags\x18\x01 \x03(\v2\x1a.iam.v1.FeatureFlagMessageR\ffeatureFlags\x12=\n" +
 	"\n" +
-	"pagination\x18\x02 \x01(\v2\x1a.shared.PaginationResponseR\n" +
+	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
 	"pagination\"\\\n" +
 	"\x19AddFeatureFlagOrgsRequest\x12&\n" +
 	"\x0ffeature_flag_id\x18\x01 \x01(\tR\rfeatureFlagId\x12\x17\n" +
@@ -792,15 +792,15 @@ var file_iam_v1_feature_flag_proto_goTypes = []any{
 	(*RemoveFeatureFlagOrgsResponse)(nil), // 10: iam.v1.RemoveFeatureFlagOrgsResponse
 	(*IsFeatureEnabledRequest)(nil),       // 11: iam.v1.IsFeatureEnabledRequest
 	(*IsFeatureEnabledResponse)(nil),      // 12: iam.v1.IsFeatureEnabledResponse
-	(*shared.PaginationRequest)(nil),      // 13: shared.PaginationRequest
-	(*shared.PaginationResponse)(nil),     // 14: shared.PaginationResponse
+	(*shared.PaginationRequest)(nil),      // 13: shared.v1.PaginationRequest
+	(*shared.PaginationResponse)(nil),     // 14: shared.v1.PaginationResponse
 }
 var file_iam_v1_feature_flag_proto_depIdxs = []int32{
 	0,  // 0: iam.v1.UpdateFeatureFlagResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
 	0,  // 1: iam.v1.GetFeatureFlagResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
-	13, // 2: iam.v1.ListFeatureFlagsRequest.pagination:type_name -> shared.PaginationRequest
+	13, // 2: iam.v1.ListFeatureFlagsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	0,  // 3: iam.v1.ListFeatureFlagsResponse.feature_flags:type_name -> iam.v1.FeatureFlagMessage
-	14, // 4: iam.v1.ListFeatureFlagsResponse.pagination:type_name -> shared.PaginationResponse
+	14, // 4: iam.v1.ListFeatureFlagsResponse.pagination:type_name -> shared.v1.PaginationResponse
 	0,  // 5: iam.v1.AddFeatureFlagOrgsResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
 	0,  // 6: iam.v1.RemoveFeatureFlagOrgsResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
 	1,  // 7: iam.v1.FeatureFlagService.UpdateFeatureFlag:input_type -> iam.v1.UpdateFeatureFlagRequest

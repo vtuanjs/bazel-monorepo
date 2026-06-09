@@ -4,7 +4,7 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
-import "shared/pagination.proto";
+import "shared/v1/pagination.proto";
 
 message OrgConfigMessage {
   string id         = 1;
@@ -43,9 +43,9 @@ message GetOrgConfigResponse { OrgConfigMessage config = 1; }
 
 message ListOrgConfigsRequest {
   string            org_id     = 1;
-  shared.PaginationRequest pagination = 2;
+  shared.v1.PaginationRequest pagination = 2;
 }
 message ListOrgConfigsResponse {
   repeated OrgConfigMessage configs    = 1;
-  shared.PaginationResponse        pagination = 2;
+  shared.v1.PaginationResponse        pagination = 2;
 }

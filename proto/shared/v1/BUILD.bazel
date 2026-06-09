@@ -2,14 +2,14 @@ load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@rules_buf//buf:defs.bzl", "buf_lint_test")
 
 proto_library(
-    name = "shared_proto",
+    name = "v1_proto",
     srcs = ["pagination.proto"],
     strip_import_prefix = "/proto",
     visibility = ["//visibility:public"],
 )
 
 buf_lint_test(
-    name = "shared_proto_lint",
+    name = "v1_proto_lint",
     config = "//proto:buf.yaml",
-    targets = [":shared_proto"],
+    targets = [":v1_proto"],
 )

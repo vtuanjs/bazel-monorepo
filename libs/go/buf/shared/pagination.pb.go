@@ -161,7 +161,7 @@ var File_shared_pagination_proto protoreflect.FileDescriptor
 
 const file_shared_pagination_proto_rawDesc = "" +
 	"\n" +
-	"\x17shared/pagination.proto\x12\x06shared\"i\n" +
+	"\x17shared/pagination.proto\x12\tshared.v1\"i\n" +
 	"\x11PaginationRequest\x12\x12\n" +
 	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x14\n" +
@@ -187,8 +187,8 @@ func file_shared_pagination_proto_rawDescGZIP() []byte {
 
 var file_shared_pagination_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_shared_pagination_proto_goTypes = []any{
-	(*PaginationRequest)(nil),  // 0: shared.PaginationRequest
-	(*PaginationResponse)(nil), // 1: shared.PaginationResponse
+	(*PaginationRequest)(nil),  // 0: shared.v1.PaginationRequest
+	(*PaginationResponse)(nil), // 1: shared.v1.PaginationResponse
 }
 var file_shared_pagination_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
