@@ -1,5 +1,11 @@
 package val
 
+import (
+	"time"
+
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
 // Or returns the first non-zero value from the provided arguments.
 func Or[T comparable](vals ...T) T {
 	var zero T
@@ -79,4 +85,18 @@ func DerefFloat64(v *float64, fallback float64) float64 {
 		return fallback
 	}
 	return *v
+}
+
+func TimeStr(v *time.Time) string {
+	if v == nil {
+		return ""
+	}
+	return v.String()
+}
+
+func TimeProto(v *time.Time) *timestamppb.Timestamp {
+	if v == nil {
+		return nil
+	}
+	return timestamppb.New(*v)
 }

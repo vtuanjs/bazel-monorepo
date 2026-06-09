@@ -4,50 +4,51 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
+import "google/protobuf/timestamp.proto";
 import "shared/v1/pagination.proto";
 
 message RoleMessage {
-  string id          = 1;
-  string name        = 2;
-  string description = 3;
-  bool   is_system   = 4;
-  string created_at  = 6;
-  string updated_at  = 7;
+  string                    id          = 1;
+  string                    name        = 2;
+  string                    description = 3;
+  bool                      is_system   = 4;
+  google.protobuf.Timestamp created_at  = 6;
+  google.protobuf.Timestamp updated_at  = 7;
 }
 
 message OrganizationMessage {
-  string id         = 1;
-  string code       = 2;
-  string name       = 3;
-  string logo_url   = 4;
-  bool   locked     = 5;
-  string metadata   = 6;
-  string address    = 7;
-  string owner_id   = 8;
-  string created_at = 9;
-  string updated_at = 10;
+  string                    id         = 1;
+  string                    code       = 2;
+  string                    name       = 3;
+  string                    logo_url   = 4;
+  bool                      locked     = 5;
+  string                    metadata   = 6;
+  string                    address    = 7;
+  string                    owner_id   = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
 }
 
 message OrgRoleMessage {
-  string id          = 1;
-  string name        = 2;
-  bool   is_system   = 3;
-  string org_id      = 4;
-  string description = 5;
-  string created_at  = 7;
-  string updated_at  = 8;
+  string                    id          = 1;
+  string                    name        = 2;
+  bool                      is_system   = 3;
+  string                    org_id      = 4;
+  string                    description = 5;
+  google.protobuf.Timestamp created_at  = 7;
+  google.protobuf.Timestamp updated_at  = 8;
 }
 
 message OrgMemberMessage {
-  string id              = 1;
-  string org_id          = 2;
-  string user_id         = 3;
-  string role_id         = 4;
-  bool   disabled        = 5;
-  string job_title       = 6;
-  bool   is_main_contact = 7;
-  string created_at      = 8;
-  string updated_at      = 9;
+  string                    id              = 1;
+  string                    org_id          = 2;
+  string                    user_id         = 3;
+  string                    role_id         = 4;
+  bool                      disabled        = 5;
+  string                    job_title       = 6;
+  bool                      is_main_contact = 7;
+  google.protobuf.Timestamp created_at      = 8;
+  google.protobuf.Timestamp updated_at      = 9;
 }
 
 service OrganizationService {

@@ -4,7 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
@@ -23,17 +26,14 @@ func NewHandler(cmd domain.OrgConfigCommandPort, qry domain.OrgConfigQueryPort) 
 // ── helpers ────────────────────────────────────────────────────────
 
 func toOrgConfigMsg(c *domain.OrgConfig) *iamv1.OrgConfigMessage {
-	msg := &iamv1.OrgConfigMessage{
+	return &iamv1.OrgConfigMessage{
 		Id:        c.ID,
 		OrgId:     c.OrgID,
 		Key:       c.KeyName,
 		Value:     c.Value,
-		CreatedAt: c.CreatedAt.String(),
+		CreatedAt: timestamppb.New(c.CreatedAt),
+		UpdatedAt: val.TimeProto(c.UpdatedAt),
 	}
-	if c.UpdatedAt != nil {
-		msg.UpdatedAt = c.UpdatedAt.String()
-	}
-	return msg
 }
 
 // ── RPCs ───────────────────────────────────────────────────────────

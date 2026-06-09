@@ -10,6 +10,7 @@ import (
 	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -28,8 +29,8 @@ type OrgConfigMessage struct {
 	OrgId         string                 `protobuf:"bytes,2,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
 	Key           string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
 	Value         string                 `protobuf:"bytes,4,opt,name=value,proto3" json:"value,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                 `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -92,18 +93,18 @@ func (x *OrgConfigMessage) GetValue() string {
 	return ""
 }
 
-func (x *OrgConfigMessage) GetCreatedAt() string {
+func (x *OrgConfigMessage) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
 	}
-	return ""
+	return nil
 }
 
-func (x *OrgConfigMessage) GetUpdatedAt() string {
+func (x *OrgConfigMessage) GetUpdatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.UpdatedAt
 	}
-	return ""
+	return nil
 }
 
 type SetOrgConfigRequest struct {
@@ -510,16 +511,16 @@ var File_iam_v1_org_config_proto protoreflect.FileDescriptor
 
 const file_iam_v1_org_config_proto_rawDesc = "" +
 	"\n" +
-	"\x17iam/v1/org_config.proto\x12\x06iam.v1\x1a\x1ashared/v1/pagination.proto\"\x9f\x01\n" +
+	"\x17iam/v1/org_config.proto\x12\x06iam.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ashared/v1/pagination.proto\"\xd7\x01\n" +
 	"\x10OrgConfigMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06org_id\x18\x02 \x01(\tR\x05orgId\x12\x10\n" +
 	"\x03key\x18\x03 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x04 \x01(\tR\x05value\x12\x1d\n" +
+	"\x05value\x18\x04 \x01(\tR\x05value\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\tR\tupdatedAt\"T\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"T\n" +
 	"\x13SetOrgConfigRequest\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12\x14\n" +
@@ -575,29 +576,32 @@ var file_iam_v1_org_config_proto_goTypes = []any{
 	(*GetOrgConfigResponse)(nil),      // 6: iam.v1.GetOrgConfigResponse
 	(*ListOrgConfigsRequest)(nil),     // 7: iam.v1.ListOrgConfigsRequest
 	(*ListOrgConfigsResponse)(nil),    // 8: iam.v1.ListOrgConfigsResponse
-	(*shared.PaginationRequest)(nil),  // 9: shared.v1.PaginationRequest
-	(*shared.PaginationResponse)(nil), // 10: shared.v1.PaginationResponse
+	(*timestamppb.Timestamp)(nil),     // 9: google.protobuf.Timestamp
+	(*shared.PaginationRequest)(nil),  // 10: shared.v1.PaginationRequest
+	(*shared.PaginationResponse)(nil), // 11: shared.v1.PaginationResponse
 }
 var file_iam_v1_org_config_proto_depIdxs = []int32{
-	0,  // 0: iam.v1.SetOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
-	0,  // 1: iam.v1.DeleteOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
-	0,  // 2: iam.v1.GetOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
-	9,  // 3: iam.v1.ListOrgConfigsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	0,  // 4: iam.v1.ListOrgConfigsResponse.configs:type_name -> iam.v1.OrgConfigMessage
-	10, // 5: iam.v1.ListOrgConfigsResponse.pagination:type_name -> shared.v1.PaginationResponse
-	1,  // 6: iam.v1.OrgConfigService.SetOrgConfig:input_type -> iam.v1.SetOrgConfigRequest
-	3,  // 7: iam.v1.OrgConfigService.DeleteOrgConfig:input_type -> iam.v1.DeleteOrgConfigRequest
-	5,  // 8: iam.v1.OrgConfigService.GetOrgConfig:input_type -> iam.v1.GetOrgConfigRequest
-	7,  // 9: iam.v1.OrgConfigService.ListOrgConfigs:input_type -> iam.v1.ListOrgConfigsRequest
-	2,  // 10: iam.v1.OrgConfigService.SetOrgConfig:output_type -> iam.v1.SetOrgConfigResponse
-	4,  // 11: iam.v1.OrgConfigService.DeleteOrgConfig:output_type -> iam.v1.DeleteOrgConfigResponse
-	6,  // 12: iam.v1.OrgConfigService.GetOrgConfig:output_type -> iam.v1.GetOrgConfigResponse
-	8,  // 13: iam.v1.OrgConfigService.ListOrgConfigs:output_type -> iam.v1.ListOrgConfigsResponse
-	10, // [10:14] is the sub-list for method output_type
-	6,  // [6:10] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	9,  // 0: iam.v1.OrgConfigMessage.created_at:type_name -> google.protobuf.Timestamp
+	9,  // 1: iam.v1.OrgConfigMessage.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: iam.v1.SetOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
+	0,  // 3: iam.v1.DeleteOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
+	0,  // 4: iam.v1.GetOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
+	10, // 5: iam.v1.ListOrgConfigsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	0,  // 6: iam.v1.ListOrgConfigsResponse.configs:type_name -> iam.v1.OrgConfigMessage
+	11, // 7: iam.v1.ListOrgConfigsResponse.pagination:type_name -> shared.v1.PaginationResponse
+	1,  // 8: iam.v1.OrgConfigService.SetOrgConfig:input_type -> iam.v1.SetOrgConfigRequest
+	3,  // 9: iam.v1.OrgConfigService.DeleteOrgConfig:input_type -> iam.v1.DeleteOrgConfigRequest
+	5,  // 10: iam.v1.OrgConfigService.GetOrgConfig:input_type -> iam.v1.GetOrgConfigRequest
+	7,  // 11: iam.v1.OrgConfigService.ListOrgConfigs:input_type -> iam.v1.ListOrgConfigsRequest
+	2,  // 12: iam.v1.OrgConfigService.SetOrgConfig:output_type -> iam.v1.SetOrgConfigResponse
+	4,  // 13: iam.v1.OrgConfigService.DeleteOrgConfig:output_type -> iam.v1.DeleteOrgConfigResponse
+	6,  // 14: iam.v1.OrgConfigService.GetOrgConfig:output_type -> iam.v1.GetOrgConfigResponse
+	8,  // 15: iam.v1.OrgConfigService.ListOrgConfigs:output_type -> iam.v1.ListOrgConfigsResponse
+	12, // [12:16] is the sub-list for method output_type
+	8,  // [8:12] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_org_config_proto_init() }

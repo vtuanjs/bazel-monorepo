@@ -10,6 +10,7 @@ import (
 	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -30,8 +31,8 @@ type FeatureFlagMessage struct {
 	Enabled       bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	OrgPercentage int32                  `protobuf:"varint,5,opt,name=org_percentage,json=orgPercentage,proto3" json:"org_percentage,omitempty"`
 	OrgIds        []string               `protobuf:"bytes,6,rep,name=org_ids,json=orgIds,proto3" json:"org_ids,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -108,18 +109,18 @@ func (x *FeatureFlagMessage) GetOrgIds() []string {
 	return nil
 }
 
-func (x *FeatureFlagMessage) GetCreatedAt() string {
+func (x *FeatureFlagMessage) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
 	}
-	return ""
+	return nil
 }
 
-func (x *FeatureFlagMessage) GetUpdatedAt() string {
+func (x *FeatureFlagMessage) GetUpdatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.UpdatedAt
 	}
-	return ""
+	return nil
 }
 
 type UpdateFeatureFlagRequest struct {
@@ -710,18 +711,18 @@ var File_iam_v1_feature_flag_proto protoreflect.FileDescriptor
 
 const file_iam_v1_feature_flag_proto_rawDesc = "" +
 	"\n" +
-	"\x19iam/v1/feature_flag.proto\x12\x06iam.v1\x1a\x1ashared/v1/pagination.proto\"\xf2\x01\n" +
+	"\x19iam/v1/feature_flag.proto\x12\x06iam.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ashared/v1/pagination.proto\"\xaa\x02\n" +
 	"\x12FeatureFlagMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x18\n" +
 	"\aenabled\x18\x04 \x01(\bR\aenabled\x12%\n" +
 	"\x0eorg_percentage\x18\x05 \x01(\x05R\rorgPercentage\x12\x17\n" +
-	"\aorg_ids\x18\x06 \x03(\tR\x06orgIds\x12\x1d\n" +
+	"\aorg_ids\x18\x06 \x03(\tR\x06orgIds\x129\n" +
 	"\n" +
-	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\tR\tupdatedAt\"\x8d\x01\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x8d\x01\n" +
 	"\x18UpdateFeatureFlagRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x18\n" +
@@ -792,34 +793,37 @@ var file_iam_v1_feature_flag_proto_goTypes = []any{
 	(*RemoveFeatureFlagOrgsResponse)(nil), // 10: iam.v1.RemoveFeatureFlagOrgsResponse
 	(*IsFeatureEnabledRequest)(nil),       // 11: iam.v1.IsFeatureEnabledRequest
 	(*IsFeatureEnabledResponse)(nil),      // 12: iam.v1.IsFeatureEnabledResponse
-	(*shared.PaginationRequest)(nil),      // 13: shared.v1.PaginationRequest
-	(*shared.PaginationResponse)(nil),     // 14: shared.v1.PaginationResponse
+	(*timestamppb.Timestamp)(nil),         // 13: google.protobuf.Timestamp
+	(*shared.PaginationRequest)(nil),      // 14: shared.v1.PaginationRequest
+	(*shared.PaginationResponse)(nil),     // 15: shared.v1.PaginationResponse
 }
 var file_iam_v1_feature_flag_proto_depIdxs = []int32{
-	0,  // 0: iam.v1.UpdateFeatureFlagResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
-	0,  // 1: iam.v1.GetFeatureFlagResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
-	13, // 2: iam.v1.ListFeatureFlagsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	0,  // 3: iam.v1.ListFeatureFlagsResponse.feature_flags:type_name -> iam.v1.FeatureFlagMessage
-	14, // 4: iam.v1.ListFeatureFlagsResponse.pagination:type_name -> shared.v1.PaginationResponse
-	0,  // 5: iam.v1.AddFeatureFlagOrgsResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
-	0,  // 6: iam.v1.RemoveFeatureFlagOrgsResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
-	1,  // 7: iam.v1.FeatureFlagService.UpdateFeatureFlag:input_type -> iam.v1.UpdateFeatureFlagRequest
-	3,  // 8: iam.v1.FeatureFlagService.GetFeatureFlag:input_type -> iam.v1.GetFeatureFlagRequest
-	5,  // 9: iam.v1.FeatureFlagService.ListFeatureFlags:input_type -> iam.v1.ListFeatureFlagsRequest
-	7,  // 10: iam.v1.FeatureFlagService.AddFeatureFlagOrgs:input_type -> iam.v1.AddFeatureFlagOrgsRequest
-	9,  // 11: iam.v1.FeatureFlagService.RemoveFeatureFlagOrgs:input_type -> iam.v1.RemoveFeatureFlagOrgsRequest
-	11, // 12: iam.v1.FeatureFlagService.IsFeatureEnabled:input_type -> iam.v1.IsFeatureEnabledRequest
-	2,  // 13: iam.v1.FeatureFlagService.UpdateFeatureFlag:output_type -> iam.v1.UpdateFeatureFlagResponse
-	4,  // 14: iam.v1.FeatureFlagService.GetFeatureFlag:output_type -> iam.v1.GetFeatureFlagResponse
-	6,  // 15: iam.v1.FeatureFlagService.ListFeatureFlags:output_type -> iam.v1.ListFeatureFlagsResponse
-	8,  // 16: iam.v1.FeatureFlagService.AddFeatureFlagOrgs:output_type -> iam.v1.AddFeatureFlagOrgsResponse
-	10, // 17: iam.v1.FeatureFlagService.RemoveFeatureFlagOrgs:output_type -> iam.v1.RemoveFeatureFlagOrgsResponse
-	12, // 18: iam.v1.FeatureFlagService.IsFeatureEnabled:output_type -> iam.v1.IsFeatureEnabledResponse
-	13, // [13:19] is the sub-list for method output_type
-	7,  // [7:13] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	13, // 0: iam.v1.FeatureFlagMessage.created_at:type_name -> google.protobuf.Timestamp
+	13, // 1: iam.v1.FeatureFlagMessage.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: iam.v1.UpdateFeatureFlagResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
+	0,  // 3: iam.v1.GetFeatureFlagResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
+	14, // 4: iam.v1.ListFeatureFlagsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	0,  // 5: iam.v1.ListFeatureFlagsResponse.feature_flags:type_name -> iam.v1.FeatureFlagMessage
+	15, // 6: iam.v1.ListFeatureFlagsResponse.pagination:type_name -> shared.v1.PaginationResponse
+	0,  // 7: iam.v1.AddFeatureFlagOrgsResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
+	0,  // 8: iam.v1.RemoveFeatureFlagOrgsResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
+	1,  // 9: iam.v1.FeatureFlagService.UpdateFeatureFlag:input_type -> iam.v1.UpdateFeatureFlagRequest
+	3,  // 10: iam.v1.FeatureFlagService.GetFeatureFlag:input_type -> iam.v1.GetFeatureFlagRequest
+	5,  // 11: iam.v1.FeatureFlagService.ListFeatureFlags:input_type -> iam.v1.ListFeatureFlagsRequest
+	7,  // 12: iam.v1.FeatureFlagService.AddFeatureFlagOrgs:input_type -> iam.v1.AddFeatureFlagOrgsRequest
+	9,  // 13: iam.v1.FeatureFlagService.RemoveFeatureFlagOrgs:input_type -> iam.v1.RemoveFeatureFlagOrgsRequest
+	11, // 14: iam.v1.FeatureFlagService.IsFeatureEnabled:input_type -> iam.v1.IsFeatureEnabledRequest
+	2,  // 15: iam.v1.FeatureFlagService.UpdateFeatureFlag:output_type -> iam.v1.UpdateFeatureFlagResponse
+	4,  // 16: iam.v1.FeatureFlagService.GetFeatureFlag:output_type -> iam.v1.GetFeatureFlagResponse
+	6,  // 17: iam.v1.FeatureFlagService.ListFeatureFlags:output_type -> iam.v1.ListFeatureFlagsResponse
+	8,  // 18: iam.v1.FeatureFlagService.AddFeatureFlagOrgs:output_type -> iam.v1.AddFeatureFlagOrgsResponse
+	10, // 19: iam.v1.FeatureFlagService.RemoveFeatureFlagOrgs:output_type -> iam.v1.RemoveFeatureFlagOrgsResponse
+	12, // 20: iam.v1.FeatureFlagService.IsFeatureEnabled:output_type -> iam.v1.IsFeatureEnabledResponse
+	15, // [15:21] is the sub-list for method output_type
+	9,  // [9:15] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_feature_flag_proto_init() }

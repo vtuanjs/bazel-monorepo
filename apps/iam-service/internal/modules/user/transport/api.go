@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
@@ -38,13 +40,11 @@ func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
 		Activated:          u.Activated,
 		RefId:              u.RefID,
 		RefDescription:     u.RefDescription,
-		CreatedAt:          u.CreatedAt.String(),
+		CreatedAt:          timestamppb.New(u.CreatedAt),
+		UpdatedAt:          val.TimeProto(u.UpdatedAt),
 	}
 	if u.LastLogin != nil {
 		msg.LastLogin = u.LastLogin.String()
-	}
-	if u.UpdatedAt != nil {
-		msg.UpdatedAt = u.UpdatedAt.String()
 	}
 	return msg
 }

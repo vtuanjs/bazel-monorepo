@@ -4,6 +4,7 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
+import "google/protobuf/timestamp.proto";
 import "shared/v1/pagination.proto";
 
 message FeatureFlagMessage {
@@ -13,8 +14,8 @@ message FeatureFlagMessage {
   bool            enabled        = 4;
   int32           org_percentage = 5;
   repeated string org_ids        = 6;
-  string          created_at     = 7;
-  string          updated_at     = 8;
+  google.protobuf.Timestamp created_at     = 7;
+  google.protobuf.Timestamp updated_at     = 8;
 }
 
 service FeatureFlagService {

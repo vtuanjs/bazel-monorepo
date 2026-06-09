@@ -9,6 +9,7 @@ package iamv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -138,7 +139,7 @@ type SystemRoleMessage struct {
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -194,18 +195,18 @@ func (x *SystemRoleMessage) GetDescription() string {
 	return ""
 }
 
-func (x *SystemRoleMessage) GetCreatedAt() string {
+func (x *SystemRoleMessage) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
 	}
-	return ""
+	return nil
 }
 
 var File_iam_v1_common_proto protoreflect.FileDescriptor
 
 const file_iam_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x13iam/v1/common.proto\x12\x06iam.v1\"r\n" +
+	"\x13iam/v1/common.proto\x12\x06iam.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"r\n" +
 	"\tTokenPair\x12!\n" +
 	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12#\n" +
 	"\rrefresh_token\x18\x02 \x01(\tR\frefreshToken\x12\x1d\n" +
@@ -213,13 +214,13 @@ const file_iam_v1_common_proto_rawDesc = "" +
 	"token_type\x18\x03 \x01(\tR\ttokenType\"1\n" +
 	"\vRoleSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"x\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x94\x01\n" +
 	"\x11SystemRoleMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1d\n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\tR\tcreatedAtB9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_common_proto_rawDescOnce sync.Once
@@ -235,16 +236,18 @@ func file_iam_v1_common_proto_rawDescGZIP() []byte {
 
 var file_iam_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_iam_v1_common_proto_goTypes = []any{
-	(*TokenPair)(nil),         // 0: iam.v1.TokenPair
-	(*RoleSummary)(nil),       // 1: iam.v1.RoleSummary
-	(*SystemRoleMessage)(nil), // 2: iam.v1.SystemRoleMessage
+	(*TokenPair)(nil),             // 0: iam.v1.TokenPair
+	(*RoleSummary)(nil),           // 1: iam.v1.RoleSummary
+	(*SystemRoleMessage)(nil),     // 2: iam.v1.SystemRoleMessage
+	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
 }
 var file_iam_v1_common_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3, // 0: iam.v1.SystemRoleMessage.created_at:type_name -> google.protobuf.Timestamp
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_common_proto_init() }

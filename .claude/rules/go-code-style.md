@@ -190,3 +190,44 @@ if err != nil {
 }
 ```
 
+## Shared Go libs (`libs/go`)
+
+Always prefer these shared packages over rolling your own. Import path prefix: `github.com/vtuanjsorg/monorepo/libs/go/`.
+
+| Package | Key exports | Purpose |
+|---|---|---|
+| `api` | `NewRPCError(err)`, `ResOK[T](msg)` | Map internal errors to ConnectRPC responses |
+| `auth` | `Validator`, `NoOpValidator`, `Claims` | Shared auth token validation interface |
+| `chunk` | `Of[T](s, n)` | Split slices into chunks of size n |
+| `crypto` | `Hash(plain)`, `Verify(plain, hash)` | bcrypt password hashing |
+| `cserver` | `SetAuthClaims`, `UserIDFromCtx`, `OrgIDFromCtx`, `RequestIDFromCtx` | Store/retrieve auth + request metadata in context |
+| `database` | `Connect(ctx, cfg)`, `LoadConfig()`, `IsUniqueViolation(err)` | pgx connection pool + error helpers |
+| `errs` | `NewXxxError()`, `Check()`, `IsCode()`, `IsKey()` | Typed error codes (see below) |
+| `jwt` | `GenerateAccessToken`, `GenerateRefreshToken`, `ParseJTI` | HMAC-SHA256 JWT with access/refresh distinction |
+| `must` | `Must[T](v, err)`, `OK(err)` | Panic helpers for init/startup code only |
+| `retry` | `Do(maxAttempts, baseDelay, fn)` | Exponential backoff retry |
+| `tracing` | `Init(ctx, cfg)`, `StartTracing(ctx, name)` | OpenTelemetry + Prometheus metrics |
+| `transaction` | `WithTx(ctx, db, fn)`, `TxFromCtx(ctx)` | Context-scoped DB transactions with auto-retry |
+| `val` | `Or[T]`, `PtrStr/Int32/Int64/Bool/Float64`, `DerefStr/Int32/Int64/Bool/Float64`, `TimeProto(*time.Time)` | Pointer + zero-value helpers; `TimeProto` converts `*time.Time` → `*timestamppb.Timestamp` |
+| `buf/iam/v1` | Generated ConnectRPC stubs | IAM service proto bindings |
+
+### Error system (`errs`)
+
+All errors must use `errs`. Available codes:
+
+```
+CodeValidationError, CodeNotFoundError, CodeUnauthorizedError, CodeForbiddenError,
+CodeDuplicateError, CodeConflictError, CodeTimeoutError, CodeInternalError,
+CodeTransactionError, CodeCancelledError, CodeAbortedError, CodeRetryableError
+```
+
+Use `errs.Check(err)` to unwrap, `errs.IsCode(err, code)` to test by code, `errs.IsKey(err, key)` for key disambiguation. Never match on error message strings.
+
+### Transaction pattern (`transaction`)
+
+`transaction.WithTx` reuses an existing `*sql.Tx` from context (no nesting) and retries on serialization failures (`40001`) and deadlocks (`40P01`) up to 3 times. Use `transaction.TxFromCtx(ctx)` inside handlers that need the active transaction.
+
+### Context values (`cserver`)
+
+Setters return a new `context.Context`; getters return zero values on a miss — never panic. Use `cserver.UserIDFromCtx(ctx)` inside usecases (never in transport) to read the actor identity.
+

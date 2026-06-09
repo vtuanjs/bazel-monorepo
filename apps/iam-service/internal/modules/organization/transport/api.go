@@ -4,7 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
@@ -24,67 +27,44 @@ func NewHandler(cmd domain.OrgCommandPort, qry domain.OrgQueryPort) *Handler {
 
 // toOrgMsg converts a domain org to proto message.
 func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
-	msg := &iamv1.OrganizationMessage{
+	return &iamv1.OrganizationMessage{
 		Id:        o.ID,
 		Code:      o.Code,
 		Name:      o.Name,
 		Locked:    o.Locked,
-		CreatedAt: o.CreatedAt.String(),
+		CreatedAt: timestamppb.New(o.CreatedAt),
+		LogoUrl:   val.DerefStr(o.LogoURL, ""),
+		Metadata:  val.DerefStr(o.Metadata, ""),
+		Address:   val.DerefStr(o.Address, ""),
+		OwnerId:   val.DerefStr(o.OwnerID, ""),
+		UpdatedAt: val.TimeProto(o.UpdatedAt),
 	}
-	if o.LogoURL != nil {
-		msg.LogoUrl = *o.LogoURL
-	}
-	if o.Metadata != nil {
-		msg.Metadata = *o.Metadata
-	}
-	if o.Address != nil {
-		msg.Address = *o.Address
-	}
-	if o.OwnerID != nil {
-		msg.OwnerId = *o.OwnerID
-	}
-	if o.UpdatedAt != nil {
-		msg.UpdatedAt = o.UpdatedAt.String()
-	}
-	return msg
 }
 
 // toOrgRoleMsg converts a domain role to proto message.
 func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
-	msg := &iamv1.OrgRoleMessage{
-		Id:        r.ID,
-		Name:      r.Name,
-		CreatedAt: r.CreatedAt.String(),
+	return &iamv1.OrgRoleMessage{
+		Id:          r.ID,
+		Name:        r.Name,
+		CreatedAt:   timestamppb.New(r.CreatedAt),
+		Description: val.DerefStr(r.Description, ""),
+		UpdatedAt:   val.TimeProto(r.UpdatedAt),
 	}
-	if r.Description != nil {
-		msg.Description = *r.Description
-	}
-	if r.UpdatedAt != nil {
-		msg.UpdatedAt = r.UpdatedAt.String()
-	}
-	return msg
 }
 
 // toOrgMemberMsg converts a domain member to proto message.
 func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
-	msg := &iamv1.OrgMemberMessage{
-		Id:        m.ID,
-		OrgId:     m.OrgID,
-		UserId:    m.UserID,
-		RoleId:    m.RoleID,
-		Disabled:  m.Disabled,
-		CreatedAt: m.CreatedAt.String(),
+	return &iamv1.OrgMemberMessage{
+		Id:            m.ID,
+		OrgId:         m.OrgID,
+		UserId:        m.UserID,
+		RoleId:        m.RoleID,
+		Disabled:      m.Disabled,
+		CreatedAt:     timestamppb.New(m.CreatedAt),
+		JobTitle:      val.DerefStr(m.JobTitle, ""),
+		IsMainContact: val.DerefBool(m.IsMainContact, false),
+		UpdatedAt:     val.TimeProto(m.UpdatedAt),
 	}
-	if m.JobTitle != nil {
-		msg.JobTitle = *m.JobTitle
-	}
-	if m.IsMainContact != nil {
-		msg.IsMainContact = *m.IsMainContact
-	}
-	if m.UpdatedAt != nil {
-		msg.UpdatedAt = m.UpdatedAt.String()
-	}
-	return msg
 }
 
 // ── Organization RPCs ──────────────────────────────────────────────

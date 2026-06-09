@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
@@ -78,6 +80,6 @@ func toRoleMsg(r *domain.RoleOutput) *iamv1.SystemRoleMessage {
 		Id:          r.ID,
 		Name:        r.Name,
 		Description: r.Description,
-		CreatedAt:   r.CreatedAt.String(),
+		CreatedAt:   timestamppb.New(r.CreatedAt),
 	}
 }

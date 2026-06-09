@@ -4,7 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
@@ -31,13 +34,11 @@ func toFeatureFlagMsg(f *domain.FeatureFlag, orgIDs []string) *iamv1.FeatureFlag
 		Enabled:       f.Enabled,
 		OrgPercentage: int32(f.OrgPercentage),
 		OrgIds:        orgIDs,
-		CreatedAt:     f.CreatedAt.String(),
+		CreatedAt:     timestamppb.New(f.CreatedAt),
+		UpdatedAt:     val.TimeProto(f.UpdatedAt),
 	}
 	if f.Description != nil {
 		msg.Description = *f.Description
-	}
-	if f.UpdatedAt != nil {
-		msg.UpdatedAt = f.UpdatedAt.String()
 	}
 	return msg
 }

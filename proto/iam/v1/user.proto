@@ -4,6 +4,7 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
+import "google/protobuf/timestamp.proto";
 import "shared/v1/pagination.proto";
 
 message UserMessage {
@@ -21,8 +22,8 @@ message UserMessage {
   string ref_id               = 12;
   string ref_description      = 13;
   string last_login           = 14;
-  string created_at           = 15;
-  string updated_at           = 16;
+  google.protobuf.Timestamp created_at           = 15;
+  google.protobuf.Timestamp updated_at           = 16;
 }
 
 service UserService {

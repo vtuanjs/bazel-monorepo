@@ -4,6 +4,7 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
+import "google/protobuf/timestamp.proto";
 import "shared/v1/pagination.proto";
 
 message OrgConfigMessage {
@@ -11,8 +12,8 @@ message OrgConfigMessage {
   string org_id     = 2;
   string key        = 3;
   string value      = 4;
-  string created_at = 5;
-  string updated_at = 6;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
 }
 
 service OrgConfigService {

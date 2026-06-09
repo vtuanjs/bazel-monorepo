@@ -11,5 +11,6 @@ go_library(
         "//libs/go/buf/iam/v1:iam",
         "//libs/go/buf/iam/v1/iamv1connect",
         "@com_connectrpc_connect//:connect",
+        "@org_golang_google_protobuf//types/known/timestamppb",
     ],
 )
