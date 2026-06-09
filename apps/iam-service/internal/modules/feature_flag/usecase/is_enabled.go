@@ -48,4 +48,3 @@ func (q *Query) IsFeatureEnabled(ctx context.Context, name string, orgID string)
 	}
 	return false, nil
 }
-

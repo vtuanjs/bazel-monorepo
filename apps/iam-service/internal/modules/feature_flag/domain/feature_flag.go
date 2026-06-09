@@ -25,4 +25,3 @@ type FeatureFlagOrg struct {
 	FeatureFlagID string
 	OrgID         string
 }
-

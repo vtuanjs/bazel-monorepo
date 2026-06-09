@@ -22,4 +22,3 @@ type OrgConfig struct {
 	KeyName     string // denormalized from config_keys.name via JOIN
 	Value       string
 }
-
