@@ -243,6 +243,11 @@ migrate-down APP STEPS="1":
 sqlc APP:
     cd apps/{{APP}} && sqlc generate && go generate ./...
 
+# Regenerate mock file for an app
+# Usage: just mock iam-service
+mock APP:
+    cd apps/{{APP}} && go generate ./...
+
 # Run goose seed files for an app (uses separate goose_seed_revisions table)
 # Usage: just seed iam-service
 seed APP:

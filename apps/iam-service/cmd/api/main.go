@@ -80,15 +80,15 @@ func main() {
 	// ── Usecases ─────────────────────────────────────────────────
 	authCmd := authusecase.NewCommand(pool, userPostgres, tokenPostgres, jwtCfg)
 	userCmd := userusecase.NewCommand(pool, userPostgres)
-	userQry := userusecase.NewQuery(pool, userPostgres)
+	userQry := userusecase.NewQuery(pool)
 	roleCmd := roleusecase.NewCommand(pool, rolePostgres)
-	roleQry := roleusecase.NewQuery(pool, rolePostgres)
+	roleQry := roleusecase.NewQuery(pool)
 	orgCmd := orgusecase.NewCommand(pool, orgPostgres)
 	orgQry := orgusecase.NewQuery(pool)
 	featureFlagCmd := featureflaguc.NewCommand(pool, featureFlagPostgres)
-	featureFlagQry := featureflaguc.NewQuery(pool, featureFlagPostgres)
+	featureFlagQry := featureflaguc.NewQuery(pool)
 	orgConfigCmd := orgconfiguc.NewCommand(pool, orgConfigPostgres)
-	orgConfigQry := orgconfiguc.NewQuery(pool, orgConfigPostgres)
+	orgConfigQry := orgconfiguc.NewQuery(pool)
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
 	opts := buildAuthInterceptor(cfg.JWT.Secret)

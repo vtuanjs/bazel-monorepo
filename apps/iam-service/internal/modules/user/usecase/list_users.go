@@ -4,26 +4,40 @@ import (
 	"context"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 )
 
 func (q *query) List(ctx context.Context, in domain.ListInput) ([]*domain.UserOutput, int64, error) {
-	skip, limit := in.Skip, in.Limit
+	limit := in.Limit
 	if limit < 1 || limit > 100 {
 		limit = 50
 	}
-	users, total, err := q.users.List(ctx, domain.ListParams{
-		Role:      in.Role,
+	var role *userdb.InternalRole
+	if in.Role != nil {
+		v := userdb.InternalRole(*in.Role)
+		role = &v
+	}
+	rows, err := q.q.ListUsers(ctx, q.db, userdb.ListUsersParams{
+		Role:      role,
 		Activated: in.Activated,
 		Locked:    in.Locked,
-		Skip:      skip,
-		Limit:     limit,
+		Off:       int32(in.Skip),
+		Lmt:       int32(limit),
 	})
 	if err != nil {
 		return nil, 0, err
 	}
-	out := make([]*domain.UserOutput, len(users))
-	for i, u := range users {
-		out[i] = domain.ToOutput(u)
+	total, err := q.q.CountUsers(ctx, q.db, userdb.CountUsersParams{
+		Role:      role,
+		Activated: in.Activated,
+		Locked:    in.Locked,
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	out := make([]*domain.UserOutput, len(rows))
+	for i, row := range rows {
+		out[i] = listUsersRowToOutput(*row)
 	}
 	return out, total, nil
 }

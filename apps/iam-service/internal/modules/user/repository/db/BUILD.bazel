@@ -3,12 +3,12 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "db",
     srcs = [
-        "accessor.go",
         "db.go",
         "dynfilter.go",
         "models.go",
         "querier.go",
         "user.sql.go",
+        "user_codes.sql.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db",
     visibility = ["//apps/iam-service:__subpackages__"],

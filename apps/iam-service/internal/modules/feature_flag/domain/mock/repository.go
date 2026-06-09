@@ -55,21 +55,6 @@ func (mr *MockFeatureFlagRepositoryMockRecorder) AddOrgs(ctx, featureFlagID, org
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddOrgs", reflect.TypeOf((*MockFeatureFlagRepository)(nil).AddOrgs), ctx, featureFlagID, orgIDs, createdByID)
 }
 
-// ExistsFeatureFlagOrg mocks base method.
-func (m *MockFeatureFlagRepository) ExistsFeatureFlagOrg(ctx context.Context, featureFlagID, orgID string) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ExistsFeatureFlagOrg", ctx, featureFlagID, orgID)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ExistsFeatureFlagOrg indicates an expected call of ExistsFeatureFlagOrg.
-func (mr *MockFeatureFlagRepositoryMockRecorder) ExistsFeatureFlagOrg(ctx, featureFlagID, orgID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExistsFeatureFlagOrg", reflect.TypeOf((*MockFeatureFlagRepository)(nil).ExistsFeatureFlagOrg), ctx, featureFlagID, orgID)
-}
-
 // GetByID mocks base method.
 func (m *MockFeatureFlagRepository) GetByID(ctx context.Context, id string) (*domain.FeatureFlag, error) {
 	m.ctrl.T.Helper()
@@ -83,51 +68,6 @@ func (m *MockFeatureFlagRepository) GetByID(ctx context.Context, id string) (*do
 func (mr *MockFeatureFlagRepositoryMockRecorder) GetByID(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByID", reflect.TypeOf((*MockFeatureFlagRepository)(nil).GetByID), ctx, id)
-}
-
-// GetByName mocks base method.
-func (m *MockFeatureFlagRepository) GetByName(ctx context.Context, name string) (*domain.FeatureFlag, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByName", ctx, name)
-	ret0, _ := ret[0].(*domain.FeatureFlag)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetByName indicates an expected call of GetByName.
-func (mr *MockFeatureFlagRepositoryMockRecorder) GetByName(ctx, name any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByName", reflect.TypeOf((*MockFeatureFlagRepository)(nil).GetByName), ctx, name)
-}
-
-// List mocks base method.
-func (m *MockFeatureFlagRepository) List(ctx context.Context, input domain.ListFeatureFlagsInput) (*domain.ListFeatureFlagsResult, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "List", ctx, input)
-	ret0, _ := ret[0].(*domain.ListFeatureFlagsResult)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// List indicates an expected call of List.
-func (mr *MockFeatureFlagRepositoryMockRecorder) List(ctx, input any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockFeatureFlagRepository)(nil).List), ctx, input)
-}
-
-// ListOrgsByFlagID mocks base method.
-func (m *MockFeatureFlagRepository) ListOrgsByFlagID(ctx context.Context, featureFlagID string) ([]string, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListOrgsByFlagID", ctx, featureFlagID)
-	ret0, _ := ret[0].([]string)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListOrgsByFlagID indicates an expected call of ListOrgsByFlagID.
-func (mr *MockFeatureFlagRepositoryMockRecorder) ListOrgsByFlagID(ctx, featureFlagID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgsByFlagID", reflect.TypeOf((*MockFeatureFlagRepository)(nil).ListOrgsByFlagID), ctx, featureFlagID)
 }
 
 // RemoveOrgs mocks base method.

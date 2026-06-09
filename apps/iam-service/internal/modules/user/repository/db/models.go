@@ -5,6 +5,7 @@ package db
 import (
 	"database/sql/driver"
 	"fmt"
+	"time"
 )
 
 type InternalRole string
@@ -58,4 +59,14 @@ func AllInternalRoleValues() []InternalRole {
 		InternalRoleINTERNALOPERATOR,
 		InternalRoleUSER,
 	}
+}
+
+type UserCode struct {
+	ID        string
+	UserID    string
+	Code      string
+	Kind      string
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	CreatedAt time.Time
 }

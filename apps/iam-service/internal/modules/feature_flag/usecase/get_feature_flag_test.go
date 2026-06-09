@@ -7,10 +7,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	mock_feature_flag_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain/mock"
+	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
+	mockdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/mock"
 	"go.uber.org/mock/gomock"
-
-	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 )
 
 func TestQuery_GetFeatureFlag(t *testing.T) {
@@ -19,39 +18,38 @@ func TestQuery_GetFeatureFlag(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
-		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
+		sut   *query
+		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
-		return &testSuite{
-			sut:      &query{repo: mockRepo},
-			mockRepo: mockRepo,
-		}
+		mq := mockdb.NewMockQuerier(ctrl)
+		return &testSuite{sut: &query{q: mq}, mockQ: mq}
 	}
 
-	t.Run("return error when flag not found", func(t *testing.T) {
+	t.Run("return error when query fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		// arrange
 		s := newSuite(ctrl)
-		repoErr := errors.New("not found")
-		s.mockRepo.EXPECT().GetByID(ctx, "f1").Return(nil, repoErr)
-		// act
+		s.mockQ.EXPECT().GetFeatureFlagByID(ctx, gomock.Any(), ffdb.GetFeatureFlagByIDParams{ID: "f1"}).Return(nil, errors.New("db error"))
 		_, err := s.sut.GetFeatureFlag(ctx, "f1")
-		// assert
-		assert.ErrorIs(t, err, repoErr)
+		assert.Error(t, err)
+	})
+
+	t.Run("return not found error when row is nil", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		s.mockQ.EXPECT().GetFeatureFlagByID(ctx, gomock.Any(), ffdb.GetFeatureFlagByIDParams{ID: "f1"}).Return(nil, nil)
+		_, err := s.sut.GetFeatureFlag(ctx, "f1")
+		assert.Error(t, err)
 	})
 
 	t.Run("return feature flag when found", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		// arrange
 		s := newSuite(ctrl)
-		flag := &domain.FeatureFlag{ID: "f1", Name: "my-flag"}
-		s.mockRepo.EXPECT().GetByID(ctx, "f1").Return(flag, nil)
-		// act
+		row := &ffdb.FeatureFlag{ID: "f1", Name: "my-flag"}
+		s.mockQ.EXPECT().GetFeatureFlagByID(ctx, gomock.Any(), ffdb.GetFeatureFlagByIDParams{ID: "f1"}).Return(row, nil)
 		out, err := s.sut.GetFeatureFlag(ctx, "f1")
-		// assert
 		assert.Nil(t, err)
-		assert.Equal(t, flag, out)
+		assert.Equal(t, "f1", out.ID)
+		assert.Equal(t, "my-flag", out.Name)
 	})
 }

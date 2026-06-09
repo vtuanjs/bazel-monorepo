@@ -8,6 +8,12 @@ type CreateInput struct {
 	Description string
 }
 
+type UpdateInput struct {
+	ID          string
+	Name        string
+	Description string
+}
+
 type RoleOutput struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`

@@ -4,6 +4,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 )
 
 type command struct {
@@ -16,10 +17,10 @@ func NewCommand(db *database.DBPool, users domain.UserRepository) *command {
 }
 
 type query struct {
-	db    *database.DBPool
-	users domain.UserRepository
+	db *database.DBPool
+	q  userdb.Querier
 }
 
-func NewQuery(db *database.DBPool, users domain.UserRepository) *query {
-	return &query{db: db, users: users}
+func NewQuery(db *database.DBPool) *query {
+	return &query{db: db, q: userdb.New()}
 }

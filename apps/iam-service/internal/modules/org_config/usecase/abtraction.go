@@ -4,6 +4,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
+	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
 )
 
 type command struct {
@@ -16,10 +17,10 @@ func NewCommand(db *database.DBPool, repo domain.OrgConfigRepository) *command {
 }
 
 type query struct {
-	db   *database.DBPool
-	repo domain.OrgConfigRepository
+	db *database.DBPool
+	q  ocdb.Querier
 }
 
-func NewQuery(db *database.DBPool, repo domain.OrgConfigRepository) *query {
-	return &query{db: db, repo: repo}
+func NewQuery(db *database.DBPool) *query {
+	return &query{db: db, q: ocdb.New()}
 }

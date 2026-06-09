@@ -41,21 +41,6 @@ func (m *MockOrgConfigRepository) EXPECT() *MockOrgConfigRepositoryMockRecorder 
 	return m.recorder
 }
 
-// GetByOrgAndKey mocks base method.
-func (m *MockOrgConfigRepository) GetByOrgAndKey(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByOrgAndKey", ctx, orgID, key)
-	ret0, _ := ret[0].(*domain.OrgConfig)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetByOrgAndKey indicates an expected call of GetByOrgAndKey.
-func (mr *MockOrgConfigRepositoryMockRecorder) GetByOrgAndKey(ctx, orgID, key any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByOrgAndKey", reflect.TypeOf((*MockOrgConfigRepository)(nil).GetByOrgAndKey), ctx, orgID, key)
-}
-
 // GetConfigKeyByName mocks base method.
 func (m *MockOrgConfigRepository) GetConfigKeyByName(ctx context.Context, name string) (*domain.ConfigKey, error) {
 	m.ctrl.T.Helper()
@@ -69,21 +54,6 @@ func (m *MockOrgConfigRepository) GetConfigKeyByName(ctx context.Context, name s
 func (mr *MockOrgConfigRepositoryMockRecorder) GetConfigKeyByName(ctx, name any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigKeyByName", reflect.TypeOf((*MockOrgConfigRepository)(nil).GetConfigKeyByName), ctx, name)
-}
-
-// ListOrgConfigs mocks base method.
-func (m *MockOrgConfigRepository) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListOrgConfigs", ctx, input)
-	ret0, _ := ret[0].(*domain.ListOrgConfigsResult)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListOrgConfigs indicates an expected call of ListOrgConfigs.
-func (mr *MockOrgConfigRepositoryMockRecorder) ListOrgConfigs(ctx, input any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgConfigs", reflect.TypeOf((*MockOrgConfigRepository)(nil).ListOrgConfigs), ctx, input)
 }
 
 // SoftDeleteOrgConfig mocks base method.

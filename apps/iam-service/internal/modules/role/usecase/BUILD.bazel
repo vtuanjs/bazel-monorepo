@@ -8,12 +8,18 @@ go_library(
         "delete_role.go",
         "get_role.go",
         "list_roles.go",
+        "mapper.go",
+        "update_role.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
         "//apps/iam-service/internal/modules/role/domain",
+        "//apps/iam-service/internal/modules/role/repository/db",
+        "//libs/go/cserver",
         "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/val",
     ],
 )
 
@@ -29,6 +35,8 @@ go_test(
     deps = [
         "//apps/iam-service/internal/modules/role/domain",
         "//apps/iam-service/internal/modules/role/domain/mock",
+        "//apps/iam-service/internal/modules/role/repository/db",
+        "//apps/iam-service/internal/modules/role/repository/mock",
         "//libs/go/errs",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",

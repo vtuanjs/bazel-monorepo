@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
@@ -15,7 +16,7 @@ type tokenRepo struct {
 }
 
 func NewPostgres(db tokendb.DBTX) domain.TokenRepository {
-	return &tokenRepo{db: db, q: tokendb.New(db)}
+	return &tokenRepo{db: db, q: tokendb.New()}
 }
 
 func (r *tokenRepo) getDB(ctx context.Context) tokendb.DBTX {
@@ -25,8 +26,8 @@ func (r *tokenRepo) getDB(ctx context.Context) tokendb.DBTX {
 	return r.db
 }
 
-func tokenToDomain(row *tokendb.GetTokenByJTIRow) *domain.Token {
-	t := &domain.Token{
+func tokenToDomain(row tokendb.GetTokenByJTIRow) domain.Token {
+	t := domain.Token{
 		ID:        row.ID,
 		UserID:    row.UserID,
 		JTI:       row.Jti,
@@ -59,9 +60,10 @@ func (r *tokenRepo) FindByJTI(ctx context.Context, jti string) (*domain.Token, e
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrNotFound
+		return nil, errs.NewNotFoundError("TOKEN_NOT_FOUND", "token not found", nil)
 	}
-	return tokenToDomain(row), nil
+	result := tokenToDomain(*row)
+	return &result, nil
 }
 
 func (r *tokenRepo) RevokeAllForUser(ctx context.Context, userID string) error {

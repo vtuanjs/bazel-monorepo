@@ -25,7 +25,7 @@ type query struct {
 }
 
 func NewQuery(db *database.DBPool) *query {
-	return &query{db: db, querier: orgdb.New(db)}
+	return &query{db: db, querier: orgdb.New()}
 }
 
 func (q *query) getDB(ctx context.Context) orgdb.DBTX {

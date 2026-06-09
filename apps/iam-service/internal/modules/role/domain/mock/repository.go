@@ -55,105 +55,32 @@ func (mr *MockRoleRepositoryMockRecorder) Delete(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockRoleRepository)(nil).Delete), ctx, id)
 }
 
-// FindByID mocks base method.
-func (m *MockRoleRepository) FindByID(ctx context.Context, id string) (*domain.Role, error) {
+// GetByIDForWrite mocks base method.
+func (m *MockRoleRepository) GetByIDForWrite(ctx context.Context, id string) (*domain.Role, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindByID", ctx, id)
+	ret := m.ctrl.Call(m, "GetByIDForWrite", ctx, id)
 	ret0, _ := ret[0].(*domain.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindByID indicates an expected call of FindByID.
-func (mr *MockRoleRepositoryMockRecorder) FindByID(ctx, id any) *gomock.Call {
+// GetByIDForWrite indicates an expected call of GetByIDForWrite.
+func (mr *MockRoleRepositoryMockRecorder) GetByIDForWrite(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByID", reflect.TypeOf((*MockRoleRepository)(nil).FindByID), ctx, id)
-}
-
-// FindByIDs mocks base method.
-func (m *MockRoleRepository) FindByIDs(ctx context.Context, ids []string) ([]*domain.Role, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindByIDs", ctx, ids)
-	ret0, _ := ret[0].([]*domain.Role)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// FindByIDs indicates an expected call of FindByIDs.
-func (mr *MockRoleRepositoryMockRecorder) FindByIDs(ctx, ids any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByIDs", reflect.TypeOf((*MockRoleRepository)(nil).FindByIDs), ctx, ids)
-}
-
-// FindByName mocks base method.
-func (m *MockRoleRepository) FindByName(ctx context.Context, name string) (*domain.Role, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindByName", ctx, name)
-	ret0, _ := ret[0].(*domain.Role)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// FindByName indicates an expected call of FindByName.
-func (mr *MockRoleRepositoryMockRecorder) FindByName(ctx, name any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByName", reflect.TypeOf((*MockRoleRepository)(nil).FindByName), ctx, name)
-}
-
-// List mocks base method.
-func (m *MockRoleRepository) List(ctx context.Context) ([]*domain.Role, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "List", ctx)
-	ret0, _ := ret[0].([]*domain.Role)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// List indicates an expected call of List.
-func (mr *MockRoleRepositoryMockRecorder) List(ctx any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockRoleRepository)(nil).List), ctx)
-}
-
-// RoleExistsByID mocks base method.
-func (m *MockRoleRepository) RoleExistsByID(ctx context.Context, id string) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RoleExistsByID", ctx, id)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// RoleExistsByID indicates an expected call of RoleExistsByID.
-func (mr *MockRoleRepositoryMockRecorder) RoleExistsByID(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RoleExistsByID", reflect.TypeOf((*MockRoleRepository)(nil).RoleExistsByID), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByIDForWrite", reflect.TypeOf((*MockRoleRepository)(nil).GetByIDForWrite), ctx, id)
 }
 
 // Save mocks base method.
-func (m *MockRoleRepository) Save(ctx context.Context, r *domain.Role) error {
+func (m *MockRoleRepository) Save(ctx context.Context, r *domain.Role) (*domain.Role, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", ctx, r)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret0, _ := ret[0].(*domain.Role)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // Save indicates an expected call of Save.
 func (mr *MockRoleRepositoryMockRecorder) Save(ctx, r any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRoleRepository)(nil).Save), ctx, r)
-}
-
-// Update mocks base method.
-func (m *MockRoleRepository) Update(ctx context.Context, r *domain.Role) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Update", ctx, r)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Update indicates an expected call of Update.
-func (mr *MockRoleRepositoryMockRecorder) Update(ctx, r any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockRoleRepository)(nil).Update), ctx, r)
 }

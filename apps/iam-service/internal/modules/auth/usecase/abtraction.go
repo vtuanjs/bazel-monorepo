@@ -37,7 +37,7 @@ func NewCommand(
 	tokens tokendomain.TokenRepository,
 	jwt sharedjwt.Config,
 ) *command {
-	return &command{db: db, users: users, tokens: tokens, jwt: jwt, orgq: orgdb.New(db)}
+	return &command{db: db, users: users, tokens: tokens, jwt: jwt, orgq: orgdb.New()}
 }
 
 func (c *command) getDB(ctx context.Context) orgdb.DBTX {

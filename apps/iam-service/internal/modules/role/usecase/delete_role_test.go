@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	roledomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 	mock_role_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -28,10 +30,22 @@ func TestCommand_Delete(t *testing.T) {
 		}
 	}
 
+	t.Run("return error when role not found", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		// arrange
+		s.mockRoles.EXPECT().GetByIDForWrite(ctx, "r1").Return(nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil))
+		// act
+		err := s.sut.Delete(ctx, "r1")
+		// assert
+		assert.True(t, errs.IsNotFoundError(err))
+	})
+
 	t.Run("return error when delete fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		// arrange
 		s := newSuite(ctrl)
+		// arrange
+		s.mockRoles.EXPECT().GetByIDForWrite(ctx, "r1").Return(&roledomain.Role{ID: "r1"}, nil)
 		s.mockRoles.EXPECT().Delete(ctx, "r1").Return(errors.New("db error"))
 		// act
 		err := s.sut.Delete(ctx, "r1")
@@ -41,8 +55,9 @@ func TestCommand_Delete(t *testing.T) {
 
 	t.Run("return nil when delete succeeds", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		// arrange
 		s := newSuite(ctrl)
+		// arrange
+		s.mockRoles.EXPECT().GetByIDForWrite(ctx, "r1").Return(&roledomain.Role{ID: "r1"}, nil)
 		s.mockRoles.EXPECT().Delete(ctx, "r1").Return(nil)
 		// act
 		err := s.sut.Delete(ctx, "r1")

@@ -70,6 +70,21 @@ func (mr *MockRoleCommandPortMockRecorder) Delete(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockRoleCommandPort)(nil).Delete), ctx, id)
 }
 
+// Update mocks base method.
+func (m *MockRoleCommandPort) Update(ctx context.Context, in domain.UpdateInput) (*domain.RoleOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Update", ctx, in)
+	ret0, _ := ret[0].(*domain.RoleOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Update indicates an expected call of Update.
+func (mr *MockRoleCommandPortMockRecorder) Update(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockRoleCommandPort)(nil).Update), ctx, in)
+}
+
 // MockRoleQueryPort is a mock of RoleQueryPort interface.
 type MockRoleQueryPort struct {
 	ctrl     *gomock.Controller

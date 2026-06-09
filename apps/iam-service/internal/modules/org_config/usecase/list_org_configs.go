@@ -4,8 +4,29 @@ import (
 	"context"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
+	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
 )
 
 func (q *query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
-	return q.repo.ListOrgConfigs(ctx, input)
+	limit := int32(input.Limit)
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := q.q.ListOrgConfigs(ctx, q.db, ocdb.ListOrgConfigsParams{
+		OrgID:  input.OrgID,
+		Limit:  limit,
+		Offset: int32(input.Skip),
+	})
+	if err != nil {
+		return nil, err
+	}
+	total, err := q.q.CountOrgConfigs(ctx, q.db, ocdb.CountOrgConfigsParams{OrgID: input.OrgID})
+	if err != nil {
+		return nil, err
+	}
+	configs := make([]domain.OrgConfig, len(rows))
+	for i, row := range rows {
+		configs[i] = orgConfigFromListRow(*row)
+	}
+	return &domain.ListOrgConfigsResult{Items: configs, Total: int(total)}, nil
 }

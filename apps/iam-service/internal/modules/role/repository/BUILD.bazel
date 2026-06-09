@@ -11,5 +11,6 @@ go_library(
         "//libs/go/database",
         "//libs/go/errs",
         "//libs/go/transaction",
+        "//libs/go/val",
     ],
 )

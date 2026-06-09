@@ -4,20 +4,28 @@ import (
 	"context"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
 func (q *query) GetCurrentUser(ctx context.Context, userID string) (*domain.UserOutput, error) {
-	u, err := q.users.FindByID(ctx, userID)
+	row, err := q.q.GetUserByID(ctx, q.db, userdb.GetUserByIDParams{ID: userID})
 	if err != nil {
 		return nil, err
 	}
-	return domain.ToOutput(u), nil
+	if row == nil {
+		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
+	}
+	return getByIDRowToOutput(*row), nil
 }
 
 func (q *query) GetByID(ctx context.Context, id string) (*domain.UserOutput, error) {
-	u, err := q.users.FindByID(ctx, id)
+	row, err := q.q.GetUserByID(ctx, q.db, userdb.GetUserByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
-	return domain.ToOutput(u), nil
+	if row == nil {
+		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
+	}
+	return getByIDRowToOutput(*row), nil
 }

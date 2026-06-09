@@ -11,6 +11,8 @@ type Role struct {
 	Name        string
 	Group       string
 	Description string
+	CreatedByID string
+	UpdatedByID string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }

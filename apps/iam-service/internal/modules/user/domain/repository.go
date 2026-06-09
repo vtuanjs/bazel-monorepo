@@ -13,7 +13,6 @@ type UserRepository interface {
 	FindByID(ctx context.Context, id string) (*User, error)
 	FindByEmail(ctx context.Context, email string) (*User, error)
 	ExistsByEmail(ctx context.Context, email string) (bool, error)
-	List(ctx context.Context, params ListParams) ([]*User, int64, error)
 	SaveCode(ctx context.Context, code *UserCode) error
 	FindCode(ctx context.Context, code, kind string) (*UserCode, error)
 	MarkCodeUsed(ctx context.Context, id string) error

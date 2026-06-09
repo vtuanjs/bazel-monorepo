@@ -19,7 +19,7 @@ type orgRepo struct {
 }
 
 func NewPostgres(db orgdb.DBTX) domain.OrgRepository {
-	return &orgRepo{db: db, q: orgdb.New(db)}
+	return &orgRepo{db: db, q: orgdb.New()}
 }
 
 func (r *orgRepo) getDB(ctx context.Context) orgdb.DBTX {
@@ -31,13 +31,13 @@ func (r *orgRepo) getDB(ctx context.Context) orgdb.DBTX {
 
 // ── Organization mappers ───────────────────────────────────────────
 
-func orgToDomain(row *orgdb.Organization) *domain.Organization {
+func orgToDomain(row orgdb.Organization) domain.Organization {
 	var metadata *string
 	if row.Metadata != nil && len(*row.Metadata) > 0 {
 		s := string(*row.Metadata)
 		metadata = &s
 	}
-	return &domain.Organization{
+	return domain.Organization{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   row.UpdatedAt,
@@ -57,8 +57,8 @@ func orgToDomain(row *orgdb.Organization) *domain.Organization {
 
 // ── OrgRole mapper ─────────────────────────────────────────────────
 
-func orgRoleToDomain(row *orgdb.Role) *domain.OrgRole {
-	return &domain.OrgRole{
+func orgRoleToDomain(row orgdb.Role) domain.OrgRole {
+	return domain.OrgRole{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   row.UpdatedAt,
@@ -74,8 +74,8 @@ func orgRoleToDomain(row *orgdb.Role) *domain.OrgRole {
 
 // ── OrgMember mapper ───────────────────────────────────────────────
 
-func orgMemberToDomain(row *orgdb.OrgMember) *domain.OrgMember {
-	return &domain.OrgMember{
+func orgMemberToDomain(row orgdb.OrgMember) domain.OrgMember {
+	return domain.OrgMember{
 		ID:            row.ID,
 		CreatedAt:     row.CreatedAt,
 		UpdatedAt:     row.UpdatedAt,
@@ -118,7 +118,8 @@ func (r *orgRepo) CreateOrganization(ctx context.Context, input domain.CreateOrg
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
-	return orgToDomain(row), nil
+	result := orgToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) GetOrganizationByIDForWrite(ctx context.Context, id string) (*domain.Organization, error) {
@@ -130,7 +131,8 @@ func (r *orgRepo) GetOrganizationByIDForWrite(ctx context.Context, id string) (*
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
-	return orgToDomain(row), nil
+	result := orgToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) UpdateOrganization(ctx context.Context, input domain.UpdateOrganizationInput) (*domain.Organization, error) {
@@ -154,7 +156,8 @@ func (r *orgRepo) UpdateOrganization(ctx context.Context, input domain.UpdateOrg
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
-	return orgToDomain(row), nil
+	result := orgToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) SoftDeleteOrganization(ctx context.Context, id string, deletedByID string) (*domain.Organization, error) {
@@ -169,7 +172,8 @@ func (r *orgRepo) SoftDeleteOrganization(ctx context.Context, id string, deleted
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
-	return orgToDomain(row), nil
+	result := orgToDomain(*row)
+	return &result, nil
 }
 
 // ── OrgRole CRUD ───────────────────────────────────────────────────
@@ -188,7 +192,8 @@ func (r *orgRepo) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleI
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_ROLE_NOT_FOUND", "org role not found", nil)
 	}
-	return orgRoleToDomain(row), nil
+	result := orgRoleToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) GetOrgRoleByIDForWrite(ctx context.Context, roleID string) (*domain.OrgRole, error) {
@@ -200,7 +205,8 @@ func (r *orgRepo) GetOrgRoleByIDForWrite(ctx context.Context, roleID string) (*d
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_ROLE_NOT_FOUND", "org role not found", nil)
 	}
-	return orgRoleToDomain(row), nil
+	result := orgRoleToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleInput) (*domain.OrgRole, error) {
@@ -217,7 +223,8 @@ func (r *orgRepo) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleI
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_ROLE_NOT_FOUND", "org role not found", nil)
 	}
-	return orgRoleToDomain(row), nil
+	result := orgRoleToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) SoftDeleteOrgRole(ctx context.Context, roleID string, deletedByID string) (*domain.OrgRole, error) {
@@ -232,7 +239,8 @@ func (r *orgRepo) SoftDeleteOrgRole(ctx context.Context, roleID string, deletedB
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_ROLE_NOT_FOUND", "org role not found", nil)
 	}
-	return orgRoleToDomain(row), nil
+	result := orgRoleToDomain(*row)
+	return &result, nil
 }
 
 // ── OrgMember CRUD ─────────────────────────────────────────────────
@@ -257,7 +265,8 @@ func (r *orgRepo) CreateOrgMember(ctx context.Context, input domain.CreateOrgMem
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
-	return orgMemberToDomain(row), nil
+	result := orgMemberToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) GetOrgMemberByIDForWrite(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
@@ -269,7 +278,8 @@ func (r *orgRepo) GetOrgMemberByIDForWrite(ctx context.Context, orgID, memberID 
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
-	return orgMemberToDomain(row), nil
+	result := orgMemberToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMemberInput) (*domain.OrgMember, error) {
@@ -289,7 +299,8 @@ func (r *orgRepo) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMem
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
-	return orgMemberToDomain(row), nil
+	result := orgMemberToDomain(*row)
+	return &result, nil
 }
 
 func (r *orgRepo) SoftDeleteOrgMember(ctx context.Context, orgID, memberID string, deletedByID string) (*domain.OrgMember, error) {
@@ -305,5 +316,6 @@ func (r *orgRepo) SoftDeleteOrgMember(ctx context.Context, orgID, memberID strin
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
-	return orgMemberToDomain(row), nil
+	result := orgMemberToDomain(*row)
+	return &result, nil
 }

@@ -26,7 +26,7 @@ func (s *UserSuite) SetupTest() {
 	s.DBSuite.SetupTest()
 	repo := userrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo)
-	s.qry = NewQuery(s.Pool, repo)
+	s.qry = NewQuery(s.Pool)
 }
 
 func (s *UserSuite) TestRegisterUser_Success() {

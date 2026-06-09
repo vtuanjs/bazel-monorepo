@@ -28,7 +28,7 @@ func (q *Queries) DeleteRole(ctx context.Context, db DBTX, arg DeleteRoleParams)
 }
 
 const getRoleByID = `-- name: GetRoleByID :one
-SELECT id, name, "group", description, created_at, updated_at
+SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE id = $1
   AND deleted_at IS NULL
@@ -46,6 +46,10 @@ type GetRoleByIDRow struct {
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
 }
 
 func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParams) (*GetRoleByIDRow, error) {
@@ -60,6 +64,58 @@ func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParam
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const getRoleByIDForWrite = `-- name: GetRoleByIDForWrite :one
+SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+FROM roles
+WHERE id = $1
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetRoleByIDForWriteParams struct {
+	ID string
+}
+
+type GetRoleByIDForWriteRow struct {
+	ID          string
+	Name        string
+	Group       string
+	Description *string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
+}
+
+func (q *Queries) GetRoleByIDForWrite(ctx context.Context, db DBTX, arg GetRoleByIDForWriteParams) (*GetRoleByIDForWriteRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByIDForWrite")
+	defer span.End()
+	row := db.QueryRow(ctx, getRoleByIDForWrite, arg.ID)
+	var i GetRoleByIDForWriteRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Group,
+		&i.Description,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -68,7 +124,7 @@ func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParam
 }
 
 const getRoleByName = `-- name: GetRoleByName :one
-SELECT id, name, "group", description, created_at, updated_at
+SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE name = $1
   AND deleted_at IS NULL
@@ -86,6 +142,10 @@ type GetRoleByNameRow struct {
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
 }
 
 func (q *Queries) GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameParams) (*GetRoleByNameRow, error) {
@@ -100,6 +160,10 @@ func (q *Queries) GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameP
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -107,31 +171,8 @@ func (q *Queries) GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameP
 	return &i, err
 }
 
-const insertRole = `-- name: InsertRole :exec
-INSERT INTO roles (id, name, "group", description) VALUES ($1, $2, $3, $4)
-`
-
-type InsertRoleParams struct {
-	ID          string
-	Name        string
-	Group       string
-	Description *string
-}
-
-func (q *Queries) InsertRole(ctx context.Context, db DBTX, arg InsertRoleParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertRole")
-	defer span.End()
-	_, err := db.Exec(ctx, insertRole,
-		arg.ID,
-		arg.Name,
-		arg.Group,
-		arg.Description,
-	)
-	return err
-}
-
 const listRoles = `-- name: ListRoles :many
-SELECT id, name, "group", description, created_at, updated_at
+SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE deleted_at IS NULL
 ORDER BY name
@@ -144,6 +185,10 @@ type ListRolesRow struct {
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
 }
 
 func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, error) {
@@ -164,6 +209,10 @@ func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, erro
 			&i.Description,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.CreatedByID,
+			&i.UpdatedByID,
 		); err != nil {
 			return nil, err
 		}
@@ -175,19 +224,75 @@ func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, erro
 	return items, nil
 }
 
-const updateRole = `-- name: UpdateRole :exec
-UPDATE roles SET name = $2, description = $3, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL
+const saveRole = `-- name: SaveRole :one
+INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (id) DO UPDATE
+SET name          = EXCLUDED.name,
+    "group"       = EXCLUDED."group",
+    description   = EXCLUDED.description,
+    updated_at    = now(),
+    updated_by_id = EXCLUDED.updated_by_id,
+    version       = roles.version + 1
+WHERE roles.deleted_at IS NULL
+RETURNING
+    id,
+    name,
+    "group",
+    description,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id
 `
 
-type UpdateRoleParams struct {
+type SaveRoleParams struct {
 	ID          string
 	Name        string
+	Group       string
 	Description *string
+	CreatedByID *string
+	UpdatedByID *string
 }
 
-func (q *Queries) UpdateRole(ctx context.Context, db DBTX, arg UpdateRoleParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateRole")
+type SaveRoleRow struct {
+	ID          string
+	Name        string
+	Group       string
+	Description *string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
+}
+
+func (q *Queries) SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*SaveRoleRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SaveRole")
 	defer span.End()
-	_, err := db.Exec(ctx, updateRole, arg.ID, arg.Name, arg.Description)
-	return err
+	row := db.QueryRow(ctx, saveRole,
+		arg.ID,
+		arg.Name,
+		arg.Group,
+		arg.Description,
+		arg.CreatedByID,
+		arg.UpdatedByID,
+	)
+	var i SaveRoleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Group,
+		&i.Description,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+	)
+	return &i, err
 }

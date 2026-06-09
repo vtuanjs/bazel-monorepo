@@ -7,13 +7,13 @@ import (
 )
 
 func (q *query) List(ctx context.Context) ([]*domain.RoleOutput, error) {
-	roles, err := q.roles.List(ctx)
+	rows, err := q.q.ListRoles(ctx, q.db)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]*domain.RoleOutput, len(roles))
-	for i, r := range roles {
-		out[i] = domain.ToOutput(r)
+	out := make([]*domain.RoleOutput, len(rows))
+	for i, row := range rows {
+		out[i] = listRolesRowToOutput(*row)
 	}
 	return out, nil
 }

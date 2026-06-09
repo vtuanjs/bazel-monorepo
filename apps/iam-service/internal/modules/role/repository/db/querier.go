@@ -11,10 +11,10 @@ import (
 type Querier interface {
 	DeleteRole(ctx context.Context, db DBTX, arg DeleteRoleParams) error
 	GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParams) (*GetRoleByIDRow, error)
+	GetRoleByIDForWrite(ctx context.Context, db DBTX, arg GetRoleByIDForWriteParams) (*GetRoleByIDForWriteRow, error)
 	GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameParams) (*GetRoleByNameRow, error)
-	InsertRole(ctx context.Context, db DBTX, arg InsertRoleParams) error
 	ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, error)
-	UpdateRole(ctx context.Context, db DBTX, arg UpdateRoleParams) error
+	SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*SaveRoleRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

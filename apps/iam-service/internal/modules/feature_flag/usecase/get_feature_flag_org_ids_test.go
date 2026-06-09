@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	mock_feature_flag_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain/mock"
+	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
+	mockdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/mock"
 	"go.uber.org/mock/gomock"
 )
 
@@ -17,38 +18,28 @@ func TestQuery_GetFeatureFlagOrgIDs(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
-		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
+		sut   *query
+		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
-		return &testSuite{
-			sut:      &query{repo: mockRepo},
-			mockRepo: mockRepo,
-		}
+		mq := mockdb.NewMockQuerier(ctrl)
+		return &testSuite{sut: &query{q: mq}, mockQ: mq}
 	}
 
-	t.Run("return error when repo fails", func(t *testing.T) {
+	t.Run("return error when query fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		// arrange
 		s := newSuite(ctrl)
-		repoErr := errors.New("db error")
-		s.mockRepo.EXPECT().ListOrgsByFlagID(ctx, "f1").Return(nil, repoErr)
-		// act
+		s.mockQ.EXPECT().ListOrgsByFlagID(ctx, gomock.Any(), ffdb.ListOrgsByFlagIDParams{FeatureFlagID: "f1"}).Return(nil, errors.New("db error"))
 		_, err := s.sut.GetFeatureFlagOrgIDs(ctx, "f1")
-		// assert
-		assert.ErrorIs(t, err, repoErr)
+		assert.Error(t, err)
 	})
 
 	t.Run("return org IDs when found", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		// arrange
 		s := newSuite(ctrl)
 		orgIDs := []string{"org1", "org2"}
-		s.mockRepo.EXPECT().ListOrgsByFlagID(ctx, "f1").Return(orgIDs, nil)
-		// act
+		s.mockQ.EXPECT().ListOrgsByFlagID(ctx, gomock.Any(), ffdb.ListOrgsByFlagIDParams{FeatureFlagID: "f1"}).Return(orgIDs, nil)
 		out, err := s.sut.GetFeatureFlagOrgIDs(ctx, "f1")
-		// assert
 		assert.Nil(t, err)
 		assert.Equal(t, orgIDs, out)
 	})

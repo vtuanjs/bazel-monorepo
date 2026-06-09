@@ -6,115 +6,64 @@ paths: ["**/*_test.go"]
 
 ## Core rules
 
-- **Test files must use the same package name as the package under test** — `package usecase`, not `package usecase_test`. This keeps tests in the same package so they can access unexported identifiers without extra wiring.
-- **Never modify implementation code solely to make a test pass** without it reflecting real business logic. Tests must verify behavior, not be gamed (e.g., no `if testing { return nil }` branches).
-- **When a test fails, determine which side is wrong first.** Read the implementation to understand the intended business behavior, then decide whether to fix the test assertion or the implementation. Fixing the wrong side produces a passing test that verifies incorrect behavior.
-- **If the implementation is wrong, show a clear warning before changing it.** State what the current implementation does, what the correct behavior should be, and why — then wait for confirmation before editing. Never silently change implementation code.
-- Tests must be simple: one assertion per behavior, no logic branches inside test cases.
-- No duplicate tests: each sub-case must cover a distinct code path.
-- **Coverage must exceed 70% per function under test** (error paths, nil cases, happy paths). A function with fewer than 70% of its branches covered must have additional test cases added before the code is considered done.
+- **Same package as the code under test** — `package usecase`, not `usecase_test` (tests need unexported access).
+- **Never edit implementation just to pass a test.** No `if testing { return nil }` gaming.
+- **When a test fails, decide which side is wrong first.** Read the implementation to learn the intended behavior, then fix the test or the code. If the implementation is wrong, **show a warning** (what it does / what's correct / why) and wait for confirmation before editing — never silently change implementation code.
+- One assertion per behavior; no logic branches inside test cases; no duplicate sub-cases.
+- **Coverage > 70% per function** (happy, error, nil paths). Add cases until met before considering done.
+
+## Mocks — `go.uber.org/mock/gomock` (not testify/mock)
+
+- New controller per sub-test: `ctrl := gomock.NewController(t)` (auto-`Finish` via cleanup).
+- Generated constructors mirror the interface name, e.g. `mock_org_domain.NewMockOrgRepository(ctrl)`.
+- Expectations: `s.mockUsers.EXPECT().FindByID(ctx, id).Return(user, nil)`.
+- Inspect args by chaining `.Do(func(...){...})`. Use `gomock.Any()` when a value isn't the focus.
+- No `AssertExpectations` — `ctrl.Finish()` verifies automatically.
+
+### Mock package locations (IAM)
+
+Generated into `mock/` beside the source. Base path: `github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/{module}/{layer}/mock`. Import with a disambiguating alias:
+
+| Source | Mock package | Alias |
+|---|---|---|
+| `<module>/domain/{repository,usecase}.go` | `<module>/domain/mock` | `mock_<module>_domain` |
+| `<module>/repository/querier.go` | `<module>/repository/mock` | `mock_<module>_repo` |
+| `auth/usecase/abtraction.go` | `auth/usecase/mock` | `mock_auth_usecase` |
+
+`<module>` ∈ user, role, token, organization→`org`, feature_flag, org_config. Mock type names mirror the interface: `UserRepository` → `MockUserRepository` / `NewMockUserRepository`.
 
 ## Running tests
 
 ```bash
-# Run all tests for a service
-bazel test //apps/<service>/...
-
-# Run a single package
-bazel test //apps/<service>/internal/modules/<module>/usecase/...
-
-# Run with coverage report
-bazel coverage //apps/<service>/... --combined_report=lcov
-# Coverage output: $(bazel info output_path)/_coverage/_coverage_report.dat
-
-# Quick Go coverage (outside Bazel, for a fast local check)
-go test -coverprofile=coverage.out ./apps/<service>/internal/modules/<module>/usecase/...
-go tool cover -func=coverage.out
+bazel test //apps/<service>/...                                   # all
+bazel test //apps/<service>/internal/modules/<module>/usecase/... # one package
+bazel coverage //apps/<service>/... --combined_report=lcov        # coverage → $(bazel info output_path)/_coverage/_coverage_report.dat
 ```
-
-## Mock library
-
-This project uses **`go.uber.org/mock/gomock`** — not testify/mock. Key differences:
-
-- Create a controller per sub-test: `ctrl := gomock.NewController(t)` (auto-calls `Finish` via `t.Cleanup`)
-- Instantiate mocks with generated constructors, e.g. `mock_user_domain.NewMockRepository(ctrl)`
-- Set expectations with `.EXPECT()`: `s.mockUsers.EXPECT().FindByID(ctx, id).Return(user, nil)`
-- Inspect arguments with `.Do(func(ctx context.Context, ...) {...})` chained on the expectation
-- No `mock.AssertExpectationsForObjects` — `ctrl.Finish()` handles verification automatically
-
-## Mock package locations (IAM)
-
-Mocks are generated into `mock/` subdirectories alongside their source files. Import them with a disambiguating alias:
-
-| Source interface | Generated mock package | Import alias |
-|---|---|---|
-| `auth/usecase/abtraction.go` | `auth/usecase/mock` | `mock_auth_usecase` |
-| `user/domain/repository.go` + `user/domain/usecase.go` | `user/domain/mock` | `mock_user_domain` |
-| `user/repository/querier.go` | `user/repository/mock` | `mock_user_repo` |
-| `role/domain/repository.go` + `role/domain/usecase.go` | `role/domain/mock` | `mock_role_domain` |
-| `role/repository/querier.go` | `role/repository/mock` | `mock_role_repo` |
-| `token/domain/repository.go` | `token/domain/mock` | `mock_token_domain` |
-| `token/repository/querier.go` | `token/repository/mock` | `mock_token_repo` |
-| `organization/domain/repository.go` + `organization/domain/usecase.go` | `organization/domain/mock` | `mock_org_domain` |
-| `organization/repository/querier.go` | `organization/repository/mock` | `mock_org_repo` |
-| `feature_flag/domain/repository.go` | `feature_flag/domain/mock` | `mock_feature_flag_domain` |
-| `feature_flag/repository/querier.go` | `feature_flag/repository/mock` | `mock_feature_flag_repo` |
-| `org_config/domain/repository.go` | `org_config/domain/mock` | `mock_org_config_domain` |
-| `org_config/repository/querier.go` | `org_config/repository/mock` | `mock_org_config_repo` |
-
-Base import path: `github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/{module}/{layer}/mock`
 
 ## File layout
 
-- **One test file per usecase file** — `create_user.go` → `create_user_test.go`, `delete_user.go` → `delete_user_test.go`, etc. Never aggregate multiple usecase tests into a single `command_test.go` or `query_test.go`.
+One test file per usecase file (`create_user.go` → `create_user_test.go`). Never aggregate into `command_test.go`.
 
 ## Structure
 
-Use a sub-test-per-case style with a `newSuite` factory defined **inline inside the test function** (not at package level). Pass `*gomock.Controller` into `newSuite` so each sub-test owns its controller.
-
-The `sut` field holds the concrete usecase struct (`*usecase.Command` or `*usecase.Query`), not an interface. Since test files use the same package, instantiate the private struct directly so adding a new dependency doesn't force updating every other test file:
+Sub-test-per-case with a `newSuite` factory defined **inline inside the test function**. Pass `*gomock.Controller` in so each sub-test owns its controller. `sut` holds the concrete unexported struct (`*command` / `*query`) — instantiate it directly (same package), setting only the fields this test needs:
 
 ```go
-newSuite := func(ctrl *gomock.Controller) *testSuite {
-    mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
-    return &testSuite{
-        sut:      &command{repo: mockRepo}, // only set fields this test needs
-        mockRepo: mockRepo,
-    }
-}
-```
-
-Full example:
-
-```go
-import (
-    "context"
-    "testing"
-    "time"
-
-    "github.com/stretchr/testify/assert"
-    mock_role_domain "github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/role/domain/mock"
-    userdomain "github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/user/domain"
-    mock_user_domain "github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/user/domain/mock"
-    "github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/user/usecase"
-    "go.uber.org/mock/gomock"
-)
-
 func TestCommand_AssignRole(t *testing.T) {
     t.Parallel()
     ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
     defer cancel()
 
     type testSuite struct {
-        sut       *usecase.Command
-        mockUsers *mock_user_domain.MockRepository
-        mockRoles *mock_role_domain.MockRepository
+        sut       *command
+        mockUsers *mock_user_domain.MockUserRepository
+        mockRoles *mock_role_domain.MockRoleRepository
     }
     newSuite := func(ctrl *gomock.Controller) *testSuite {
-        mockUsers := mock_user_domain.NewMockRepository(ctrl)
-        mockRoles := mock_role_domain.NewMockRepository(ctrl)
+        mockUsers := mock_user_domain.NewMockUserRepository(ctrl)
+        mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
         return &testSuite{
-            sut:       usecase.NewCommand(mockUsers, mockRoles),
+            sut:       &command{users: mockUsers, roles: mockRoles}, // db nil — no WithTx in unit tests
             mockUsers: mockUsers,
             mockRoles: mockRoles,
         }
@@ -132,40 +81,12 @@ func TestCommand_AssignRole(t *testing.T) {
         assert.ErrorIs(t, err, userdomain.ErrNotFound)
     })
 
-    t.Run("return error when role not found", func(t *testing.T) {
-        ctrl := gomock.NewController(t)
-        // arrange
-        s := newSuite(ctrl)
-        in := userdomain.AssignRoleInput{UserID: "u1", RoleID: "r99"}
-        s.mockUsers.EXPECT().FindByID(ctx, in.UserID).Return(&userdomain.User{}, nil)
-        s.mockRoles.EXPECT().RoleExistsByID(ctx, in.RoleID).Return(false, nil)
-        // act
-        _, err := s.sut.AssignRole(ctx, in)
-        // assert
-        assert.ErrorIs(t, err, userdomain.ErrRoleNotFound)
-    })
-
-    t.Run("return error when role already assigned", func(t *testing.T) {
-        ctrl := gomock.NewController(t)
-        // arrange
-        s := newSuite(ctrl)
-        in := userdomain.AssignRoleInput{UserID: "u1", RoleID: "r1"}
-        u := &userdomain.User{Roles: []userdomain.Role{{ID: "r1"}}}
-        s.mockUsers.EXPECT().FindByID(ctx, in.UserID).Return(u, nil)
-        s.mockRoles.EXPECT().RoleExistsByID(ctx, in.RoleID).Return(true, nil)
-        // act
-        _, err := s.sut.AssignRole(ctx, in)
-        // assert
-        assert.ErrorIs(t, err, userdomain.ErrRoleAlreadyAssigned)
-    })
-
     t.Run("return user output when role assigned successfully", func(t *testing.T) {
         ctrl := gomock.NewController(t)
         // arrange
         s := newSuite(ctrl)
         in := userdomain.AssignRoleInput{UserID: "u1", RoleID: "r1"}
-        u := &userdomain.User{ID: "u1"}
-        s.mockUsers.EXPECT().FindByID(ctx, in.UserID).Return(u, nil)
+        s.mockUsers.EXPECT().FindByID(ctx, in.UserID).Return(&userdomain.User{ID: "u1"}, nil)
         s.mockRoles.EXPECT().RoleExistsByID(ctx, in.RoleID).Return(true, nil)
         s.mockUsers.EXPECT().Update(ctx, gomock.Any()).Return(nil)
         // act
@@ -178,36 +99,18 @@ func TestCommand_AssignRole(t *testing.T) {
 ```
 
 Rules:
-- Always call `t.Parallel()` at the top of every `TestXxx` function.
-- Always use `context.WithTimeout` for the test context.
-- Each sub-test is independent: create a new `ctrl` and call `newSuite(ctrl)` at the top of every `t.Run` block.
-- Always use `// arrange`, `// act`, `// assert` comment sections inside each sub-test.
-- Only include mock fields in `testSuite` that the usecase under test actually depends on.
-- Use `gomock.Any()` when the exact argument value is not the focus of the test case.
+- `t.Parallel()` at the top of every `TestXxx`; `context.WithTimeout` for the test context.
+- New `ctrl` + `newSuite(ctrl)` at the top of every `t.Run`.
+- `// arrange`, `// act`, `// assert` sections in each sub-test.
+- Only the mock fields the usecase depends on go in `testSuite`.
+- For query unit tests mocking the `Querier`, pass `gomock.Any()` for the `db` arg (pool is nil):
+  `s.mockDB.EXPECT().GetOrganizationByID(ctx, gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(row, nil)`
 
-## What to test (minimum coverage checklist)
+## Coverage checklist (per function)
 
-For each function, cover:
-1. Error from every external call (repo, downstream)
-2. Nil / not-found returns from repos
-3. Early-return / guard conditions (e.g. "already assigned")
-4. Happy path — successful create
-5. Happy path — successful update
-6. Transaction failures (commit/rollback) where applicable
+1. Error from every external call (repo/downstream)  2. Nil/not-found returns  3. Guard/early-return conditions  4. Happy create  5. Happy update  6. Transaction commit/rollback failures (where applicable)
 
-## Assertion style
+## Assertions & naming
 
-- Use `assert.Equal(t, expected, actual)` for values.
-- Use `assert.ErrorIs(t, err, target)` for sentinel errors.
-- Use `assert.Nil` / `assert.NotNil` for pointer/interface presence.
-- Use `assert.NotEmpty` for IDs generated inside the function.
-- Chain `.Do(func(ctx context.Context, ...) {...})` on a gomock expectation to inspect arguments — keep the inline func focused on the fields that matter for the case.
-
-## Naming
-
-Sub-test names follow the pattern: `"return <result> when <condition>"`.
-
-Examples:
-- `"return error when failed to find user by email"`
-- `"return error when user is inactive"`
-- `"return token pair when login succeeds"`
+- `assert.Equal` for values; `assert.ErrorIs(t, err, target)` for sentinels; `assert.Nil`/`NotNil` for presence; `assert.NotEmpty` for generated IDs.
+- Sub-test names: `"return <result> when <condition>"` — e.g. `"return error when user is inactive"`, `"return token pair when login succeeds"`.

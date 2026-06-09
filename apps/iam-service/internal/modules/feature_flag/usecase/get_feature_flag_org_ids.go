@@ -1,8 +1,12 @@
 package usecase
 
-import "context"
+import (
+	"context"
+
+	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
+)
 
 // GetFeatureFlagOrgIDs returns the list of org IDs explicitly enabled for the given feature flag.
 func (q *query) GetFeatureFlagOrgIDs(ctx context.Context, featureFlagID string) ([]string, error) {
-	return q.repo.ListOrgsByFlagID(ctx, featureFlagID)
+	return q.q.ListOrgsByFlagID(ctx, q.db, ffdb.ListOrgsByFlagIDParams{FeatureFlagID: featureFlagID})
 }

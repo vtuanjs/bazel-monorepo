@@ -7,13 +7,16 @@ go_library(
         "delete_org_config.go",
         "get_org_config.go",
         "list_org_configs.go",
+        "mapper.go",
         "set_org_config.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
         "//apps/iam-service/internal/modules/org_config/domain",
+        "//apps/iam-service/internal/modules/org_config/repository/db",
         "//libs/go/cserver",
         "//libs/go/database",
+        "//libs/go/errs",
     ],
 )

@@ -4,7 +4,7 @@ import (
 	"context"
 	"hash/fnv"
 
-	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
 )
 
 func hashOrg(featureFlagID, orgID string) uint32 {
@@ -23,20 +23,24 @@ func hashOrg(featureFlagID, orgID string) uint32 {
 //  5. org_percentage > 0 → deterministic hash rollout
 //  6. Default → false
 func (q *query) IsFeatureEnabled(ctx context.Context, name string, orgID string) (bool, error) {
-	flag, err := q.repo.GetByName(ctx, name)
+	row, err := q.q.GetFeatureFlagByName(ctx, q.db, ffdb.GetFeatureFlagByNameParams{Name: name})
 	if err != nil {
-		if errs.IsCode(err, errs.CodeNotFoundError) {
-			return false, nil
-		}
 		return false, err
 	}
+	if row == nil {
+		return false, nil
+	}
+	flag := featureFlagToDomain(*row)
 	if flag.DeletedAt != nil {
 		return false, nil
 	}
 	if !flag.Enabled {
 		return false, nil
 	}
-	exists, err := q.repo.ExistsFeatureFlagOrg(ctx, flag.ID, orgID)
+	exists, err := q.q.ExistsFeatureFlagOrg(ctx, q.db, ffdb.ExistsFeatureFlagOrgParams{
+		FeatureFlagID: flag.ID,
+		OrgID:         orgID,
+	})
 	if err != nil {
 		return false, err
 	}

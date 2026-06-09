@@ -115,22 +115,6 @@ func (mr *MockUserRepositoryMockRecorder) FindCode(ctx, code, kind any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindCode", reflect.TypeOf((*MockUserRepository)(nil).FindCode), ctx, code, kind)
 }
 
-// List mocks base method.
-func (m *MockUserRepository) List(ctx context.Context, params domain.ListParams) ([]*domain.User, int64, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "List", ctx, params)
-	ret0, _ := ret[0].([]*domain.User)
-	ret1, _ := ret[1].(int64)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
-}
-
-// List indicates an expected call of List.
-func (mr *MockUserRepositoryMockRecorder) List(ctx, params any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockUserRepository)(nil).List), ctx, params)
-}
-
 // MarkCodeUsed mocks base method.
 func (m *MockUserRepository) MarkCodeUsed(ctx context.Context, id string) error {
 	m.ctrl.T.Helper()

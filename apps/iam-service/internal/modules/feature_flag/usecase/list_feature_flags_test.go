@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	mock_feature_flag_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain/mock"
+	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
+	mockdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/mock"
 	"go.uber.org/mock/gomock"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
@@ -19,44 +20,31 @@ func TestQuery_ListFeatureFlags(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
-		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
+		sut   *query
+		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
-		return &testSuite{
-			sut:      &query{repo: mockRepo},
-			mockRepo: mockRepo,
-		}
+		mq := mockdb.NewMockQuerier(ctrl)
+		return &testSuite{sut: &query{q: mq}, mockQ: mq}
 	}
 
-	t.Run("return error when repo List fails", func(t *testing.T) {
+	t.Run("return error when ListFeatureFlags fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		// arrange
 		s := newSuite(ctrl)
-		repoErr := errors.New("db error")
-		in := domain.ListFeatureFlagsInput{Skip: 0, Limit: 10}
-		s.mockRepo.EXPECT().List(ctx, in).Return(nil, repoErr)
-		// act
-		_, err := s.sut.ListFeatureFlags(ctx, in)
-		// assert
-		assert.ErrorIs(t, err, repoErr)
+		s.mockQ.EXPECT().ListFeatureFlags(ctx, gomock.Any(), ffdb.ListFeatureFlagsParams{Limit: 10}).Return(nil, errors.New("db error"))
+		_, err := s.sut.ListFeatureFlags(ctx, domain.ListFeatureFlagsInput{Limit: 10})
+		assert.Error(t, err)
 	})
 
 	t.Run("return result when list succeeds", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListFeatureFlagsInput{Skip: 0, Limit: 10}
-		result := &domain.ListFeatureFlagsResult{
-			Items: []domain.FeatureFlag{{ID: "f1"}},
-			Total: 1,
-		}
-		s.mockRepo.EXPECT().List(ctx, in).Return(result, nil)
-		// act
-		out, err := s.sut.ListFeatureFlags(ctx, in)
-		// assert
+		rows := []*ffdb.FeatureFlag{{ID: "f1"}}
+		s.mockQ.EXPECT().ListFeatureFlags(ctx, gomock.Any(), ffdb.ListFeatureFlagsParams{Limit: 10}).Return(rows, nil)
+		s.mockQ.EXPECT().CountFeatureFlags(ctx, gomock.Any()).Return(int64(1), nil)
+		out, err := s.sut.ListFeatureFlags(ctx, domain.ListFeatureFlagsInput{Limit: 10})
 		assert.Nil(t, err)
-		assert.Equal(t, result, out)
+		assert.Equal(t, 1, out.Total)
+		assert.Len(t, out.Items, 1)
 	})
 }

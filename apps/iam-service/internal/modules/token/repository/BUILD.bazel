@@ -8,6 +8,7 @@ go_library(
     deps = [
         "//apps/iam-service/internal/modules/token/domain",
         "//apps/iam-service/internal/modules/token/repository/db",
+        "//libs/go/errs",
         "//libs/go/transaction",
     ],
 )

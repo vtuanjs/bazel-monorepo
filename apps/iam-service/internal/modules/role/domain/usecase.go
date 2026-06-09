@@ -5,6 +5,7 @@ import "context"
 
 type RoleCommandPort interface {
 	Create(ctx context.Context, in CreateInput) (*RoleOutput, error)
+	Update(ctx context.Context, in UpdateInput) (*RoleOutput, error)
 	Delete(ctx context.Context, id string) error
 }
 

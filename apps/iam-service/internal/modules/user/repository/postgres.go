@@ -2,12 +2,10 @@ package repository
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/vtuanjsorg/monorepo/libs/go/database"
-	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
@@ -20,7 +18,7 @@ type userRepo struct {
 }
 
 func NewPostgres(db userdb.DBTX) domain.UserRepository {
-	return &userRepo{db: db, q: userdb.New(db)}
+	return &userRepo{db: db, q: userdb.New()}
 }
 
 func (r *userRepo) getDB(ctx context.Context) userdb.DBTX {
@@ -38,8 +36,8 @@ func internalRoleToStr(r *userdb.InternalRole) *string {
 	return &s
 }
 
-func userByIDRowToDomain(row *userdb.GetUserByIDRow) *domain.User {
-	u := &domain.User{
+func userByIDRowToDomain(row userdb.GetUserByIDRow) domain.User {
+	u := domain.User{
 		ID:                 row.ID,
 		Email:              row.Email,
 		Password:           row.Password,
@@ -83,8 +81,8 @@ func userByIDRowToDomain(row *userdb.GetUserByIDRow) *domain.User {
 	return u
 }
 
-func userByEmailRowToDomain(row *userdb.GetUserByEmailRow) *domain.User {
-	u := &domain.User{
+func userByEmailRowToDomain(row userdb.GetUserByEmailRow) domain.User {
+	u := domain.User{
 		ID:                 row.ID,
 		Email:              row.Email,
 		Password:           row.Password,
@@ -128,49 +126,16 @@ func userByEmailRowToDomain(row *userdb.GetUserByEmailRow) *domain.User {
 	return u
 }
 
-func listUsersRowToDomain(row *userdb.ListUsersRow) *domain.User {
-	u := &domain.User{
-		ID:                 row.ID,
-		Email:              row.Email,
-		Password:           row.Password,
-		Role:               internalRoleToStr(row.Role),
-		Name:               row.Name,
-		ChangePassRequired: row.ChangePassRequired,
-		Locked:             row.Locked,
-		Activated:          row.Activated,
-		CreatedAt:          row.CreatedAt,
-		Version:            int(row.Version),
-		DeletedAt:          row.DeletedAt,
-		UpdatedAt:          row.UpdatedAt,
+func userCodeToDomain(row userdb.UserCode) domain.UserCode {
+	return domain.UserCode{
+		ID:        row.ID,
+		UserID:    row.UserID,
+		Code:      row.Code,
+		Kind:      row.Kind,
+		ExpiresAt: row.ExpiresAt,
+		UsedAt:    row.UsedAt,
+		CreatedAt: row.CreatedAt,
 	}
-	if row.Salutation != nil {
-		u.Salutation = *row.Salutation
-	}
-	if row.FirstName != nil {
-		u.FirstName = *row.FirstName
-	}
-	if row.LastName != nil {
-		u.LastName = *row.LastName
-	}
-	if row.AvatarUrl != nil {
-		u.AvatarURL = *row.AvatarUrl
-	}
-	if row.LastLogin != nil {
-		u.LastLogin = row.LastLogin
-	}
-	if row.RefID != nil {
-		u.RefID = *row.RefID
-	}
-	if row.RefDescription != nil {
-		u.RefDescription = *row.RefDescription
-	}
-	if row.CreatedByID != nil {
-		u.CreatedByID = *row.CreatedByID
-	}
-	if row.UpdatedByID != nil {
-		u.UpdatedByID = *row.UpdatedByID
-	}
-	return u
 }
 
 func (r *userRepo) Save(ctx context.Context, u *domain.User) error {
@@ -221,9 +186,10 @@ func (r *userRepo) FindByID(ctx context.Context, id string) (*domain.User, error
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrNotFound
+		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}
-	return userByIDRowToDomain(row), nil
+	result := userByIDRowToDomain(*row)
+	return &result, nil
 }
 
 func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
@@ -233,9 +199,10 @@ func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User,
 		return nil, err
 	}
 	if row == nil {
-		return nil, domain.ErrNotFound
+		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}
-	return userByEmailRowToDomain(row), nil
+	result := userByEmailRowToDomain(*row)
+	return &result, nil
 }
 
 func (r *userRepo) ExistsByEmail(ctx context.Context, email string) (bool, error) {
@@ -283,86 +250,34 @@ func (r *userRepo) Delete(ctx context.Context, id string) error {
 	return r.q.DeleteUser(ctx, db, userdb.DeleteUserParams{ID: id})
 }
 
-func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domain.User, int64, error) {
-	db := r.getDB(ctx)
-	var role *userdb.InternalRole
-	if params.Role != nil {
-		v := userdb.InternalRole(*params.Role)
-		role = &v
-	}
-	rows, err := r.q.ListUsers(ctx, db, userdb.ListUsersParams{
-		Role:      role,
-		Activated: params.Activated,
-		Locked:    params.Locked,
-		Off:       int32(params.Skip),
-		Lmt:       int32(params.Limit),
-	})
-	if err != nil {
-		return nil, 0, err
-	}
-	total, err := r.q.CountUsers(ctx, db, userdb.CountUsersParams{
-		Role:      role,
-		Activated: params.Activated,
-		Locked:    params.Locked,
-	})
-	if err != nil {
-		return nil, 0, err
-	}
-	users := make([]*domain.User, len(rows))
-	for i, row := range rows {
-		users[i] = listUsersRowToDomain(row)
-	}
-	return users, total, nil
-}
-
-// SaveCode inserts a new user_codes row.
 func (r *userRepo) SaveCode(ctx context.Context, code *domain.UserCode) error {
-	ctx, span := tracing.StartTracing(ctx, "userRepo.SaveCode")
-	defer span.End()
 	if code.ID == "" {
 		code.ID = uuid.Must(uuid.NewV7()).String()
 	}
-	db := r.getDB(ctx)
-	now := time.Now().UTC()
-	_, err := db.Exec(ctx,
-		`INSERT INTO user_codes (id, user_id, code, kind, expires_at, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		code.ID, code.UserID, code.Code, code.Kind, code.ExpiresAt, now,
-	)
-	return err
+	return r.q.InsertUserCode(ctx, r.getDB(ctx), userdb.InsertUserCodeParams{
+		ID:        code.ID,
+		UserID:    code.UserID,
+		Code:      code.Code,
+		Kind:      code.Kind,
+		ExpiresAt: code.ExpiresAt,
+	})
 }
 
-// FindCode retrieves a user_codes row by code + kind.
 func (r *userRepo) FindCode(ctx context.Context, code, kind string) (*domain.UserCode, error) {
-	ctx, span := tracing.StartTracing(ctx, "userRepo.FindCode")
-	defer span.End()
-	db := r.getDB(ctx)
-	row := db.QueryRow(ctx,
-		`SELECT id, user_id, code, kind, expires_at, used_at, created_at
-		 FROM user_codes
-		 WHERE code = $1 AND kind = $2
-		 LIMIT 1`,
-		code, kind,
-	)
-	var uc domain.UserCode
-	err := row.Scan(&uc.ID, &uc.UserID, &uc.Code, &uc.Kind, &uc.ExpiresAt, &uc.UsedAt, &uc.CreatedAt)
-	if errors.Is(err, database.ErrNoRows) {
-		return nil, domain.ErrCodeNotFound
-	}
+	row, err := r.q.FindUserCode(ctx, r.getDB(ctx), userdb.FindUserCodeParams{
+		Code: code,
+		Kind: kind,
+	})
 	if err != nil {
 		return nil, err
 	}
+	if row == nil {
+		return nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "user code not found", nil)
+	}
+	uc := userCodeToDomain(*row)
 	return &uc, nil
 }
 
-// MarkCodeUsed sets used_at = now() for the given code ID.
 func (r *userRepo) MarkCodeUsed(ctx context.Context, id string) error {
-	ctx, span := tracing.StartTracing(ctx, "userRepo.MarkCodeUsed")
-	defer span.End()
-	db := r.getDB(ctx)
-	_, err := db.Exec(ctx,
-		`UPDATE user_codes SET used_at = now() WHERE id = $1`,
-		id,
-	)
-	return err
+	return r.q.MarkUserCodeUsed(ctx, r.getDB(ctx), userdb.MarkUserCodeUsedParams{ID: id})
 }
