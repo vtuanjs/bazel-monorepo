@@ -25,10 +25,13 @@ runs:
 
     - id: resolve
       shell: bash
+      env:
+        INPUT_APPS: ${{ inputs.apps }}
+        ALL_APPS: ${{ steps.all.outputs.apps }}
       run: |
-        APPS=$(echo "${{ inputs.apps }}" | tr ',' '\n' | tr -d ' ' | sort -u | grep .)
+        APPS=$(echo "$INPUT_APPS" | tr ',' '\n' | tr -d ' ' | sort -u | grep .)
         APPS_JSON=$(echo "$APPS" | jq -R -s -c '[split("\n")[] | select(length > 0)]' 2>/dev/null || echo '[]')
-        ALL_SORTED=$(echo "${{ steps.all.outputs.apps }}" | tr ',' '\n' | sort)
+        ALL_SORTED=$(echo "$ALL_APPS" | tr ',' '\n' | sort)
         if [[ "$APPS" == "$ALL_SORTED" ]]; then
           IS_FULL=true
         else
