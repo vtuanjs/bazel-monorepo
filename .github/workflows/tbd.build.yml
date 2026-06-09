@@ -100,8 +100,10 @@ jobs:
         with:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
       - name: Bazel test
+        env:
+          APPS: ${{ inputs.apps }}
         run: |
-          TARGETS=$(echo "${{ inputs.apps }}" | tr ',' '\n' | grep -v '^web$' | sed 's|^|//apps/|; s|$|/...|' | tr '\n' ' ' | xargs)
+          TARGETS=$(echo "$APPS" | tr ',' '\n' | grep -v '^web$' | sed 's|^|//apps/|; s|$|/...|' | tr '\n' ' ' | xargs)
           if [[ -n "$TARGETS" ]]; then
             bazel test --config=ci $TARGETS
           fi
@@ -248,13 +250,17 @@ jobs:
         if: inputs.auto_deploy == true && steps.collect.outputs.apps != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.pre-build.outputs.tag }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          APPS: ${{ steps.collect.outputs.apps }}
+          DEPLOYMENT_ID: ${{ steps.create_deployment.outputs.deployment_id }}
         run: |
           gh workflow run tbd.deploy.yml \
             --ref develop \
-            -f tag="${{ needs.pre-build.outputs.tag }}" \
-            -f environment="${{ inputs.environment }}" \
-            -f apps="${{ steps.collect.outputs.apps }}" \
-            -f deployment_id="${{ steps.create_deployment.outputs.deployment_id }}"
+            -f tag="$TAG" \
+            -f environment="$ENVIRONMENT" \
+            -f apps="$APPS" \
+            -f deployment_id="$DEPLOYMENT_ID"
 
       - name: Summary
         run: |

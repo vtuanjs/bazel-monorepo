@@ -27,21 +27,27 @@ jobs:
 
       - name: Validate tag found
         if: steps.tag.outputs.tag == ''
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
         run: |
-          echo "::error::No successful deployment from a release tag found for environment: ${{ inputs.environment }}"
+          echo "::error::No successful deployment from a release tag found for environment: $ENVIRONMENT"
           exit 1
 
       - name: Get hotfixes branch
         id: hotfix-branch
         if: inputs.environment != 'staging'
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          HOTFIX_BRANCH_PREPROD: ${{ vars.HOTFIX_BRANCH_PREPROD }}
+          HOTFIX_BRANCH_PROD: ${{ vars.HOTFIX_BRANCH_PROD }}
         run: |
-          if [[ "${{ inputs.environment }}" == "preprod" ]]; then
-            BRANCH="${{ vars.HOTFIX_BRANCH_PREPROD }}"
+          if [[ "$ENVIRONMENT" == "preprod" ]]; then
+            BRANCH="$HOTFIX_BRANCH_PREPROD"
           else
-            BRANCH="${{ vars.HOTFIX_BRANCH_PROD }}"
+            BRANCH="$HOTFIX_BRANCH_PROD"
           fi
           if [[ -z "$BRANCH" ]]; then
-            echo "::error::Variable HOTFIX_BRANCH_${{ inputs.environment }} is not set. Deploy to ${{ inputs.environment }} first."
+            echo "::error::Variable HOTFIX_BRANCH_$ENVIRONMENT is not set. Deploy to $ENVIRONMENT first."
             exit 1
           fi
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
