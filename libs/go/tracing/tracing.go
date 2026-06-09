@@ -70,7 +70,7 @@ func Init(ctx context.Context, cfg Config) (func(context.Context) error, error) 
 	if cfg.MetricsPort != "" {
 		mux := http.NewServeMux()
 		mux.Handle("/metrics", promhttp.Handler())
-		metricsSrv = &http.Server{Addr: cfg.MetricsPort, Handler: mux}
+		metricsSrv = &http.Server{Addr: cfg.MetricsPort, Handler: mux, ReadTimeout: 5 * time.Second}
 		go func() { _ = metricsSrv.ListenAndServe() }()
 	}
 
