@@ -4,18 +4,18 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 )
 
-type Command struct {
-	Users domain.UserRepository
+type command struct {
+	users domain.UserRepository
 }
 
-func NewCommand(users domain.UserRepository) *Command {
-	return &Command{Users: users}
+func NewCommand(users domain.UserRepository) *command {
+	return &command{users: users}
 }
 
-type Query struct {
-	Users domain.UserRepository
+type query struct {
+	users domain.UserRepository
 }
 
-func NewQuery(users domain.UserRepository) *Query {
-	return &Query{Users: users}
+func NewQuery(users domain.UserRepository) *query {
+	return &query{users: users}
 }

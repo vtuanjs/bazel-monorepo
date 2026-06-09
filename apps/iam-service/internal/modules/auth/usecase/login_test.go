@@ -22,14 +22,14 @@ func TestCommand_Login(t *testing.T) {
 	hashedPassword, _ := sharedcrypto.Hash("correct-password")
 
 	type testSuite struct {
-		sut       *Command
+		sut       *command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
 		return &testSuite{
-			sut:       &Command{users: mu, tokens: mt, jwt: testJWTCfg},
+			sut:       &command{users: mu, tokens: mt, jwt: testJWTCfg},
 			mockUsers: mu,
 		}
 	}

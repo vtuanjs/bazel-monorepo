@@ -9,7 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (c *Command) DirectLogin(ctx context.Context, in authdomain.LoginInput) (*authdomain.DirectLoginOutput, error) {
+func (c *command) DirectLogin(ctx context.Context, in authdomain.LoginInput) (*authdomain.DirectLoginOutput, error) {
 	u, err := c.users.FindByEmail(ctx, in.Username)
 	if err != nil {
 		return nil, userdomain.ErrInvalidCredentials

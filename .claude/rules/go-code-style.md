@@ -77,7 +77,7 @@ func (h *Handler) CreateOrgRole(ctx context.Context, req *connect.Request[...]) 
 }
 
 // correct — usecase reads from context
-func (c *Command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleInput) (*domain.OrgRole, error) {
+func (c *command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleInput) (*domain.OrgRole, error) {
     input.CreatedByID = cserver.UserIDFromCtx(ctx)
     return c.repo.CreateOrgRole(ctx, input)
 }
@@ -86,15 +86,35 @@ func (c *Command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleI
 - Input DTOs must not include `CreatedByID`/`UpdatedByID`/`DeletedByID` as fields the caller sets — the usecase sets them internally
 - In tests, inject the actor via `cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, false)` and assert the full struct (including the actor field) in mock expectations
 
+### Usecase structs are private; constructors return domain port interfaces
+
+`Command` and `Query` structs are unexported (`command`, `query`). Their constructors return the corresponding domain port interface so external packages never depend on the concrete type:
+
+```go
+// usecase/abtraction.go
+type command struct{ repo domain.OrgRepository }
+type query   struct{ db   orgdb.Querier }
+
+func NewCommand(repo domain.OrgRepository) domain.OrgCommandPort { return &command{repo: repo} }
+func NewQuery(db orgdb.Querier)            domain.OrgQueryPort   { return &query{db: db} }
+
+// wrong — exported struct leaks the concrete type
+type Command struct{ repo domain.OrgRepository }
+func NewCommand(repo domain.OrgRepository) *Command { return &Command{repo: repo} }
+```
+
 ### Read path — call `db/` Querier directly
 
 For queries, usecases call the sqlc-generated `db/Querier` directly. Do not route reads through `repository/postgres.go` — the extra indirection adds no value for reads.
 
+Query methods must return domain types, not orgdb types. Add mapper functions in `usecase/mapper.go` to convert:
+
 ```go
-// usecase/list_users.go
-func (q *Query) ListUsers(ctx context.Context, cmd ListUsersCommand) (*domain.ListUsersResult, error) {
-    rows, err := q.db.ListUsers(ctx, userdb.ListUsersParams{Limit: int32(cmd.Limit), Offset: int32(cmd.Offset)})
+// usecase/get_organization.go
+func (q *query) GetOrganization(ctx context.Context, id string) (*domain.Organization, error) {
+    row, err := q.db.GetOrganizationByID(ctx, orgdb.GetOrganizationByIDParams{ID: id})
     // ...
+    return orgToDomain(row), nil
 }
 ```
 
@@ -118,17 +138,24 @@ type OrgRepository interface {
 
 The concrete implementation lives in `repository/postgres.go` — pgx types are fine there.
 
-### Constructor injects the Querier interface
+### Constructor returns the domain interface
 
-The repo struct holds an `orgdb.Querier` field (module-aliased to avoid collision with the `db database.Ext` parameter). The constructor injects it. Never instantiate with a bare struct literal — the querier field stays nil and panics:
+`NewPostgres` returns `domain.<Module>Repository`, not the concrete `*orgRepo`. This keeps the concrete type fully hidden and prevents callers from depending on it:
 
 ```go
 import orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 
 type orgRepo struct{ q orgdb.Querier }
 
-func NewPostgres(q orgdb.Querier) *orgRepo { return &orgRepo{q} }
+func NewPostgres(q orgdb.Querier) domain.OrgRepository { return &orgRepo{q} }
 
+// wrong — returns concrete type, leaks internal struct
+func NewPostgres(q orgdb.Querier) *orgRepo { return &orgRepo{q} }
+```
+
+The repo struct holds an `orgdb.Querier` field (module-aliased to avoid collision with the `db database.Ext` parameter). Never instantiate with a bare struct literal — the querier field stays nil and panics:
+
+```go
 // wrong — leaves q nil
 repo := &orgRepo{}
 ```

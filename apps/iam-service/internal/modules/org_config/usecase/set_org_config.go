@@ -7,7 +7,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *Command) SetOrgConfig(ctx context.Context, input domain.SetOrgConfigInput) (*domain.OrgConfig, error) {
+func (c *command) SetOrgConfig(ctx context.Context, input domain.SetOrgConfigInput) (*domain.OrgConfig, error) {
 	input.CreatedByID = cserver.UserIDFromCtx(ctx)
 	key, err := c.repo.GetConfigKeyByName(ctx, input.Key)
 	if err != nil {

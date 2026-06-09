@@ -201,142 +201,6 @@ func (x *SystemRoleMessage) GetCreatedAt() string {
 	return ""
 }
 
-type PaginationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
-	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
-	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	Offset        string                 `protobuf:"bytes,4,opt,name=offset,proto3" json:"offset,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PaginationRequest) Reset() {
-	*x = PaginationRequest{}
-	mi := &file_iam_v1_common_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PaginationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PaginationRequest) ProtoMessage() {}
-
-func (x *PaginationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_common_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PaginationRequest.ProtoReflect.Descriptor instead.
-func (*PaginationRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_common_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *PaginationRequest) GetSkip() int32 {
-	if x != nil {
-		return x.Skip
-	}
-	return 0
-}
-
-func (x *PaginationRequest) GetPage() int32 {
-	if x != nil {
-		return x.Page
-	}
-	return 0
-}
-
-func (x *PaginationRequest) GetLimit() int32 {
-	if x != nil {
-		return x.Limit
-	}
-	return 0
-}
-
-func (x *PaginationRequest) GetOffset() string {
-	if x != nil {
-		return x.Offset
-	}
-	return ""
-}
-
-type PaginationResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Total         int32                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
-	Skip          int32                  `protobuf:"varint,2,opt,name=skip,proto3" json:"skip,omitempty"`
-	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	Offset        string                 `protobuf:"bytes,4,opt,name=offset,proto3" json:"offset,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PaginationResponse) Reset() {
-	*x = PaginationResponse{}
-	mi := &file_iam_v1_common_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PaginationResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PaginationResponse) ProtoMessage() {}
-
-func (x *PaginationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_common_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PaginationResponse.ProtoReflect.Descriptor instead.
-func (*PaginationResponse) Descriptor() ([]byte, []int) {
-	return file_iam_v1_common_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *PaginationResponse) GetTotal() int32 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
-}
-
-func (x *PaginationResponse) GetSkip() int32 {
-	if x != nil {
-		return x.Skip
-	}
-	return 0
-}
-
-func (x *PaginationResponse) GetLimit() int32 {
-	if x != nil {
-		return x.Limit
-	}
-	return 0
-}
-
-func (x *PaginationResponse) GetOffset() string {
-	if x != nil {
-		return x.Offset
-	}
-	return ""
-}
-
 var File_iam_v1_common_proto protoreflect.FileDescriptor
 
 const file_iam_v1_common_proto_rawDesc = "" +
@@ -355,17 +219,7 @@ const file_iam_v1_common_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\tR\tcreatedAt\"i\n" +
-	"\x11PaginationRequest\x12\x12\n" +
-	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
-	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x04 \x01(\tR\x06offset\"l\n" +
-	"\x12PaginationResponse\x12\x14\n" +
-	"\x05total\x18\x01 \x01(\x05R\x05total\x12\x12\n" +
-	"\x04skip\x18\x02 \x01(\x05R\x04skip\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x04 \x01(\tR\x06offsetB9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"created_at\x18\x05 \x01(\tR\tcreatedAtB9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_common_proto_rawDescOnce sync.Once
@@ -379,13 +233,11 @@ func file_iam_v1_common_proto_rawDescGZIP() []byte {
 	return file_iam_v1_common_proto_rawDescData
 }
 
-var file_iam_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_iam_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_iam_v1_common_proto_goTypes = []any{
-	(*TokenPair)(nil),          // 0: iam.v1.TokenPair
-	(*RoleSummary)(nil),        // 1: iam.v1.RoleSummary
-	(*SystemRoleMessage)(nil),  // 2: iam.v1.SystemRoleMessage
-	(*PaginationRequest)(nil),  // 3: iam.v1.PaginationRequest
-	(*PaginationResponse)(nil), // 4: iam.v1.PaginationResponse
+	(*TokenPair)(nil),         // 0: iam.v1.TokenPair
+	(*RoleSummary)(nil),       // 1: iam.v1.RoleSummary
+	(*SystemRoleMessage)(nil), // 2: iam.v1.SystemRoleMessage
 }
 var file_iam_v1_common_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -406,7 +258,7 @@ func file_iam_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_iam_v1_common_proto_rawDesc), len(file_iam_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

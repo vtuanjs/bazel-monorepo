@@ -19,13 +19,13 @@ func TestQuery_ListFeatureFlags(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *Query
+		sut      *query
 		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
 		return &testSuite{
-			sut:      NewQuery(mockRepo),
+			sut:      &query{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}

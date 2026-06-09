@@ -7,7 +7,7 @@ import (
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 )
 
-func (q *Query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) ([]*orgdb.OrgMember, int64, error) {
+func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) ([]*domain.OrgMember, int64, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
@@ -24,5 +24,9 @@ func (q *Query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersI
 	if err != nil {
 		return nil, 0, err
 	}
-	return rows, total, nil
+	out := make([]*domain.OrgMember, len(rows))
+	for i, r := range rows {
+		out[i] = orgMemberToDomain(r)
+	}
+	return out, total, nil
 }

@@ -20,7 +20,7 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, "")
 
 	type testSuite struct {
-		sut      *Command
+		sut      *command
 		mockRepo *mock_org_domain.MockOrgRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {

@@ -6,7 +6,7 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 )
 
-func (q *Query) GetByID(ctx context.Context, id string) (*domain.RoleOutput, error) {
+func (q *query) GetByID(ctx context.Context, id string) (*domain.RoleOutput, error) {
 	r, err := q.roles.FindByID(ctx, id)
 	if err != nil {
 		return nil, err

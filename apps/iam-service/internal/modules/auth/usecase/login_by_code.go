@@ -10,7 +10,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (c *Command) LoginByCode(ctx context.Context, code string) (*authdomain.LoginByCodeOutput, error) {
+func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.LoginByCodeOutput, error) {
 	uc, err := c.users.FindCode(ctx, code, userdomain.CodeKindLoginCode)
 	if err != nil {
 		return nil, userdomain.ErrCodeNotFound

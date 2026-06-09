@@ -7,7 +7,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *Command) UpdateFeatureFlag(ctx context.Context, input domain.UpdateFeatureFlagInput) (*domain.FeatureFlag, error) {
+func (c *command) UpdateFeatureFlag(ctx context.Context, input domain.UpdateFeatureFlagInput) (*domain.FeatureFlag, error) {
 	input.UpdatedByID = cserver.UserIDFromCtx(ctx)
 	return c.repo.Update(ctx, input)
 }

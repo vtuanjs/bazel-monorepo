@@ -11,7 +11,7 @@ import (
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 )
 
-func (c *Command) Login(ctx context.Context, in authdomain.LoginInput) (*authdomain.LoginOutput, error) {
+func (c *command) Login(ctx context.Context, in authdomain.LoginInput) (*authdomain.LoginOutput, error) {
 	u, err := c.users.FindByEmail(ctx, in.Username)
 	if err != nil {
 		return nil, userdomain.ErrInvalidCredentials

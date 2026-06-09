@@ -6,6 +6,6 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 )
 
-func (q *Query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
+func (q *query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
 	return q.repo.ListOrgConfigs(ctx, input)
 }

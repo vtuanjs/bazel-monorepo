@@ -7,7 +7,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *Command) UpdateOrganization(ctx context.Context, input domain.UpdateOrganizationInput) (*domain.Organization, error) {
+func (c *command) UpdateOrganization(ctx context.Context, input domain.UpdateOrganizationInput) (*domain.Organization, error) {
 	if _, err := c.repo.GetOrganizationByIDForWrite(ctx, input.ID); err != nil {
 		return nil, err
 	}

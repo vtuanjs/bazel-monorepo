@@ -18,13 +18,13 @@ func TestQuery_GetByID(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *Query
+		sut       *query
 		mockRoles *mock_role_domain.MockRoleRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
 		return &testSuite{
-			sut:       NewQuery(mockRoles),
+			sut:       &query{roles: mockRoles},
 			mockRoles: mockRoles,
 		}
 	}

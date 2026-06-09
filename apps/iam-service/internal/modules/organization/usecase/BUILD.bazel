@@ -16,6 +16,7 @@ go_library(
         "list_org_members.go",
         "list_org_roles.go",
         "list_organizations.go",
+        "mapper.go",
         "update_org_member.go",
         "update_org_role.go",
         "update_organization.go",

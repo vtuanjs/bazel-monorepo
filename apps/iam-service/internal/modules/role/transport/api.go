@@ -7,19 +7,18 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
-	roleapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
 )
 
 type Handler struct {
-	cmd *roleapp.Command
-	qry *roleapp.Query
+	cmd domain.RoleCommandPort
+	qry domain.RoleQueryPort
 }
 
 var _ iamv1connect.RoleServiceHandler = (*Handler)(nil)
 
-func NewHandler(cmd *roleapp.Command, qry *roleapp.Query) *Handler {
+func NewHandler(cmd domain.RoleCommandPort, qry domain.RoleQueryPort) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

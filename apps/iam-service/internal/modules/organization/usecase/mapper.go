@@ -1,0 +1,63 @@
+package usecase
+
+import (
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+)
+
+func orgToDomain(row *orgdb.Organization) *domain.Organization {
+	var metadata *string
+	if row.Metadata != nil && len(*row.Metadata) > 0 {
+		s := string(*row.Metadata)
+		metadata = &s
+	}
+	return &domain.Organization{
+		ID:          row.ID,
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+		DeletedAt:   row.DeletedAt,
+		Version:     int(row.Version),
+		CreatedByID: row.CreatedByID,
+		UpdatedByID: row.UpdatedByID,
+		Code:        row.Code,
+		Name:        row.Name,
+		LogoURL:     row.LogoUrl,
+		Locked:      row.Locked,
+		Metadata:    metadata,
+		Address:     row.Address,
+		OwnerID:     row.OwnerID,
+	}
+}
+
+func orgRoleToDomain(row *orgdb.Role) *domain.OrgRole {
+	return &domain.OrgRole{
+		ID:          row.ID,
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+		DeletedAt:   row.DeletedAt,
+		Version:     int(row.Version),
+		CreatedByID: row.CreatedByID,
+		UpdatedByID: row.UpdatedByID,
+		Name:        row.Name,
+		Group:       row.Group,
+		Description: row.Description,
+	}
+}
+
+func orgMemberToDomain(row *orgdb.OrgMember) *domain.OrgMember {
+	return &domain.OrgMember{
+		ID:            row.ID,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
+		DeletedAt:     row.DeletedAt,
+		Version:       int(row.Version),
+		CreatedByID:   row.CreatedByID,
+		UpdatedByID:   row.UpdatedByID,
+		OrgID:         row.OrgID,
+		UserID:        row.UserID,
+		RoleID:        row.RoleID,
+		Disabled:      row.Disabled,
+		JobTitle:      row.JobTitle,
+		IsMainContact: row.IsMainContact,
+	}
+}

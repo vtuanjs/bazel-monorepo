@@ -5,18 +5,18 @@ import (
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 )
 
-type Command struct {
+type command struct {
 	repo domain.OrgRepository
 }
 
-func NewCommand(repo domain.OrgRepository) *Command {
-	return &Command{repo: repo}
+func NewCommand(repo domain.OrgRepository) *command {
+	return &command{repo: repo}
 }
 
-type Query struct {
+type query struct {
 	db orgdb.Querier
 }
 
-func NewQuery(db orgdb.Querier) *Query {
-	return &Query{db: db}
+func NewQuery(db orgdb.Querier) *query {
+	return &query{db: db}
 }

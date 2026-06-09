@@ -19,7 +19,7 @@ func TestQuery_GetOrganization(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *Query
+		sut    *query
 		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {

@@ -6,12 +6,12 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 )
 
-func (q *Query) List(ctx context.Context, in domain.ListInput) ([]*domain.UserOutput, int64, error) {
+func (q *query) List(ctx context.Context, in domain.ListInput) ([]*domain.UserOutput, int64, error) {
 	skip, limit := in.Skip, in.Limit
 	if limit < 1 || limit > 100 {
 		limit = 50
 	}
-	users, total, err := q.Users.List(ctx, domain.ListParams{
+	users, total, err := q.users.List(ctx, domain.ListParams{
 		Role:      in.Role,
 		Activated: in.Activated,
 		Locked:    in.Locked,

@@ -21,13 +21,13 @@ func TestCommand_UpdateFeatureFlag(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, "")
 
 	type testSuite struct {
-		sut      *Command
+		sut      *command
 		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
 		return &testSuite{
-			sut:      NewCommand(mockRepo),
+			sut:      &command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}

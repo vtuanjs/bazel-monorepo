@@ -7,19 +7,18 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
-	ffapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
 )
 
 type Handler struct {
-	cmd *ffapp.Command
-	qry *ffapp.Query
+	cmd domain.FeatureFlagCommandPort
+	qry domain.FeatureFlagQueryPort
 }
 
 var _ iamv1connect.FeatureFlagServiceHandler = (*Handler)(nil)
 
-func NewHandler(cmd *ffapp.Command, qry *ffapp.Query) *Handler {
+func NewHandler(cmd domain.FeatureFlagCommandPort, qry domain.FeatureFlagQueryPort) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 
@@ -41,14 +40,6 @@ func toFeatureFlagMsg(f *domain.FeatureFlag, orgIDs []string) *iamv1.FeatureFlag
 		msg.UpdatedAt = f.UpdatedAt.String()
 	}
 	return msg
-}
-
-func paginationResponse(total, skip, limit int) *iamv1.PaginationResponse {
-	return &iamv1.PaginationResponse{
-		Total: int32(total),
-		Skip:  int32(skip),
-		Limit: int32(limit),
-	}
 }
 
 // ── RPCs ───────────────────────────────────────────────────────────
@@ -92,18 +83,7 @@ func (h *Handler) ListFeatureFlags(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListFeatureFlagsRequest],
 ) (*connect.Response[iamv1.ListFeatureFlagsResponse], error) {
-	var skip, limit int
-	if p := req.Msg.Pagination; p != nil {
-		limit = int(p.Limit)
-		if p.Skip > 0 {
-			skip = int(p.Skip)
-		} else if p.Page > 1 {
-			skip = int(p.Page-1) * limit
-		}
-	}
-	if limit <= 0 {
-		limit = 50
-	}
+	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListFeatureFlags(ctx, domain.ListFeatureFlagsInput{
 		Skip:  skip,
 		Limit: limit,
@@ -121,7 +101,7 @@ func (h *Handler) ListFeatureFlags(
 	}
 	return api.ResOK(&iamv1.ListFeatureFlagsResponse{
 		FeatureFlags: msgs,
-		Pagination:   paginationResponse(result.Total, skip, limit),
+		Pagination:   api.PaginationResponse(result.Total, skip, limit, offset),
 	})
 }
 

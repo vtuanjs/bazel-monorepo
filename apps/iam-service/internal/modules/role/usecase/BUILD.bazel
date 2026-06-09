@@ -21,7 +21,6 @@ go_test(
         "delete_role_test.go",
         "get_role_test.go",
         "list_roles_test.go",
-        "testhelper_test.go",
     ],
     embed = [":usecase"],
     deps = [

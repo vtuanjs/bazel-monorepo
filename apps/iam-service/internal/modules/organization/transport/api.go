@@ -7,51 +7,22 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
-	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
-	orgapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 )
 
 // Handler implements iamv1.OrganizationServiceServer for the ConnectRPC mux.
 type Handler struct {
-	cmd *orgapp.Command
-	qry *orgapp.Query
+	cmd domain.OrgCommandPort
+	qry domain.OrgQueryPort
 }
 
-func NewHandler(cmd *orgapp.Command, qry *orgapp.Query) *Handler {
+func NewHandler(cmd domain.OrgCommandPort, qry domain.OrgQueryPort) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 
 // ── helpers ────────────────────────────────────────────────────────
 
-// orgRowToMsg converts a db row (query path) to proto message.
-func orgRowToMsg(o *orgdb.Organization) *iamv1.OrganizationMessage {
-	msg := &iamv1.OrganizationMessage{
-		Id:        o.ID,
-		Code:      o.Code,
-		Name:      o.Name,
-		Locked:    o.Locked,
-		CreatedAt: o.CreatedAt.String(),
-	}
-	if o.LogoUrl != nil {
-		msg.LogoUrl = *o.LogoUrl
-	}
-	if o.Metadata != nil && len(*o.Metadata) > 0 {
-		msg.Metadata = string(*o.Metadata)
-	}
-	if o.Address != nil {
-		msg.Address = *o.Address
-	}
-	if o.OwnerID != nil {
-		msg.OwnerId = *o.OwnerID
-	}
-	if o.UpdatedAt != nil {
-		msg.UpdatedAt = o.UpdatedAt.String()
-	}
-	return msg
-}
-
-// toOrgMsg converts a domain org (command path) to proto message.
+// toOrgMsg converts a domain org to proto message.
 func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 	msg := &iamv1.OrganizationMessage{
 		Id:        o.ID,
@@ -78,23 +49,7 @@ func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 	return msg
 }
 
-// orgRoleRowToMsg converts a db row (query path) to proto message.
-func orgRoleRowToMsg(r *orgdb.Role) *iamv1.OrgRoleMessage {
-	msg := &iamv1.OrgRoleMessage{
-		Id:        r.ID,
-		Name:      r.Name,
-		CreatedAt: r.CreatedAt.String(),
-	}
-	if r.Description != nil {
-		msg.Description = *r.Description
-	}
-	if r.UpdatedAt != nil {
-		msg.UpdatedAt = r.UpdatedAt.String()
-	}
-	return msg
-}
-
-// toOrgRoleMsg converts a domain role (command path) to proto message.
+// toOrgRoleMsg converts a domain role to proto message.
 func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
 	msg := &iamv1.OrgRoleMessage{
 		Id:        r.ID,
@@ -110,29 +65,7 @@ func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
 	return msg
 }
 
-// orgMemberRowToMsg converts a db row (query path) to proto message.
-func orgMemberRowToMsg(m *orgdb.OrgMember) *iamv1.OrgMemberMessage {
-	msg := &iamv1.OrgMemberMessage{
-		Id:        m.ID,
-		OrgId:     m.OrgID,
-		UserId:    m.UserID,
-		RoleId:    m.RoleID,
-		Disabled:  m.Disabled,
-		CreatedAt: m.CreatedAt.String(),
-	}
-	if m.JobTitle != nil {
-		msg.JobTitle = *m.JobTitle
-	}
-	if m.IsMainContact != nil {
-		msg.IsMainContact = *m.IsMainContact
-	}
-	if m.UpdatedAt != nil {
-		msg.UpdatedAt = m.UpdatedAt.String()
-	}
-	return msg
-}
-
-// toOrgMemberMsg converts a domain member (command path) to proto message.
+// toOrgMemberMsg converts a domain member to proto message.
 func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
 	msg := &iamv1.OrgMemberMessage{
 		Id:        m.ID,
@@ -152,14 +85,6 @@ func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
 		msg.UpdatedAt = m.UpdatedAt.String()
 	}
 	return msg
-}
-
-func paginationResponse(total, skip, limit int) *iamv1.PaginationResponse {
-	return &iamv1.PaginationResponse{
-		Total: int32(total),
-		Skip:  int32(skip),
-		Limit: int32(limit),
-	}
 }
 
 // ── Organization RPCs ──────────────────────────────────────────────
@@ -220,25 +145,14 @@ func (h *Handler) GetOrganization(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&iamv1.GetOrganizationResponse{Organization: orgRowToMsg(org)})
+	return api.ResOK(&iamv1.GetOrganizationResponse{Organization: toOrgMsg(org)})
 }
 
 func (h *Handler) ListOrganizations(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrganizationsRequest],
 ) (*connect.Response[iamv1.ListOrganizationsResponse], error) {
-	var skip, limit int
-	if p := req.Msg.Pagination; p != nil {
-		limit = int(p.Limit)
-		if p.Skip > 0 {
-			skip = int(p.Skip)
-		} else if p.Page > 1 {
-			skip = int(p.Page-1) * limit
-		}
-	}
-	if limit <= 0 {
-		limit = 50
-	}
+	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
 	rows, total, err := h.qry.ListOrganizations(ctx, domain.ListOrganizationsInput{
 		Skip:  skip,
 		Limit: limit,
@@ -248,11 +162,11 @@ func (h *Handler) ListOrganizations(
 	}
 	msgs := make([]*iamv1.OrganizationMessage, len(rows))
 	for i, row := range rows {
-		msgs[i] = orgRowToMsg(row)
+		msgs[i] = toOrgMsg(row)
 	}
 	return api.ResOK(&iamv1.ListOrganizationsResponse{
 		Organizations: msgs,
-		Pagination:    paginationResponse(int(total), skip, limit),
+		Pagination:    api.PaginationResponse(int(total), skip, limit, offset),
 	})
 }
 
@@ -307,25 +221,14 @@ func (h *Handler) GetOrgRole(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&iamv1.GetOrgRoleResponse{Role: orgRoleRowToMsg(role)})
+	return api.ResOK(&iamv1.GetOrgRoleResponse{Role: toOrgRoleMsg(role)})
 }
 
 func (h *Handler) ListOrgRoles(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrgRolesRequest],
 ) (*connect.Response[iamv1.ListOrgRolesResponse], error) {
-	var skip, limit int
-	if p := req.Msg.Pagination; p != nil {
-		limit = int(p.Limit)
-		if p.Skip > 0 {
-			skip = int(p.Skip)
-		} else if p.Page > 1 {
-			skip = int(p.Page-1) * limit
-		}
-	}
-	if limit <= 0 {
-		limit = 50
-	}
+	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
 	rows, total, err := h.qry.ListOrgRoles(ctx, domain.ListOrgRolesInput{
 		Skip:  skip,
 		Limit: limit,
@@ -335,11 +238,11 @@ func (h *Handler) ListOrgRoles(
 	}
 	msgs := make([]*iamv1.OrgRoleMessage, len(rows))
 	for i, row := range rows {
-		msgs[i] = orgRoleRowToMsg(row)
+		msgs[i] = toOrgRoleMsg(row)
 	}
 	return api.ResOK(&iamv1.ListOrgRolesResponse{
 		Roles:      msgs,
-		Pagination: paginationResponse(int(total), skip, limit),
+		Pagination: api.PaginationResponse(int(total), skip, limit, offset),
 	})
 }
 
@@ -398,25 +301,14 @@ func (h *Handler) GetOrgMember(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&iamv1.GetOrgMemberResponse{Member: orgMemberRowToMsg(member)})
+	return api.ResOK(&iamv1.GetOrgMemberResponse{Member: toOrgMemberMsg(member)})
 }
 
 func (h *Handler) ListOrgMembers(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrgMembersRequest],
 ) (*connect.Response[iamv1.ListOrgMembersResponse], error) {
-	var skip, limit int
-	if p := req.Msg.Pagination; p != nil {
-		limit = int(p.Limit)
-		if p.Skip > 0 {
-			skip = int(p.Skip)
-		} else if p.Page > 1 {
-			skip = int(p.Page-1) * limit
-		}
-	}
-	if limit <= 0 {
-		limit = 50
-	}
+	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
 	rows, total, err := h.qry.ListOrgMembers(ctx, domain.ListOrgMembersInput{
 		OrgID: req.Msg.OrgId,
 		Skip:  skip,
@@ -427,10 +319,10 @@ func (h *Handler) ListOrgMembers(
 	}
 	msgs := make([]*iamv1.OrgMemberMessage, len(rows))
 	for i, row := range rows {
-		msgs[i] = orgMemberRowToMsg(row)
+		msgs[i] = toOrgMemberMsg(row)
 	}
 	return api.ResOK(&iamv1.ListOrgMembersResponse{
 		Members:    msgs,
-		Pagination: paginationResponse(int(total), skip, limit),
+		Pagination: api.PaginationResponse(int(total), skip, limit, offset),
 	})
 }

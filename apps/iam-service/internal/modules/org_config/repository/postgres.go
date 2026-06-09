@@ -10,7 +10,7 @@ import (
 
 type ocRepo struct{ q ocdb.Querier }
 
-func NewPostgres(q ocdb.Querier) *ocRepo {
+func NewPostgres(q ocdb.Querier) domain.OrgConfigRepository {
 	return &ocRepo{q}
 }
 

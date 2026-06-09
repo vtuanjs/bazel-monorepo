@@ -10,7 +10,7 @@ import (
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
-func (c *Command) GenerateToken(ctx context.Context, refreshToken string) (*authdomain.GenerateTokenOutput, error) {
+func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*authdomain.GenerateTokenOutput, error) {
 	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, refreshToken)
 	if err != nil || parsed.Kind != string(tokendomain.KindRefresh) {
 		return nil, fmt.Errorf("invalid refresh token")

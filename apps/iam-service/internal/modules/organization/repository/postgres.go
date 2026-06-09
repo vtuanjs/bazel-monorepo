@@ -13,7 +13,7 @@ import (
 
 type orgRepo struct{ q orgdb.Querier }
 
-func NewPostgres(q orgdb.Querier) *orgRepo {
+func NewPostgres(q orgdb.Querier) domain.OrgRepository {
 	return &orgRepo{q}
 }
 

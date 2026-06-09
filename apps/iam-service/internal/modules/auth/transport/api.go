@@ -12,10 +12,10 @@ import (
 )
 
 type Handler struct {
-	cmd *authapp.Command
+	cmd authapp.AuthCommandPort
 }
 
-func NewHandler(cmd *authapp.Command) *Handler { return &Handler{cmd: cmd} }
+func NewHandler(cmd authapp.AuthCommandPort) *Handler { return &Handler{cmd: cmd} }
 
 func (h *Handler) Login(
 	ctx context.Context,

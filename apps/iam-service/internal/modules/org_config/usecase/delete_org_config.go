@@ -7,6 +7,6 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *Command) DeleteOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
+func (c *command) DeleteOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
 	return c.repo.SoftDeleteOrgConfig(ctx, orgID, key, cserver.UserIDFromCtx(ctx))
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *Command) DeleteOrgRole(ctx context.Context, _, roleID string) (*domain.OrgRole, error) {
+func (c *command) DeleteOrgRole(ctx context.Context, _, roleID string) (*domain.OrgRole, error) {
 	role, err := c.repo.GetOrgRoleByIDForWrite(ctx, roleID)
 	if err != nil {
 		return nil, err

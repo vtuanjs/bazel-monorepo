@@ -7,7 +7,6 @@ go_library(
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
         "//apps/iam-service/internal/modules/user/domain",
-        "//apps/iam-service/internal/modules/user/usecase",
         "//libs/go/api",
         "//libs/go/buf/iam/v1:iam",
         "//libs/go/cserver",

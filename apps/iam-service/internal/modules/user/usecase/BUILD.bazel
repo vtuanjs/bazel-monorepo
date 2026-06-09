@@ -22,8 +22,11 @@ go_library(
 go_test(
     name = "usecase_test",
     srcs = [
-        "command_test.go",
-        "query_test.go",
+        "create_user_test.go",
+        "delete_user_test.go",
+        "get_user_test.go",
+        "list_users_test.go",
+        "update_user_test.go",
     ],
     embed = [":usecase"],
     deps = [

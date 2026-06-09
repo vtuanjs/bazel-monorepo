@@ -15,6 +15,7 @@ go_library(
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1",
     visibility = ["//visibility:public"],
     deps = [
+        "//libs/go/buf/common/v1:common",
         "@org_golang_google_protobuf//reflect/protoreflect",
         "@org_golang_google_protobuf//runtime/protoimpl",
     ],

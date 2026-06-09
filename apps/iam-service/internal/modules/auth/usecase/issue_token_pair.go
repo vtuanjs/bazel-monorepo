@@ -18,7 +18,7 @@ type tokenPairResult struct {
 	RefreshExpiry time.Time
 }
 
-func (c *Command) issueTokenPair(ctx context.Context, u *userdomain.User) (*tokenPairResult, error) {
+func (c *command) issueTokenPair(ctx context.Context, u *userdomain.User) (*tokenPairResult, error) {
 	access, err := sharedjwt.GenerateAccessToken(c.jwt, sharedjwt.AccessTokenInput{
 		UserID: u.ID,
 		Role:   val.DerefStr(u.Role, ""),
@@ -40,7 +40,7 @@ func (c *Command) issueTokenPair(ctx context.Context, u *userdomain.User) (*toke
 	}, nil
 }
 
-func (c *Command) issueAccessToken(ctx context.Context, u *userdomain.User) (*sharedjwt.GeneratedToken, error) {
+func (c *command) issueAccessToken(ctx context.Context, u *userdomain.User) (*sharedjwt.GeneratedToken, error) {
 	access, err := sharedjwt.GenerateAccessToken(c.jwt, sharedjwt.AccessTokenInput{
 		UserID: u.ID,
 		Role:   val.DerefStr(u.Role, ""),

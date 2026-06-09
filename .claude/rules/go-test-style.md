@@ -72,7 +72,19 @@ Base import path: `github.com/vtuanjsorg/monorepo/apps/{app}/internal/modules/{m
 
 Use a sub-test-per-case style with a `newSuite` factory defined **inline inside the test function** (not at package level). Pass `*gomock.Controller` into `newSuite` so each sub-test owns its controller.
 
-The `sut` field holds the concrete usecase struct (`*usecase.Command` or `*usecase.Query`), not an interface.
+The `sut` field holds the concrete usecase struct (`*usecase.Command` or `*usecase.Query`), not an interface. Since test files use the same package, instantiate the private struct directly so adding a new dependency doesn't force updating every other test file:
+
+```go
+newSuite := func(ctrl *gomock.Controller) *testSuite {
+    mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
+    return &testSuite{
+        sut:      &command{repo: mockRepo}, // only set fields this test needs
+        mockRepo: mockRepo,
+    }
+}
+```
+
+Full example:
 
 ```go
 import (

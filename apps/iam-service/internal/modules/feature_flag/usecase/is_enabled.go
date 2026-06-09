@@ -22,7 +22,7 @@ func hashOrg(featureFlagID, orgID string) uint32 {
 //  4. org_id present in feature_flag_orgs → true (explicit allowlist)
 //  5. org_percentage > 0 → deterministic hash rollout
 //  6. Default → false
-func (q *Query) IsFeatureEnabled(ctx context.Context, name string, orgID string) (bool, error) {
+func (q *query) IsFeatureEnabled(ctx context.Context, name string, orgID string) (bool, error) {
 	flag, err := q.repo.GetByName(ctx, name)
 	if err != nil {
 		if errs.IsCode(err, errs.CodeNotFoundError) {

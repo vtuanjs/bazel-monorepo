@@ -7,7 +7,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *Command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string) (*domain.FeatureFlag, error) {
+func (c *command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string) (*domain.FeatureFlag, error) {
 	createdByID := cserver.UserIDFromCtx(ctx)
 	if err := c.repo.AddOrgs(ctx, featureFlagID, orgIDs, createdByID); err != nil {
 		return nil, err

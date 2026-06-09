@@ -19,13 +19,13 @@ func TestCommand_RemoveFeatureFlagOrgs(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *Command
+		sut      *command
 		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
 		return &testSuite{
-			sut:      NewCommand(mockRepo),
+			sut:      &command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}

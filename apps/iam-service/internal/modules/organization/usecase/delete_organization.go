@@ -7,7 +7,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *Command) DeleteOrganization(ctx context.Context, id string) (*domain.Organization, error) {
+func (c *command) DeleteOrganization(ctx context.Context, id string) (*domain.Organization, error) {
 	if _, err := c.repo.GetOrganizationByIDForWrite(ctx, id); err != nil {
 		return nil, err
 	}

@@ -9,18 +9,17 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
-	userapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 )
 
 type Handler struct {
-	cmd *userapp.Command
-	qry *userapp.Query
+	cmd domain.UserCommandPort
+	qry domain.UserQueryPort
 }
 
 // var _ iamv1connect.UserServiceHandler = (*Handler)(nil) // restored once connect file updated
 
-func NewHandler(cmd *userapp.Command, qry *userapp.Query) *Handler {
+func NewHandler(cmd domain.UserCommandPort, qry domain.UserQueryPort) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 
@@ -48,14 +47,6 @@ func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
 		msg.UpdatedAt = u.UpdatedAt.String()
 	}
 	return msg
-}
-
-func paginationResponse(total int64, skip, limit int) *iamv1.PaginationResponse {
-	return &iamv1.PaginationResponse{
-		Total: int32(total),
-		Skip:  int32(skip),
-		Limit: int32(limit),
-	}
 }
 
 // ── Public RPCs ────────────────────────────────────────────────────
@@ -151,18 +142,7 @@ func (h *Handler) ListUsers(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListUsersRequest],
 ) (*connect.Response[iamv1.ListUsersResponse], error) {
-	var skip, limit int
-	if p := req.Msg.GetPagination(); p != nil {
-		limit = int(p.GetLimit())
-		if p.GetSkip() > 0 {
-			skip = int(p.GetSkip())
-		} else if p.GetPage() > 1 {
-			skip = int(p.GetPage()-1) * limit
-		}
-	}
-	if limit <= 0 {
-		limit = 50
-	}
+	skip, limit, offset := api.PaginateRequest(req.Msg.GetPagination())
 
 	in := domain.ListInput{Skip: skip, Limit: limit}
 	if f := req.Msg.GetFilter(); f != nil {
@@ -185,7 +165,7 @@ func (h *Handler) ListUsers(
 	}
 	return api.ResOK(&iamv1.ListUsersResponse{
 		Users:      msgs,
-		Pagination: paginationResponse(total, skip, limit),
+		Pagination: api.PaginationResponse(int(total), skip, limit, offset),
 	})
 }
 

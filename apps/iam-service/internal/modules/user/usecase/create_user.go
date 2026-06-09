@@ -10,8 +10,8 @@ import (
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 )
 
-func (c *Command) RegisterUser(ctx context.Context, in domain.CreateInput) (*domain.UserOutput, error) {
-	exists, err := c.Users.ExistsByEmail(ctx, in.Email)
+func (c *command) RegisterUser(ctx context.Context, in domain.CreateInput) (*domain.UserOutput, error) {
+	exists, err := c.users.ExistsByEmail(ctx, in.Email)
 	if err != nil {
 		return nil, err
 	}
@@ -24,7 +24,7 @@ func (c *Command) RegisterUser(ctx context.Context, in domain.CreateInput) (*dom
 	}
 	u := domain.New(in.Email, hashed, in.Name, in.FirstName, in.LastName)
 	u.Salutation = in.Salutation
-	if err := c.Users.Save(ctx, u); err != nil {
+	if err := c.users.Save(ctx, u); err != nil {
 		return nil, err
 	}
 
@@ -33,7 +33,7 @@ func (c *Command) RegisterUser(ctx context.Context, in domain.CreateInput) (*dom
 	_, _ = rand.Read(b)
 	code := base64.URLEncoding.EncodeToString(b)
 	expiresAt := time.Now().UTC().Add(24 * time.Hour)
-	_ = c.Users.SaveCode(ctx, &domain.UserCode{
+	_ = c.users.SaveCode(ctx, &domain.UserCode{
 		UserID:    u.ID,
 		Code:      code,
 		Kind:      domain.CodeKindEmailVerification,

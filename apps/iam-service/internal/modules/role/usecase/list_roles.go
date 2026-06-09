@@ -6,7 +6,7 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 )
 
-func (q *Query) List(ctx context.Context) ([]*domain.RoleOutput, error) {
+func (q *query) List(ctx context.Context) ([]*domain.RoleOutput, error) {
 	roles, err := q.roles.List(ctx)
 	if err != nil {
 		return nil, err

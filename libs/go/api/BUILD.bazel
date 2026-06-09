@@ -2,10 +2,14 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "api",
-    srcs = ["response.go"],
+    srcs = [
+        "pagination.go",
+        "response.go",
+    ],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/api",
     visibility = ["//visibility:public"],
     deps = [
+        "//libs/go/buf/common/v1:common",
         "//libs/go/errs",
         "@com_connectrpc_connect//:connect",
     ],
@@ -13,9 +17,13 @@ go_library(
 
 go_test(
     name = "api_test",
-    srcs = ["response_test.go"],
+    srcs = [
+        "pagination_test.go",
+        "response_test.go",
+    ],
     embed = [":api"],
     deps = [
+        "//libs/go/buf/common/v1:common",
         "//libs/go/errs",
         "@com_connectrpc_connect//:connect",
         "@com_github_stretchr_testify//assert",

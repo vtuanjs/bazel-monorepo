@@ -13,9 +13,7 @@ import (
 
 type roleRepo struct{ q roledb.Querier }
 
-// NewPostgres returns a concrete *roleRepo that satisfies domain.Repository,
-// user/domain.RoleChecker, and org/domain.RoleChecker via duck typing.
-func NewPostgres(q roledb.Querier) *roleRepo {
+func NewPostgres(q roledb.Querier) domain.RoleRepository {
 	return &roleRepo{q}
 }
 

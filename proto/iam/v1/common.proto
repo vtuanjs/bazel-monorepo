@@ -22,16 +22,3 @@ message SystemRoleMessage {
   string created_at  = 5;
 }
 
-message PaginationRequest {
-  int32  skip   = 1;
-  int32  page   = 2;
-  int32  limit  = 3;
-  string offset = 4;
-}
-
-message PaginationResponse {
-  int32  total  = 1;
-  int32  skip   = 2;
-  int32  limit  = 3;
-  string offset = 4;
-}

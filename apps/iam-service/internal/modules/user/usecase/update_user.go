@@ -10,18 +10,18 @@ import (
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 )
 
-func (c *Command) VerifyEmail(ctx context.Context, code string) (*domain.UserOutput, error) {
-	uc, err := c.Users.FindCode(ctx, code, domain.CodeKindEmailVerification)
+func (c *command) VerifyEmail(ctx context.Context, code string) (*domain.UserOutput, error) {
+	uc, err := c.users.FindCode(ctx, code, domain.CodeKindEmailVerification)
 	if err != nil {
 		return nil, domain.ErrCodeNotFound
 	}
 	if uc.UsedAt != nil {
 		return nil, domain.ErrCodeAlreadyUsed
 	}
-	if err := c.Users.MarkCodeUsed(ctx, uc.ID); err != nil {
+	if err := c.users.MarkCodeUsed(ctx, uc.ID); err != nil {
 		return nil, err
 	}
-	u, err := c.Users.FindByID(ctx, uc.UserID)
+	u, err := c.users.FindByID(ctx, uc.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -29,14 +29,14 @@ func (c *Command) VerifyEmail(ctx context.Context, code string) (*domain.UserOut
 		return nil, domain.ErrAccountAlreadyActive
 	}
 	u.Activated = true
-	if err := c.Users.Update(ctx, u); err != nil {
+	if err := c.users.Update(ctx, u); err != nil {
 		return nil, err
 	}
 	return domain.ToOutput(u), nil
 }
 
-func (c *Command) ResendVerification(ctx context.Context, username string) error {
-	u, err := c.Users.FindByEmail(ctx, username)
+func (c *command) ResendVerification(ctx context.Context, username string) error {
+	u, err := c.users.FindByEmail(ctx, username)
 	if err != nil {
 		// Don't reveal whether the email exists
 		return nil
@@ -48,7 +48,7 @@ func (c *Command) ResendVerification(ctx context.Context, username string) error
 	_, _ = rand.Read(b)
 	code := base64.URLEncoding.EncodeToString(b)
 	expiresAt := time.Now().UTC().Add(24 * time.Hour)
-	_ = c.Users.SaveCode(ctx, &domain.UserCode{
+	_ = c.users.SaveCode(ctx, &domain.UserCode{
 		UserID:    u.ID,
 		Code:      code,
 		Kind:      domain.CodeKindEmailVerification,
@@ -57,8 +57,8 @@ func (c *Command) ResendVerification(ctx context.Context, username string) error
 	return nil
 }
 
-func (c *Command) ForgotPassword(ctx context.Context, username string) (*domain.UserOutput, error) {
-	u, err := c.Users.FindByEmail(ctx, username)
+func (c *command) ForgotPassword(ctx context.Context, username string) (*domain.UserOutput, error) {
+	u, err := c.users.FindByEmail(ctx, username)
 	if err != nil {
 		// Don't reveal whether the email exists — return a blank output
 		return &domain.UserOutput{}, nil
@@ -67,7 +67,7 @@ func (c *Command) ForgotPassword(ctx context.Context, username string) (*domain.
 	_, _ = rand.Read(b)
 	code := base64.URLEncoding.EncodeToString(b)
 	expiresAt := time.Now().UTC().Add(1 * time.Hour)
-	_ = c.Users.SaveCode(ctx, &domain.UserCode{
+	_ = c.users.SaveCode(ctx, &domain.UserCode{
 		UserID:    u.ID,
 		Code:      code,
 		Kind:      domain.CodeKindPasswordReset,
@@ -76,18 +76,18 @@ func (c *Command) ForgotPassword(ctx context.Context, username string) (*domain.
 	return domain.ToOutput(u), nil
 }
 
-func (c *Command) ResetPassword(ctx context.Context, code, newPassword string) (*domain.UserOutput, error) {
-	uc, err := c.Users.FindCode(ctx, code, domain.CodeKindPasswordReset)
+func (c *command) ResetPassword(ctx context.Context, code, newPassword string) (*domain.UserOutput, error) {
+	uc, err := c.users.FindCode(ctx, code, domain.CodeKindPasswordReset)
 	if err != nil {
 		return nil, domain.ErrCodeNotFound
 	}
 	if uc.UsedAt != nil {
 		return nil, domain.ErrCodeAlreadyUsed
 	}
-	if err := c.Users.MarkCodeUsed(ctx, uc.ID); err != nil {
+	if err := c.users.MarkCodeUsed(ctx, uc.ID); err != nil {
 		return nil, err
 	}
-	u, err := c.Users.FindByID(ctx, uc.UserID)
+	u, err := c.users.FindByID(ctx, uc.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -97,14 +97,14 @@ func (c *Command) ResetPassword(ctx context.Context, code, newPassword string) (
 	}
 	u.Password = hashed
 	u.ChangePassRequired = false
-	if err := c.Users.Update(ctx, u); err != nil {
+	if err := c.users.Update(ctx, u); err != nil {
 		return nil, err
 	}
 	return domain.ToOutput(u), nil
 }
 
-func (c *Command) ChangePassword(ctx context.Context, userID, oldPassword, newPassword string) (*domain.UserOutput, error) {
-	u, err := c.Users.FindByID(ctx, userID)
+func (c *command) ChangePassword(ctx context.Context, userID, oldPassword, newPassword string) (*domain.UserOutput, error) {
+	u, err := c.users.FindByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -117,43 +117,43 @@ func (c *Command) ChangePassword(ctx context.Context, userID, oldPassword, newPa
 	}
 	u.Password = hashed
 	u.ChangePassRequired = false
-	if err := c.Users.Update(ctx, u); err != nil {
+	if err := c.users.Update(ctx, u); err != nil {
 		return nil, err
 	}
 	return domain.ToOutput(u), nil
 }
 
-func (c *Command) ActivateUser(ctx context.Context, id string) (*domain.UserOutput, error) {
-	u, err := c.Users.FindByID(ctx, id)
+func (c *command) ActivateUser(ctx context.Context, id string) (*domain.UserOutput, error) {
+	u, err := c.users.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	u.Activated = true
-	if err := c.Users.Update(ctx, u); err != nil {
+	if err := c.users.Update(ctx, u); err != nil {
 		return nil, err
 	}
 	return domain.ToOutput(u), nil
 }
 
-func (c *Command) BlockUser(ctx context.Context, id string) (*domain.UserOutput, error) {
-	u, err := c.Users.FindByID(ctx, id)
+func (c *command) BlockUser(ctx context.Context, id string) (*domain.UserOutput, error) {
+	u, err := c.users.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	u.Locked = true
-	if err := c.Users.Update(ctx, u); err != nil {
+	if err := c.users.Update(ctx, u); err != nil {
 		return nil, err
 	}
 	return domain.ToOutput(u), nil
 }
 
-func (c *Command) UnlockUser(ctx context.Context, id string) (*domain.UserOutput, error) {
-	u, err := c.Users.FindByID(ctx, id)
+func (c *command) UnlockUser(ctx context.Context, id string) (*domain.UserOutput, error) {
+	u, err := c.users.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	u.Locked = false
-	if err := c.Users.Update(ctx, u); err != nil {
+	if err := c.users.Update(ctx, u); err != nil {
 		return nil, err
 	}
 	return domain.ToOutput(u), nil

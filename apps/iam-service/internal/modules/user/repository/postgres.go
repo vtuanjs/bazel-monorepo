@@ -18,9 +18,7 @@ type userRepo struct {
 	db userdb.DBTX
 }
 
-func NewPostgres(q userdb.Querier) *userRepo {
-	// We need the underlying DBTX for SaveCode/FindCode/MarkCodeUsed.
-	// Cast q to *userdb.Queries to access the embedded db field via a helper.
+func NewPostgres(q userdb.Querier) domain.UserRepository {
 	if qImpl, ok := q.(*userdb.Queries); ok {
 		return &userRepo{q: q, db: qImpl.DB()}
 	}

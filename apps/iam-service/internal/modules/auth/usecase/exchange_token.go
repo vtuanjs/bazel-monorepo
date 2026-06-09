@@ -11,7 +11,7 @@ import (
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
-func (c *Command) ExchangeToken(ctx context.Context, in authdomain.ExchangeTokenInput) (*authdomain.ExchangeTokenOutput, error) {
+func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeTokenInput) (*authdomain.ExchangeTokenOutput, error) {
 	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, in.AccessToken)
 	if err != nil {
 		return nil, errs.NewUnauthorizedError("auth", "invalid access token", nil)

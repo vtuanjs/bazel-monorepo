@@ -14,3 +14,12 @@ type OrgCommandPort interface {
 	UpdateOrgMember(ctx context.Context, input UpdateOrgMemberInput) (*OrgMember, error)
 	DeleteOrgMember(ctx context.Context, orgID, memberID string) (*OrgMember, error)
 }
+
+type OrgQueryPort interface {
+	GetOrganization(ctx context.Context, id string) (*Organization, error)
+	ListOrganizations(ctx context.Context, input ListOrganizationsInput) ([]*Organization, int64, error)
+	GetOrgRole(ctx context.Context, orgID, roleID string) (*OrgRole, error)
+	ListOrgRoles(ctx context.Context, input ListOrgRolesInput) ([]*OrgRole, int64, error)
+	GetOrgMember(ctx context.Context, orgID, memberID string) (*OrgMember, error)
+	ListOrgMembers(ctx context.Context, input ListOrgMembersInput) ([]*OrgMember, int64, error)
+}

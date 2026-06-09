@@ -22,7 +22,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut        *Command
+		sut        *command
 		mockUsers  *mock_user_domain.MockUserRepository
 		mockTokens *mock_token_domain.MockTokenRepository
 		mockOrgq   *mock_org_repo.MockQuerier
@@ -32,7 +32,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
 		mo := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:        &Command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
+			sut:        &command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
 			mockUsers:  mu,
 			mockTokens: mt,
 			mockOrgq:   mo,

@@ -17,13 +17,13 @@ func TestCommand_Delete(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *Command
+		sut       *command
 		mockRoles *mock_role_domain.MockRoleRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
 		return &testSuite{
-			sut:       NewCommand(mockRoles),
+			sut:       &command{roles: mockRoles},
 			mockRoles: mockRoles,
 		}
 	}

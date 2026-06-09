@@ -10,7 +10,7 @@ import (
 
 type ffRepo struct{ q ffdb.Querier }
 
-func NewPostgres(q ffdb.Querier) *ffRepo {
+func NewPostgres(q ffdb.Querier) domain.FeatureFlagRepository {
 	return &ffRepo{q}
 }
 

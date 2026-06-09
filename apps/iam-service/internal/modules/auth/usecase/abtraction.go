@@ -21,7 +21,7 @@ type AuthCommandPort interface {
 	Logout(ctx context.Context, refreshToken string) error
 }
 
-type Command struct {
+type command struct {
 	users  userdomain.UserRepository
 	tokens tokendomain.TokenRepository
 	jwt    sharedjwt.Config
@@ -33,6 +33,6 @@ func NewCommand(
 	tokens tokendomain.TokenRepository,
 	jwt sharedjwt.Config,
 	orgq orgdb.Querier,
-) *Command {
-	return &Command{users: users, tokens: tokens, jwt: jwt, orgq: orgq}
+) *command {
+	return &command{users: users, tokens: tokens, jwt: jwt, orgq: orgq}
 }

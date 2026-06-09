@@ -7,17 +7,16 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
-	ocapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 )
 
 // Handler implements the OrgConfigService ConnectRPC handler.
 type Handler struct {
-	cmd *ocapp.Command
-	qry *ocapp.Query
+	cmd domain.OrgConfigCommandPort
+	qry domain.OrgConfigQueryPort
 }
 
-func NewHandler(cmd *ocapp.Command, qry *ocapp.Query) *Handler {
+func NewHandler(cmd domain.OrgConfigCommandPort, qry domain.OrgConfigQueryPort) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 
@@ -35,14 +34,6 @@ func toOrgConfigMsg(c *domain.OrgConfig) *iamv1.OrgConfigMessage {
 		msg.UpdatedAt = c.UpdatedAt.String()
 	}
 	return msg
-}
-
-func paginationResponse(total, skip, limit int) *iamv1.PaginationResponse {
-	return &iamv1.PaginationResponse{
-		Total: int32(total),
-		Skip:  int32(skip),
-		Limit: int32(limit),
-	}
 }
 
 // ── RPCs ───────────────────────────────────────────────────────────
@@ -88,18 +79,7 @@ func (h *Handler) ListOrgConfigs(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrgConfigsRequest],
 ) (*connect.Response[iamv1.ListOrgConfigsResponse], error) {
-	var skip, limit int
-	if p := req.Msg.Pagination; p != nil {
-		limit = int(p.Limit)
-		if p.Skip > 0 {
-			skip = int(p.Skip)
-		} else if p.Page > 1 {
-			skip = int(p.Page-1) * limit
-		}
-	}
-	if limit <= 0 {
-		limit = 50
-	}
+	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListOrgConfigs(ctx, domain.ListOrgConfigsInput{
 		OrgID: req.Msg.OrgId,
 		Skip:  skip,
@@ -114,6 +94,6 @@ func (h *Handler) ListOrgConfigs(
 	}
 	return api.ResOK(&iamv1.ListOrgConfigsResponse{
 		Configs:    msgs,
-		Pagination: paginationResponse(result.Total, skip, limit),
+		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
 	})
 }
