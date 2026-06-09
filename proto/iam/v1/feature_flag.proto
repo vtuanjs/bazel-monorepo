@@ -4,8 +4,7 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
-import "iam/v1/common.proto";
-import "common/v1/pagination.proto";
+import "shared/pagination.proto";
 
 message FeatureFlagMessage {
   string          id             = 1;
@@ -38,10 +37,10 @@ message UpdateFeatureFlagResponse { FeatureFlagMessage feature_flag = 1; }
 message GetFeatureFlagRequest { string id = 1; }
 message GetFeatureFlagResponse { FeatureFlagMessage feature_flag = 1; }
 
-message ListFeatureFlagsRequest { common.v1.PaginationRequest pagination = 1; }
+message ListFeatureFlagsRequest { shared.PaginationRequest pagination = 1; }
 message ListFeatureFlagsResponse {
   repeated FeatureFlagMessage feature_flags = 1;
-  common.v1.PaginationResponse          pagination    = 2;
+  shared.PaginationResponse          pagination    = 2;
 }
 
 message AddFeatureFlagOrgsRequest {

@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package common.v1;
+package shared;
 
-option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/common/v1;commonv1";
+option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/shared;shared";
 
 message PaginationRequest {
   int32  skip   = 1;

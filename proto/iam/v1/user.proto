@@ -4,8 +4,7 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1";
 
-import "iam/v1/common.proto";
-import "common/v1/pagination.proto";
+import "shared/pagination.proto";
 
 message UserMessage {
   string id                   = 1;
@@ -110,11 +109,11 @@ message UserFilter {
 
 message ListUsersRequest {
   UserFilter        filter     = 1;
-  common.v1.PaginationRequest pagination = 2;
+  shared.PaginationRequest pagination = 2;
 }
 message ListUsersResponse {
   repeated UserMessage users      = 1;
-  common.v1.PaginationResponse   pagination = 2;
+  shared.PaginationResponse   pagination = 2;
 }
 
 message GetUserRequest {

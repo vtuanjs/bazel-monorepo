@@ -1,9 +1,9 @@
 load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
-    name = "common",
+    name = "shared",
     srcs = ["pagination.pb.go"],
-    importpath = "github.com/vtuanjsorg/monorepo/libs/go/buf/common/v1",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/buf/shared",
     visibility = ["//visibility:public"],
     deps = [
         "@org_golang_google_protobuf//reflect/protoreflect",
