@@ -17,6 +17,7 @@ go_library(
     deps = [
         "//apps/iam-service/internal/modules/feature_flag/domain",
         "//libs/go/cserver",
+        "//libs/go/database",
         "//libs/go/errs",
     ],
 )

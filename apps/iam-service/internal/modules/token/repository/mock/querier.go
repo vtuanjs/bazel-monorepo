@@ -42,58 +42,58 @@ func (m *MockQuerier) EXPECT() *MockQuerierMockRecorder {
 }
 
 // DeleteExpiredTokens mocks base method.
-func (m *MockQuerier) DeleteExpiredTokens(ctx context.Context) error {
+func (m *MockQuerier) DeleteExpiredTokens(ctx context.Context, arg1 db.DBTX) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteExpiredTokens", ctx)
+	ret := m.ctrl.Call(m, "DeleteExpiredTokens", ctx, arg1)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DeleteExpiredTokens indicates an expected call of DeleteExpiredTokens.
-func (mr *MockQuerierMockRecorder) DeleteExpiredTokens(ctx any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) DeleteExpiredTokens(ctx, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteExpiredTokens", reflect.TypeOf((*MockQuerier)(nil).DeleteExpiredTokens), ctx)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteExpiredTokens", reflect.TypeOf((*MockQuerier)(nil).DeleteExpiredTokens), ctx, arg1)
 }
 
 // GetTokenByJTI mocks base method.
-func (m *MockQuerier) GetTokenByJTI(ctx context.Context, arg db.GetTokenByJTIParams) (*db.GetTokenByJTIRow, error) {
+func (m *MockQuerier) GetTokenByJTI(ctx context.Context, arg1 db.DBTX, arg db.GetTokenByJTIParams) (*db.GetTokenByJTIRow, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetTokenByJTI", ctx, arg)
+	ret := m.ctrl.Call(m, "GetTokenByJTI", ctx, arg1, arg)
 	ret0, _ := ret[0].(*db.GetTokenByJTIRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetTokenByJTI indicates an expected call of GetTokenByJTI.
-func (mr *MockQuerierMockRecorder) GetTokenByJTI(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) GetTokenByJTI(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTokenByJTI", reflect.TypeOf((*MockQuerier)(nil).GetTokenByJTI), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTokenByJTI", reflect.TypeOf((*MockQuerier)(nil).GetTokenByJTI), ctx, arg1, arg)
 }
 
 // RevokeAllUserTokens mocks base method.
-func (m *MockQuerier) RevokeAllUserTokens(ctx context.Context, arg db.RevokeAllUserTokensParams) error {
+func (m *MockQuerier) RevokeAllUserTokens(ctx context.Context, arg1 db.DBTX, arg db.RevokeAllUserTokensParams) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RevokeAllUserTokens", ctx, arg)
+	ret := m.ctrl.Call(m, "RevokeAllUserTokens", ctx, arg1, arg)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RevokeAllUserTokens indicates an expected call of RevokeAllUserTokens.
-func (mr *MockQuerierMockRecorder) RevokeAllUserTokens(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) RevokeAllUserTokens(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeAllUserTokens", reflect.TypeOf((*MockQuerier)(nil).RevokeAllUserTokens), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeAllUserTokens", reflect.TypeOf((*MockQuerier)(nil).RevokeAllUserTokens), ctx, arg1, arg)
 }
 
 // UpsertToken mocks base method.
-func (m *MockQuerier) UpsertToken(ctx context.Context, arg db.UpsertTokenParams) error {
+func (m *MockQuerier) UpsertToken(ctx context.Context, arg1 db.DBTX, arg db.UpsertTokenParams) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpsertToken", ctx, arg)
+	ret := m.ctrl.Call(m, "UpsertToken", ctx, arg1, arg)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // UpsertToken indicates an expected call of UpsertToken.
-func (mr *MockQuerierMockRecorder) UpsertToken(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) UpsertToken(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertToken", reflect.TypeOf((*MockQuerier)(nil).UpsertToken), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertToken", reflect.TypeOf((*MockQuerier)(nil).UpsertToken), ctx, arg1, arg)
 }

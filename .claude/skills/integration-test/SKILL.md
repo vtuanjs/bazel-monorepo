@@ -1,117 +1,143 @@
 ---
 name: integration-test
-description: Write an integration test for a usecase method, appending to temp_test.go. Triggers on "integration test", "add to temp_test", "test against real DB".
-argument-hint: "<usecase method to test>"
+description: Write an integration test for a usecase method using testify/suite with transaction-based isolation (Gojek pattern). Triggers on "integration test", "add to temp_test", "test against real DB".
+argument-hint: "<module> <usecase method to test>"
 ---
 
-Write an integration test for **$ARGUMENTS** — calls usecase directly against real DB, no gRPC/HTTP layer. Lives in `temp_test.go` in the usecase package.
+Write an integration test for **$ARGUMENTS** — calls the usecase directly against a real DB with no mocks. Each test runs inside a rolled-back transaction so it leaves no data behind.
 
 ## Steps
 
 ### 1. Read the usecase
 
-Find which struct (`Command` or `Query`) owns the method, and which `domain.Repository` fields it accesses. Check `abtraction.go` in the module's `usecase/` package:
+In the module's `usecase/` package, open `abtraction.go`:
 
 ```
-apps/iam/internal/modules/<module>/usecase/abtraction.go
+apps/iam-service/internal/modules/<module>/usecase/abtraction.go
 ```
 
-### 2. Find or create temp_test.go
+Note:
+- Which struct owns the method: `command` or `query`
+- What fields the struct has (each is a dependency to wire)
+- For `command`: fields are `domain.Repository` interfaces → wire via `repository.NewPostgres(db.New(tx))`
+- For `query`: the `db` field is `orgdb.Querier` → wire via `db.New(tx)` directly
+
+### 2. Check for existing integration_test.go
 
 ```bash
-ls apps/iam/internal/modules/<module>/usecase/temp_test.go 2>/dev/null
+ls apps/iam-service/internal/modules/<module>/usecase/integration_test.go 2>/dev/null
 ```
 
-- **Found**: reuse the existing `pool` setup already defined in the file
-- **Not found**: create with the structure below; ask the user for the Postgres DSN (e.g. `postgresql://postgres:dev@localhost:5432/app`)
+- **Found**: add a new test method to the existing suite struct — do NOT create a second `TestXxxSuite` runner.
+- **Not found**: create the file with the full suite scaffold below.
 
-### 3. Map fields to concrete implementations
+### 3. Wire the concrete dependencies
 
-Each `Command`/`Query` field is a `domain.Repository` interface. Wire it from the module's `repository/` package using `NewPostgres(<module>db.New(pool))`:
+The `DBTX` interface in every generated `db` package accepts both `*pgxpool.Pool` and `pgx.Tx`. Pass `s.tx` so every SQL call in the test is within the same rolled-back transaction.
 
-| Field type | Constructor | Import aliases |
+| Module | `db.New(s.tx)` import alias | `repository.NewPostgres(q)` import alias |
 |---|---|---|
-| `user/domain.Repository` | `userrepo.NewPostgres(userdb.New(pool))` | `userrepo`, `userdb` |
-| `role/domain.Repository` | `rolerepo.NewPostgres(roledb.New(pool))` | `rolerepo`, `roledb` |
-| `token/domain.Repository` | `tokenrepo.NewPostgres(tokendb.New(pool))` | `tokenrepo`, `tokendb` |
-| `org/domain.Repository` | `orgrepo.NewPostgres(orgdb.New(pool))` | `orgrepo`, `orgdb` |
+| organization | `orgdb "…/organization/repository/db"` | `orgrepo "…/organization/repository"` |
+| user | `userdb "…/user/repository/db"` | `userrepo "…/user/repository"` |
+| role | `roledb "…/role/repository/db"` | `rolerepo "…/role/repository"` |
+| token | `tokendb "…/token/repository/db"` | `tokenrepo "…/token/repository"` |
+| feature_flag | `ffdb "…/feature_flag/repository/db"` | `ffrepo "…/feature_flag/repository"` |
+| org_config | `ocdb "…/org_config/repository/db"` | `ocrepo "…/org_config/repository"` |
 
-For `auth.Command`, also wire a `sharedjwt.Config`:
+For `auth.Command`, also construct a JWT config:
 ```go
 jwtCfg, _ := sharedjwt.NewConfig("dev-secret", "15m", "7d")
 ```
 
 Wire **only** the fields the target method actually uses; leave others nil.
 
-### 4. Write the test
+### 4. Create integration_test.go (if new)
+
+The shared `testutil.DBSuite` at `apps/iam-service/internal/testutil/suite.go` handles pool/tx/context lifecycle. Embed it — do not copy the lifecycle methods.
 
 ```go
-package usecase_test
+//go:build integration
+
+package usecase
 
 import (
-	"context"
-	"fmt"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/stretchr/testify/suite"
 
-	rolerepo "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/repository"
-	roledb   "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/role/repository/db"
-	domain   "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/domain"
-	userusecase "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/usecase"
-	userrepo "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/repository"
-	userdb   "github.com/vtuanjsorg/monorepo/apps/iam/internal/modules/user/repository/db"
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
+	domain      "<module-domain-import-path>"
+	<module>db   "<module-db-import-path>"
+	<module>repo "<module-repo-import-path>"
 )
 
-func TestUserCommand_Create(t *testing.T) {
-	ctx := context.Background()
+type <Module>Suite struct {
+	testutil.DBSuite
+	cmd *command // omit if module has no command
+	qry *query   // omit if module has no query
+}
 
-	pool, err := pgxpool.New(ctx, "postgresql://postgres:dev@localhost:5432/app")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
+func Test<Module>Suite(t *testing.T) {
+	suite.Run(t, new(<Module>Suite))
+}
 
-	sut := userusecase.NewCommand(
-		userrepo.NewPostgres(userdb.New(pool)),
-		rolerepo.NewPostgres(roledb.New(pool)),
-	)
+func (s *<Module>Suite) SetupTest() {
+	s.DBSuite.SetupTest() // initializes s.Tx and s.Ctx — must be first
 
-	t.Run("Create", func(t *testing.T) {
-		out, err := sut.Create(ctx, domain.CreateInput{
-			Email:     "TODO: test@example.com",
-			Password:  "TODO: password",
-			FirstName: "TODO: First",
-			LastName:  "TODO: Last",
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		fmt.Printf("Create OK: %+v\n", out)
-	})
+	q := <module>db.New(s.Tx)
+	s.cmd = NewCommand(<module>repo.NewPostgres(q))
+	s.qry = NewQuery(q)
 }
 ```
 
-- `package usecase_test` (black-box) is preferred; use `package usecase` only when accessing unexported fields
-- Leave domain IDs / emails / inputs as `"TODO: ..."` — user fills in before running
-- No JWT context injection needed — auth is enforced at the HTTP middleware layer, not inside usecases
-- Define no-op types only if the usecase takes an interface for an external service (Kafka, email, etc.)
+Rules:
+- Build tag `//go:build integration` is mandatory — keeps these out of normal `bazel test //...`.
+- Package is `package usecase` (same package, not `_test`) so test methods can access unexported structs directly.
+- Always call `s.DBSuite.SetupTest()` first in the overriding `SetupTest` — it opens the transaction and sets `s.Tx`/`s.Ctx`.
+- Wire deps against `s.Tx` (not `s.Pool`) so all SQL runs inside the rolled-back transaction.
+- One suite struct per module, not per usecase.
 
-### 5. Verify and run
+### 5. Add test methods to the suite
+
+Append inside the same file, one method per usecase behavior:
+
+```go
+func (s *<Module>Suite) Test<Method>_<Condition>() {
+	// arrange
+	in := domain.<InputType>{
+		// TODO: fill in input fields
+	}
+
+	// act
+	out, err := s.cmd.<Method>(s.Ctx, in)
+
+	// assert
+	s.NoError(err)
+	s.NotEmpty(out.ID)
+}
+```
+
+Naming: `Test<Method>_Success`, `Test<Method>_DuplicateName`, etc.
+
+Leave input values as `"TODO: ..."` when the exact value is context-dependent — the user fills them in before running.
+
+### 6. Run
 
 ```bash
-# Regenerate BUILD.bazel after adding imports
-bazel run //:gazelle -- update apps/iam
+# must be running first
+just deps && just migrate iam-service
 
-# Verify compilation
-bazel build //apps/iam/internal/modules/<module>/usecase/...
-
-# Run against local Postgres (just deps must be running)
-go test ./apps/iam/internal/modules/<module>/usecase/... -run ^Test<Struct>_<Method>$ -v
+# run the suite
+go test -tags=integration \
+  ./apps/iam-service/internal/modules/<module>/usecase/... \
+  -run Test<Module>Suite -v
 ```
+
+No Bazel is needed for integration tests — `go test` with the build tag is the right runner here since Bazel doesn't forward `--define gotags=integration` without extra setup.
 
 ## Import ordering (goimports enforced)
 
-`stdlib → third-party (github.com/jackc, connectrpc, …) → internal (github.com/vtuanjsorg/monorepo/…)`
+`stdlib → third-party (github.com/jackc, testify, …) → internal (github.com/vtuanjsorg/monorepo/…)`
 
-Use module-scoped aliases to avoid base-name collisions between packages: `userrepo`/`userdb`, `rolerepo`/`roledb`, etc.
+Base import path for all internal packages:
+`github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/<module>/…`

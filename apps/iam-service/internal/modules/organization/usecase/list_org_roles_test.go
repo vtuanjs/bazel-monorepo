@@ -25,7 +25,7 @@ func TestQuery_ListOrgRoles(t *testing.T) {
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    NewQuery(mockDB),
+			sut:    &query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -35,7 +35,7 @@ func TestQuery_ListOrgRoles(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.ListOrgRolesInput{Skip: 0, Limit: 10}
-		s.mockDB.EXPECT().ListOrgRoles(ctx, orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return(nil, errors.New("db error"))
+		s.mockDB.EXPECT().ListOrgRoles(ctx, gomock.Any(), orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return(nil, errors.New("db error"))
 		// act
 		rows, total, err := s.sut.ListOrgRoles(ctx, in)
 		// assert
@@ -49,8 +49,8 @@ func TestQuery_ListOrgRoles(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.ListOrgRolesInput{Skip: 0, Limit: 10}
-		s.mockDB.EXPECT().ListOrgRoles(ctx, orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return([]*orgdb.Role{{ID: "role-1"}}, nil)
-		s.mockDB.EXPECT().CountOrgRoles(ctx).Return(int64(0), errors.New("db error"))
+		s.mockDB.EXPECT().ListOrgRoles(ctx, gomock.Any(), orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return([]*orgdb.Role{{ID: "role-1"}}, nil)
+		s.mockDB.EXPECT().CountOrgRoles(ctx, gomock.Any()).Return(int64(0), errors.New("db error"))
 		// act
 		rows, total, err := s.sut.ListOrgRoles(ctx, in)
 		// assert
@@ -65,8 +65,8 @@ func TestQuery_ListOrgRoles(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.ListOrgRolesInput{Skip: 0, Limit: 10}
 		dbRows := []*orgdb.Role{{ID: "role-1"}}
-		s.mockDB.EXPECT().ListOrgRoles(ctx, orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return(dbRows, nil)
-		s.mockDB.EXPECT().CountOrgRoles(ctx).Return(int64(1), nil)
+		s.mockDB.EXPECT().ListOrgRoles(ctx, gomock.Any(), orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return(dbRows, nil)
+		s.mockDB.EXPECT().CountOrgRoles(ctx, gomock.Any()).Return(int64(1), nil)
 		// act
 		rows, total, err := s.sut.ListOrgRoles(ctx, in)
 		// assert

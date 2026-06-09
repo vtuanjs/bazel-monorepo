@@ -22,9 +22,3 @@ func New(db DBTX) *Queries {
 type Queries struct {
 	db DBTX
 }
-
-func (q *Queries) WithTx(tx pgx.Tx) *Queries {
-	return &Queries{
-		db: tx,
-	}
-}

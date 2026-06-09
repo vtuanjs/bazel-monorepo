@@ -16,6 +16,19 @@ paths: ["**/repository/queries/*.sql"]
 
 Always read the relevant schema files under `sql/schema.sql` first to verify exact table/column names and nullable columns.
 
+## Generated method signature
+
+Every generated querier method takes `db DBTX` as its **second parameter** (after `ctx`):
+
+```go
+// generated — do not edit
+func (q *Queries) GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrganizationByIDParams) (*Organization, error)
+func (q *Queries) ListOrganizations(ctx context.Context, db DBTX, arg ListOrganizationsParams) ([]*Organization, error)
+func (q *Queries) InsertOrganization(ctx context.Context, db DBTX, arg InsertOrganizationParams) (*Organization, error)
+```
+
+`DBTX` is implemented by both `*pgxpool.Pool` and `pgx.Tx`. Callers always resolve it via `getDB(ctx)` — never pass the pool directly. See `go-code-style.md` → [DB and transaction plumbing] for the full pattern.
+
 ## Query annotations
 
 ```sql
@@ -23,7 +36,7 @@ Always read the relevant schema files under `sql/schema.sql` first to verify exa
 ```
 
 - `:one` — returns `*T, error`; returns `nil, nil` on no rows (not an error — never check `pgx.ErrNoRows`)
-- `:many` — returns `[]T, error`
+- `:many` — returns `[]*T, error`
 - `:exec` — returns `error`
 - `:execresult` — returns `pgconn.CommandTag, error`
 

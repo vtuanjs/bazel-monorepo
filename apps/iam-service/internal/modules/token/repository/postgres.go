@@ -3,14 +3,26 @@ package repository
 import (
 	"context"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
+
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	tokendb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository/db"
 )
 
-type tokenRepo struct{ q tokendb.Querier }
+type tokenRepo struct {
+	db tokendb.DBTX
+	q  tokendb.Querier
+}
 
-func NewPostgres(q tokendb.Querier) *tokenRepo {
-	return &tokenRepo{q}
+func NewPostgres(db tokendb.DBTX) domain.TokenRepository {
+	return &tokenRepo{db: db, q: tokendb.New(db)}
+}
+
+func (r *tokenRepo) getDB(ctx context.Context) tokendb.DBTX {
+	if tx := transaction.TxFromCtx(ctx); tx != nil {
+		return tx
+	}
+	return r.db
 }
 
 func tokenToDomain(row *tokendb.GetTokenByJTIRow) *domain.Token {
@@ -29,7 +41,8 @@ func tokenToDomain(row *tokendb.GetTokenByJTIRow) *domain.Token {
 }
 
 func (r *tokenRepo) Save(ctx context.Context, t *domain.Token) error {
-	return r.q.UpsertToken(ctx, tokendb.UpsertTokenParams{
+	db := r.getDB(ctx)
+	return r.q.UpsertToken(ctx, db, tokendb.UpsertTokenParams{
 		ID:        t.ID,
 		UserID:    t.UserID,
 		Jti:       t.JTI,
@@ -40,7 +53,8 @@ func (r *tokenRepo) Save(ctx context.Context, t *domain.Token) error {
 }
 
 func (r *tokenRepo) FindByJTI(ctx context.Context, jti string) (*domain.Token, error) {
-	row, err := r.q.GetTokenByJTI(ctx, tokendb.GetTokenByJTIParams{Jti: jti})
+	db := r.getDB(ctx)
+	row, err := r.q.GetTokenByJTI(ctx, db, tokendb.GetTokenByJTIParams{Jti: jti})
 	if err != nil {
 		return nil, err
 	}
@@ -51,9 +65,11 @@ func (r *tokenRepo) FindByJTI(ctx context.Context, jti string) (*domain.Token, e
 }
 
 func (r *tokenRepo) RevokeAllForUser(ctx context.Context, userID string) error {
-	return r.q.RevokeAllUserTokens(ctx, tokendb.RevokeAllUserTokensParams{UserID: userID})
+	db := r.getDB(ctx)
+	return r.q.RevokeAllUserTokens(ctx, db, tokendb.RevokeAllUserTokensParams{UserID: userID})
 }
 
 func (r *tokenRepo) DeleteExpired(ctx context.Context) error {
-	return r.q.DeleteExpiredTokens(ctx)
+	db := r.getDB(ctx)
+	return r.q.DeleteExpiredTokens(ctx, db)
 }

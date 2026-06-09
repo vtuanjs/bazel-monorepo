@@ -9,10 +9,10 @@ import (
 )
 
 type Querier interface {
-	DeleteExpiredTokens(ctx context.Context) error
-	GetTokenByJTI(ctx context.Context, arg GetTokenByJTIParams) (*GetTokenByJTIRow, error)
-	RevokeAllUserTokens(ctx context.Context, arg RevokeAllUserTokensParams) error
-	UpsertToken(ctx context.Context, arg UpsertTokenParams) error
+	DeleteExpiredTokens(ctx context.Context, db DBTX) error
+	GetTokenByJTI(ctx context.Context, db DBTX, arg GetTokenByJTIParams) (*GetTokenByJTIRow, error)
+	RevokeAllUserTokens(ctx context.Context, db DBTX, arg RevokeAllUserTokensParams) error
+	UpsertToken(ctx context.Context, db DBTX, arg UpsertTokenParams) error
 }
 
 var _ Querier = (*Queries)(nil)

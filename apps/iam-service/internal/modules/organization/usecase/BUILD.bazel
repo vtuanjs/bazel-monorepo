@@ -27,7 +27,9 @@ go_library(
         "//apps/iam-service/internal/modules/organization/domain",
         "//apps/iam-service/internal/modules/organization/repository/db",
         "//libs/go/cserver",
+        "//libs/go/database",
         "//libs/go/errs",
+        "//libs/go/transaction",
     ],
 )
 

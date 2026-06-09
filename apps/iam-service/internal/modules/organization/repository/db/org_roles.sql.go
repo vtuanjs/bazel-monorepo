@@ -15,10 +15,10 @@ const countOrgRoles = `-- name: CountOrgRoles :one
 SELECT COUNT(*) FROM roles WHERE deleted_at IS NULL
 `
 
-func (q *Queries) CountOrgRoles(ctx context.Context) (int64, error) {
+func (q *Queries) CountOrgRoles(ctx context.Context, db DBTX) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgRoles")
 	defer span.End()
-	row := q.db.QueryRow(ctx, countOrgRoles)
+	row := db.QueryRow(ctx, countOrgRoles)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -49,10 +49,10 @@ type GetOrgRoleByIDParams struct {
 	ID string
 }
 
-func (q *Queries) GetOrgRoleByID(ctx context.Context, arg GetOrgRoleByIDParams) (*Role, error) {
+func (q *Queries) GetOrgRoleByID(ctx context.Context, db DBTX, arg GetOrgRoleByIDParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByID")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgRoleByID, arg.ID)
+	row := db.QueryRow(ctx, getOrgRoleByID, arg.ID)
 	var i Role
 	err := row.Scan(
 		&i.ID,
@@ -94,10 +94,10 @@ type GetOrgRoleByIDForWriteParams struct {
 	ID string
 }
 
-func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, arg GetOrgRoleByIDForWriteParams) (*Role, error) {
+func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, db DBTX, arg GetOrgRoleByIDForWriteParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByIDForWrite")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgRoleByIDForWrite, arg.ID)
+	row := db.QueryRow(ctx, getOrgRoleByIDForWrite, arg.ID)
 	var i Role
 	err := row.Scan(
 		&i.ID,
@@ -143,10 +143,10 @@ type InsertOrgRoleParams struct {
 	Description *string
 }
 
-func (q *Queries) InsertOrgRole(ctx context.Context, arg InsertOrgRoleParams) (*Role, error) {
+func (q *Queries) InsertOrgRole(ctx context.Context, db DBTX, arg InsertOrgRoleParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrgRole")
 	defer span.End()
-	row := q.db.QueryRow(ctx, insertOrgRole,
+	row := db.QueryRow(ctx, insertOrgRole,
 		arg.CreatedByID,
 		arg.Name,
 		arg.Group,
@@ -191,10 +191,10 @@ type ListOrgRolesParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListOrgRoles(ctx context.Context, arg ListOrgRolesParams) ([]*Role, error) {
+func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesParams) ([]*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgRoles")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listOrgRoles, arg.Limit, arg.Offset)
+	rows, err := db.Query(ctx, listOrgRoles, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -250,10 +250,10 @@ type SoftDeleteOrgRoleParams struct {
 	UpdatedByID *string
 }
 
-func (q *Queries) SoftDeleteOrgRole(ctx context.Context, arg SoftDeleteOrgRoleParams) (*Role, error) {
+func (q *Queries) SoftDeleteOrgRole(ctx context.Context, db DBTX, arg SoftDeleteOrgRoleParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgRole")
 	defer span.End()
-	row := q.db.QueryRow(ctx, softDeleteOrgRole, arg.ID, arg.UpdatedByID)
+	row := db.QueryRow(ctx, softDeleteOrgRole, arg.ID, arg.UpdatedByID)
 	var i Role
 	err := row.Scan(
 		&i.ID,
@@ -300,10 +300,10 @@ type UpdateOrgRoleParams struct {
 	UpdatedByID *string
 }
 
-func (q *Queries) UpdateOrgRole(ctx context.Context, arg UpdateOrgRoleParams) (*Role, error) {
+func (q *Queries) UpdateOrgRole(ctx context.Context, db DBTX, arg UpdateOrgRoleParams) (*Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgRole")
 	defer span.End()
-	row := q.db.QueryRow(ctx, updateOrgRole,
+	row := db.QueryRow(ctx, updateOrgRole,
 		arg.ID,
 		arg.Name,
 		arg.Description,

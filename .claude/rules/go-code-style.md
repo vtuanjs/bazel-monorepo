@@ -27,12 +27,12 @@ paths: ["**/*.go"]
 
 - Max 3 parameters per function (excluding `ctx` and `db`)
 - `ctx context.Context` — always first if present
-- `db database.Ext` — always second if present (optional)
+- `db DBTX` — always second if present (optional; see [DB and transaction plumbing](#db-and-transaction-plumbing))
 - If a function needs more than 3 business parameters, group them into an input struct:
 
 ```go
 // wrong — too many parameters
-func (s *svc) CreateItem(ctx context.Context, db database.Ext, id, name, status string, order int) error
+func (s *svc) CreateItem(ctx context.Context, db DBTX, id, name, status string, order int) error
 
 // correct — grouped into input struct
 type CreateItemInput struct {
@@ -42,7 +42,7 @@ type CreateItemInput struct {
     Order  int
 }
 
-func (s *svc) CreateItem(ctx context.Context, db database.Ext, input CreateItemInput) error
+func (s *svc) CreateItem(ctx context.Context, db DBTX, input CreateItemInput) error
 ```
 
 - Simple scalar outputs don't need wrapping; only inputs follow this rule
@@ -88,31 +88,44 @@ func (c *command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleI
 
 ### Usecase structs are private; constructors return domain port interfaces
 
-`Command` and `Query` structs are unexported (`command`, `query`). Their constructors return the corresponding domain port interface so external packages never depend on the concrete type:
+`Command` and `Query` structs are unexported (`command`, `query`). Both hold a `db *pgxpool.Pool` for transaction support. Their constructors return the corresponding domain port interface so external packages never depend on the concrete type:
 
 ```go
 // usecase/abtraction.go
-type command struct{ repo domain.OrgRepository }
-type query   struct{ db   orgdb.Querier }
+type command struct {
+    db   *pgxpool.Pool
+    repo domain.OrgRepository
+}
+type query struct {
+    db      *pgxpool.Pool
+    querier orgdb.Querier
+}
 
-func NewCommand(repo domain.OrgRepository) domain.OrgCommandPort { return &command{repo: repo} }
-func NewQuery(db orgdb.Querier)            domain.OrgQueryPort   { return &query{db: db} }
+func NewCommand(db *pgxpool.Pool, repo domain.OrgRepository) domain.OrgCommandPort {
+    return &command{db: db, repo: repo}
+}
+func NewQuery(db *pgxpool.Pool) domain.OrgQueryPort {
+    return &query{db: db, querier: orgdb.New(db)}
+}
 
 // wrong — exported struct leaks the concrete type
 type Command struct{ repo domain.OrgRepository }
 func NewCommand(repo domain.OrgRepository) *Command { return &Command{repo: repo} }
 ```
 
+For usecases that call sqlc `db/Querier` directly (query path), add a `getDB` helper to resolve the active transaction or fall back to the pool — see [DB and transaction plumbing](#db-and-transaction-plumbing).
+
 ### Read path — call `db/` Querier directly
 
 For queries, usecases call the sqlc-generated `db/Querier` directly. Do not route reads through `repository/postgres.go` — the extra indirection adds no value for reads.
 
-Query methods must return domain types, not orgdb types. Add mapper functions in `usecase/mapper.go` to convert:
+Query methods must return domain types, not orgdb types. Add mapper functions in `usecase/mapper.go` to convert. Always resolve the active DB connection via `getDB` before calling the querier:
 
 ```go
 // usecase/get_organization.go
 func (q *query) GetOrganization(ctx context.Context, id string) (*domain.Organization, error) {
-    row, err := q.db.GetOrganizationByID(ctx, orgdb.GetOrganizationByIDParams{ID: id})
+    db := q.getDB(ctx)
+    row, err := q.querier.GetOrganizationByID(ctx, db, orgdb.GetOrganizationByIDParams{ID: id})
     // ...
     return orgToDomain(row), nil
 }
@@ -140,23 +153,28 @@ The concrete implementation lives in `repository/postgres.go` — pgx types are 
 
 ### Constructor returns the domain interface
 
-`NewPostgres` returns `domain.<Module>Repository`, not the concrete `*orgRepo`. This keeps the concrete type fully hidden and prevents callers from depending on it:
+`NewPostgres` accepts a `DBTX` (the module's `db/` package interface, satisfied by both `*pgxpool.Pool` and `pgx.Tx`) and returns `domain.<Module>Repository`. This keeps the concrete type fully hidden and allows the repo to participate in the transaction pattern:
 
 ```go
 import orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 
-type orgRepo struct{ q orgdb.Querier }
+type orgRepo struct {
+    db orgdb.DBTX
+    q  orgdb.Querier
+}
 
-func NewPostgres(q orgdb.Querier) domain.OrgRepository { return &orgRepo{q} }
+func NewPostgres(db orgdb.DBTX) domain.OrgRepository {
+    return &orgRepo{db: db, q: orgdb.New(db)}
+}
 
 // wrong — returns concrete type, leaks internal struct
-func NewPostgres(q orgdb.Querier) *orgRepo { return &orgRepo{q} }
+func NewPostgres(db orgdb.DBTX) *orgRepo { return &orgRepo{db: db, q: orgdb.New(db)} }
 ```
 
-The repo struct holds an `orgdb.Querier` field (module-aliased to avoid collision with the `db database.Ext` parameter). Never instantiate with a bare struct literal — the querier field stays nil and panics:
+Repo methods resolve the active DB connection via `getDB` before calling the querier — see [DB and transaction plumbing](#db-and-transaction-plumbing). Never instantiate with a bare struct literal — the fields stay nil and panic:
 
 ```go
-// wrong — leaves q nil
+// wrong — leaves db and q nil
 repo := &orgRepo{}
 ```
 
@@ -201,7 +219,7 @@ Always prefer these shared packages over rolling your own. Import path prefix: `
 | `chunk` | `Of[T](s, n)` | Split slices into chunks of size n |
 | `crypto` | `Hash(plain)`, `Verify(plain, hash)` | bcrypt password hashing |
 | `cserver` | `SetAuthClaims`, `UserIDFromCtx`, `OrgIDFromCtx`, `RequestIDFromCtx` | Store/retrieve auth + request metadata in context |
-| `database` | `Connect(ctx, cfg)`, `LoadConfig()`, `IsUniqueViolation(err)` | pgx connection pool + error helpers |
+| `database` | `Connect(ctx, cfg)`, `LoadConfig()`, `IsUniqueViolation(err)`, `DBTX`, `DBPool`, `ErrNoRows` | pgx connection pool, error helpers, and re-exported pgx types (see two-level DBTX design) |
 | `errs` | `NewXxxError()`, `Check()`, `IsCode()`, `IsKey()` | Typed error codes (see below) |
 | `jwt` | `GenerateAccessToken`, `GenerateRefreshToken`, `ParseJTI` | HMAC-SHA256 JWT with access/refresh distinction |
 | `must` | `Must[T](v, err)`, `OK(err)` | Panic helpers for init/startup code only |
@@ -225,9 +243,130 @@ Use `errs.Check(err)` to unwrap, `errs.IsCode(err, code)` to test by code, `errs
 
 ### Transaction pattern (`transaction`)
 
-`transaction.WithTx` reuses an existing `*sql.Tx` from context (no nesting) and retries on serialization failures (`40001`) and deadlocks (`40P01`) up to 3 times. Use `transaction.TxFromCtx(ctx)` inside handlers that need the active transaction.
+`transaction.WithTx` starts a `pgx.Tx`, stores it in context via `SetTx`, runs the callback, and commits or rolls back. It retries on serialization failures (`40001`) and deadlocks (`40P01`) up to 3 times. Use `transaction.TxFromCtx(ctx)` inside handlers that need the active transaction. See [DB and transaction plumbing](#db-and-transaction-plumbing) for the full pattern.
 
 ### Context values (`cserver`)
 
 Setters return a new `context.Context`; getters return zero values on a miss — never panic. Use `cserver.UserIDFromCtx(ctx)` inside usecases (never in transport) to read the actor identity.
+
+## DB and transaction plumbing
+
+### Never import pgx or pgxpool directly in app code
+
+App code (service packages under `apps/`) must not import `github.com/jackc/pgx/v5` or `github.com/jackc/pgx/v5/pgxpool` directly. Use the re-exported types from `libs/go/database` instead:
+
+| Need | Use | Not |
+|---|---|---|
+| Pool type | `*database.DBPool` | `*pgxpool.Pool` |
+| Transaction type (context / suite) | `database.DBTX` | `pgx.Tx` |
+| No-rows sentinel | `database.ErrNoRows` | `pgx.ErrNoRows` |
+
+Only `libs/go/database` and `libs/go/transaction` import pgx packages directly.
+
+### Two-level DBTX design
+
+There are two different DBTX-shaped interfaces in play — do not confuse them:
+
+**`database.DBTX`** (in `libs/go/database`) — embeds the full `pgx.Tx` interface, so only actual transactions implement it. Used to type context-stored transactions (`transaction.SetTx` / `TxFromCtx`) and the `Tx` field in test suites. `*database.DBPool` does **not** satisfy this interface.
+
+**`<module>db.DBTX`** (sqlc-generated, e.g. `orgdb.DBTX`) — only requires `Exec`, `Query`, `QueryRow`. Both `*database.DBPool` and `database.DBTX` satisfy this minimal interface. This is the type used in `NewPostgres`, repo struct fields, and `getDB` return values.
+
+```
+                         satisfies orgdb.DBTX?   satisfies database.DBTX?
+*database.DBPool            ✓                          ✗
+database.DBTX               ✓                          ✓
+```
+
+All sqlc-generated querier methods take `db <module>db.DBTX` as their second parameter.
+
+### The `getDB` helper
+
+Every struct that calls sqlc querier methods directly must have a `getDB` helper. It returns the active transaction from context if one exists, otherwise falls back to the pool/DBTX field:
+
+```go
+func (r *orgRepo) getDB(ctx context.Context) orgdb.DBTX {
+    if tx := transaction.TxFromCtx(ctx); tx != nil {
+        return tx
+    }
+    return r.db
+}
+```
+
+Add this method to:
+- **Postgres repo structs** — when any method calls `r.q.SomeMethod(ctx, db, ...)`
+- **Usecase query structs** — when any query method calls the querier directly (read path)
+- **Usecase command structs** — when any method calls the querier directly (not via the repo interface)
+
+### Repo struct layout
+
+```go
+type orgRepo struct {
+    db orgdb.DBTX    // pool passed at construction; overridden by tx at call time
+    q  orgdb.Querier // created once via orgdb.New(db) in NewPostgres
+}
+
+// Accept orgdb.DBTX (the module-local alias); *database.DBPool satisfies it.
+func NewPostgres(db orgdb.DBTX) domain.OrgRepository {
+    return &orgRepo{db: db, q: orgdb.New(db)}
+}
+
+func (r *orgRepo) CreateOrganization(ctx context.Context, input domain.CreateOrganizationInput) (*domain.Organization, error) {
+    db := r.getDB(ctx)
+    row, err := r.q.InsertOrganization(ctx, db, orgdb.InsertOrganizationParams{...})
+    // ...
+}
+```
+
+### Usecase struct layout
+
+```go
+type command struct {
+    db   *pgxpool.Pool
+    repo domain.OrgRepository
+}
+
+// Starting a transaction in a command usecase:
+func (c *command) TransferMember(ctx context.Context, ...) error {
+    return transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
+        // repo methods called with txCtx automatically use the tx via getDB
+        if _, err := c.repo.DeleteOrgMember(txCtx, ...); err != nil {
+            return err
+        }
+        _, err := c.repo.CreateOrgMember(txCtx, ...)
+        return err
+    })
+}
+```
+
+### Test isolation
+
+Integration tests store a per-test transaction in context via `transaction.SetTx` so all repo calls automatically use it and roll back after the test. The suite's `Tx` field is typed as `database.DBTX`:
+
+```go
+// testutil/suite.go
+s.Ctx = transaction.SetTx(s.Ctx, tx)  // tx is database.DBTX
+
+// integration test setup — pass the pool, not the tx
+repo := userrepo.NewPostgres(s.Pool)
+cmd  := NewCommand(s.Pool, repo)
+// calls inside the test use s.Ctx, which carries the tx → automatic rollback
+```
+
+In **unit tests** (mocks), construct the struct directly and skip `db`:
+
+```go
+newSuite := func(ctrl *gomock.Controller) *testSuite {
+    mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
+    return &testSuite{
+        sut:      &command{repo: mockRepo},  // db is nil — no WithTx in unit tests
+        mockRepo: mockRepo,
+    }
+}
+```
+
+For query unit tests that mock the `Querier`, use `gomock.Any()` for the `db` argument since the pool is nil and the exact value doesn't matter:
+
+```go
+s.mockDB.EXPECT().GetOrganizationByID(ctx, gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(row, nil)
+```
 

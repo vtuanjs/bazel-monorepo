@@ -14,5 +14,6 @@ go_library(
     deps = [
         "//apps/iam-service/internal/modules/org_config/domain",
         "//libs/go/cserver",
+        "//libs/go/database",
     ],
 )

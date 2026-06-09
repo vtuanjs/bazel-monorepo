@@ -3,15 +3,27 @@ package repository
 import (
 	"context"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
+
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
-	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-type ocRepo struct{ q ocdb.Querier }
+type ocRepo struct {
+	db ocdb.DBTX
+	q  ocdb.Querier
+}
 
-func NewPostgres(q ocdb.Querier) domain.OrgConfigRepository {
-	return &ocRepo{q}
+func NewPostgres(db ocdb.DBTX) domain.OrgConfigRepository {
+	return &ocRepo{db: db, q: ocdb.New(db)}
+}
+
+func (r *ocRepo) getDB(ctx context.Context) ocdb.DBTX {
+	if tx := transaction.TxFromCtx(ctx); tx != nil {
+		return tx
+	}
+	return r.db
 }
 
 // ── helpers ────────────────────────────────────────────────────────
@@ -53,7 +65,8 @@ func toOrgConfigDomain(row *ocdb.OrgConfig, keyName string) *domain.OrgConfig {
 // ── Repository implementation ──────────────────────────────────────
 
 func (r *ocRepo) GetConfigKeyByName(ctx context.Context, name string) (*domain.ConfigKey, error) {
-	row, err := r.q.GetConfigKeyByName(ctx, ocdb.GetConfigKeyByNameParams{Name: name})
+	db := r.getDB(ctx)
+	row, err := r.q.GetConfigKeyByName(ctx, db, ocdb.GetConfigKeyByNameParams{Name: name})
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +77,8 @@ func (r *ocRepo) GetConfigKeyByName(ctx context.Context, name string) (*domain.C
 }
 
 func (r *ocRepo) UpsertOrgConfig(ctx context.Context, input domain.SetOrgConfigInput, keyID string) (*domain.OrgConfig, error) {
-	row, err := r.q.UpsertOrgConfig(ctx, ocdb.UpsertOrgConfigParams{
+	db := r.getDB(ctx)
+	row, err := r.q.UpsertOrgConfig(ctx, db, ocdb.UpsertOrgConfigParams{
 		OrgID:       input.OrgID,
 		KeyID:       keyID,
 		Value:       input.Value,
@@ -80,7 +94,8 @@ func (r *ocRepo) UpsertOrgConfig(ctx context.Context, input domain.SetOrgConfigI
 }
 
 func (r *ocRepo) SoftDeleteOrgConfig(ctx context.Context, orgID, key, deletedByID string) (*domain.OrgConfig, error) {
-	row, err := r.q.SoftDeleteOrgConfig(ctx, ocdb.SoftDeleteOrgConfigParams{
+	db := r.getDB(ctx)
+	row, err := r.q.SoftDeleteOrgConfig(ctx, db, ocdb.SoftDeleteOrgConfigParams{
 		OrgID:       orgID,
 		Name:        key,
 		UpdatedByID: ptrString(deletedByID),
@@ -95,7 +110,8 @@ func (r *ocRepo) SoftDeleteOrgConfig(ctx context.Context, orgID, key, deletedByI
 }
 
 func (r *ocRepo) GetByOrgAndKey(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
-	row, err := r.q.GetOrgConfigByKeyName(ctx, ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: key})
+	db := r.getDB(ctx)
+	row, err := r.q.GetOrgConfigByKeyName(ctx, db, ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: key})
 	if err != nil {
 		return nil, err
 	}
@@ -118,11 +134,12 @@ func (r *ocRepo) GetByOrgAndKey(ctx context.Context, orgID, key string) (*domain
 }
 
 func (r *ocRepo) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
+	db := r.getDB(ctx)
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := r.q.ListOrgConfigs(ctx, ocdb.ListOrgConfigsParams{
+	rows, err := r.q.ListOrgConfigs(ctx, db, ocdb.ListOrgConfigsParams{
 		OrgID:  input.OrgID,
 		Limit:  limit,
 		Offset: int32(input.Skip),
@@ -130,7 +147,7 @@ func (r *ocRepo) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigs
 	if err != nil {
 		return nil, err
 	}
-	total, err := r.q.CountOrgConfigs(ctx, ocdb.CountOrgConfigsParams{OrgID: input.OrgID})
+	total, err := r.q.CountOrgConfigs(ctx, db, ocdb.CountOrgConfigsParams{OrgID: input.OrgID})
 	if err != nil {
 		return nil, err
 	}

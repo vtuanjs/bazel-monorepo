@@ -8,11 +8,12 @@ import (
 )
 
 func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) ([]*domain.OrgMember, int64, error) {
+	db := q.getDB(ctx)
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := q.db.ListOrgMembers(ctx, orgdb.ListOrgMembersParams{
+	rows, err := q.querier.ListOrgMembers(ctx, db, orgdb.ListOrgMembersParams{
 		OrgID:  input.OrgID,
 		Limit:  limit,
 		Offset: int32(input.Skip),
@@ -20,7 +21,7 @@ func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersI
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := q.db.CountOrgMembers(ctx, orgdb.CountOrgMembersParams{OrgID: input.OrgID})
+	total, err := q.querier.CountOrgMembers(ctx, db, orgdb.CountOrgMembersParams{OrgID: input.OrgID})
 	if err != nil {
 		return nil, 0, err
 	}

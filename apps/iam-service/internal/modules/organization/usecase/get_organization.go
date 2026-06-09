@@ -9,7 +9,8 @@ import (
 )
 
 func (q *query) GetOrganization(ctx context.Context, id string) (*domain.Organization, error) {
-	row, err := q.db.GetOrganizationByID(ctx, orgdb.GetOrganizationByIDParams{ID: id})
+	db := q.getDB(ctx)
+	row, err := q.querier.GetOrganizationByID(ctx, db, orgdb.GetOrganizationByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}

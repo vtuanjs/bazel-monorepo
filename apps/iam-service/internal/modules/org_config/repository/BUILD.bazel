@@ -9,5 +9,6 @@ go_library(
         "//apps/iam-service/internal/modules/org_config/domain",
         "//apps/iam-service/internal/modules/org_config/repository/db",
         "//libs/go/errs",
+        "//libs/go/transaction",
     ],
 )

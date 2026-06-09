@@ -9,15 +9,15 @@ import (
 )
 
 type Querier interface {
-	CountFeatureFlags(ctx context.Context) (int64, error)
-	DeleteFeatureFlagOrg(ctx context.Context, arg DeleteFeatureFlagOrgParams) error
-	ExistsFeatureFlagOrg(ctx context.Context, arg ExistsFeatureFlagOrgParams) (bool, error)
-	GetFeatureFlagByID(ctx context.Context, arg GetFeatureFlagByIDParams) (*FeatureFlag, error)
-	GetFeatureFlagByName(ctx context.Context, arg GetFeatureFlagByNameParams) (*FeatureFlag, error)
-	InsertFeatureFlagOrg(ctx context.Context, arg InsertFeatureFlagOrgParams) error
-	ListFeatureFlags(ctx context.Context, arg ListFeatureFlagsParams) ([]*FeatureFlag, error)
-	ListOrgsByFlagID(ctx context.Context, arg ListOrgsByFlagIDParams) ([]string, error)
-	UpdateFeatureFlag(ctx context.Context, arg UpdateFeatureFlagParams) (*FeatureFlag, error)
+	CountFeatureFlags(ctx context.Context, db DBTX) (int64, error)
+	DeleteFeatureFlagOrg(ctx context.Context, db DBTX, arg DeleteFeatureFlagOrgParams) error
+	ExistsFeatureFlagOrg(ctx context.Context, db DBTX, arg ExistsFeatureFlagOrgParams) (bool, error)
+	GetFeatureFlagByID(ctx context.Context, db DBTX, arg GetFeatureFlagByIDParams) (*FeatureFlag, error)
+	GetFeatureFlagByName(ctx context.Context, db DBTX, arg GetFeatureFlagByNameParams) (*FeatureFlag, error)
+	InsertFeatureFlagOrg(ctx context.Context, db DBTX, arg InsertFeatureFlagOrgParams) error
+	ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeatureFlagsParams) ([]*FeatureFlag, error)
+	ListOrgsByFlagID(ctx context.Context, db DBTX, arg ListOrgsByFlagIDParams) ([]string, error)
+	UpdateFeatureFlag(ctx context.Context, db DBTX, arg UpdateFeatureFlagParams) (*FeatureFlag, error)
 }
 
 var _ Querier = (*Queries)(nil)

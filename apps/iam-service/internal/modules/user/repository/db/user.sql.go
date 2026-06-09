@@ -32,11 +32,11 @@ type CountUsersParams struct {
 	Locked    *bool
 }
 
-func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
+func (q *Queries) CountUsers(ctx context.Context, db DBTX, arg CountUsersParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountUsers")
 	defer span.End()
 	dynQuery, dynArgs := _countUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked})
-	row := q.db.QueryRow(ctx, dynQuery, dynArgs...)
+	row := db.QueryRow(ctx, dynQuery, dynArgs...)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -53,10 +53,10 @@ type DeleteUserParams struct {
 	ID string
 }
 
-func (q *Queries) DeleteUser(ctx context.Context, arg DeleteUserParams) error {
+func (q *Queries) DeleteUser(ctx context.Context, db DBTX, arg DeleteUserParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteUser")
 	defer span.End()
-	_, err := q.db.Exec(ctx, deleteUser, arg.ID)
+	_, err := db.Exec(ctx, deleteUser, arg.ID)
 	return err
 }
 
@@ -97,10 +97,10 @@ type GetUserByEmailRow struct {
 	UpdatedByID        *string
 }
 
-func (q *Queries) GetUserByEmail(ctx context.Context, arg GetUserByEmailParams) (*GetUserByEmailRow, error) {
+func (q *Queries) GetUserByEmail(ctx context.Context, db DBTX, arg GetUserByEmailParams) (*GetUserByEmailRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByEmail")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getUserByEmail, arg.Email)
+	row := db.QueryRow(ctx, getUserByEmail, arg.Email)
 	var i GetUserByEmailRow
 	err := row.Scan(
 		&i.ID,
@@ -168,10 +168,10 @@ type GetUserByIDRow struct {
 	UpdatedByID        *string
 }
 
-func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (*GetUserByIDRow, error) {
+func (q *Queries) GetUserByID(ctx context.Context, db DBTX, arg GetUserByIDParams) (*GetUserByIDRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByID")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getUserByID, arg.ID)
+	row := db.QueryRow(ctx, getUserByID, arg.ID)
 	var i GetUserByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -229,10 +229,10 @@ type InsertUserParams struct {
 	CreatedByID        *string
 }
 
-func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
+func (q *Queries) InsertUser(ctx context.Context, db DBTX, arg InsertUserParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.InsertUser")
 	defer span.End()
-	_, err := q.db.Exec(ctx, insertUser,
+	_, err := db.Exec(ctx, insertUser,
 		arg.ID,
 		arg.Email,
 		arg.Password,
@@ -300,11 +300,11 @@ type ListUsersRow struct {
 	UpdatedByID        *string
 }
 
-func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]*ListUsersRow, error) {
+func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]*ListUsersRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListUsers")
 	defer span.End()
 	dynQuery, dynArgs := _listUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked, arg.Off, arg.Lmt})
-	rows, err := q.db.Query(ctx, dynQuery, dynArgs...)
+	rows, err := db.Query(ctx, dynQuery, dynArgs...)
 	if err != nil {
 		return nil, err
 	}
@@ -368,10 +368,10 @@ type UpdateUserParams struct {
 	ID                 string
 }
 
-func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
+func (q *Queries) UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateUser")
 	defer span.End()
-	_, err := q.db.Exec(ctx, updateUser,
+	_, err := db.Exec(ctx, updateUser,
 		arg.Name,
 		arg.Salutation,
 		arg.FirstName,

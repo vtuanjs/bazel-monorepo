@@ -19,10 +19,10 @@ type CountOrgMembersParams struct {
 	OrgID string
 }
 
-func (q *Queries) CountOrgMembers(ctx context.Context, arg CountOrgMembersParams) (int64, error) {
+func (q *Queries) CountOrgMembers(ctx context.Context, db DBTX, arg CountOrgMembersParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgMembers")
 	defer span.End()
-	row := q.db.QueryRow(ctx, countOrgMembers, arg.OrgID)
+	row := db.QueryRow(ctx, countOrgMembers, arg.OrgID)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -58,10 +58,10 @@ type GetOrgMemberByIDParams struct {
 	OrgID string
 }
 
-func (q *Queries) GetOrgMemberByID(ctx context.Context, arg GetOrgMemberByIDParams) (*OrgMember, error) {
+func (q *Queries) GetOrgMemberByID(ctx context.Context, db DBTX, arg GetOrgMemberByIDParams) (*OrgMember, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByID")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgMemberByID, arg.ID, arg.OrgID)
+	row := db.QueryRow(ctx, getOrgMemberByID, arg.ID, arg.OrgID)
 	var i OrgMember
 	err := row.Scan(
 		&i.ID,
@@ -111,10 +111,10 @@ type GetOrgMemberByIDForWriteParams struct {
 	OrgID string
 }
 
-func (q *Queries) GetOrgMemberByIDForWrite(ctx context.Context, arg GetOrgMemberByIDForWriteParams) (*OrgMember, error) {
+func (q *Queries) GetOrgMemberByIDForWrite(ctx context.Context, db DBTX, arg GetOrgMemberByIDForWriteParams) (*OrgMember, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByIDForWrite")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgMemberByIDForWrite, arg.ID, arg.OrgID)
+	row := db.QueryRow(ctx, getOrgMemberByIDForWrite, arg.ID, arg.OrgID)
 	var i OrgMember
 	err := row.Scan(
 		&i.ID,
@@ -164,10 +164,10 @@ type GetOrgMemberByUserAndOrgParams struct {
 	OrgID  string
 }
 
-func (q *Queries) GetOrgMemberByUserAndOrg(ctx context.Context, arg GetOrgMemberByUserAndOrgParams) (*OrgMember, error) {
+func (q *Queries) GetOrgMemberByUserAndOrg(ctx context.Context, db DBTX, arg GetOrgMemberByUserAndOrgParams) (*OrgMember, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByUserAndOrg")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgMemberByUserAndOrg, arg.UserID, arg.OrgID)
+	row := db.QueryRow(ctx, getOrgMemberByUserAndOrg, arg.UserID, arg.OrgID)
 	var i OrgMember
 	err := row.Scan(
 		&i.ID,
@@ -221,10 +221,10 @@ type InsertOrgMemberParams struct {
 	IsMainContact *bool
 }
 
-func (q *Queries) InsertOrgMember(ctx context.Context, arg InsertOrgMemberParams) (*OrgMember, error) {
+func (q *Queries) InsertOrgMember(ctx context.Context, db DBTX, arg InsertOrgMemberParams) (*OrgMember, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrgMember")
 	defer span.End()
-	row := q.db.QueryRow(ctx, insertOrgMember,
+	row := db.QueryRow(ctx, insertOrgMember,
 		arg.CreatedByID,
 		arg.OrgID,
 		arg.UserID,
@@ -279,10 +279,10 @@ type ListOrgMembersParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListOrgMembers(ctx context.Context, arg ListOrgMembersParams) ([]*OrgMember, error) {
+func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]*OrgMember, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgMembers")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listOrgMembers, arg.OrgID, arg.Limit, arg.Offset)
+	rows, err := db.Query(ctx, listOrgMembers, arg.OrgID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -346,10 +346,10 @@ type SoftDeleteOrgMemberParams struct {
 	UpdatedByID *string
 }
 
-func (q *Queries) SoftDeleteOrgMember(ctx context.Context, arg SoftDeleteOrgMemberParams) (*OrgMember, error) {
+func (q *Queries) SoftDeleteOrgMember(ctx context.Context, db DBTX, arg SoftDeleteOrgMemberParams) (*OrgMember, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgMember")
 	defer span.End()
-	row := q.db.QueryRow(ctx, softDeleteOrgMember, arg.ID, arg.OrgID, arg.UpdatedByID)
+	row := db.QueryRow(ctx, softDeleteOrgMember, arg.ID, arg.OrgID, arg.UpdatedByID)
 	var i OrgMember
 	err := row.Scan(
 		&i.ID,
@@ -406,10 +406,10 @@ type UpdateOrgMemberParams struct {
 	UpdatedByID   *string
 }
 
-func (q *Queries) UpdateOrgMember(ctx context.Context, arg UpdateOrgMemberParams) (*OrgMember, error) {
+func (q *Queries) UpdateOrgMember(ctx context.Context, db DBTX, arg UpdateOrgMemberParams) (*OrgMember, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgMember")
 	defer span.End()
-	row := q.db.QueryRow(ctx, updateOrgMember,
+	row := db.QueryRow(ctx, updateOrgMember,
 		arg.ID,
 		arg.OrgID,
 		arg.RoleID,

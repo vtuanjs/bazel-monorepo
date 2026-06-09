@@ -16,10 +16,10 @@ const deleteExpiredTokens = `-- name: DeleteExpiredTokens :exec
 DELETE FROM tokens WHERE expires_at < NOW()
 `
 
-func (q *Queries) DeleteExpiredTokens(ctx context.Context) error {
+func (q *Queries) DeleteExpiredTokens(ctx context.Context, db DBTX) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteExpiredTokens")
 	defer span.End()
-	_, err := q.db.Exec(ctx, deleteExpiredTokens)
+	_, err := db.Exec(ctx, deleteExpiredTokens)
 	return err
 }
 
@@ -44,10 +44,10 @@ type GetTokenByJTIRow struct {
 	CreatedAt time.Time
 }
 
-func (q *Queries) GetTokenByJTI(ctx context.Context, arg GetTokenByJTIParams) (*GetTokenByJTIRow, error) {
+func (q *Queries) GetTokenByJTI(ctx context.Context, db DBTX, arg GetTokenByJTIParams) (*GetTokenByJTIRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetTokenByJTI")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getTokenByJTI, arg.Jti)
+	row := db.QueryRow(ctx, getTokenByJTI, arg.Jti)
 	var i GetTokenByJTIRow
 	err := row.Scan(
 		&i.ID,
@@ -73,10 +73,10 @@ type RevokeAllUserTokensParams struct {
 	UserID string
 }
 
-func (q *Queries) RevokeAllUserTokens(ctx context.Context, arg RevokeAllUserTokensParams) error {
+func (q *Queries) RevokeAllUserTokens(ctx context.Context, db DBTX, arg RevokeAllUserTokensParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.RevokeAllUserTokens")
 	defer span.End()
-	_, err := q.db.Exec(ctx, revokeAllUserTokens, arg.UserID)
+	_, err := db.Exec(ctx, revokeAllUserTokens, arg.UserID)
 	return err
 }
 
@@ -96,10 +96,10 @@ type UpsertTokenParams struct {
 	RevokedAt *time.Time
 }
 
-func (q *Queries) UpsertToken(ctx context.Context, arg UpsertTokenParams) error {
+func (q *Queries) UpsertToken(ctx context.Context, db DBTX, arg UpsertTokenParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpsertToken")
 	defer span.End()
-	_, err := q.db.Exec(ctx, upsertToken,
+	_, err := db.Exec(ctx, upsertToken,
 		arg.ID,
 		arg.UserID,
 		arg.Jti,

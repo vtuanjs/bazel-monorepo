@@ -103,6 +103,7 @@ sql:
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
           emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
 
   - schema: sql/schema.sql
     queries: internal/modules/role/repository/queries
@@ -131,6 +132,7 @@ sql:
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
           emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
 
   - schema: sql/schema.sql
     queries: internal/modules/token/repository/queries
@@ -159,6 +161,7 @@ sql:
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
           emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
 
   - schema: sql/schema.sql
     queries: internal/modules/user/repository/queries
@@ -187,6 +190,7 @@ sql:
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
           emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
 
   - schema: sql/schema.sql
     queries: internal/modules/feature_flag/repository/queries
@@ -215,6 +219,7 @@ sql:
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
           emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
 
   - schema: sql/schema.sql
     queries: internal/modules/org_config/repository/queries
@@ -243,5 +248,6 @@ sql:
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
           emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
 
 

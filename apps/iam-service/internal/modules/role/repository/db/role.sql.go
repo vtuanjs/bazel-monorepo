@@ -20,10 +20,10 @@ type DeleteRoleParams struct {
 	ID string
 }
 
-func (q *Queries) DeleteRole(ctx context.Context, arg DeleteRoleParams) error {
+func (q *Queries) DeleteRole(ctx context.Context, db DBTX, arg DeleteRoleParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteRole")
 	defer span.End()
-	_, err := q.db.Exec(ctx, deleteRole, arg.ID)
+	_, err := db.Exec(ctx, deleteRole, arg.ID)
 	return err
 }
 
@@ -48,10 +48,10 @@ type GetRoleByIDRow struct {
 	UpdatedAt   *time.Time
 }
 
-func (q *Queries) GetRoleByID(ctx context.Context, arg GetRoleByIDParams) (*GetRoleByIDRow, error) {
+func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParams) (*GetRoleByIDRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByID")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getRoleByID, arg.ID)
+	row := db.QueryRow(ctx, getRoleByID, arg.ID)
 	var i GetRoleByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -88,10 +88,10 @@ type GetRoleByNameRow struct {
 	UpdatedAt   *time.Time
 }
 
-func (q *Queries) GetRoleByName(ctx context.Context, arg GetRoleByNameParams) (*GetRoleByNameRow, error) {
+func (q *Queries) GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameParams) (*GetRoleByNameRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByName")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getRoleByName, arg.Name)
+	row := db.QueryRow(ctx, getRoleByName, arg.Name)
 	var i GetRoleByNameRow
 	err := row.Scan(
 		&i.ID,
@@ -118,10 +118,10 @@ type InsertRoleParams struct {
 	Description *string
 }
 
-func (q *Queries) InsertRole(ctx context.Context, arg InsertRoleParams) error {
+func (q *Queries) InsertRole(ctx context.Context, db DBTX, arg InsertRoleParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.InsertRole")
 	defer span.End()
-	_, err := q.db.Exec(ctx, insertRole,
+	_, err := db.Exec(ctx, insertRole,
 		arg.ID,
 		arg.Name,
 		arg.Group,
@@ -146,10 +146,10 @@ type ListRolesRow struct {
 	UpdatedAt   *time.Time
 }
 
-func (q *Queries) ListRoles(ctx context.Context) ([]*ListRolesRow, error) {
+func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListRoles")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listRoles)
+	rows, err := db.Query(ctx, listRoles)
 	if err != nil {
 		return nil, err
 	}
@@ -185,9 +185,9 @@ type UpdateRoleParams struct {
 	Description *string
 }
 
-func (q *Queries) UpdateRole(ctx context.Context, arg UpdateRoleParams) error {
+func (q *Queries) UpdateRole(ctx context.Context, db DBTX, arg UpdateRoleParams) error {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateRole")
 	defer span.End()
-	_, err := q.db.Exec(ctx, updateRole, arg.ID, arg.Name, arg.Description)
+	_, err := db.Exec(ctx, updateRole, arg.ID, arg.Name, arg.Description)
 	return err
 }

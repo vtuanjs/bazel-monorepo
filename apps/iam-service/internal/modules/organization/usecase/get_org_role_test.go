@@ -25,7 +25,7 @@ func TestQuery_GetOrgRole(t *testing.T) {
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    NewQuery(mockDB),
+			sut:    &query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -34,7 +34,7 @@ func TestQuery_GetOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockDB.EXPECT().GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: "role-1"}).Return(nil, errors.New("db error"))
+		s.mockDB.EXPECT().GetOrgRoleByID(ctx, gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.GetOrgRole(ctx, "org-1", "role-1")
 		// assert
@@ -46,7 +46,7 @@ func TestQuery_GetOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockDB.EXPECT().GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: "role-1"}).Return(nil, nil)
+		s.mockDB.EXPECT().GetOrgRoleByID(ctx, gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).Return(nil, nil)
 		// act
 		out, err := s.sut.GetOrgRole(ctx, "org-1", "role-1")
 		// assert
@@ -59,7 +59,7 @@ func TestQuery_GetOrgRole(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		row := &orgdb.Role{ID: "role-1", Name: "Admin"}
-		s.mockDB.EXPECT().GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: "role-1"}).Return(row, nil)
+		s.mockDB.EXPECT().GetOrgRoleByID(ctx, gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).Return(row, nil)
 		// act
 		out, err := s.sut.GetOrgRole(ctx, "org-1", "role-1")
 		// assert

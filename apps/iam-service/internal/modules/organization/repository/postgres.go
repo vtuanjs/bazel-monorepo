@@ -4,17 +4,29 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
-	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
+
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 )
 
-type orgRepo struct{ q orgdb.Querier }
+type orgRepo struct {
+	db orgdb.DBTX
+	q  orgdb.Querier
+}
 
-func NewPostgres(q orgdb.Querier) domain.OrgRepository {
-	return &orgRepo{q}
+func NewPostgres(db orgdb.DBTX) domain.OrgRepository {
+	return &orgRepo{db: db, q: orgdb.New(db)}
+}
+
+func (r *orgRepo) getDB(ctx context.Context) orgdb.DBTX {
+	if tx := transaction.TxFromCtx(ctx); tx != nil {
+		return tx
+	}
+	return r.db
 }
 
 // ── Organization mappers ───────────────────────────────────────────
@@ -83,12 +95,13 @@ func orgMemberToDomain(row *orgdb.OrgMember) *domain.OrgMember {
 // ── Organization CRUD ──────────────────────────────────────────────
 
 func (r *orgRepo) CreateOrganization(ctx context.Context, input domain.CreateOrganizationInput) (*domain.Organization, error) {
+	db := r.getDB(ctx)
 	var metadata *[]byte
 	if input.Metadata != "" {
 		b := []byte(input.Metadata)
 		metadata = &b
 	}
-	row, err := r.q.InsertOrganization(ctx, orgdb.InsertOrganizationParams{
+	row, err := r.q.InsertOrganization(ctx, db, orgdb.InsertOrganizationParams{
 		ID:          uuid.Must(uuid.NewV7()).String(),
 		CreatedByID: val.PtrStr(input.CreatedByID),
 		Code:        input.Code,
@@ -109,7 +122,8 @@ func (r *orgRepo) CreateOrganization(ctx context.Context, input domain.CreateOrg
 }
 
 func (r *orgRepo) GetOrganizationByIDForWrite(ctx context.Context, id string) (*domain.Organization, error) {
-	row, err := r.q.GetOrganizationByIDForWrite(ctx, orgdb.GetOrganizationByIDForWriteParams{ID: id})
+	db := r.getDB(ctx)
+	row, err := r.q.GetOrganizationByIDForWrite(ctx, db, orgdb.GetOrganizationByIDForWriteParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -120,12 +134,13 @@ func (r *orgRepo) GetOrganizationByIDForWrite(ctx context.Context, id string) (*
 }
 
 func (r *orgRepo) UpdateOrganization(ctx context.Context, input domain.UpdateOrganizationInput) (*domain.Organization, error) {
+	db := r.getDB(ctx)
 	var metadata *[]byte
 	if input.Metadata != "" {
 		b := []byte(input.Metadata)
 		metadata = &b
 	}
-	row, err := r.q.UpdateOrganization(ctx, orgdb.UpdateOrganizationParams{
+	row, err := r.q.UpdateOrganization(ctx, db, orgdb.UpdateOrganizationParams{
 		ID:          input.ID,
 		Name:        input.Name,
 		LogoUrl:     val.PtrStr(input.LogoURL),
@@ -143,7 +158,8 @@ func (r *orgRepo) UpdateOrganization(ctx context.Context, input domain.UpdateOrg
 }
 
 func (r *orgRepo) SoftDeleteOrganization(ctx context.Context, id string, deletedByID string) (*domain.Organization, error) {
-	row, err := r.q.SoftDeleteOrganization(ctx, orgdb.SoftDeleteOrganizationParams{
+	db := r.getDB(ctx)
+	row, err := r.q.SoftDeleteOrganization(ctx, db, orgdb.SoftDeleteOrganizationParams{
 		ID:          id,
 		UpdatedByID: val.PtrStr(deletedByID),
 	})
@@ -159,7 +175,8 @@ func (r *orgRepo) SoftDeleteOrganization(ctx context.Context, id string, deleted
 // ── OrgRole CRUD ───────────────────────────────────────────────────
 
 func (r *orgRepo) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleInput) (*domain.OrgRole, error) {
-	row, err := r.q.InsertOrgRole(ctx, orgdb.InsertOrgRoleParams{
+	db := r.getDB(ctx)
+	row, err := r.q.InsertOrgRole(ctx, db, orgdb.InsertOrgRoleParams{
 		CreatedByID: val.PtrStr(input.CreatedByID),
 		Name:        input.Name,
 		Group:       input.Group,
@@ -175,7 +192,8 @@ func (r *orgRepo) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleI
 }
 
 func (r *orgRepo) GetOrgRoleByIDForWrite(ctx context.Context, roleID string) (*domain.OrgRole, error) {
-	row, err := r.q.GetOrgRoleByIDForWrite(ctx, orgdb.GetOrgRoleByIDForWriteParams{ID: roleID})
+	db := r.getDB(ctx)
+	row, err := r.q.GetOrgRoleByIDForWrite(ctx, db, orgdb.GetOrgRoleByIDForWriteParams{ID: roleID})
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +204,8 @@ func (r *orgRepo) GetOrgRoleByIDForWrite(ctx context.Context, roleID string) (*d
 }
 
 func (r *orgRepo) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleInput) (*domain.OrgRole, error) {
-	row, err := r.q.UpdateOrgRole(ctx, orgdb.UpdateOrgRoleParams{
+	db := r.getDB(ctx)
+	row, err := r.q.UpdateOrgRole(ctx, db, orgdb.UpdateOrgRoleParams{
 		ID:          input.RoleID,
 		Name:        input.Name,
 		Description: val.PtrStr(input.Description),
@@ -202,7 +221,8 @@ func (r *orgRepo) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleI
 }
 
 func (r *orgRepo) SoftDeleteOrgRole(ctx context.Context, roleID string, deletedByID string) (*domain.OrgRole, error) {
-	row, err := r.q.SoftDeleteOrgRole(ctx, orgdb.SoftDeleteOrgRoleParams{
+	db := r.getDB(ctx)
+	row, err := r.q.SoftDeleteOrgRole(ctx, db, orgdb.SoftDeleteOrgRoleParams{
 		ID:          roleID,
 		UpdatedByID: val.PtrStr(deletedByID),
 	})
@@ -218,8 +238,9 @@ func (r *orgRepo) SoftDeleteOrgRole(ctx context.Context, roleID string, deletedB
 // ── OrgMember CRUD ─────────────────────────────────────────────────
 
 func (r *orgRepo) CreateOrgMember(ctx context.Context, input domain.CreateOrgMemberInput) (*domain.OrgMember, error) {
+	db := r.getDB(ctx)
 	isMainContact := input.IsMainContact
-	row, err := r.q.InsertOrgMember(ctx, orgdb.InsertOrgMemberParams{
+	row, err := r.q.InsertOrgMember(ctx, db, orgdb.InsertOrgMemberParams{
 		CreatedByID:   val.PtrStr(input.CreatedByID),
 		OrgID:         input.OrgID,
 		UserID:        input.UserID,
@@ -240,7 +261,8 @@ func (r *orgRepo) CreateOrgMember(ctx context.Context, input domain.CreateOrgMem
 }
 
 func (r *orgRepo) GetOrgMemberByIDForWrite(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
-	row, err := r.q.GetOrgMemberByIDForWrite(ctx, orgdb.GetOrgMemberByIDForWriteParams{ID: memberID, OrgID: orgID})
+	db := r.getDB(ctx)
+	row, err := r.q.GetOrgMemberByIDForWrite(ctx, db, orgdb.GetOrgMemberByIDForWriteParams{ID: memberID, OrgID: orgID})
 	if err != nil {
 		return nil, err
 	}
@@ -251,8 +273,9 @@ func (r *orgRepo) GetOrgMemberByIDForWrite(ctx context.Context, orgID, memberID 
 }
 
 func (r *orgRepo) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMemberInput) (*domain.OrgMember, error) {
+	db := r.getDB(ctx)
 	isMainContact := input.IsMainContact
-	row, err := r.q.UpdateOrgMember(ctx, orgdb.UpdateOrgMemberParams{
+	row, err := r.q.UpdateOrgMember(ctx, db, orgdb.UpdateOrgMemberParams{
 		ID:            input.MemberID,
 		OrgID:         input.OrgID,
 		RoleID:        input.RoleID,
@@ -270,7 +293,8 @@ func (r *orgRepo) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMem
 }
 
 func (r *orgRepo) SoftDeleteOrgMember(ctx context.Context, orgID, memberID string, deletedByID string) (*domain.OrgMember, error) {
-	row, err := r.q.SoftDeleteOrgMember(ctx, orgdb.SoftDeleteOrgMemberParams{
+	db := r.getDB(ctx)
+	row, err := r.q.SoftDeleteOrgMember(ctx, db, orgdb.SoftDeleteOrgMemberParams{
 		ID:          memberID,
 		OrgID:       orgID,
 		UpdatedByID: val.PtrStr(deletedByID),

@@ -25,7 +25,7 @@ func TestQuery_GetOrganization(t *testing.T) {
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    NewQuery(mockDB),
+			sut:    &query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -34,7 +34,7 @@ func TestQuery_GetOrganization(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockDB.EXPECT().GetOrganizationByID(ctx, orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(nil, errors.New("db error"))
+		s.mockDB.EXPECT().GetOrganizationByID(ctx, gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.GetOrganization(ctx, "org-1")
 		// assert
@@ -46,7 +46,7 @@ func TestQuery_GetOrganization(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockDB.EXPECT().GetOrganizationByID(ctx, orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(nil, nil)
+		s.mockDB.EXPECT().GetOrganizationByID(ctx, gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(nil, nil)
 		// act
 		out, err := s.sut.GetOrganization(ctx, "org-1")
 		// assert
@@ -59,7 +59,7 @@ func TestQuery_GetOrganization(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		row := &orgdb.Organization{ID: "org-1", Name: "Test", Code: "TST"}
-		s.mockDB.EXPECT().GetOrganizationByID(ctx, orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(row, nil)
+		s.mockDB.EXPECT().GetOrganizationByID(ctx, gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(row, nil)
 		// act
 		out, err := s.sut.GetOrganization(ctx, "org-1")
 		// assert

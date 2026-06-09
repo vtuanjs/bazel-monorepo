@@ -6,23 +6,28 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 )
 
 type userRepo struct {
-	q  userdb.Querier
 	db userdb.DBTX
+	q  userdb.Querier
 }
 
-func NewPostgres(q userdb.Querier) domain.UserRepository {
-	if qImpl, ok := q.(*userdb.Queries); ok {
-		return &userRepo{q: q, db: qImpl.DB()}
+func NewPostgres(db userdb.DBTX) domain.UserRepository {
+	return &userRepo{db: db, q: userdb.New(db)}
+}
+
+func (r *userRepo) getDB(ctx context.Context) userdb.DBTX {
+	if tx := transaction.TxFromCtx(ctx); tx != nil {
+		return tx
 	}
-	return &userRepo{q: q}
+	return r.db
 }
 
 func internalRoleToStr(r *userdb.InternalRole) *string {
@@ -169,6 +174,7 @@ func listUsersRowToDomain(row *userdb.ListUsersRow) *domain.User {
 }
 
 func (r *userRepo) Save(ctx context.Context, u *domain.User) error {
+	db := r.getDB(ctx)
 	var salutation *string
 	if u.Salutation != "" {
 		salutation = &u.Salutation
@@ -190,7 +196,7 @@ func (r *userRepo) Save(ctx context.Context, u *domain.User) error {
 		v := userdb.InternalRole(*u.Role)
 		role = &v
 	}
-	return r.q.InsertUser(ctx, userdb.InsertUserParams{
+	return r.q.InsertUser(ctx, db, userdb.InsertUserParams{
 		ID:                 u.ID,
 		Email:              u.Email,
 		Password:           u.Password,
@@ -209,7 +215,8 @@ func (r *userRepo) Save(ctx context.Context, u *domain.User) error {
 }
 
 func (r *userRepo) FindByID(ctx context.Context, id string) (*domain.User, error) {
-	row, err := r.q.GetUserByID(ctx, userdb.GetUserByIDParams{ID: id})
+	db := r.getDB(ctx)
+	row, err := r.q.GetUserByID(ctx, db, userdb.GetUserByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +227,8 @@ func (r *userRepo) FindByID(ctx context.Context, id string) (*domain.User, error
 }
 
 func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
-	row, err := r.q.GetUserByEmail(ctx, userdb.GetUserByEmailParams{Email: email})
+	db := r.getDB(ctx)
+	row, err := r.q.GetUserByEmail(ctx, db, userdb.GetUserByEmailParams{Email: email})
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +239,8 @@ func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User,
 }
 
 func (r *userRepo) ExistsByEmail(ctx context.Context, email string) (bool, error) {
-	row, err := r.q.GetUserByEmail(ctx, userdb.GetUserByEmailParams{Email: email})
+	db := r.getDB(ctx)
+	row, err := r.q.GetUserByEmail(ctx, db, userdb.GetUserByEmailParams{Email: email})
 	if err != nil {
 		return false, err
 	}
@@ -239,6 +248,7 @@ func (r *userRepo) ExistsByEmail(ctx context.Context, email string) (bool, error
 }
 
 func (r *userRepo) Update(ctx context.Context, u *domain.User) error {
+	db := r.getDB(ctx)
 	now := time.Now().UTC()
 	var salutation *string
 	if u.Salutation != "" {
@@ -252,7 +262,7 @@ func (r *userRepo) Update(ctx context.Context, u *domain.User) error {
 	if u.UpdatedByID != "" {
 		updatedByID = &u.UpdatedByID
 	}
-	return r.q.UpdateUser(ctx, userdb.UpdateUserParams{
+	return r.q.UpdateUser(ctx, db, userdb.UpdateUserParams{
 		ID:                 u.ID,
 		Name:               u.Name,
 		Salutation:         salutation,
@@ -269,16 +279,18 @@ func (r *userRepo) Update(ctx context.Context, u *domain.User) error {
 }
 
 func (r *userRepo) Delete(ctx context.Context, id string) error {
-	return r.q.DeleteUser(ctx, userdb.DeleteUserParams{ID: id})
+	db := r.getDB(ctx)
+	return r.q.DeleteUser(ctx, db, userdb.DeleteUserParams{ID: id})
 }
 
 func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domain.User, int64, error) {
+	db := r.getDB(ctx)
 	var role *userdb.InternalRole
 	if params.Role != nil {
 		v := userdb.InternalRole(*params.Role)
 		role = &v
 	}
-	rows, err := r.q.ListUsers(ctx, userdb.ListUsersParams{
+	rows, err := r.q.ListUsers(ctx, db, userdb.ListUsersParams{
 		Role:      role,
 		Activated: params.Activated,
 		Locked:    params.Locked,
@@ -288,7 +300,7 @@ func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domai
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := r.q.CountUsers(ctx, userdb.CountUsersParams{
+	total, err := r.q.CountUsers(ctx, db, userdb.CountUsersParams{
 		Role:      role,
 		Activated: params.Activated,
 		Locked:    params.Locked,
@@ -307,14 +319,12 @@ func (r *userRepo) List(ctx context.Context, params domain.ListParams) ([]*domai
 func (r *userRepo) SaveCode(ctx context.Context, code *domain.UserCode) error {
 	ctx, span := tracing.StartTracing(ctx, "userRepo.SaveCode")
 	defer span.End()
-	if r.db == nil {
-		return nil
-	}
 	if code.ID == "" {
 		code.ID = uuid.Must(uuid.NewV7()).String()
 	}
+	db := r.getDB(ctx)
 	now := time.Now().UTC()
-	_, err := r.db.Exec(ctx,
+	_, err := db.Exec(ctx,
 		`INSERT INTO user_codes (id, user_id, code, kind, expires_at, created_at)
 		 VALUES ($1, $2, $3, $4, $5, $6)`,
 		code.ID, code.UserID, code.Code, code.Kind, code.ExpiresAt, now,
@@ -326,10 +336,8 @@ func (r *userRepo) SaveCode(ctx context.Context, code *domain.UserCode) error {
 func (r *userRepo) FindCode(ctx context.Context, code, kind string) (*domain.UserCode, error) {
 	ctx, span := tracing.StartTracing(ctx, "userRepo.FindCode")
 	defer span.End()
-	if r.db == nil {
-		return nil, domain.ErrCodeNotFound
-	}
-	row := r.db.QueryRow(ctx,
+	db := r.getDB(ctx)
+	row := db.QueryRow(ctx,
 		`SELECT id, user_id, code, kind, expires_at, used_at, created_at
 		 FROM user_codes
 		 WHERE code = $1 AND kind = $2
@@ -338,7 +346,7 @@ func (r *userRepo) FindCode(ctx context.Context, code, kind string) (*domain.Use
 	)
 	var uc domain.UserCode
 	err := row.Scan(&uc.ID, &uc.UserID, &uc.Code, &uc.Kind, &uc.ExpiresAt, &uc.UsedAt, &uc.CreatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, database.ErrNoRows) {
 		return nil, domain.ErrCodeNotFound
 	}
 	if err != nil {
@@ -351,10 +359,8 @@ func (r *userRepo) FindCode(ctx context.Context, code, kind string) (*domain.Use
 func (r *userRepo) MarkCodeUsed(ctx context.Context, id string) error {
 	ctx, span := tracing.StartTracing(ctx, "userRepo.MarkCodeUsed")
 	defer span.End()
-	if r.db == nil {
-		return nil
-	}
-	_, err := r.db.Exec(ctx,
+	db := r.getDB(ctx)
+	_, err := db.Exec(ctx,
 		`UPDATE user_codes SET used_at = now() WHERE id = $1`,
 		id,
 	)

@@ -26,7 +26,7 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
 		return &testSuite{
-			sut:      NewCommand(mockRepo),
+			sut:      &command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}

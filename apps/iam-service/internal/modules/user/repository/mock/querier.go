@@ -42,103 +42,103 @@ func (m *MockQuerier) EXPECT() *MockQuerierMockRecorder {
 }
 
 // CountUsers mocks base method.
-func (m *MockQuerier) CountUsers(ctx context.Context, arg db.CountUsersParams) (int64, error) {
+func (m *MockQuerier) CountUsers(ctx context.Context, arg1 db.DBTX, arg db.CountUsersParams) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CountUsers", ctx, arg)
+	ret := m.ctrl.Call(m, "CountUsers", ctx, arg1, arg)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CountUsers indicates an expected call of CountUsers.
-func (mr *MockQuerierMockRecorder) CountUsers(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) CountUsers(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountUsers", reflect.TypeOf((*MockQuerier)(nil).CountUsers), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountUsers", reflect.TypeOf((*MockQuerier)(nil).CountUsers), ctx, arg1, arg)
 }
 
 // DeleteUser mocks base method.
-func (m *MockQuerier) DeleteUser(ctx context.Context, arg db.DeleteUserParams) error {
+func (m *MockQuerier) DeleteUser(ctx context.Context, arg1 db.DBTX, arg db.DeleteUserParams) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteUser", ctx, arg)
+	ret := m.ctrl.Call(m, "DeleteUser", ctx, arg1, arg)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DeleteUser indicates an expected call of DeleteUser.
-func (mr *MockQuerierMockRecorder) DeleteUser(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) DeleteUser(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUser", reflect.TypeOf((*MockQuerier)(nil).DeleteUser), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUser", reflect.TypeOf((*MockQuerier)(nil).DeleteUser), ctx, arg1, arg)
 }
 
 // GetUserByEmail mocks base method.
-func (m *MockQuerier) GetUserByEmail(ctx context.Context, arg db.GetUserByEmailParams) (*db.GetUserByEmailRow, error) {
+func (m *MockQuerier) GetUserByEmail(ctx context.Context, arg1 db.DBTX, arg db.GetUserByEmailParams) (*db.GetUserByEmailRow, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetUserByEmail", ctx, arg)
+	ret := m.ctrl.Call(m, "GetUserByEmail", ctx, arg1, arg)
 	ret0, _ := ret[0].(*db.GetUserByEmailRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetUserByEmail indicates an expected call of GetUserByEmail.
-func (mr *MockQuerierMockRecorder) GetUserByEmail(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) GetUserByEmail(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByEmail", reflect.TypeOf((*MockQuerier)(nil).GetUserByEmail), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByEmail", reflect.TypeOf((*MockQuerier)(nil).GetUserByEmail), ctx, arg1, arg)
 }
 
 // GetUserByID mocks base method.
-func (m *MockQuerier) GetUserByID(ctx context.Context, arg db.GetUserByIDParams) (*db.GetUserByIDRow, error) {
+func (m *MockQuerier) GetUserByID(ctx context.Context, arg1 db.DBTX, arg db.GetUserByIDParams) (*db.GetUserByIDRow, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetUserByID", ctx, arg)
+	ret := m.ctrl.Call(m, "GetUserByID", ctx, arg1, arg)
 	ret0, _ := ret[0].(*db.GetUserByIDRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetUserByID indicates an expected call of GetUserByID.
-func (mr *MockQuerierMockRecorder) GetUserByID(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) GetUserByID(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByID", reflect.TypeOf((*MockQuerier)(nil).GetUserByID), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByID", reflect.TypeOf((*MockQuerier)(nil).GetUserByID), ctx, arg1, arg)
 }
 
 // InsertUser mocks base method.
-func (m *MockQuerier) InsertUser(ctx context.Context, arg db.InsertUserParams) error {
+func (m *MockQuerier) InsertUser(ctx context.Context, arg1 db.DBTX, arg db.InsertUserParams) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "InsertUser", ctx, arg)
+	ret := m.ctrl.Call(m, "InsertUser", ctx, arg1, arg)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // InsertUser indicates an expected call of InsertUser.
-func (mr *MockQuerierMockRecorder) InsertUser(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) InsertUser(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUser", reflect.TypeOf((*MockQuerier)(nil).InsertUser), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUser", reflect.TypeOf((*MockQuerier)(nil).InsertUser), ctx, arg1, arg)
 }
 
 // ListUsers mocks base method.
-func (m *MockQuerier) ListUsers(ctx context.Context, arg db.ListUsersParams) ([]*db.ListUsersRow, error) {
+func (m *MockQuerier) ListUsers(ctx context.Context, arg1 db.DBTX, arg db.ListUsersParams) ([]*db.ListUsersRow, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListUsers", ctx, arg)
+	ret := m.ctrl.Call(m, "ListUsers", ctx, arg1, arg)
 	ret0, _ := ret[0].([]*db.ListUsersRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListUsers indicates an expected call of ListUsers.
-func (mr *MockQuerierMockRecorder) ListUsers(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) ListUsers(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUsers", reflect.TypeOf((*MockQuerier)(nil).ListUsers), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUsers", reflect.TypeOf((*MockQuerier)(nil).ListUsers), ctx, arg1, arg)
 }
 
 // UpdateUser mocks base method.
-func (m *MockQuerier) UpdateUser(ctx context.Context, arg db.UpdateUserParams) error {
+func (m *MockQuerier) UpdateUser(ctx context.Context, arg1 db.DBTX, arg db.UpdateUserParams) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateUser", ctx, arg)
+	ret := m.ctrl.Call(m, "UpdateUser", ctx, arg1, arg)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // UpdateUser indicates an expected call of UpdateUser.
-func (mr *MockQuerierMockRecorder) UpdateUser(ctx, arg any) *gomock.Call {
+func (mr *MockQuerierMockRecorder) UpdateUser(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateUser", reflect.TypeOf((*MockQuerier)(nil).UpdateUser), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateUser", reflect.TypeOf((*MockQuerier)(nil).UpdateUser), ctx, arg1, arg)
 }

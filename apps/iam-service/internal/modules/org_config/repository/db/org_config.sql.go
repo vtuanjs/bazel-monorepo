@@ -23,10 +23,10 @@ type CountOrgConfigsParams struct {
 	OrgID string
 }
 
-func (q *Queries) CountOrgConfigs(ctx context.Context, arg CountOrgConfigsParams) (int64, error) {
+func (q *Queries) CountOrgConfigs(ctx context.Context, db DBTX, arg CountOrgConfigsParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgConfigs")
 	defer span.End()
-	row := q.db.QueryRow(ctx, countOrgConfigs, arg.OrgID)
+	row := db.QueryRow(ctx, countOrgConfigs, arg.OrgID)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -58,10 +58,10 @@ type GetConfigKeyByIDRow struct {
 	ValueType   string
 }
 
-func (q *Queries) GetConfigKeyByID(ctx context.Context, arg GetConfigKeyByIDParams) (*GetConfigKeyByIDRow, error) {
+func (q *Queries) GetConfigKeyByID(ctx context.Context, db DBTX, arg GetConfigKeyByIDParams) (*GetConfigKeyByIDRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetConfigKeyByID")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getConfigKeyByID, arg.ID)
+	row := db.QueryRow(ctx, getConfigKeyByID, arg.ID)
 	var i GetConfigKeyByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -98,10 +98,10 @@ type GetConfigKeyByNameRow struct {
 	ValueType   string
 }
 
-func (q *Queries) GetConfigKeyByName(ctx context.Context, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error) {
+func (q *Queries) GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetConfigKeyByName")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getConfigKeyByName, arg.Name)
+	row := db.QueryRow(ctx, getConfigKeyByName, arg.Name)
 	var i GetConfigKeyByNameRow
 	err := row.Scan(
 		&i.ID,
@@ -155,10 +155,10 @@ type GetOrgConfigByKeyIDRow struct {
 	KeyName     string
 }
 
-func (q *Queries) GetOrgConfigByKeyID(ctx context.Context, arg GetOrgConfigByKeyIDParams) (*GetOrgConfigByKeyIDRow, error) {
+func (q *Queries) GetOrgConfigByKeyID(ctx context.Context, db DBTX, arg GetOrgConfigByKeyIDParams) (*GetOrgConfigByKeyIDRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgConfigByKeyID")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgConfigByKeyID, arg.OrgID, arg.KeyID)
+	row := db.QueryRow(ctx, getOrgConfigByKeyID, arg.OrgID, arg.KeyID)
 	var i GetOrgConfigByKeyIDRow
 	err := row.Scan(
 		&i.ID,
@@ -219,10 +219,10 @@ type GetOrgConfigByKeyNameRow struct {
 	KeyName     string
 }
 
-func (q *Queries) GetOrgConfigByKeyName(ctx context.Context, arg GetOrgConfigByKeyNameParams) (*GetOrgConfigByKeyNameRow, error) {
+func (q *Queries) GetOrgConfigByKeyName(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameParams) (*GetOrgConfigByKeyNameRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgConfigByKeyName")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrgConfigByKeyName, arg.OrgID, arg.Name)
+	row := db.QueryRow(ctx, getOrgConfigByKeyName, arg.OrgID, arg.Name)
 	var i GetOrgConfigByKeyNameRow
 	err := row.Scan(
 		&i.ID,
@@ -284,10 +284,10 @@ type ListOrgConfigsRow struct {
 	KeyName     string
 }
 
-func (q *Queries) ListOrgConfigs(ctx context.Context, arg ListOrgConfigsParams) ([]*ListOrgConfigsRow, error) {
+func (q *Queries) ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfigsParams) ([]*ListOrgConfigsRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgConfigs")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listOrgConfigs, arg.OrgID, arg.Limit, arg.Offset)
+	rows, err := db.Query(ctx, listOrgConfigs, arg.OrgID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -345,10 +345,10 @@ type SoftDeleteOrgConfigParams struct {
 	UpdatedByID *string
 }
 
-func (q *Queries) SoftDeleteOrgConfig(ctx context.Context, arg SoftDeleteOrgConfigParams) (*OrgConfig, error) {
+func (q *Queries) SoftDeleteOrgConfig(ctx context.Context, db DBTX, arg SoftDeleteOrgConfigParams) (*OrgConfig, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgConfig")
 	defer span.End()
-	row := q.db.QueryRow(ctx, softDeleteOrgConfig, arg.OrgID, arg.Name, arg.UpdatedByID)
+	row := db.QueryRow(ctx, softDeleteOrgConfig, arg.OrgID, arg.Name, arg.UpdatedByID)
 	var i OrgConfig
 	err := row.Scan(
 		&i.ID,
@@ -394,10 +394,10 @@ type UpsertOrgConfigParams struct {
 	CreatedByID *string
 }
 
-func (q *Queries) UpsertOrgConfig(ctx context.Context, arg UpsertOrgConfigParams) (*OrgConfig, error) {
+func (q *Queries) UpsertOrgConfig(ctx context.Context, db DBTX, arg UpsertOrgConfigParams) (*OrgConfig, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpsertOrgConfig")
 	defer span.End()
-	row := q.db.QueryRow(ctx, upsertOrgConfig,
+	row := db.QueryRow(ctx, upsertOrgConfig,
 		arg.OrgID,
 		arg.KeyID,
 		arg.Value,

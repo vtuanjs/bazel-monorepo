@@ -5,7 +5,10 @@ go_library(
     srcs = ["transaction.go"],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/transaction",
     visibility = ["//visibility:public"],
-    deps = ["@com_github_lib_pq//:pq"],
+    deps = [
+        "//libs/go/database",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
 )
 
 go_test(

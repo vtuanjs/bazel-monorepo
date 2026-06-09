@@ -32,7 +32,8 @@ func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.Log
 		return nil, err
 	}
 
-	rows, _ := c.orgq.ListOrganizationsByUserID(ctx, orgdb.ListOrganizationsByUserIDParams{UserID: u.ID})
+	db := c.getDB(ctx)
+	rows, _ := c.orgq.ListOrganizationsByUserID(ctx, db, orgdb.ListOrganizationsByUserIDParams{UserID: u.ID})
 	orgs := make([]authdomain.OrgSummary, 0, len(rows))
 	for _, r := range rows {
 		orgs = append(orgs, authdomain.OrgSummary{

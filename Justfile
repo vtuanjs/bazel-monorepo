@@ -60,6 +60,20 @@ test APP:
     go generate ./apps/{{APP}}/...
     bazel test //apps/{{APP}}/...
 
+# Run integration tests against a real DB (requires: just deps)
+# Usage: just integration-test iam-service
+# Usage: just integration-test iam-service user   ← run one module
+integration-test APP MODULE="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just migrate {{APP}}
+    just decrypt-env {{APP}}
+    if [[ -n "{{MODULE}}" ]]; then
+        go test -tags=integration -run Suite -v ./apps/{{APP}}/internal/modules/{{MODULE}}/usecase/...
+    else
+        go test -tags=integration -run Suite -v ./apps/{{APP}}/...
+    fi
+
 # Run with hot reload — rebuilds on file changes
 # Web: pnpm dev (HMR always on)  |  Go: reflex watches .go files, updates BUILD files if imports change, then rebuilds and restarts
 # Usage: just dev payments

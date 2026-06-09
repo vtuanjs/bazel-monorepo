@@ -11,7 +11,10 @@ go_library(
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
-    deps = ["//apps/iam-service/internal/modules/role/domain"],
+    deps = [
+        "//apps/iam-service/internal/modules/role/domain",
+        "//libs/go/database",
+    ],
 )
 
 go_test(

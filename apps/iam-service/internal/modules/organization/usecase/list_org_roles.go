@@ -8,18 +8,19 @@ import (
 )
 
 func (q *query) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput) ([]*domain.OrgRole, int64, error) {
+	db := q.getDB(ctx)
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := q.db.ListOrgRoles(ctx, orgdb.ListOrgRolesParams{
+	rows, err := q.querier.ListOrgRoles(ctx, db, orgdb.ListOrgRolesParams{
 		Limit:  limit,
 		Offset: int32(input.Skip),
 	})
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := q.db.CountOrgRoles(ctx)
+	total, err := q.querier.CountOrgRoles(ctx, db)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -15,10 +15,10 @@ const countOrganizations = `-- name: CountOrganizations :one
 SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL
 `
 
-func (q *Queries) CountOrganizations(ctx context.Context) (int64, error) {
+func (q *Queries) CountOrganizations(ctx context.Context, db DBTX) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrganizations")
 	defer span.End()
-	row := q.db.QueryRow(ctx, countOrganizations)
+	row := db.QueryRow(ctx, countOrganizations)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -53,10 +53,10 @@ type GetOrganizationByCodeParams struct {
 	Code string
 }
 
-func (q *Queries) GetOrganizationByCode(ctx context.Context, arg GetOrganizationByCodeParams) (*Organization, error) {
+func (q *Queries) GetOrganizationByCode(ctx context.Context, db DBTX, arg GetOrganizationByCodeParams) (*Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByCode")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationByCode, arg.Code)
+	row := db.QueryRow(ctx, getOrganizationByCode, arg.Code)
 	var i Organization
 	err := row.Scan(
 		&i.ID,
@@ -106,10 +106,10 @@ type GetOrganizationByIDParams struct {
 	ID string
 }
 
-func (q *Queries) GetOrganizationByID(ctx context.Context, arg GetOrganizationByIDParams) (*Organization, error) {
+func (q *Queries) GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrganizationByIDParams) (*Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByID")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationByID, arg.ID)
+	row := db.QueryRow(ctx, getOrganizationByID, arg.ID)
 	var i Organization
 	err := row.Scan(
 		&i.ID,
@@ -159,10 +159,10 @@ type GetOrganizationByIDForWriteParams struct {
 	ID string
 }
 
-func (q *Queries) GetOrganizationByIDForWrite(ctx context.Context, arg GetOrganizationByIDForWriteParams) (*Organization, error) {
+func (q *Queries) GetOrganizationByIDForWrite(ctx context.Context, db DBTX, arg GetOrganizationByIDForWriteParams) (*Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByIDForWrite")
 	defer span.End()
-	row := q.db.QueryRow(ctx, getOrganizationByIDForWrite, arg.ID)
+	row := db.QueryRow(ctx, getOrganizationByIDForWrite, arg.ID)
 	var i Organization
 	err := row.Scan(
 		&i.ID,
@@ -221,10 +221,10 @@ type InsertOrganizationParams struct {
 	OwnerID     *string
 }
 
-func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganizationParams) (*Organization, error) {
+func (q *Queries) InsertOrganization(ctx context.Context, db DBTX, arg InsertOrganizationParams) (*Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrganization")
 	defer span.End()
-	row := q.db.QueryRow(ctx, insertOrganization,
+	row := db.QueryRow(ctx, insertOrganization,
 		arg.ID,
 		arg.CreatedByID,
 		arg.Code,
@@ -282,10 +282,10 @@ type ListOrganizationsParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsParams) ([]*Organization, error) {
+func (q *Queries) ListOrganizations(ctx context.Context, db DBTX, arg ListOrganizationsParams) ([]*Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizations")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listOrganizations, arg.Limit, arg.Offset)
+	rows, err := db.Query(ctx, listOrganizations, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -348,10 +348,10 @@ type ListOrganizationsByUserIDParams struct {
 	UserID string
 }
 
-func (q *Queries) ListOrganizationsByUserID(ctx context.Context, arg ListOrganizationsByUserIDParams) ([]*Organization, error) {
+func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg ListOrganizationsByUserIDParams) ([]*Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizationsByUserID")
 	defer span.End()
-	rows, err := q.db.Query(ctx, listOrganizationsByUserID, arg.UserID)
+	rows, err := db.Query(ctx, listOrganizationsByUserID, arg.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -415,10 +415,10 @@ type SoftDeleteOrganizationParams struct {
 	UpdatedByID *string
 }
 
-func (q *Queries) SoftDeleteOrganization(ctx context.Context, arg SoftDeleteOrganizationParams) (*Organization, error) {
+func (q *Queries) SoftDeleteOrganization(ctx context.Context, db DBTX, arg SoftDeleteOrganizationParams) (*Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrganization")
 	defer span.End()
-	row := q.db.QueryRow(ctx, softDeleteOrganization, arg.ID, arg.UpdatedByID)
+	row := db.QueryRow(ctx, softDeleteOrganization, arg.ID, arg.UpdatedByID)
 	var i Organization
 	err := row.Scan(
 		&i.ID,
@@ -477,10 +477,10 @@ type UpdateOrganizationParams struct {
 	UpdatedByID *string
 }
 
-func (q *Queries) UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) (*Organization, error) {
+func (q *Queries) UpdateOrganization(ctx context.Context, db DBTX, arg UpdateOrganizationParams) (*Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrganization")
 	defer span.End()
-	row := q.db.QueryRow(ctx, updateOrganization,
+	row := db.QueryRow(ctx, updateOrganization,
 		arg.ID,
 		arg.Name,
 		arg.LogoUrl,

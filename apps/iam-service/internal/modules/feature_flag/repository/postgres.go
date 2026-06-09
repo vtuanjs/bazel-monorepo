@@ -3,15 +3,27 @@ package repository
 import (
 	"context"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
+
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
-	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-type ffRepo struct{ q ffdb.Querier }
+type ffRepo struct {
+	db ffdb.DBTX
+	q  ffdb.Querier
+}
 
-func NewPostgres(q ffdb.Querier) domain.FeatureFlagRepository {
-	return &ffRepo{q}
+func NewPostgres(db ffdb.DBTX) domain.FeatureFlagRepository {
+	return &ffRepo{db: db, q: ffdb.New(db)}
+}
+
+func (r *ffRepo) getDB(ctx context.Context) ffdb.DBTX {
+	if tx := transaction.TxFromCtx(ctx); tx != nil {
+		return tx
+	}
+	return r.db
 }
 
 // ── helpers ────────────────────────────────────────────────────────
@@ -44,7 +56,8 @@ func toDomain(row *ffdb.FeatureFlag) *domain.FeatureFlag {
 // ── Repository implementation ──────────────────────────────────────
 
 func (r *ffRepo) GetByID(ctx context.Context, id string) (*domain.FeatureFlag, error) {
-	row, err := r.q.GetFeatureFlagByID(ctx, ffdb.GetFeatureFlagByIDParams{ID: id})
+	db := r.getDB(ctx)
+	row, err := r.q.GetFeatureFlagByID(ctx, db, ffdb.GetFeatureFlagByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +68,8 @@ func (r *ffRepo) GetByID(ctx context.Context, id string) (*domain.FeatureFlag, e
 }
 
 func (r *ffRepo) GetByName(ctx context.Context, name string) (*domain.FeatureFlag, error) {
-	row, err := r.q.GetFeatureFlagByName(ctx, ffdb.GetFeatureFlagByNameParams{Name: name})
+	db := r.getDB(ctx)
+	row, err := r.q.GetFeatureFlagByName(ctx, db, ffdb.GetFeatureFlagByNameParams{Name: name})
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +80,8 @@ func (r *ffRepo) GetByName(ctx context.Context, name string) (*domain.FeatureFla
 }
 
 func (r *ffRepo) Update(ctx context.Context, input domain.UpdateFeatureFlagInput) (*domain.FeatureFlag, error) {
-	row, err := r.q.UpdateFeatureFlag(ctx, ffdb.UpdateFeatureFlagParams{
+	db := r.getDB(ctx)
+	row, err := r.q.UpdateFeatureFlag(ctx, db, ffdb.UpdateFeatureFlagParams{
 		ID:            input.ID,
 		Description:   ptrString(input.Description),
 		Enabled:       input.Enabled,
@@ -83,18 +98,19 @@ func (r *ffRepo) Update(ctx context.Context, input domain.UpdateFeatureFlagInput
 }
 
 func (r *ffRepo) List(ctx context.Context, input domain.ListFeatureFlagsInput) (*domain.ListFeatureFlagsResult, error) {
+	db := r.getDB(ctx)
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := r.q.ListFeatureFlags(ctx, ffdb.ListFeatureFlagsParams{
+	rows, err := r.q.ListFeatureFlags(ctx, db, ffdb.ListFeatureFlagsParams{
 		Limit:  limit,
 		Offset: int32(input.Skip),
 	})
 	if err != nil {
 		return nil, err
 	}
-	total, err := r.q.CountFeatureFlags(ctx)
+	total, err := r.q.CountFeatureFlags(ctx, db)
 	if err != nil {
 		return nil, err
 	}
@@ -106,8 +122,9 @@ func (r *ffRepo) List(ctx context.Context, input domain.ListFeatureFlagsInput) (
 }
 
 func (r *ffRepo) AddOrgs(ctx context.Context, featureFlagID string, orgIDs []string, createdByID string) error {
+	db := r.getDB(ctx)
 	for _, orgID := range orgIDs {
-		if err := r.q.InsertFeatureFlagOrg(ctx, ffdb.InsertFeatureFlagOrgParams{
+		if err := r.q.InsertFeatureFlagOrg(ctx, db, ffdb.InsertFeatureFlagOrgParams{
 			FeatureFlagID: featureFlagID,
 			OrgID:         orgID,
 			CreatedByID:   ptrString(createdByID),
@@ -119,8 +136,9 @@ func (r *ffRepo) AddOrgs(ctx context.Context, featureFlagID string, orgIDs []str
 }
 
 func (r *ffRepo) RemoveOrgs(ctx context.Context, featureFlagID string, orgIDs []string) error {
+	db := r.getDB(ctx)
 	for _, orgID := range orgIDs {
-		if err := r.q.DeleteFeatureFlagOrg(ctx, ffdb.DeleteFeatureFlagOrgParams{
+		if err := r.q.DeleteFeatureFlagOrg(ctx, db, ffdb.DeleteFeatureFlagOrgParams{
 			FeatureFlagID: featureFlagID,
 			OrgID:         orgID,
 		}); err != nil {
@@ -131,11 +149,13 @@ func (r *ffRepo) RemoveOrgs(ctx context.Context, featureFlagID string, orgIDs []
 }
 
 func (r *ffRepo) ListOrgsByFlagID(ctx context.Context, featureFlagID string) ([]string, error) {
-	return r.q.ListOrgsByFlagID(ctx, ffdb.ListOrgsByFlagIDParams{FeatureFlagID: featureFlagID})
+	db := r.getDB(ctx)
+	return r.q.ListOrgsByFlagID(ctx, db, ffdb.ListOrgsByFlagIDParams{FeatureFlagID: featureFlagID})
 }
 
 func (r *ffRepo) ExistsFeatureFlagOrg(ctx context.Context, featureFlagID, orgID string) (bool, error) {
-	return r.q.ExistsFeatureFlagOrg(ctx, ffdb.ExistsFeatureFlagOrgParams{
+	db := r.getDB(ctx)
+	return r.q.ExistsFeatureFlagOrg(ctx, db, ffdb.ExistsFeatureFlagOrgParams{
 		FeatureFlagID: featureFlagID,
 		OrgID:         orgID,
 	})

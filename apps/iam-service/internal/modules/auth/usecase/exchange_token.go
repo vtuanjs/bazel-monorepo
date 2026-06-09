@@ -17,13 +17,14 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 		return nil, errs.NewUnauthorizedError("auth", "invalid access token", nil)
 	}
 	userID := parsed.UserID
+	db := c.getDB(ctx)
 
-	org, err := c.orgq.GetOrganizationByCode(ctx, orgdb.GetOrganizationByCodeParams{Code: in.OrgCode})
+	org, err := c.orgq.GetOrganizationByCode(ctx, db, orgdb.GetOrganizationByCodeParams{Code: in.OrgCode})
 	if err != nil {
 		return nil, errs.NewNotFoundError("org", "organization not found", nil)
 	}
 
-	member, err := c.orgq.GetOrgMemberByUserAndOrg(ctx, orgdb.GetOrgMemberByUserAndOrgParams{
+	member, err := c.orgq.GetOrgMemberByUserAndOrg(ctx, db, orgdb.GetOrgMemberByUserAndOrgParams{
 		UserID: userID,
 		OrgID:  org.ID,
 	})
@@ -31,7 +32,7 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 		return nil, errs.NewForbiddenError("org_member", "not a member of this organization", nil)
 	}
 
-	role, err := c.orgq.GetOrgRoleByID(ctx, orgdb.GetOrgRoleByIDParams{ID: member.RoleID})
+	role, err := c.orgq.GetOrgRoleByID(ctx, db, orgdb.GetOrgRoleByIDParams{ID: member.RoleID})
 	if err != nil {
 		return nil, fmt.Errorf("get org role: %w", err)
 	}

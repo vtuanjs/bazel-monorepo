@@ -10,36 +10,29 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/config"
 	middleware "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/middlewares"
 	authtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/transport"
 	authusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/usecase"
 	featureflagrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository"
-	featureflagdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
 	featureflagtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/transport"
 	featureflaguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase"
 	healthtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/health/transport"
 	orgconfigrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository"
-	orgconfigdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
 	orgconfigtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/transport"
 	orgconfiguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/usecase"
 	orgrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository"
-	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	orgtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/transport"
 	orgusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/usecase"
 	rolerepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository"
-	roledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository/db"
 	roletransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/transport"
 	roleusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/usecase"
 	tokenrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository"
-	tokendb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository/db"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
-	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 	usertransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/transport"
 	userusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
@@ -64,15 +57,11 @@ func main() {
 	}
 	defer shutdown(context.Background())
 
-	pool, err := pgxpool.New(ctx, cfg.Database.URL)
+	pool, err := database.Connect(ctx, &database.Config{URL: cfg.Database.URL})
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}
 	defer pool.Close()
-
-	if err := pool.Ping(ctx); err != nil {
-		log.Fatalf("database ping: %v", err)
-	}
 
 	// ── Infrastructure ────────────────────────────────────────────
 	jwtCfg, err := sharedjwt.NewConfig(cfg.JWT.Secret, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
@@ -81,27 +70,25 @@ func main() {
 	}
 
 	// ── Repositories ──────────────────────────────────────────────
-	userPostgres := userrepo.NewPostgres(userdb.New(pool))
-	rolePostgres := rolerepo.NewPostgres(roledb.New(pool))
-	tokenPostgres := tokenrepo.NewPostgres(tokendb.New(pool))
-	orgQuerier := orgdb.New(pool)
-	orgPostgres := orgrepo.NewPostgres(orgQuerier)
-	featureFlagPostgres := featureflagrepo.NewPostgres(featureflagdb.New(pool))
-	orgConfigQuerier := orgconfigdb.New(pool)
-	orgConfigPostgres := orgconfigrepo.NewPostgres(orgConfigQuerier)
+	userPostgres := userrepo.NewPostgres(pool)
+	rolePostgres := rolerepo.NewPostgres(pool)
+	tokenPostgres := tokenrepo.NewPostgres(pool)
+	orgPostgres := orgrepo.NewPostgres(pool)
+	featureFlagPostgres := featureflagrepo.NewPostgres(pool)
+	orgConfigPostgres := orgconfigrepo.NewPostgres(pool)
 
 	// ── Usecases ─────────────────────────────────────────────────
-	authCmd := authusecase.NewCommand(userPostgres, tokenPostgres, jwtCfg, orgQuerier)
-	userCmd := userusecase.NewCommand(userPostgres)
-	userQry := userusecase.NewQuery(userPostgres)
-	roleCmd := roleusecase.NewCommand(rolePostgres)
-	roleQry := roleusecase.NewQuery(rolePostgres)
-	orgCmd := orgusecase.NewCommand(orgPostgres)
-	orgQry := orgusecase.NewQuery(orgQuerier)
-	featureFlagCmd := featureflaguc.NewCommand(featureFlagPostgres)
-	featureFlagQry := featureflaguc.NewQuery(featureFlagPostgres)
-	orgConfigCmd := orgconfiguc.NewCommand(orgConfigPostgres)
-	orgConfigQry := orgconfiguc.NewQuery(orgConfigPostgres)
+	authCmd := authusecase.NewCommand(pool, userPostgres, tokenPostgres, jwtCfg)
+	userCmd := userusecase.NewCommand(pool, userPostgres)
+	userQry := userusecase.NewQuery(pool, userPostgres)
+	roleCmd := roleusecase.NewCommand(pool, rolePostgres)
+	roleQry := roleusecase.NewQuery(pool, rolePostgres)
+	orgCmd := orgusecase.NewCommand(pool, orgPostgres)
+	orgQry := orgusecase.NewQuery(pool)
+	featureFlagCmd := featureflaguc.NewCommand(pool, featureFlagPostgres)
+	featureFlagQry := featureflaguc.NewQuery(pool, featureFlagPostgres)
+	orgConfigCmd := orgconfiguc.NewCommand(pool, orgConfigPostgres)
+	orgConfigQry := orgconfiguc.NewQuery(pool, orgConfigPostgres)
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
 	opts := buildAuthInterceptor(cfg.JWT.Secret)
