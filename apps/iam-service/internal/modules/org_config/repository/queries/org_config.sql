@@ -123,3 +123,19 @@ SELECT COUNT(*)
 FROM org_configs
 WHERE org_id = $1
   AND deleted_at IS NULL;
+
+-- name: ListAllOrgConfigs :many
+SELECT
+    oc.org_id,
+    ck.name AS key_name,
+    oc.value
+FROM org_configs oc
+JOIN config_keys ck ON ck.id = oc.key_id
+WHERE oc.deleted_at IS NULL
+ORDER BY oc.org_id ASC, ck.name ASC
+LIMIT $1 OFFSET $2;
+
+-- name: CountAllOrgConfigs :one
+SELECT COUNT(*)
+FROM org_configs
+WHERE deleted_at IS NULL;

@@ -41,6 +41,21 @@ func (m *MockQuerier) EXPECT() *MockQuerierMockRecorder {
 	return m.recorder
 }
 
+// CountAllOrgConfigs mocks base method.
+func (m *MockQuerier) CountAllOrgConfigs(ctx context.Context, arg1 db.DBTX) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CountAllOrgConfigs", ctx, arg1)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CountAllOrgConfigs indicates an expected call of CountAllOrgConfigs.
+func (mr *MockQuerierMockRecorder) CountAllOrgConfigs(ctx, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountAllOrgConfigs", reflect.TypeOf((*MockQuerier)(nil).CountAllOrgConfigs), ctx, arg1)
+}
+
 // CountOrgConfigs mocks base method.
 func (m *MockQuerier) CountOrgConfigs(ctx context.Context, arg1 db.DBTX, arg db.CountOrgConfigsParams) (int64, error) {
 	m.ctrl.T.Helper()
@@ -129,6 +144,21 @@ func (m *MockQuerier) GetOrgConfigByKeyNameForCmd(ctx context.Context, arg1 db.D
 func (mr *MockQuerierMockRecorder) GetOrgConfigByKeyNameForCmd(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgConfigByKeyNameForCmd", reflect.TypeOf((*MockQuerier)(nil).GetOrgConfigByKeyNameForCmd), ctx, arg1, arg)
+}
+
+// ListAllOrgConfigs mocks base method.
+func (m *MockQuerier) ListAllOrgConfigs(ctx context.Context, arg1 db.DBTX, arg db.ListAllOrgConfigsParams) ([]*db.ListAllOrgConfigsRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListAllOrgConfigs", ctx, arg1, arg)
+	ret0, _ := ret[0].([]*db.ListAllOrgConfigsRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAllOrgConfigs indicates an expected call of ListAllOrgConfigs.
+func (mr *MockQuerierMockRecorder) ListAllOrgConfigs(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAllOrgConfigs", reflect.TypeOf((*MockQuerier)(nil).ListAllOrgConfigs), ctx, arg1, arg)
 }
 
 // ListOrgConfigs mocks base method.

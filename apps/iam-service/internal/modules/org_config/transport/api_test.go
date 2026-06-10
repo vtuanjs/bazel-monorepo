@@ -190,3 +190,52 @@ func TestOrgConfigHandler_ListOrgConfigs(t *testing.T) {
 		assert.Equal(t, "cfg-1", resp.Msg.Configs[0].Id)
 	})
 }
+
+func TestOrgConfigHandler_ListAllOrgConfigs(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	type testSuite struct {
+		sut     *Handler
+		mockCmd *mock_oc_domain.MockOrgConfigCommandPort
+		mockQry *mock_oc_domain.MockOrgConfigQueryPort
+	}
+	newSuite := func(ctrl *gomock.Controller) *testSuite {
+		cmd := mock_oc_domain.NewMockOrgConfigCommandPort(ctrl)
+		qry := mock_oc_domain.NewMockOrgConfigQueryPort(ctrl)
+		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
+	}
+
+	t.Run("return error when query fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		s.mockQry.EXPECT().ListAllOrgConfigs(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		// act
+		resp, err := s.sut.ListAllOrgConfigs(ctx, connect.NewRequest(&iamv1.ListAllOrgConfigsRequest{}))
+		// assert
+		assert.Nil(t, resp)
+		assert.Error(t, err)
+	})
+
+	t.Run("return all configs on success", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		result := &domain.ListAllOrgConfigsResult{
+			Items: []domain.OrgConfigEntry{
+				{OrgID: "org-1", KeyName: "THEME", Value: "dark"},
+				{OrgID: "org-2", KeyName: "LANG", Value: "en"},
+			},
+			Total: 2,
+		}
+		s.mockQry.EXPECT().ListAllOrgConfigs(ctx, gomock.Any()).Return(result, nil)
+		// act
+		resp, err := s.sut.ListAllOrgConfigs(ctx, connect.NewRequest(&iamv1.ListAllOrgConfigsRequest{}))
+		// assert
+		assert.NoError(t, err)
+		assert.Len(t, resp.Msg.Configs, 2)
+		assert.Equal(t, "org-1", resp.Msg.Configs[0].OrgId)
+		assert.Equal(t, "THEME", resp.Msg.Configs[0].Key)
+		assert.Equal(t, "dark", resp.Msg.Configs[0].Value)
+	})
+}

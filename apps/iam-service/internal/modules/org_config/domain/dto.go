@@ -16,3 +16,21 @@ type ListOrgConfigsResult struct {
 	Items []OrgConfig
 	Total int
 }
+
+type ListAllOrgConfigsInput struct {
+	Skip  int
+	Limit int
+}
+
+// OrgConfigEntry is the minimal config projection (no id/version/timestamps)
+// returned by the all-orgs list endpoint used by the SDK poller.
+type OrgConfigEntry struct {
+	OrgID   string
+	KeyName string
+	Value   string
+}
+
+type ListAllOrgConfigsResult struct {
+	Items []OrgConfigEntry
+	Total int
+}

@@ -7,4 +7,7 @@ const (
 	RoleViewer   Role = "INTERNAL_VIEWER"
 	RoleOperator Role = "INTERNAL_OPERATOR"
 	RoleUser     Role = "USER"
+
+	// From environment variable, not stored in DB
+	SecretRead Role = "SECRET_READ"
 )

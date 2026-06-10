@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { DeleteOrgConfigRequest, DeleteOrgConfigResponse, GetOrgConfigRequest, GetOrgConfigResponse, ListOrgConfigsRequest, ListOrgConfigsResponse, SetOrgConfigRequest, SetOrgConfigResponse } from "./org_config_pb.js";
+import { DeleteOrgConfigRequest, DeleteOrgConfigResponse, GetOrgConfigRequest, GetOrgConfigResponse, ListAllOrgConfigsRequest, ListAllOrgConfigsResponse, ListOrgConfigsRequest, ListOrgConfigsResponse, SetOrgConfigRequest, SetOrgConfigResponse } from "./org_config_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -46,6 +46,15 @@ export declare const OrgConfigService: {
       readonly name: "ListOrgConfigs",
       readonly I: typeof ListOrgConfigsRequest,
       readonly O: typeof ListOrgConfigsResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc iam.v1.OrgConfigService.ListAllOrgConfigs
+     */
+    readonly listAllOrgConfigs: {
+      readonly name: "ListAllOrgConfigs",
+      readonly I: typeof ListAllOrgConfigsRequest,
+      readonly O: typeof ListAllOrgConfigsResponse,
       readonly kind: MethodKind.Unary,
     },
   }

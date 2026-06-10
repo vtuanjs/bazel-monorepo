@@ -1,0 +1,43 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "iam-sdk",
+    srcs = [
+        "cache.go",
+        "client.go",
+        "doc.go",
+        "eval.go",
+        "interceptor.go",
+        "options.go",
+        "poller.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/iam-sdk",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/buf/iam/v1:iam",
+        "//libs/go/buf/iam/v1/iamv1connect",
+        "//libs/go/buf/shared",
+        "//libs/go/errs",
+        "//libs/go/retry",
+        "//libs/go/val",
+        "@com_connectrpc_connect//:connect",
+    ],
+)
+
+go_test(
+    name = "iam-sdk_test",
+    srcs = [
+        "client_test.go",
+        "eval_test.go",
+        "poller_test.go",
+    ],
+    embed = [":iam-sdk"],
+    deps = [
+        "//libs/go/buf/iam/v1:iam",
+        "//libs/go/buf/iam/v1/iamv1connect",
+        "//libs/go/buf/shared",
+        "@com_connectrpc_connect//:connect",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

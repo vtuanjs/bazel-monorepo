@@ -55,6 +55,12 @@ importers:
         specifier: ^5.0.0
         version: 5.9.3
 
+  libs/ts/iam-sdk:
+    devDependencies:
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
+
   libs/ts/ui:
     dependencies:
       react:

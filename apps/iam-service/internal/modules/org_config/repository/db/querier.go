@@ -9,12 +9,14 @@ import (
 )
 
 type Querier interface {
+	CountAllOrgConfigs(ctx context.Context, db DBTX) (int64, error)
 	CountOrgConfigs(ctx context.Context, db DBTX, arg CountOrgConfigsParams) (int64, error)
 	GetConfigKeyByID(ctx context.Context, db DBTX, arg GetConfigKeyByIDParams) (*GetConfigKeyByIDRow, error)
 	GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error)
 	GetOrgConfigByKeyID(ctx context.Context, db DBTX, arg GetOrgConfigByKeyIDParams) (*GetOrgConfigByKeyIDRow, error)
 	GetOrgConfigByKeyName(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameParams) (*GetOrgConfigByKeyNameRow, error)
 	GetOrgConfigByKeyNameForCmd(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameForCmdParams) (*OrgConfig, error)
+	ListAllOrgConfigs(ctx context.Context, db DBTX, arg ListAllOrgConfigsParams) ([]*ListAllOrgConfigsRow, error)
 	ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfigsParams) ([]*ListOrgConfigsRow, error)
 	SaveOrgConfig(ctx context.Context, db DBTX, arg SaveOrgConfigParams) (*OrgConfig, error)
 }

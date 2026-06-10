@@ -6,6 +6,7 @@ type Config struct {
 	Server       ServerConfig
 	Database     DatabaseConfig
 	JWT          JWTConfig
+	SecretRead   string
 	OTLPEndpoint string
 	MetricsPort  string
 }
@@ -37,6 +38,7 @@ func Load() (*Config, error) {
 			AccessTTL:  getEnv("JWT_ACCESS_TTL", "15m"),
 			RefreshTTL: getEnv("JWT_REFRESH_TTL", "7d"),
 		},
+		SecretRead:   os.Getenv("SECRET_READ"),
 		OTLPEndpoint: os.Getenv("OTLP_ENDPOINT"),
 		MetricsPort:  getEnv("METRICS_PORT", ":9093"),
 	}, nil

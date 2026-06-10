@@ -11,4 +11,5 @@ type OrgConfigCommandPort interface {
 type OrgConfigQueryPort interface {
 	GetOrgConfig(ctx context.Context, orgID, key string) (*OrgConfig, error)
 	ListOrgConfigs(ctx context.Context, input ListOrgConfigsInput) (*ListOrgConfigsResult, error)
+	ListAllOrgConfigs(ctx context.Context, input ListAllOrgConfigsInput) (*ListAllOrgConfigsResult, error)
 }

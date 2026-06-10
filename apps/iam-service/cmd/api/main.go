@@ -91,7 +91,7 @@ func main() {
 	orgConfigQry := orgconfiguc.NewQuery(pool)
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
-	opts := buildAuthInterceptor(cfg.JWT.Secret)
+	opts := buildAuthInterceptor(cfg.JWT.Secret, cfg.SecretRead)
 
 	mux := http.NewServeMux()
 

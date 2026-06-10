@@ -198,7 +198,7 @@ func TestProcedurePermissions(t *testing.T) {
 		}
 	})
 
-	t.Run("feature flag read procedures require valid JWT", func(t *testing.T) {
+	t.Run("feature flag read procedures require secret read role", func(t *testing.T) {
 		for _, proc := range []string{
 			iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure,
 			iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure,
@@ -206,8 +206,7 @@ func TestProcedurePermissions(t *testing.T) {
 		} {
 			perms, ok := procedurePermissions[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
-			assert.NotNil(t, perms, "procedure %s should require auth", proc)
-			assert.Empty(t, perms, "procedure %s should not require a specific role", proc)
+			assert.Equal(t, []constants.Role{constants.SecretRead}, perms, "procedure %s should require secret read role", proc)
 		}
 	})
 
@@ -222,15 +221,15 @@ func TestProcedurePermissions(t *testing.T) {
 		}
 	})
 
-	t.Run("org config read procedures require valid JWT", func(t *testing.T) {
+	t.Run("org config read procedures require secret read role", func(t *testing.T) {
 		for _, proc := range []string{
 			iamv1connect.OrgConfigServiceGetOrgConfigProcedure,
 			iamv1connect.OrgConfigServiceListOrgConfigsProcedure,
+			iamv1connect.OrgConfigServiceListAllOrgConfigsProcedure,
 		} {
 			perms, ok := procedurePermissions[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
-			assert.NotNil(t, perms, "procedure %s should require auth", proc)
-			assert.Empty(t, perms, "procedure %s should not require a specific role", proc)
+			assert.Equal(t, []constants.Role{constants.SecretRead}, perms, "procedure %s should require secret read role", proc)
 		}
 	})
 }

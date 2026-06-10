@@ -36,3 +36,11 @@ func orgConfigFromListRow(row ocdb.ListOrgConfigsRow) domain.OrgConfig {
 		Value:       row.Value,
 	}
 }
+
+func orgConfigEntryFromListAllRow(row ocdb.ListAllOrgConfigsRow) domain.OrgConfigEntry {
+	return domain.OrgConfigEntry{
+		OrgID:   row.OrgID,
+		KeyName: row.KeyName,
+		Value:   row.Value,
+	}
+}

@@ -12,6 +12,24 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 )
 
+const countAllOrgConfigs = `-- name: CountAllOrgConfigs :one
+SELECT COUNT(*)
+FROM org_configs
+WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountAllOrgConfigs(ctx context.Context, db DBTX) (int64, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.CountAllOrgConfigs")
+	defer span.End()
+	row := db.QueryRow(ctx, countAllOrgConfigs)
+	var count int64
+	err := row.Scan(&count)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return count, nil
+	}
+	return count, err
+}
+
 const countOrgConfigs = `-- name: CountOrgConfigs :one
 SELECT COUNT(*)
 FROM org_configs
@@ -287,6 +305,51 @@ func (q *Queries) GetOrgConfigByKeyNameForCmd(ctx context.Context, db DBTX, arg 
 		return nil, nil
 	}
 	return &i, err
+}
+
+const listAllOrgConfigs = `-- name: ListAllOrgConfigs :many
+SELECT
+    oc.org_id,
+    ck.name AS key_name,
+    oc.value
+FROM org_configs oc
+JOIN config_keys ck ON ck.id = oc.key_id
+WHERE oc.deleted_at IS NULL
+ORDER BY oc.org_id ASC, ck.name ASC
+LIMIT $1 OFFSET $2
+`
+
+type ListAllOrgConfigsParams struct {
+	Limit  int32
+	Offset int32
+}
+
+type ListAllOrgConfigsRow struct {
+	OrgID   string
+	KeyName string
+	Value   string
+}
+
+func (q *Queries) ListAllOrgConfigs(ctx context.Context, db DBTX, arg ListAllOrgConfigsParams) ([]*ListAllOrgConfigsRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.ListAllOrgConfigs")
+	defer span.End()
+	rows, err := db.Query(ctx, listAllOrgConfigs, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*ListAllOrgConfigsRow{}
+	for rows.Next() {
+		var i ListAllOrgConfigsRow
+		if err := rows.Scan(&i.OrgID, &i.KeyName, &i.Value); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listOrgConfigs = `-- name: ListOrgConfigs :many

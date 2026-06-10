@@ -287,6 +287,15 @@ seed APP:
     set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
     GOOSE_TABLE=goose_seed_revisions goose -dir apps/{{APP}}/sql/seed postgres "$DATABASE_URL" up
 
+# Roll back goose seed files for an app
+# Usage: just seed-down iam-service
+seed-down APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just decrypt-env {{APP}}
+    set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
+    GOOSE_TABLE=goose_seed_revisions goose -dir apps/{{APP}}/sql/seed postgres "$DATABASE_URL" down
+
 # ─── Secrets (Terraform live) ─────────────────────────────────────────────────
 
 # Encrypt tokens.yaml → tokens.enc.yaml  (pass the plain .yaml source path)

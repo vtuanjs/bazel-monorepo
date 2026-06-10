@@ -6,6 +6,7 @@ go_library(
         "abtraction.go",
         "delete_org_config.go",
         "get_org_config.go",
+        "list_all_org_configs.go",
         "list_org_configs.go",
         "mapper.go",
         "set_org_config.go",
@@ -27,6 +28,7 @@ go_test(
     srcs = [
         "delete_org_config_test.go",
         "get_org_config_test.go",
+        "list_all_org_configs_test.go",
         "list_org_configs_test.go",
         "set_org_config_test.go",
     ],

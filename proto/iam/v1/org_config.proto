@@ -21,6 +21,7 @@ service OrgConfigService {
   rpc DeleteOrgConfig(DeleteOrgConfigRequest) returns (DeleteOrgConfigResponse) {}
   rpc GetOrgConfig(GetOrgConfigRequest)       returns (GetOrgConfigResponse) {}
   rpc ListOrgConfigs(ListOrgConfigsRequest)   returns (ListOrgConfigsResponse) {}
+  rpc ListAllOrgConfigs(ListAllOrgConfigsRequest) returns (ListAllOrgConfigsResponse) {}
 }
 
 message SetOrgConfigRequest {
@@ -49,4 +50,18 @@ message ListOrgConfigsRequest {
 message ListOrgConfigsResponse {
   repeated OrgConfigMessage configs    = 1;
   shared.v1.PaginationResponse        pagination = 2;
+}
+
+// OrgConfigEntry is the minimal projection polled by the SDK across all orgs —
+// no id/version/timestamps, to keep transfer and in-memory footprint small.
+message OrgConfigEntry {
+  string org_id = 1;
+  string key    = 2;
+  string value  = 3;
+}
+
+message ListAllOrgConfigsRequest { shared.v1.PaginationRequest pagination = 1; }
+message ListAllOrgConfigsResponse {
+  repeated OrgConfigEntry      configs    = 1;
+  shared.v1.PaginationResponse pagination = 2;
 }

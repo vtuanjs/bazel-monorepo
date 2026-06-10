@@ -36,6 +36,14 @@ func toOrgConfigMsg(c *domain.OrgConfig) *iamv1.OrgConfigMessage {
 	}
 }
 
+func toOrgConfigEntry(e *domain.OrgConfigEntry) *iamv1.OrgConfigEntry {
+	return &iamv1.OrgConfigEntry{
+		OrgId: e.OrgID,
+		Key:   e.KeyName,
+		Value: e.Value,
+	}
+}
+
 // ── RPCs ───────────────────────────────────────────────────────────
 
 func (h *Handler) SetOrgConfig(
@@ -93,6 +101,28 @@ func (h *Handler) ListOrgConfigs(
 		msgs[i] = toOrgConfigMsg(&result.Items[i])
 	}
 	return api.ResOK(&iamv1.ListOrgConfigsResponse{
+		Configs:    msgs,
+		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
+	})
+}
+
+func (h *Handler) ListAllOrgConfigs(
+	ctx context.Context,
+	req *connect.Request[iamv1.ListAllOrgConfigsRequest],
+) (*connect.Response[iamv1.ListAllOrgConfigsResponse], error) {
+	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	result, err := h.qry.ListAllOrgConfigs(ctx, domain.ListAllOrgConfigsInput{
+		Skip:  skip,
+		Limit: limit,
+	})
+	if err != nil {
+		return nil, api.NewRPCError(err)
+	}
+	msgs := make([]*iamv1.OrgConfigEntry, len(result.Items))
+	for i := range result.Items {
+		msgs[i] = toOrgConfigEntry(&result.Items[i])
+	}
+	return api.ResOK(&iamv1.ListAllOrgConfigsResponse{
 		Configs:    msgs,
 		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
 	})

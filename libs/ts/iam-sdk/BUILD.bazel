@@ -1,0 +1,37 @@
+load("@aspect_rules_js//npm:defs.bzl", "npm_package")
+load("@aspect_rules_swc//swc:defs.bzl", "swc")
+load("@aspect_rules_ts//ts:defs.bzl", "ts_project")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+
+npm_link_all_packages(name = "node_modules")
+
+ts_project(
+    name = "iam-sdk",
+    srcs = glob(["src/**/*.ts"]),
+    composite = True,
+    declaration = True,
+    transpiler = swc,
+    tsconfig = {
+        "compilerOptions": {
+            "target": "ES2022",
+            "module": "ESNext",
+            "moduleResolution": "bundler",
+            "lib": [
+                "ES2022",
+                "DOM",
+            ],
+            "strict": True,
+            "skipLibCheck": True,
+            "declaration": True,
+            "composite": True,
+            "esModuleInterop": True,
+        },
+    },
+    visibility = ["//visibility:public"],
+)
+
+npm_package(
+    name = "pkg",
+    srcs = [":iam-sdk"],
+    visibility = ["//visibility:public"],
+)

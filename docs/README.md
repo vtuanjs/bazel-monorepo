@@ -41,3 +41,9 @@ Quick reference:
 **[TRUNK_BASED_DEVELOPMENT.md](workflow/TRUNK_BASED_DEVELOPMENT.md)** — branching model, PR workflow, feature flags, CI pipeline, branch protection
 
 **[TEAM_OPERATIONS.md](workflow/TEAM_OPERATIONS.md)** — multi-team coordination, ownership, ADRs, production reference
+
+---
+
+## SDKs
+
+**[sdk/iam.md](sdk/iam.md)** — read IAM feature flags & org configs from another backend (Go) or the web app (TS) via a shared secret key

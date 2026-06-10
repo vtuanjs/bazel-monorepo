@@ -67,21 +67,22 @@ var procedurePermissions = map[string][]constants.Role{
 	iamv1connect.FeatureFlagServiceAddFeatureFlagOrgsProcedure:    {constants.RoleAdmin},
 	iamv1connect.FeatureFlagServiceRemoveFeatureFlagOrgsProcedure: {constants.RoleAdmin},
 	iamv1connect.FeatureFlagServiceUpdateFeatureFlagProcedure:     {constants.RoleAdmin},
-	iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure:        {},
-	iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure:      {},
-	iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure:      {},
+	iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure:        {constants.SecretRead},
+	iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure:      {constants.SecretRead},
+	iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure:      {constants.SecretRead},
 	// OrgConfigService
-	iamv1connect.OrgConfigServiceSetOrgConfigProcedure:    {constants.RoleAdmin},
-	iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure: {constants.RoleAdmin},
-	iamv1connect.OrgConfigServiceGetOrgConfigProcedure:    {},
-	iamv1connect.OrgConfigServiceListOrgConfigsProcedure:  {},
+	iamv1connect.OrgConfigServiceSetOrgConfigProcedure:      {constants.RoleAdmin},
+	iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure:   {constants.RoleAdmin},
+	iamv1connect.OrgConfigServiceGetOrgConfigProcedure:      {constants.SecretRead},
+	iamv1connect.OrgConfigServiceListOrgConfigsProcedure:    {constants.SecretRead},
+	iamv1connect.OrgConfigServiceListAllOrgConfigsProcedure: {constants.SecretRead},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that enforces
 // auth and permissions for every procedure via procedurePermissions.
 // Procedures not declared in the map receive CodeUnimplemented at request time.
-func buildAuthInterceptor(secret string) connect.HandlerOption {
-	key := []byte(secret)
+func buildAuthInterceptor(jwtSecret, secretRead string) connect.HandlerOption {
+	key := []byte(jwtSecret)
 	return connect.WithInterceptors(connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			perms, ok := procedurePermissions[req.Spec().Procedure]
@@ -90,6 +91,19 @@ func buildAuthInterceptor(secret string) connect.HandlerOption {
 			}
 			if perms == nil {
 				return next(ctx, req)
+			}
+
+			if sk := req.Header().Get("secret-key"); sk != "" {
+				if secretRead == "" || sk != secretRead {
+					return nil, connect.NewError(connect.CodeUnauthenticated, nil)
+				}
+				for _, p := range perms {
+					if p == constants.SecretRead {
+						ctx = cserver.SetAuthClaims(ctx, "", "", nil, string(constants.SecretRead))
+						return next(ctx, req)
+					}
+				}
+				return nil, connect.NewError(connect.CodePermissionDenied, nil)
 			}
 
 			cl, err := parseBearer(key, req.Header().Get("Authorization"))
