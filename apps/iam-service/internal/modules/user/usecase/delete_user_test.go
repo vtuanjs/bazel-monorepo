@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -25,11 +27,24 @@ func TestCommand_Delete(t *testing.T) {
 		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
 	}
 
-	t.Run("return error when delete fails", func(t *testing.T) {
+	t.Run("return error when user not found", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().Delete(ctx, "u1").Return(errors.New("db error"))
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
+		// act
+		err := s.sut.Delete(ctx, "u1")
+		// assert
+		assert.True(t, errs.IsNotFoundError(err))
+	})
+
+	t.Run("return error when save fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		u := &domain.User{ID: "u1"}
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
+		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		err := s.sut.Delete(ctx, "u1")
 		// assert
@@ -40,7 +55,9 @@ func TestCommand_Delete(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().Delete(ctx, "u1").Return(nil)
+		u := &domain.User{ID: "u1"}
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
+		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(u, nil)
 		// act
 		err := s.sut.Delete(ctx, "u1")
 		// assert

@@ -1,8 +1,20 @@
 package usecase
 
-import "context"
+import (
+	"context"
+	"time"
 
-// Delete performs a soft delete of a user (sets deleted_at). Internal use only.
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+)
+
 func (c *command) Delete(ctx context.Context, id string) error {
-	return c.users.Delete(ctx, id)
+	u, err := c.users.GetUserByIDForCmd(ctx, id)
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	u.DeletedAt = &now
+	u.UpdatedByID = cserver.UserIDFromCtx(ctx)
+	_, err = c.users.SaveUser(ctx, u)
+	return err
 }

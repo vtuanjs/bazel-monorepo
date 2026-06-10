@@ -13,6 +13,7 @@ import (
 	mock_token_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain/mock"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -47,7 +48,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		// act
 		_, err := s.sut.LoginByCode(ctx, "bad-code")
 		// assert
-		assert.ErrorIs(t, err, userdomain.ErrCodeNotFound)
+		assert.True(t, errs.IsNotFoundError(err))
 	})
 
 	t.Run("return error when code already used", func(t *testing.T) {
@@ -60,7 +61,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		// act
 		_, err := s.sut.LoginByCode(ctx, "used-code")
 		// assert
-		assert.ErrorIs(t, err, userdomain.ErrCodeAlreadyUsed)
+		assert.True(t, errs.IsConflictError(err))
 	})
 
 	t.Run("return error when code is expired", func(t *testing.T) {
@@ -72,7 +73,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		// act
 		_, err := s.sut.LoginByCode(ctx, "expired-code")
 		// assert
-		assert.ErrorIs(t, err, userdomain.ErrCodeNotFound)
+		assert.True(t, errs.IsNotFoundError(err))
 	})
 
 	t.Run("return error when user not found", func(t *testing.T) {
@@ -82,7 +83,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		uc := &userdomain.UserCode{ID: "uc1", UserID: "u1", ExpiresAt: time.Now().Add(time.Hour)}
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc1").Return(nil)
-		s.mockUsers.EXPECT().FindByID(ctx, "u1").Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.LoginByCode(ctx, "valid-code")
 		// assert
@@ -101,7 +102,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		}
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc1").Return(nil)
-		s.mockUsers.EXPECT().FindByID(ctx, "u1").Return(u, nil)
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
 		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
 		s.mockOrgq.EXPECT().ListOrganizationsByUserID(ctx, gomock.Any(), orgdb.ListOrganizationsByUserIDParams{UserID: "u1"}).Return(orgs, nil)
 		// act
@@ -124,7 +125,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		u := &userdomain.User{ID: "u2"}
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code2", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc2").Return(nil)
-		s.mockUsers.EXPECT().FindByID(ctx, "u2").Return(u, nil)
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u2").Return(u, nil)
 		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
 		s.mockOrgq.EXPECT().ListOrganizationsByUserID(ctx, gomock.Any(), orgdb.ListOrganizationsByUserIDParams{UserID: "u2"}).Return(nil, nil)
 		// act
@@ -142,7 +143,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		u := &userdomain.User{ID: "u3"}
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code3", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc3").Return(nil)
-		s.mockUsers.EXPECT().FindByID(ctx, "u3").Return(u, nil)
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u3").Return(u, nil)
 		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
 		s.mockOrgq.EXPECT().ListOrganizationsByUserID(ctx, gomock.Any(), orgdb.ListOrganizationsByUserIDParams{UserID: "u3"}).Return(nil, errors.New("db error"))
 		// act

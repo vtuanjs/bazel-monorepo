@@ -45,21 +45,6 @@ func (q *Queries) CountUsers(ctx context.Context, db DBTX, arg CountUsersParams)
 	return count, err
 }
 
-const deleteUser = `-- name: DeleteUser :exec
-UPDATE users SET deleted_at = now(), version = version + 1 WHERE id = $1 AND deleted_at IS NULL
-`
-
-type DeleteUserParams struct {
-	ID string
-}
-
-func (q *Queries) DeleteUser(ctx context.Context, db DBTX, arg DeleteUserParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteUser")
-	defer span.End()
-	_, err := db.Exec(ctx, deleteUser, arg.ID)
-	return err
-}
-
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
@@ -202,17 +187,20 @@ func (q *Queries) GetUserByID(ctx context.Context, db DBTX, arg GetUserByIDParam
 	return &i, err
 }
 
-const insertUser = `-- name: InsertUser :exec
-INSERT INTO users (
-    id, email, password, role, name, salutation, first_name, last_name,
-    change_pass_required, activated, locked, ref_id, ref_description, created_by_id
-) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8,
-    $9, $10, $11, $12, $13, $14
-)
+const getUserByIDForCmd = `-- name: GetUserByIDForCmd :one
+SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
+       last_login, change_pass_required, locked, activated, ref_id, ref_description,
+       created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+FROM users
+WHERE id = $1
+LIMIT 1
 `
 
-type InsertUserParams struct {
+type GetUserByIDForCmdParams struct {
+	ID string
+}
+
+type GetUserByIDForCmdRow struct {
 	ID                 string
 	Email              string
 	Password           string
@@ -221,34 +209,53 @@ type InsertUserParams struct {
 	Salutation         *string
 	FirstName          *string
 	LastName           *string
+	AvatarUrl          *string
+	LastLogin          *time.Time
 	ChangePassRequired bool
-	Activated          bool
 	Locked             bool
+	Activated          bool
 	RefID              *string
 	RefDescription     *string
+	CreatedAt          time.Time
+	UpdatedAt          *time.Time
+	DeletedAt          *time.Time
+	Version            int32
 	CreatedByID        *string
+	UpdatedByID        *string
 }
 
-func (q *Queries) InsertUser(ctx context.Context, db DBTX, arg InsertUserParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertUser")
+func (q *Queries) GetUserByIDForCmd(ctx context.Context, db DBTX, arg GetUserByIDForCmdParams) (*GetUserByIDForCmdRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByIDForCmd")
 	defer span.End()
-	_, err := db.Exec(ctx, insertUser,
-		arg.ID,
-		arg.Email,
-		arg.Password,
-		arg.Role,
-		arg.Name,
-		arg.Salutation,
-		arg.FirstName,
-		arg.LastName,
-		arg.ChangePassRequired,
-		arg.Activated,
-		arg.Locked,
-		arg.RefID,
-		arg.RefDescription,
-		arg.CreatedByID,
+	row := db.QueryRow(ctx, getUserByIDForCmd, arg.ID)
+	var i GetUserByIDForCmdRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Role,
+		&i.Name,
+		&i.Salutation,
+		&i.FirstName,
+		&i.LastName,
+		&i.AvatarUrl,
+		&i.LastLogin,
+		&i.ChangePassRequired,
+		&i.Locked,
+		&i.Activated,
+		&i.RefID,
+		&i.RefDescription,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
 	)
-	return err
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
 }
 
 const listUsers = `-- name: ListUsers :many
@@ -345,45 +352,128 @@ func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) (
 	return items, nil
 }
 
-const updateUser = `-- name: UpdateUser :exec
-UPDATE users
-SET name = $1, salutation = $2, first_name = $3, last_name = $4,
-    avatar_url = $5, change_pass_required = $6, locked = $7, activated = $8,
-    password = $9, updated_at = $10, version = version + 1, updated_by_id = $11
-WHERE id = $12 AND deleted_at IS NULL
+const saveUser = `-- name: SaveUser :one
+INSERT INTO users (id, email, password, role, name, salutation, first_name, last_name,
+                   avatar_url, last_login, change_pass_required, locked, activated,
+                   ref_id, ref_description, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+        $9, $10, $11, $12, $13,
+        $14, $15, $16, $17, $18)
+ON CONFLICT (id) DO UPDATE
+SET email                = EXCLUDED.email,
+    password             = EXCLUDED.password,
+    role                 = EXCLUDED.role,
+    name                 = EXCLUDED.name,
+    salutation           = EXCLUDED.salutation,
+    first_name           = EXCLUDED.first_name,
+    last_name            = EXCLUDED.last_name,
+    avatar_url           = EXCLUDED.avatar_url,
+    last_login           = EXCLUDED.last_login,
+    change_pass_required = EXCLUDED.change_pass_required,
+    locked               = EXCLUDED.locked,
+    activated            = EXCLUDED.activated,
+    ref_id               = EXCLUDED.ref_id,
+    ref_description      = EXCLUDED.ref_description,
+    updated_at           = now(),
+    updated_by_id        = EXCLUDED.updated_by_id,
+    version              = users.version + 1,
+    deleted_at           = EXCLUDED.deleted_at
+RETURNING id, email, password, role, name, salutation, first_name, last_name, avatar_url,
+          last_login, change_pass_required, locked, activated, ref_id, ref_description,
+          created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 `
 
-type UpdateUserParams struct {
+type SaveUserParams struct {
+	ID                 string
+	Email              string
+	Password           string
+	Role               *InternalRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
 	LastName           *string
 	AvatarUrl          *string
+	LastLogin          *time.Time
 	ChangePassRequired bool
 	Locked             bool
 	Activated          bool
-	Password           string
-	UpdatedAt          *time.Time
+	RefID              *string
+	RefDescription     *string
+	CreatedByID        *string
 	UpdatedByID        *string
-	ID                 string
+	DeletedAt          *time.Time
 }
 
-func (q *Queries) UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateUser")
+type SaveUserRow struct {
+	ID                 string
+	Email              string
+	Password           string
+	Role               *InternalRole
+	Name               string
+	Salutation         *string
+	FirstName          *string
+	LastName           *string
+	AvatarUrl          *string
+	LastLogin          *time.Time
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	RefID              *string
+	RefDescription     *string
+	CreatedAt          time.Time
+	UpdatedAt          *time.Time
+	DeletedAt          *time.Time
+	Version            int32
+	CreatedByID        *string
+	UpdatedByID        *string
+}
+
+func (q *Queries) SaveUser(ctx context.Context, db DBTX, arg SaveUserParams) (*SaveUserRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SaveUser")
 	defer span.End()
-	_, err := db.Exec(ctx, updateUser,
+	row := db.QueryRow(ctx, saveUser,
+		arg.ID,
+		arg.Email,
+		arg.Password,
+		arg.Role,
 		arg.Name,
 		arg.Salutation,
 		arg.FirstName,
 		arg.LastName,
 		arg.AvatarUrl,
+		arg.LastLogin,
 		arg.ChangePassRequired,
 		arg.Locked,
 		arg.Activated,
-		arg.Password,
-		arg.UpdatedAt,
+		arg.RefID,
+		arg.RefDescription,
+		arg.CreatedByID,
 		arg.UpdatedByID,
-		arg.ID,
+		arg.DeletedAt,
 	)
-	return err
+	var i SaveUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Role,
+		&i.Name,
+		&i.Salutation,
+		&i.FirstName,
+		&i.LastName,
+		&i.AvatarUrl,
+		&i.LastLogin,
+		&i.ChangePassRequired,
+		&i.Locked,
+		&i.Activated,
+		&i.RefID,
+		&i.RefDescription,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+	)
+	return &i, err
 }

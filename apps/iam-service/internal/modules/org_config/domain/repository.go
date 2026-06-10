@@ -5,6 +5,6 @@ import "context"
 
 type OrgConfigRepository interface {
 	GetConfigKeyByName(ctx context.Context, name string) (*ConfigKey, error)
-	UpsertOrgConfig(ctx context.Context, input SetOrgConfigInput, keyID string) (*OrgConfig, error)
-	SoftDeleteOrgConfig(ctx context.Context, orgID, key, deletedByID string) (*OrgConfig, error)
+	GetOrgConfigByKeyNameForCmd(ctx context.Context, orgID, keyName string) (*OrgConfig, error)
+	SaveOrgConfig(ctx context.Context, cfg OrgConfig) (*OrgConfig, error)
 }

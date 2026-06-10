@@ -32,9 +32,9 @@ type User struct {
 
 func (u *User) IsActive() bool { return u.Activated && !u.Locked && u.DeletedAt == nil }
 
-func New(email, hashedPassword, name, firstName, lastName string) *User {
+func New(email, hashedPassword, name, firstName, lastName string) User {
 	now := time.Now().UTC()
-	return &User{
+	return User{
 		ID:                 uuid.Must(uuid.NewV7()).String(),
 		Email:              email,
 		Password:           hashedPassword,

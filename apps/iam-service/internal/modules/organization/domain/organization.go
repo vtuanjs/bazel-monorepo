@@ -1,6 +1,11 @@
 package domain
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
+)
 
 // Organization represents a tenant organization.
 type Organization struct {
@@ -51,6 +56,43 @@ type OrgMember struct {
 	IsMainContact *bool
 }
 
+func NewOrganization(input CreateOrganizationInput) Organization {
+	return Organization{
+		ID:        uuid.Must(uuid.NewV7()).String(),
+		Code:      input.Code,
+		Name:      input.Name,
+		LogoURL:   val.PtrStr(input.LogoURL),
+		Address:   val.PtrStr(input.Address),
+		Metadata:  val.PtrStr(input.Metadata),
+		Locked:    false,
+		CreatedAt: time.Now().UTC(),
+	}
+}
+
+func NewOrgRole(input CreateOrgRoleInput) OrgRole {
+	return OrgRole{
+		ID:          uuid.Must(uuid.NewV7()).String(),
+		Name:        input.Name,
+		Group:       input.Group,
+		Description: val.PtrStr(input.Description),
+		CreatedAt:   time.Now().UTC(),
+	}
+}
+
+func NewOrgMember(input CreateOrgMemberInput) OrgMember {
+	isMainContact := input.IsMainContact
+	return OrgMember{
+		ID:            uuid.Must(uuid.NewV7()).String(),
+		OrgID:         input.OrgID,
+		UserID:        input.UserID,
+		RoleID:        input.RoleID,
+		Disabled:      false,
+		JobTitle:      val.PtrStr(input.JobTitle),
+		IsMainContact: &isMainContact,
+		CreatedAt:     time.Now().UTC(),
+	}
+}
+
 // ── Input DTOs ────────────────────────────────────────────────────
 
 type CreateOrganizationInput struct {
@@ -62,30 +104,26 @@ type CreateOrganizationInput struct {
 	AdminEmail     string
 	AdminFirstName string
 	AdminLastName  string
-	CreatedByID    string
 }
 
 type UpdateOrganizationInput struct {
-	ID          string
-	Name        string
-	LogoURL     string
-	Address     string
-	Metadata    string
-	UpdatedByID string
+	ID       string
+	Name     string
+	LogoURL  string
+	Address  string
+	Metadata string
 }
 
 type CreateOrgRoleInput struct {
 	Name        string
 	Group       string
 	Description string
-	CreatedByID string
 }
 
 type UpdateOrgRoleInput struct {
 	RoleID      string
 	Name        string
 	Description string
-	UpdatedByID string
 }
 
 type CreateOrgMemberInput struct {
@@ -94,7 +132,6 @@ type CreateOrgMemberInput struct {
 	RoleID        string
 	JobTitle      string
 	IsMainContact bool
-	CreatedByID   string
 }
 
 type UpdateOrgMemberInput struct {
@@ -103,7 +140,6 @@ type UpdateOrgMemberInput struct {
 	RoleID        string
 	JobTitle      string
 	IsMainContact bool
-	UpdatedByID   string
 }
 
 type ListOrganizationsInput struct {

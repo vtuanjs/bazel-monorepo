@@ -7,12 +7,9 @@ import (
 )
 
 type UserRepository interface {
-	Save(ctx context.Context, u *User) error
-	Update(ctx context.Context, u *User) error
-	Delete(ctx context.Context, id string) error
-	FindByID(ctx context.Context, id string) (*User, error)
+	GetUserByIDForCmd(ctx context.Context, id string) (*User, error)
+	SaveUser(ctx context.Context, u *User) (*User, error)
 	FindByEmail(ctx context.Context, email string) (*User, error)
-	ExistsByEmail(ctx context.Context, email string) (bool, error)
 	SaveCode(ctx context.Context, code *UserCode) error
 	FindCode(ctx context.Context, code, kind string) (*UserCode, error)
 	MarkCodeUsed(ctx context.Context, id string) error

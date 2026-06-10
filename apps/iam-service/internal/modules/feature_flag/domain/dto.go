@@ -5,7 +5,6 @@ type UpdateFeatureFlagInput struct {
 	Description   string
 	Enabled       bool
 	OrgPercentage int32
-	UpdatedByID   string
 }
 
 type ListFeatureFlagsInput struct {

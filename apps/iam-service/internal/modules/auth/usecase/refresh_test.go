@@ -11,6 +11,7 @@ import (
 	mock_token_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain/mock"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -89,11 +90,11 @@ func TestCommand_GenerateToken(t *testing.T) {
 		stored := &tokendomain.Token{ID: "tid", JTI: "jti-un", ExpiresAt: time.Now().Add(time.Hour)}
 		s.mockTokens.EXPECT().FindByJTI(ctx, "jti-un").Return(stored, nil)
 		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil)
-		s.mockUsers.EXPECT().FindByID(ctx, "u1").Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.GenerateToken(ctx, refreshToken)
 		// assert
-		assert.ErrorIs(t, err, userdomain.ErrNotFound)
+		assert.True(t, errs.IsNotFoundError(err))
 	})
 
 	t.Run("return token pair when refresh token is valid", func(t *testing.T) {
@@ -105,7 +106,7 @@ func TestCommand_GenerateToken(t *testing.T) {
 		u := &userdomain.User{ID: "u1"}
 		s.mockTokens.EXPECT().FindByJTI(ctx, "jti-ok").Return(stored, nil)
 		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
-		s.mockUsers.EXPECT().FindByID(ctx, "u1").Return(u, nil)
+		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
 		// act
 		out, err := s.sut.GenerateToken(ctx, refreshToken)
 		// assert

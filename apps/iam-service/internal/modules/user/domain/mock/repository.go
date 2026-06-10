@@ -41,35 +41,6 @@ func (m *MockUserRepository) EXPECT() *MockUserRepositoryMockRecorder {
 	return m.recorder
 }
 
-// Delete mocks base method.
-func (m *MockUserRepository) Delete(ctx context.Context, id string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Delete", ctx, id)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Delete indicates an expected call of Delete.
-func (mr *MockUserRepositoryMockRecorder) Delete(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockUserRepository)(nil).Delete), ctx, id)
-}
-
-// ExistsByEmail mocks base method.
-func (m *MockUserRepository) ExistsByEmail(ctx context.Context, email string) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ExistsByEmail", ctx, email)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ExistsByEmail indicates an expected call of ExistsByEmail.
-func (mr *MockUserRepositoryMockRecorder) ExistsByEmail(ctx, email any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExistsByEmail", reflect.TypeOf((*MockUserRepository)(nil).ExistsByEmail), ctx, email)
-}
-
 // FindByEmail mocks base method.
 func (m *MockUserRepository) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
 	m.ctrl.T.Helper()
@@ -83,21 +54,6 @@ func (m *MockUserRepository) FindByEmail(ctx context.Context, email string) (*do
 func (mr *MockUserRepositoryMockRecorder) FindByEmail(ctx, email any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByEmail", reflect.TypeOf((*MockUserRepository)(nil).FindByEmail), ctx, email)
-}
-
-// FindByID mocks base method.
-func (m *MockUserRepository) FindByID(ctx context.Context, id string) (*domain.User, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindByID", ctx, id)
-	ret0, _ := ret[0].(*domain.User)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// FindByID indicates an expected call of FindByID.
-func (mr *MockUserRepositoryMockRecorder) FindByID(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByID", reflect.TypeOf((*MockUserRepository)(nil).FindByID), ctx, id)
 }
 
 // FindCode mocks base method.
@@ -115,6 +71,21 @@ func (mr *MockUserRepositoryMockRecorder) FindCode(ctx, code, kind any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindCode", reflect.TypeOf((*MockUserRepository)(nil).FindCode), ctx, code, kind)
 }
 
+// GetUserByIDForCmd mocks base method.
+func (m *MockUserRepository) GetUserByIDForCmd(ctx context.Context, id string) (*domain.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserByIDForCmd", ctx, id)
+	ret0, _ := ret[0].(*domain.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserByIDForCmd indicates an expected call of GetUserByIDForCmd.
+func (mr *MockUserRepositoryMockRecorder) GetUserByIDForCmd(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByIDForCmd", reflect.TypeOf((*MockUserRepository)(nil).GetUserByIDForCmd), ctx, id)
+}
+
 // MarkCodeUsed mocks base method.
 func (m *MockUserRepository) MarkCodeUsed(ctx context.Context, id string) error {
 	m.ctrl.T.Helper()
@@ -127,20 +98,6 @@ func (m *MockUserRepository) MarkCodeUsed(ctx context.Context, id string) error 
 func (mr *MockUserRepositoryMockRecorder) MarkCodeUsed(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MarkCodeUsed", reflect.TypeOf((*MockUserRepository)(nil).MarkCodeUsed), ctx, id)
-}
-
-// Save mocks base method.
-func (m *MockUserRepository) Save(ctx context.Context, u *domain.User) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Save", ctx, u)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Save indicates an expected call of Save.
-func (mr *MockUserRepositoryMockRecorder) Save(ctx, u any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockUserRepository)(nil).Save), ctx, u)
 }
 
 // SaveCode mocks base method.
@@ -157,16 +114,17 @@ func (mr *MockUserRepositoryMockRecorder) SaveCode(ctx, code any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveCode", reflect.TypeOf((*MockUserRepository)(nil).SaveCode), ctx, code)
 }
 
-// Update mocks base method.
-func (m *MockUserRepository) Update(ctx context.Context, u *domain.User) error {
+// SaveUser mocks base method.
+func (m *MockUserRepository) SaveUser(ctx context.Context, u *domain.User) (*domain.User, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Update", ctx, u)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret := m.ctrl.Call(m, "SaveUser", ctx, u)
+	ret0, _ := ret[0].(*domain.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
-// Update indicates an expected call of Update.
-func (mr *MockUserRepositoryMockRecorder) Update(ctx, u any) *gomock.Call {
+// SaveUser indicates an expected call of SaveUser.
+func (mr *MockUserRepositoryMockRecorder) SaveUser(ctx, u any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockUserRepository)(nil).Update), ctx, u)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveUser", reflect.TypeOf((*MockUserRepository)(nil).SaveUser), ctx, u)
 }

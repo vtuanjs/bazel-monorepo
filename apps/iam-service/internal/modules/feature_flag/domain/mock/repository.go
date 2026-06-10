@@ -55,19 +55,19 @@ func (mr *MockFeatureFlagRepositoryMockRecorder) AddOrgs(ctx, featureFlagID, org
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddOrgs", reflect.TypeOf((*MockFeatureFlagRepository)(nil).AddOrgs), ctx, featureFlagID, orgIDs, createdByID)
 }
 
-// GetByID mocks base method.
-func (m *MockFeatureFlagRepository) GetByID(ctx context.Context, id string) (*domain.FeatureFlag, error) {
+// GetFeatureFlagByIDForCmd mocks base method.
+func (m *MockFeatureFlagRepository) GetFeatureFlagByIDForCmd(ctx context.Context, id string) (*domain.FeatureFlag, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByID", ctx, id)
+	ret := m.ctrl.Call(m, "GetFeatureFlagByIDForCmd", ctx, id)
 	ret0, _ := ret[0].(*domain.FeatureFlag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetByID indicates an expected call of GetByID.
-func (mr *MockFeatureFlagRepositoryMockRecorder) GetByID(ctx, id any) *gomock.Call {
+// GetFeatureFlagByIDForCmd indicates an expected call of GetFeatureFlagByIDForCmd.
+func (mr *MockFeatureFlagRepositoryMockRecorder) GetFeatureFlagByIDForCmd(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByID", reflect.TypeOf((*MockFeatureFlagRepository)(nil).GetByID), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFeatureFlagByIDForCmd", reflect.TypeOf((*MockFeatureFlagRepository)(nil).GetFeatureFlagByIDForCmd), ctx, id)
 }
 
 // RemoveOrgs mocks base method.
@@ -84,17 +84,17 @@ func (mr *MockFeatureFlagRepositoryMockRecorder) RemoveOrgs(ctx, featureFlagID, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveOrgs", reflect.TypeOf((*MockFeatureFlagRepository)(nil).RemoveOrgs), ctx, featureFlagID, orgIDs)
 }
 
-// Update mocks base method.
-func (m *MockFeatureFlagRepository) Update(ctx context.Context, input domain.UpdateFeatureFlagInput) (*domain.FeatureFlag, error) {
+// SaveFeatureFlag mocks base method.
+func (m *MockFeatureFlagRepository) SaveFeatureFlag(ctx context.Context, r *domain.FeatureFlag) (*domain.FeatureFlag, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Update", ctx, input)
+	ret := m.ctrl.Call(m, "SaveFeatureFlag", ctx, r)
 	ret0, _ := ret[0].(*domain.FeatureFlag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// Update indicates an expected call of Update.
-func (mr *MockFeatureFlagRepositoryMockRecorder) Update(ctx, input any) *gomock.Call {
+// SaveFeatureFlag indicates an expected call of SaveFeatureFlag.
+func (mr *MockFeatureFlagRepositoryMockRecorder) SaveFeatureFlag(ctx, r any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockFeatureFlagRepository)(nil).Update), ctx, input)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveFeatureFlag", reflect.TypeOf((*MockFeatureFlagRepository)(nil).SaveFeatureFlag), ctx, r)
 }

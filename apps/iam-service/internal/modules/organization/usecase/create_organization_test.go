@@ -36,7 +36,14 @@ func TestCommand_CreateOrganization(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateOrganizationInput{Code: "ORG001", Name: "Org"}
-		s.mockRepo.EXPECT().CreateOrganization(ctx, domain.CreateOrganizationInput{Code: "ORG001", Name: "Org", CreatedByID: "actor-1"}).Return(nil, errors.New("db error"))
+		s.mockRepo.EXPECT().SaveOrganization(ctx, gomock.Any()).
+			Do(func(_ context.Context, org *domain.Organization) {
+				assert.Equal(t, "ORG001", org.Code)
+				assert.Equal(t, "Org", org.Name)
+				assert.Equal(t, "actor-1", *org.CreatedByID)
+				assert.NotEmpty(t, org.ID)
+			}).
+			Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.CreateOrganization(ctx, in)
 		// assert
@@ -50,7 +57,12 @@ func TestCommand_CreateOrganization(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.CreateOrganizationInput{Code: "ORG001", Name: "Org"}
 		expected := &domain.Organization{ID: "org-1", Name: "Org"}
-		s.mockRepo.EXPECT().CreateOrganization(ctx, domain.CreateOrganizationInput{Code: "ORG001", Name: "Org", CreatedByID: "actor-1"}).Return(expected, nil)
+		s.mockRepo.EXPECT().SaveOrganization(ctx, gomock.Any()).
+			Do(func(_ context.Context, org *domain.Organization) {
+				assert.Equal(t, "ORG001", org.Code)
+				assert.Equal(t, "actor-1", *org.CreatedByID)
+			}).
+			Return(expected, nil)
 		// act
 		out, err := s.sut.CreateOrganization(ctx, in)
 		// assert

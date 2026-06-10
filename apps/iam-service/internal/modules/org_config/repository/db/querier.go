@@ -14,9 +14,9 @@ type Querier interface {
 	GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error)
 	GetOrgConfigByKeyID(ctx context.Context, db DBTX, arg GetOrgConfigByKeyIDParams) (*GetOrgConfigByKeyIDRow, error)
 	GetOrgConfigByKeyName(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameParams) (*GetOrgConfigByKeyNameRow, error)
+	GetOrgConfigByKeyNameForCmd(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameForCmdParams) (*OrgConfig, error)
 	ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfigsParams) ([]*ListOrgConfigsRow, error)
-	SoftDeleteOrgConfig(ctx context.Context, db DBTX, arg SoftDeleteOrgConfigParams) (*OrgConfig, error)
-	UpsertOrgConfig(ctx context.Context, db DBTX, arg UpsertOrgConfigParams) (*OrgConfig, error)
+	SaveOrgConfig(ctx context.Context, db DBTX, arg SaveOrgConfigParams) (*OrgConfig, error)
 }
 
 var _ Querier = (*Queries)(nil)

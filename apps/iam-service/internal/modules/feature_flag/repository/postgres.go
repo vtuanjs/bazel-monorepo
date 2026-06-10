@@ -47,9 +47,9 @@ func featureFlagToDomain(row ffdb.FeatureFlag) domain.FeatureFlag {
 
 // ── Repository implementation ──────────────────────────────────────
 
-func (r *ffRepo) GetByID(ctx context.Context, id string) (*domain.FeatureFlag, error) {
+func (r *ffRepo) GetFeatureFlagByIDForCmd(ctx context.Context, id string) (*domain.FeatureFlag, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.GetFeatureFlagByID(ctx, db, ffdb.GetFeatureFlagByIDParams{ID: id})
+	row, err := r.q.GetFeatureFlagByIDForCmd(ctx, db, ffdb.GetFeatureFlagByIDForCmdParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -60,20 +60,20 @@ func (r *ffRepo) GetByID(ctx context.Context, id string) (*domain.FeatureFlag, e
 	return &result, nil
 }
 
-func (r *ffRepo) Update(ctx context.Context, input domain.UpdateFeatureFlagInput) (*domain.FeatureFlag, error) {
+func (r *ffRepo) SaveFeatureFlag(ctx context.Context, ff *domain.FeatureFlag) (*domain.FeatureFlag, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.UpdateFeatureFlag(ctx, db, ffdb.UpdateFeatureFlagParams{
-		ID:            input.ID,
-		Description:   val.PtrStr(input.Description),
-		Enabled:       input.Enabled,
-		OrgPercentage: int16(input.OrgPercentage),
-		UpdatedByID:   val.PtrStr(input.UpdatedByID),
+	row, err := r.q.SaveFeatureFlag(ctx, db, ffdb.SaveFeatureFlagParams{
+		ID:            ff.ID,
+		Name:          ff.Name,
+		Description:   ff.Description,
+		Enabled:       ff.Enabled,
+		OrgPercentage: ff.OrgPercentage,
+		CreatedByID:   ff.CreatedByID,
+		UpdatedByID:   ff.UpdatedByID,
+		DeletedAt:     ff.DeletedAt,
 	})
 	if err != nil {
 		return nil, err
-	}
-	if row == nil {
-		return nil, errs.NewNotFoundError("FEATURE_FLAG_NOT_FOUND", "feature flag not found", nil)
 	}
 	result := featureFlagToDomain(*row)
 	return &result, nil

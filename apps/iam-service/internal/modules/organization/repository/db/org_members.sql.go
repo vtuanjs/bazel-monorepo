@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -84,7 +85,7 @@ func (q *Queries) GetOrgMemberByID(ctx context.Context, db DBTX, arg GetOrgMembe
 	return &i, err
 }
 
-const getOrgMemberByIDForWrite = `-- name: GetOrgMemberByIDForWrite :one
+const getOrgMemberByIDForCmd = `-- name: GetOrgMemberByIDForCmd :one
 SELECT
     id,
     created_at,
@@ -101,20 +102,17 @@ SELECT
     is_main_contact
 FROM org_members
 WHERE id = $1
-  AND org_id = $2
-  AND deleted_at IS NULL
 LIMIT 1
 `
 
-type GetOrgMemberByIDForWriteParams struct {
-	ID    string
-	OrgID string
+type GetOrgMemberByIDForCmdParams struct {
+	ID string
 }
 
-func (q *Queries) GetOrgMemberByIDForWrite(ctx context.Context, db DBTX, arg GetOrgMemberByIDForWriteParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByIDForWrite")
+func (q *Queries) GetOrgMemberByIDForCmd(ctx context.Context, db DBTX, arg GetOrgMemberByIDForCmdParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByIDForCmd")
 	defer span.End()
-	row := db.QueryRow(ctx, getOrgMemberByIDForWrite, arg.ID, arg.OrgID)
+	row := db.QueryRow(ctx, getOrgMemberByIDForCmd, arg.ID)
 	var i OrgMember
 	err := row.Scan(
 		&i.ID,
@@ -190,67 +188,6 @@ func (q *Queries) GetOrgMemberByUserAndOrg(ctx context.Context, db DBTX, arg Get
 	return &i, err
 }
 
-const insertOrgMember = `-- name: InsertOrgMember :one
-INSERT INTO org_members (
-    id, created_by_id, org_id, user_id, role_id, disabled, job_title, is_main_contact
-) VALUES (
-    uuid_generate_v7(), $1, $2, $3, $4, false, $5, $6
-)
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    org_id,
-    user_id,
-    role_id,
-    disabled,
-    job_title,
-    is_main_contact
-`
-
-type InsertOrgMemberParams struct {
-	CreatedByID   *string
-	OrgID         string
-	UserID        string
-	RoleID        string
-	JobTitle      *string
-	IsMainContact *bool
-}
-
-func (q *Queries) InsertOrgMember(ctx context.Context, db DBTX, arg InsertOrgMemberParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrgMember")
-	defer span.End()
-	row := db.QueryRow(ctx, insertOrgMember,
-		arg.CreatedByID,
-		arg.OrgID,
-		arg.UserID,
-		arg.RoleID,
-		arg.JobTitle,
-		arg.IsMainContact,
-	)
-	var i OrgMember
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.OrgID,
-		&i.UserID,
-		&i.RoleID,
-		&i.Disabled,
-		&i.JobTitle,
-		&i.IsMainContact,
-	)
-	return &i, err
-}
-
 const listOrgMembers = `-- name: ListOrgMembers :many
 SELECT
     id,
@@ -315,15 +252,18 @@ func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMember
 	return items, nil
 }
 
-const softDeleteOrgMember = `-- name: SoftDeleteOrgMember :one
-UPDATE org_members
-SET
-    deleted_at    = now(),
-    updated_at    = now(),
-    updated_by_id = $3
-WHERE id = $1
-  AND org_id = $2
-  AND deleted_at IS NULL
+const saveOrgMember = `-- name: SaveOrgMember :one
+INSERT INTO org_members (id, org_id, user_id, role_id, disabled, job_title, is_main_contact, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (id) DO UPDATE
+SET role_id         = EXCLUDED.role_id,
+    job_title       = EXCLUDED.job_title,
+    is_main_contact = EXCLUDED.is_main_contact,
+    disabled        = EXCLUDED.disabled,
+    updated_at      = now(),
+    updated_by_id   = EXCLUDED.updated_by_id,
+    version         = org_members.version + 1,
+    deleted_at      = EXCLUDED.deleted_at
 RETURNING
     id,
     created_at,
@@ -340,82 +280,33 @@ RETURNING
     is_main_contact
 `
 
-type SoftDeleteOrgMemberParams struct {
-	ID          string
-	OrgID       string
-	UpdatedByID *string
-}
-
-func (q *Queries) SoftDeleteOrgMember(ctx context.Context, db DBTX, arg SoftDeleteOrgMemberParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgMember")
-	defer span.End()
-	row := db.QueryRow(ctx, softDeleteOrgMember, arg.ID, arg.OrgID, arg.UpdatedByID)
-	var i OrgMember
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.OrgID,
-		&i.UserID,
-		&i.RoleID,
-		&i.Disabled,
-		&i.JobTitle,
-		&i.IsMainContact,
-	)
-	return &i, err
-}
-
-const updateOrgMember = `-- name: UpdateOrgMember :one
-UPDATE org_members
-SET
-    role_id        = $3,
-    job_title      = $4,
-    is_main_contact = $5,
-    updated_at     = now(),
-    updated_by_id  = $6,
-    version        = version + 1
-WHERE id = $1
-  AND org_id = $2
-  AND deleted_at IS NULL
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    org_id,
-    user_id,
-    role_id,
-    disabled,
-    job_title,
-    is_main_contact
-`
-
-type UpdateOrgMemberParams struct {
+type SaveOrgMemberParams struct {
 	ID            string
 	OrgID         string
+	UserID        string
 	RoleID        string
+	Disabled      bool
 	JobTitle      *string
 	IsMainContact *bool
+	CreatedByID   *string
 	UpdatedByID   *string
+	DeletedAt     *time.Time
 }
 
-func (q *Queries) UpdateOrgMember(ctx context.Context, db DBTX, arg UpdateOrgMemberParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgMember")
+func (q *Queries) SaveOrgMember(ctx context.Context, db DBTX, arg SaveOrgMemberParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SaveOrgMember")
 	defer span.End()
-	row := db.QueryRow(ctx, updateOrgMember,
+	row := db.QueryRow(ctx, saveOrgMember,
 		arg.ID,
 		arg.OrgID,
+		arg.UserID,
 		arg.RoleID,
+		arg.Disabled,
 		arg.JobTitle,
 		arg.IsMainContact,
+		arg.CreatedByID,
 		arg.UpdatedByID,
+		arg.DeletedAt,
 	)
 	var i OrgMember
 	err := row.Scan(

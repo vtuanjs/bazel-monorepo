@@ -100,6 +100,21 @@ func (mr *MockQuerierMockRecorder) GetFeatureFlagByID(ctx, arg1, arg any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFeatureFlagByID", reflect.TypeOf((*MockQuerier)(nil).GetFeatureFlagByID), ctx, arg1, arg)
 }
 
+// GetFeatureFlagByIDForCmd mocks base method.
+func (m *MockQuerier) GetFeatureFlagByIDForCmd(ctx context.Context, arg1 db.DBTX, arg db.GetFeatureFlagByIDForCmdParams) (*db.FeatureFlag, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFeatureFlagByIDForCmd", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.FeatureFlag)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetFeatureFlagByIDForCmd indicates an expected call of GetFeatureFlagByIDForCmd.
+func (mr *MockQuerierMockRecorder) GetFeatureFlagByIDForCmd(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFeatureFlagByIDForCmd", reflect.TypeOf((*MockQuerier)(nil).GetFeatureFlagByIDForCmd), ctx, arg1, arg)
+}
+
 // GetFeatureFlagByName mocks base method.
 func (m *MockQuerier) GetFeatureFlagByName(ctx context.Context, arg1 db.DBTX, arg db.GetFeatureFlagByNameParams) (*db.FeatureFlag, error) {
 	m.ctrl.T.Helper()
@@ -159,17 +174,17 @@ func (mr *MockQuerierMockRecorder) ListOrgsByFlagID(ctx, arg1, arg any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgsByFlagID", reflect.TypeOf((*MockQuerier)(nil).ListOrgsByFlagID), ctx, arg1, arg)
 }
 
-// UpdateFeatureFlag mocks base method.
-func (m *MockQuerier) UpdateFeatureFlag(ctx context.Context, arg1 db.DBTX, arg db.UpdateFeatureFlagParams) (*db.FeatureFlag, error) {
+// SaveFeatureFlag mocks base method.
+func (m *MockQuerier) SaveFeatureFlag(ctx context.Context, arg1 db.DBTX, arg db.SaveFeatureFlagParams) (*db.FeatureFlag, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateFeatureFlag", ctx, arg1, arg)
+	ret := m.ctrl.Call(m, "SaveFeatureFlag", ctx, arg1, arg)
 	ret0, _ := ret[0].(*db.FeatureFlag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// UpdateFeatureFlag indicates an expected call of UpdateFeatureFlag.
-func (mr *MockQuerierMockRecorder) UpdateFeatureFlag(ctx, arg1, arg any) *gomock.Call {
+// SaveFeatureFlag indicates an expected call of SaveFeatureFlag.
+func (mr *MockQuerierMockRecorder) SaveFeatureFlag(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateFeatureFlag", reflect.TypeOf((*MockQuerier)(nil).UpdateFeatureFlag), ctx, arg1, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveFeatureFlag", reflect.TypeOf((*MockQuerier)(nil).SaveFeatureFlag), ctx, arg1, arg)
 }

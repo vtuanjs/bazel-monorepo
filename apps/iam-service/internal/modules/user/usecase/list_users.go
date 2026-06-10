@@ -7,7 +7,7 @@ import (
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 )
 
-func (q *query) List(ctx context.Context, in domain.ListInput) ([]*domain.UserOutput, int64, error) {
+func (q *query) List(ctx context.Context, in domain.ListInput) ([]domain.UserOutput, int64, error) {
 	limit := in.Limit
 	if limit < 1 || limit > 100 {
 		limit = 50
@@ -35,7 +35,7 @@ func (q *query) List(ctx context.Context, in domain.ListInput) ([]*domain.UserOu
 	if err != nil {
 		return nil, 0, err
 	}
-	out := make([]*domain.UserOutput, len(rows))
+	out := make([]domain.UserOutput, len(rows))
 	for i, row := range rows {
 		out[i] = listUsersRowToOutput(*row)
 	}

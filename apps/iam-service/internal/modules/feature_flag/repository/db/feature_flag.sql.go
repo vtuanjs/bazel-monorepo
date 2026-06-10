@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -97,6 +98,52 @@ func (q *Queries) GetFeatureFlagByID(ctx context.Context, db DBTX, arg GetFeatur
 	ctx, span := tracing.StartTracing(ctx, "Queries.GetFeatureFlagByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getFeatureFlagByID, arg.ID)
+	var i FeatureFlag
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Name,
+		&i.Description,
+		&i.Enabled,
+		&i.OrgPercentage,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const getFeatureFlagByIDForCmd = `-- name: GetFeatureFlagByIDForCmd :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    description,
+    enabled,
+    org_percentage
+FROM feature_flags
+WHERE id = $1
+LIMIT 1
+`
+
+type GetFeatureFlagByIDForCmdParams struct {
+	ID string
+}
+
+func (q *Queries) GetFeatureFlagByIDForCmd(ctx context.Context, db DBTX, arg GetFeatureFlagByIDForCmdParams) (*FeatureFlag, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetFeatureFlagByIDForCmd")
+	defer span.End()
+	row := db.QueryRow(ctx, getFeatureFlagByIDForCmd, arg.ID)
 	var i FeatureFlag
 	err := row.Scan(
 		&i.ID,
@@ -271,17 +318,17 @@ func (q *Queries) ListOrgsByFlagID(ctx context.Context, db DBTX, arg ListOrgsByF
 	return items, nil
 }
 
-const updateFeatureFlag = `-- name: UpdateFeatureFlag :one
-UPDATE feature_flags
-SET
-    description   = $2,
-    enabled       = $3,
-    org_percentage = $4,
-    updated_at    = now(),
-    updated_by_id = $5,
-    version       = version + 1
-WHERE id = $1
-  AND deleted_at IS NULL
+const saveFeatureFlag = `-- name: SaveFeatureFlag :one
+INSERT INTO feature_flags (id, name, description, enabled, org_percentage, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (id) DO UPDATE
+SET description    = EXCLUDED.description,
+    enabled        = EXCLUDED.enabled,
+    org_percentage = EXCLUDED.org_percentage,
+    updated_at     = now(),
+    updated_by_id  = EXCLUDED.updated_by_id,
+    version        = feature_flags.version + 1,
+    deleted_at     = EXCLUDED.deleted_at
 RETURNING
     id,
     created_at,
@@ -296,23 +343,29 @@ RETURNING
     org_percentage
 `
 
-type UpdateFeatureFlagParams struct {
+type SaveFeatureFlagParams struct {
 	ID            string
+	Name          string
 	Description   *string
 	Enabled       bool
 	OrgPercentage int16
+	CreatedByID   *string
 	UpdatedByID   *string
+	DeletedAt     *time.Time
 }
 
-func (q *Queries) UpdateFeatureFlag(ctx context.Context, db DBTX, arg UpdateFeatureFlagParams) (*FeatureFlag, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateFeatureFlag")
+func (q *Queries) SaveFeatureFlag(ctx context.Context, db DBTX, arg SaveFeatureFlagParams) (*FeatureFlag, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SaveFeatureFlag")
 	defer span.End()
-	row := db.QueryRow(ctx, updateFeatureFlag,
+	row := db.QueryRow(ctx, saveFeatureFlag,
 		arg.ID,
+		arg.Name,
 		arg.Description,
 		arg.Enabled,
 		arg.OrgPercentage,
+		arg.CreatedByID,
 		arg.UpdatedByID,
+		arg.DeletedAt,
 	)
 	var i FeatureFlag
 	err := row.Scan(

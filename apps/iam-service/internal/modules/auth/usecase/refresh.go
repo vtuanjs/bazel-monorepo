@@ -6,7 +6,7 @@ import (
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
-	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
@@ -25,9 +25,9 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 	stored.Revoke()
 	_ = c.tokens.Save(ctx, stored)
 
-	u, err := c.users.FindByID(ctx, parsed.UserID)
+	u, err := c.users.GetUserByIDForCmd(ctx, parsed.UserID)
 	if err != nil {
-		return nil, userdomain.ErrNotFound
+		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}
 	pair, err := c.issueTokenPair(ctx, u)
 	if err != nil {

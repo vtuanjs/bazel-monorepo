@@ -8,6 +8,9 @@ import (
 )
 
 func (c *command) CreateOrganization(ctx context.Context, input domain.CreateOrganizationInput) (*domain.Organization, error) {
-	input.CreatedByID = cserver.UserIDFromCtx(ctx)
-	return c.repo.CreateOrganization(ctx, input)
+	org := domain.NewOrganization(input)
+	actorID := cserver.UserIDFromCtx(ctx)
+	org.CreatedByID = &actorID
+	org.OwnerID = &actorID
+	return c.repo.SaveOrganization(ctx, &org)
 }

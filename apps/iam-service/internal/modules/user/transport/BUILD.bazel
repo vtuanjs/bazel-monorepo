@@ -9,7 +9,6 @@ go_library(
         "//apps/iam-service/internal/modules/user/domain",
         "//libs/go/api",
         "//libs/go/buf/iam/v1:iam",
-        "//libs/go/cserver",
         "//libs/go/val",
         "@com_connectrpc_connect//:connect",
         "@org_golang_google_protobuf//types/known/timestamppb",

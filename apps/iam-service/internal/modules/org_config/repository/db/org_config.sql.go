@@ -243,6 +243,52 @@ func (q *Queries) GetOrgConfigByKeyName(ctx context.Context, db DBTX, arg GetOrg
 	return &i, err
 }
 
+const getOrgConfigByKeyNameForCmd = `-- name: GetOrgConfigByKeyNameForCmd :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    key_id,
+    value
+FROM org_configs
+WHERE org_id = $1
+  AND key_id = (SELECT id FROM config_keys WHERE name = $2 AND deleted_at IS NULL)
+LIMIT 1
+`
+
+type GetOrgConfigByKeyNameForCmdParams struct {
+	OrgID string
+	Name  string
+}
+
+func (q *Queries) GetOrgConfigByKeyNameForCmd(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameForCmdParams) (*OrgConfig, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgConfigByKeyNameForCmd")
+	defer span.End()
+	row := db.QueryRow(ctx, getOrgConfigByKeyNameForCmd, arg.OrgID, arg.Name)
+	var i OrgConfig
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.KeyID,
+		&i.Value,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
 const listOrgConfigs = `-- name: ListOrgConfigs :many
 SELECT
     oc.id,
@@ -318,62 +364,15 @@ func (q *Queries) ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfig
 	return items, nil
 }
 
-const softDeleteOrgConfig = `-- name: SoftDeleteOrgConfig :one
-UPDATE org_configs
-SET deleted_at    = now(),
-    updated_at    = now(),
-    updated_by_id = $3
-WHERE org_id = $1
-  AND key_id = (SELECT id FROM config_keys WHERE name = $2 AND deleted_at IS NULL)
-  AND deleted_at IS NULL
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    org_id,
-    key_id,
-    value
-`
-
-type SoftDeleteOrgConfigParams struct {
-	OrgID       string
-	Name        string
-	UpdatedByID *string
-}
-
-func (q *Queries) SoftDeleteOrgConfig(ctx context.Context, db DBTX, arg SoftDeleteOrgConfigParams) (*OrgConfig, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgConfig")
-	defer span.End()
-	row := db.QueryRow(ctx, softDeleteOrgConfig, arg.OrgID, arg.Name, arg.UpdatedByID)
-	var i OrgConfig
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.OrgID,
-		&i.KeyID,
-		&i.Value,
-	)
-	return &i, err
-}
-
-const upsertOrgConfig = `-- name: UpsertOrgConfig :one
-INSERT INTO org_configs (org_id, key_id, value, created_by_id)
-VALUES ($1, $2, $3, $4)
+const saveOrgConfig = `-- name: SaveOrgConfig :one
+INSERT INTO org_configs (org_id, key_id, value, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (org_id, key_id) DO UPDATE
-SET value        = EXCLUDED.value,
-    updated_at   = now(),
-    updated_by_id = $4,
-    version      = org_configs.version + 1
-WHERE org_configs.deleted_at IS NULL
+SET value         = EXCLUDED.value,
+    updated_at    = now(),
+    updated_by_id = EXCLUDED.updated_by_id,
+    version       = org_configs.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
 RETURNING
     id,
     created_at,
@@ -387,21 +386,25 @@ RETURNING
     value
 `
 
-type UpsertOrgConfigParams struct {
+type SaveOrgConfigParams struct {
 	OrgID       string
 	KeyID       string
 	Value       string
 	CreatedByID *string
+	UpdatedByID *string
+	DeletedAt   *time.Time
 }
 
-func (q *Queries) UpsertOrgConfig(ctx context.Context, db DBTX, arg UpsertOrgConfigParams) (*OrgConfig, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpsertOrgConfig")
+func (q *Queries) SaveOrgConfig(ctx context.Context, db DBTX, arg SaveOrgConfigParams) (*OrgConfig, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SaveOrgConfig")
 	defer span.End()
-	row := db.QueryRow(ctx, upsertOrgConfig,
+	row := db.QueryRow(ctx, saveOrgConfig,
 		arg.OrgID,
 		arg.KeyID,
 		arg.Value,
 		arg.CreatedByID,
+		arg.UpdatedByID,
+		arg.DeletedAt,
 	)
 	var i OrgConfig
 	err := row.Scan(

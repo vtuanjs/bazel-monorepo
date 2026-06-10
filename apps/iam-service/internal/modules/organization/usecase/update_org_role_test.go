@@ -36,7 +36,7 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated"}
-		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "role-1").Return(nil, errors.New("not found"))
+		s.mockRepo.EXPECT().GetOrgRoleByIDForCmd(ctx, "role-1").Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.UpdateOrgRole(ctx, in)
 		// assert
@@ -44,13 +44,19 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("return error when update fails", func(t *testing.T) {
+	t.Run("return error when save fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated"}
-		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "role-1").Return(&domain.OrgRole{ID: "role-1"}, nil)
-		s.mockRepo.EXPECT().UpdateOrgRole(ctx, domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated", UpdatedByID: "actor-1"}).Return(nil, errors.New("db error"))
+		s.mockRepo.EXPECT().GetOrgRoleByIDForCmd(ctx, "role-1").Return(&domain.OrgRole{ID: "role-1"}, nil)
+		s.mockRepo.EXPECT().SaveOrgRole(ctx, gomock.Any()).
+			Do(func(_ context.Context, role *domain.OrgRole) {
+				assert.Equal(t, "role-1", role.ID)
+				assert.Equal(t, "Updated", role.Name)
+				assert.Equal(t, "actor-1", *role.UpdatedByID)
+			}).
+			Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.UpdateOrgRole(ctx, in)
 		// assert
@@ -64,8 +70,8 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated"}
 		expected := &domain.OrgRole{ID: "role-1", Name: "Updated"}
-		s.mockRepo.EXPECT().GetOrgRoleByIDForWrite(ctx, "role-1").Return(&domain.OrgRole{ID: "role-1"}, nil)
-		s.mockRepo.EXPECT().UpdateOrgRole(ctx, domain.UpdateOrgRoleInput{RoleID: "role-1", Name: "Updated", UpdatedByID: "actor-1"}).Return(expected, nil)
+		s.mockRepo.EXPECT().GetOrgRoleByIDForCmd(ctx, "role-1").Return(&domain.OrgRole{ID: "role-1"}, nil)
+		s.mockRepo.EXPECT().SaveOrgRole(ctx, gomock.Any()).Return(expected, nil)
 		// act
 		out, err := s.sut.UpdateOrgRole(ctx, in)
 		// assert

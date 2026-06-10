@@ -10,6 +10,7 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
 type UserSuite struct {
@@ -66,5 +67,5 @@ func (s *UserSuite) TestRegisterUser_DuplicateEmail() {
 	_, err = s.cmd.RegisterUser(s.Ctx, in)
 
 	// assert
-	s.ErrorIs(err, domain.ErrEmailAlreadyExists)
+	s.True(errs.IsDuplicateError(err))
 }

@@ -7,7 +7,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
@@ -116,8 +115,7 @@ func (h *Handler) GetCurrentUser(
 	ctx context.Context,
 	req *connect.Request[iamv1.GetCurrentUserRequest],
 ) (*connect.Response[iamv1.GetCurrentUserResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
-	out, err := h.qry.GetCurrentUser(ctx, userID)
+	out, err := h.qry.GetCurrentUser(ctx)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -128,8 +126,7 @@ func (h *Handler) ChangePassword(
 	ctx context.Context,
 	req *connect.Request[iamv1.ChangePasswordRequest],
 ) (*connect.Response[iamv1.ChangePasswordResponse], error) {
-	userID := cserver.UserIDFromCtx(ctx)
-	out, err := h.cmd.ChangePassword(ctx, userID, req.Msg.GetOldPassword(), req.Msg.GetNewPassword())
+	out, err := h.cmd.ChangePassword(ctx, req.Msg.GetOldPassword(), req.Msg.GetNewPassword())
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -161,7 +158,7 @@ func (h *Handler) ListUsers(
 	}
 	msgs := make([]*iamv1.UserMessage, len(users))
 	for i, u := range users {
-		msgs[i] = toUserMsg(u)
+		msgs[i] = toUserMsg(&u)
 	}
 	return api.ResOK(&iamv1.ListUsersResponse{
 		Users:      msgs,

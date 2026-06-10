@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -26,12 +27,12 @@ func TestCommand_RegisterUser(t *testing.T) {
 		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
 	}
 
-	t.Run("return error when checking email existence fails", func(t *testing.T) {
+	t.Run("return error when save user fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateInput{Email: "test@example.com", Password: "pass"}
-		s.mockUsers.EXPECT().ExistsByEmail(ctx, in.Email).Return(false, errors.New("db error"))
+		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.RegisterUser(ctx, in)
 		// assert
@@ -43,24 +44,11 @@ func TestCommand_RegisterUser(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateInput{Email: "test@example.com", Password: "pass"}
-		s.mockUsers.EXPECT().ExistsByEmail(ctx, in.Email).Return(true, nil)
+		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errs.NewDuplicateError("EMAIL_ALREADY_EXISTS", "email already registered", nil))
 		// act
 		_, err := s.sut.RegisterUser(ctx, in)
 		// assert
-		assert.ErrorIs(t, err, domain.ErrEmailAlreadyExists)
-	})
-
-	t.Run("return error when saving user fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		// arrange
-		s := newSuite(ctrl)
-		in := domain.CreateInput{Email: "test@example.com", Password: "pass"}
-		s.mockUsers.EXPECT().ExistsByEmail(ctx, in.Email).Return(false, nil)
-		s.mockUsers.EXPECT().Save(ctx, gomock.Any()).Return(errors.New("db error"))
-		// act
-		_, err := s.sut.RegisterUser(ctx, in)
-		// assert
-		assert.Error(t, err)
+		assert.True(t, errs.IsDuplicateError(err))
 	})
 
 	t.Run("return user output when registration succeeds", func(t *testing.T) {
@@ -68,8 +56,8 @@ func TestCommand_RegisterUser(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateInput{Email: "test@example.com", Password: "pass", Name: "Test User"}
-		s.mockUsers.EXPECT().ExistsByEmail(ctx, in.Email).Return(false, nil)
-		s.mockUsers.EXPECT().Save(ctx, gomock.Any()).Return(nil)
+		saved := &domain.User{ID: "u1", Email: "test@example.com", Name: "Test User"}
+		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(saved, nil)
 		s.mockUsers.EXPECT().SaveCode(ctx, gomock.Any()).Return(nil)
 		// act
 		out, err := s.sut.RegisterUser(ctx, in)

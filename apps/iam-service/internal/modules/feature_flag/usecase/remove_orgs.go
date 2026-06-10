@@ -10,5 +10,5 @@ func (c *command) RemoveFeatureFlagOrgs(ctx context.Context, featureFlagID strin
 	if err := c.repo.RemoveOrgs(ctx, featureFlagID, orgIDs); err != nil {
 		return nil, err
 	}
-	return c.repo.GetByID(ctx, featureFlagID)
+	return c.repo.GetFeatureFlagByIDForCmd(ctx, featureFlagID)
 }

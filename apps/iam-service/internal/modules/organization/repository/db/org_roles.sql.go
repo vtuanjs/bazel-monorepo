@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -72,7 +73,7 @@ func (q *Queries) GetOrgRoleByID(ctx context.Context, db DBTX, arg GetOrgRoleByI
 	return &i, err
 }
 
-const getOrgRoleByIDForWrite = `-- name: GetOrgRoleByIDForWrite :one
+const getOrgRoleByIDForCmd = `-- name: GetOrgRoleByIDForCmd :one
 SELECT
     id,
     created_at,
@@ -86,18 +87,17 @@ SELECT
     description
 FROM roles
 WHERE id = $1
-  AND deleted_at IS NULL
 LIMIT 1
 `
 
-type GetOrgRoleByIDForWriteParams struct {
+type GetOrgRoleByIDForCmdParams struct {
 	ID string
 }
 
-func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, db DBTX, arg GetOrgRoleByIDForWriteParams) (*Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByIDForWrite")
+func (q *Queries) GetOrgRoleByIDForCmd(ctx context.Context, db DBTX, arg GetOrgRoleByIDForCmdParams) (*Role, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByIDForCmd")
 	defer span.End()
-	row := db.QueryRow(ctx, getOrgRoleByIDForWrite, arg.ID)
+	row := db.QueryRow(ctx, getOrgRoleByIDForCmd, arg.ID)
 	var i Role
 	err := row.Scan(
 		&i.ID,
@@ -114,57 +114,6 @@ func (q *Queries) GetOrgRoleByIDForWrite(ctx context.Context, db DBTX, arg GetOr
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
-	return &i, err
-}
-
-const insertOrgRole = `-- name: InsertOrgRole :one
-INSERT INTO roles (
-    id, created_by_id, name, "group", description
-) VALUES (
-    uuid_generate_v7(), $1, $2, $3, $4
-)
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    "group",
-    description
-`
-
-type InsertOrgRoleParams struct {
-	CreatedByID *string
-	Name        string
-	Group       string
-	Description *string
-}
-
-func (q *Queries) InsertOrgRole(ctx context.Context, db DBTX, arg InsertOrgRoleParams) (*Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrgRole")
-	defer span.End()
-	row := db.QueryRow(ctx, insertOrgRole,
-		arg.CreatedByID,
-		arg.Name,
-		arg.Group,
-		arg.Description,
-	)
-	var i Role
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.Name,
-		&i.Group,
-		&i.Description,
-	)
 	return &i, err
 }
 
@@ -224,14 +173,16 @@ func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesPar
 	return items, nil
 }
 
-const softDeleteOrgRole = `-- name: SoftDeleteOrgRole :one
-UPDATE roles
-SET
-    deleted_at    = now(),
+const saveOrgRole = `-- name: SaveOrgRole :one
+INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (id) DO UPDATE
+SET name          = EXCLUDED.name,
+    description   = EXCLUDED.description,
     updated_at    = now(),
-    updated_by_id = $2
-WHERE id = $1
-  AND deleted_at IS NULL
+    updated_by_id = EXCLUDED.updated_by_id,
+    version       = roles.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
 RETURNING
     id,
     created_at,
@@ -245,69 +196,27 @@ RETURNING
     description
 `
 
-type SoftDeleteOrgRoleParams struct {
-	ID          string
-	UpdatedByID *string
-}
-
-func (q *Queries) SoftDeleteOrgRole(ctx context.Context, db DBTX, arg SoftDeleteOrgRoleParams) (*Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgRole")
-	defer span.End()
-	row := db.QueryRow(ctx, softDeleteOrgRole, arg.ID, arg.UpdatedByID)
-	var i Role
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.Name,
-		&i.Group,
-		&i.Description,
-	)
-	return &i, err
-}
-
-const updateOrgRole = `-- name: UpdateOrgRole :one
-UPDATE roles
-SET
-    name          = $2,
-    description   = $3,
-    updated_at    = now(),
-    updated_by_id = $4,
-    version       = version + 1
-WHERE id = $1
-  AND deleted_at IS NULL
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    "group",
-    description
-`
-
-type UpdateOrgRoleParams struct {
+type SaveOrgRoleParams struct {
 	ID          string
 	Name        string
+	Group       string
 	Description *string
+	CreatedByID *string
 	UpdatedByID *string
+	DeletedAt   *time.Time
 }
 
-func (q *Queries) UpdateOrgRole(ctx context.Context, db DBTX, arg UpdateOrgRoleParams) (*Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgRole")
+func (q *Queries) SaveOrgRole(ctx context.Context, db DBTX, arg SaveOrgRoleParams) (*Role, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SaveOrgRole")
 	defer span.End()
-	row := db.QueryRow(ctx, updateOrgRole,
+	row := db.QueryRow(ctx, saveOrgRole,
 		arg.ID,
 		arg.Name,
+		arg.Group,
 		arg.Description,
+		arg.CreatedByID,
 		arg.UpdatedByID,
+		arg.DeletedAt,
 	)
 	var i Role
 	err := row.Scan(

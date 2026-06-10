@@ -8,25 +8,25 @@ import (
 )
 
 func (q *query) ListOrganizations(ctx context.Context, input domain.ListOrganizationsInput) ([]*domain.Organization, int64, error) {
-	db := q.getDB(ctx)
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := q.querier.ListOrganizations(ctx, db, orgdb.ListOrganizationsParams{
+	rows, err := q.querier.ListOrganizations(ctx, q.db, orgdb.ListOrganizationsParams{
 		Limit:  limit,
 		Offset: int32(input.Skip),
 	})
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := q.querier.CountOrganizations(ctx, db)
+	total, err := q.querier.CountOrganizations(ctx, q.db)
 	if err != nil {
 		return nil, 0, err
 	}
 	out := make([]*domain.Organization, len(rows))
 	for i, r := range rows {
-		out[i] = orgToDomain(r)
+		v := orgToDomain(*r)
+		out[i] = &v
 	}
 	return out, total, nil
 }

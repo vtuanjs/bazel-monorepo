@@ -20,15 +20,32 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: UpsertOrgConfig :one
-INSERT INTO org_configs (org_id, key_id, value, created_by_id)
-VALUES ($1, $2, $3, $4)
+-- name: GetOrgConfigByKeyNameForCmd :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    key_id,
+    value
+FROM org_configs
+WHERE org_id = $1
+  AND key_id = (SELECT id FROM config_keys WHERE name = $2 AND deleted_at IS NULL)
+LIMIT 1;
+
+-- name: SaveOrgConfig :one
+INSERT INTO org_configs (org_id, key_id, value, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (org_id, key_id) DO UPDATE
-SET value        = EXCLUDED.value,
-    updated_at   = now(),
-    updated_by_id = $4,
-    version      = org_configs.version + 1
-WHERE org_configs.deleted_at IS NULL
+SET value         = EXCLUDED.value,
+    updated_at    = now(),
+    updated_by_id = EXCLUDED.updated_by_id,
+    version       = org_configs.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
 RETURNING
     id,
     created_at,
@@ -80,26 +97,6 @@ WHERE oc.org_id = $1
   AND ck.name = $2
   AND oc.deleted_at IS NULL
 LIMIT 1;
-
--- name: SoftDeleteOrgConfig :one
-UPDATE org_configs
-SET deleted_at    = now(),
-    updated_at    = now(),
-    updated_by_id = $3
-WHERE org_id = $1
-  AND key_id = (SELECT id FROM config_keys WHERE name = $2 AND deleted_at IS NULL)
-  AND deleted_at IS NULL
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    org_id,
-    key_id,
-    value;
 
 -- name: ListOrgConfigs :many
 SELECT

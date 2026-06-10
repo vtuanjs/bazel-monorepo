@@ -1,10 +1,9 @@
 package domain
 
 type SetOrgConfigInput struct {
-	OrgID       string
-	Key         string // config_keys.name slug
-	Value       string
-	CreatedByID string
+	OrgID string
+	Key   string // config_keys.name slug
+	Value string
 }
 
 type ListOrgConfigsInput struct {

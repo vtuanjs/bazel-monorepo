@@ -35,8 +35,8 @@ func TestCommand_UpdateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgMemberInput{OrgID: "org-1", MemberID: "member-1", RoleID: "role-2"}
-		s.mockRepo.EXPECT().GetOrgMemberByIDForWrite(ctx, "org-1", "member-1").Return(nil, errors.New("not found"))
+		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleID: "role-2"}
+		s.mockRepo.EXPECT().GetOrgMemberByIDForCmd(ctx, "member-1").Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.UpdateOrgMember(ctx, in)
 		// assert
@@ -44,13 +44,19 @@ func TestCommand_UpdateOrgMember(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("return error when update fails", func(t *testing.T) {
+	t.Run("return error when save fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgMemberInput{OrgID: "org-1", MemberID: "member-1", RoleID: "role-2"}
-		s.mockRepo.EXPECT().GetOrgMemberByIDForWrite(ctx, "org-1", "member-1").Return(&domain.OrgMember{ID: "member-1"}, nil)
-		s.mockRepo.EXPECT().UpdateOrgMember(ctx, domain.UpdateOrgMemberInput{OrgID: "org-1", MemberID: "member-1", RoleID: "role-2", UpdatedByID: "actor-1"}).Return(nil, errors.New("db error"))
+		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleID: "role-2"}
+		s.mockRepo.EXPECT().GetOrgMemberByIDForCmd(ctx, "member-1").Return(&domain.OrgMember{ID: "member-1"}, nil)
+		s.mockRepo.EXPECT().SaveOrgMember(ctx, gomock.Any()).
+			Do(func(_ context.Context, m *domain.OrgMember) {
+				assert.Equal(t, "member-1", m.ID)
+				assert.Equal(t, "role-2", m.RoleID)
+				assert.Equal(t, "actor-1", *m.UpdatedByID)
+			}).
+			Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.UpdateOrgMember(ctx, in)
 		// assert
@@ -62,10 +68,10 @@ func TestCommand_UpdateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgMemberInput{OrgID: "org-1", MemberID: "member-1", RoleID: "role-2"}
-		expected := &domain.OrgMember{ID: "member-1", OrgID: "org-1", RoleID: "role-2"}
-		s.mockRepo.EXPECT().GetOrgMemberByIDForWrite(ctx, "org-1", "member-1").Return(&domain.OrgMember{ID: "member-1"}, nil)
-		s.mockRepo.EXPECT().UpdateOrgMember(ctx, domain.UpdateOrgMemberInput{OrgID: "org-1", MemberID: "member-1", RoleID: "role-2", UpdatedByID: "actor-1"}).Return(expected, nil)
+		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleID: "role-2"}
+		expected := &domain.OrgMember{ID: "member-1", RoleID: "role-2"}
+		s.mockRepo.EXPECT().GetOrgMemberByIDForCmd(ctx, "member-1").Return(&domain.OrgMember{ID: "member-1"}, nil)
+		s.mockRepo.EXPECT().SaveOrgMember(ctx, gomock.Any()).Return(expected, nil)
 		// act
 		out, err := s.sut.UpdateOrgMember(ctx, in)
 		// assert

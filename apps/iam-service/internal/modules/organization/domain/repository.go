@@ -5,18 +5,12 @@ import "context"
 
 type OrgRepository interface {
 	// Organizations
-	CreateOrganization(ctx context.Context, input CreateOrganizationInput) (*Organization, error)
-	GetOrganizationByIDForWrite(ctx context.Context, id string) (*Organization, error)
-	UpdateOrganization(ctx context.Context, input UpdateOrganizationInput) (*Organization, error)
-	SoftDeleteOrganization(ctx context.Context, id string, deletedByID string) (*Organization, error)
+	GetOrganizationByIDForCmd(ctx context.Context, id string) (*Organization, error)
+	SaveOrganization(ctx context.Context, org *Organization) (*Organization, error)
 	// OrgRoles
-	CreateOrgRole(ctx context.Context, input CreateOrgRoleInput) (*OrgRole, error)
-	GetOrgRoleByIDForWrite(ctx context.Context, roleID string) (*OrgRole, error)
-	UpdateOrgRole(ctx context.Context, input UpdateOrgRoleInput) (*OrgRole, error)
-	SoftDeleteOrgRole(ctx context.Context, roleID string, deletedByID string) (*OrgRole, error)
+	GetOrgRoleByIDForCmd(ctx context.Context, id string) (*OrgRole, error)
+	SaveOrgRole(ctx context.Context, role *OrgRole) (*OrgRole, error)
 	// OrgMembers
-	CreateOrgMember(ctx context.Context, input CreateOrgMemberInput) (*OrgMember, error)
-	GetOrgMemberByIDForWrite(ctx context.Context, orgID, memberID string) (*OrgMember, error)
-	UpdateOrgMember(ctx context.Context, input UpdateOrgMemberInput) (*OrgMember, error)
-	SoftDeleteOrgMember(ctx context.Context, orgID, memberID string, deletedByID string) (*OrgMember, error)
+	GetOrgMemberByIDForCmd(ctx context.Context, id string) (*OrgMember, error)
+	SaveOrgMember(ctx context.Context, member *OrgMember) (*OrgMember, error)
 }

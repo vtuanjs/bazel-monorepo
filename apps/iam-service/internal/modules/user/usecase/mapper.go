@@ -35,8 +35,8 @@ func getByIDRowToOutput(row userdb.GetUserByIDRow) *domain.UserOutput {
 	}
 }
 
-func listUsersRowToOutput(row userdb.ListUsersRow) *domain.UserOutput {
-	return &domain.UserOutput{
+func listUsersRowToOutput(row userdb.ListUsersRow) domain.UserOutput {
+	return domain.UserOutput{
 		ID:                 row.ID,
 		Email:              row.Email,
 		Role:               internalRoleToStr(row.Role),

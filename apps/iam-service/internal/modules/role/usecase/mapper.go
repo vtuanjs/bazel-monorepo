@@ -16,8 +16,8 @@ func getRoleByIDRowToOutput(row roledb.GetRoleByIDRow) *domain.RoleOutput {
 	}
 }
 
-func listRolesRowToOutput(row roledb.ListRolesRow) *domain.RoleOutput {
-	return &domain.RoleOutput{
+func listRolesRowToOutput(row roledb.ListRolesRow) domain.RoleOutput {
+	return domain.RoleOutput{
 		ID:          row.ID,
 		Name:        row.Name,
 		Group:       row.Group,

@@ -9,13 +9,13 @@ import (
 )
 
 func (q *query) GetOrganization(ctx context.Context, id string) (*domain.Organization, error) {
-	db := q.getDB(ctx)
-	row, err := q.querier.GetOrganizationByID(ctx, db, orgdb.GetOrganizationByIDParams{ID: id})
+	row, err := q.querier.GetOrganizationByID(ctx, q.db, orgdb.GetOrganizationByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORGANIZATION_NOT_FOUND", "organization not found", nil)
 	}
-	return orgToDomain(row), nil
+	result := orgToDomain(*row)
+	return &result, nil
 }

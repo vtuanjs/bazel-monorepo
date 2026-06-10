@@ -8,6 +8,8 @@ import (
 )
 
 func (c *command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleInput) (*domain.OrgRole, error) {
-	input.CreatedByID = cserver.UserIDFromCtx(ctx)
-	return c.repo.CreateOrgRole(ctx, input)
+	role := domain.NewOrgRole(input)
+	actorID := cserver.UserIDFromCtx(ctx)
+	role.CreatedByID = &actorID
+	return c.repo.SaveOrgRole(ctx, &role)
 }

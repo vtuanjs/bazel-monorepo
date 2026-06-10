@@ -56,32 +56,32 @@ func (mr *MockOrgConfigRepositoryMockRecorder) GetConfigKeyByName(ctx, name any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigKeyByName", reflect.TypeOf((*MockOrgConfigRepository)(nil).GetConfigKeyByName), ctx, name)
 }
 
-// SoftDeleteOrgConfig mocks base method.
-func (m *MockOrgConfigRepository) SoftDeleteOrgConfig(ctx context.Context, orgID, key, deletedByID string) (*domain.OrgConfig, error) {
+// GetOrgConfigByKeyNameForCmd mocks base method.
+func (m *MockOrgConfigRepository) GetOrgConfigByKeyNameForCmd(ctx context.Context, orgID, keyName string) (*domain.OrgConfig, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SoftDeleteOrgConfig", ctx, orgID, key, deletedByID)
+	ret := m.ctrl.Call(m, "GetOrgConfigByKeyNameForCmd", ctx, orgID, keyName)
 	ret0, _ := ret[0].(*domain.OrgConfig)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// SoftDeleteOrgConfig indicates an expected call of SoftDeleteOrgConfig.
-func (mr *MockOrgConfigRepositoryMockRecorder) SoftDeleteOrgConfig(ctx, orgID, key, deletedByID any) *gomock.Call {
+// GetOrgConfigByKeyNameForCmd indicates an expected call of GetOrgConfigByKeyNameForCmd.
+func (mr *MockOrgConfigRepositoryMockRecorder) GetOrgConfigByKeyNameForCmd(ctx, orgID, keyName any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SoftDeleteOrgConfig", reflect.TypeOf((*MockOrgConfigRepository)(nil).SoftDeleteOrgConfig), ctx, orgID, key, deletedByID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgConfigByKeyNameForCmd", reflect.TypeOf((*MockOrgConfigRepository)(nil).GetOrgConfigByKeyNameForCmd), ctx, orgID, keyName)
 }
 
-// UpsertOrgConfig mocks base method.
-func (m *MockOrgConfigRepository) UpsertOrgConfig(ctx context.Context, input domain.SetOrgConfigInput, keyID string) (*domain.OrgConfig, error) {
+// SaveOrgConfig mocks base method.
+func (m *MockOrgConfigRepository) SaveOrgConfig(ctx context.Context, cfg domain.OrgConfig) (*domain.OrgConfig, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpsertOrgConfig", ctx, input, keyID)
+	ret := m.ctrl.Call(m, "SaveOrgConfig", ctx, cfg)
 	ret0, _ := ret[0].(*domain.OrgConfig)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// UpsertOrgConfig indicates an expected call of UpsertOrgConfig.
-func (mr *MockOrgConfigRepositoryMockRecorder) UpsertOrgConfig(ctx, input, keyID any) *gomock.Call {
+// SaveOrgConfig indicates an expected call of SaveOrgConfig.
+func (mr *MockOrgConfigRepositoryMockRecorder) SaveOrgConfig(ctx, cfg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertOrgConfig", reflect.TypeOf((*MockOrgConfigRepository)(nil).UpsertOrgConfig), ctx, input, keyID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveOrgConfig", reflect.TypeOf((*MockOrgConfigRepository)(nil).SaveOrgConfig), ctx, cfg)
 }

@@ -5,12 +5,19 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 func (c *command) UpdateOrganization(ctx context.Context, input domain.UpdateOrganizationInput) (*domain.Organization, error) {
-	if _, err := c.repo.GetOrganizationByIDForWrite(ctx, input.ID); err != nil {
+	org, err := c.repo.GetOrganizationByIDForCmd(ctx, input.ID)
+	if err != nil {
 		return nil, err
 	}
-	input.UpdatedByID = cserver.UserIDFromCtx(ctx)
-	return c.repo.UpdateOrganization(ctx, input)
+	org.Name = input.Name
+	org.LogoURL = val.PtrStr(input.LogoURL)
+	org.Address = val.PtrStr(input.Address)
+	org.Metadata = val.PtrStr(input.Metadata)
+	actorID := cserver.UserIDFromCtx(ctx)
+	org.UpdatedByID = &actorID
+	return c.repo.SaveOrganization(ctx, org)
 }

@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -38,11 +40,11 @@ func TestCommand_Login(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().FindByEmail(ctx, "unknown@test.com").Return(nil, userdomain.ErrNotFound)
+		s.mockUsers.EXPECT().FindByEmail(ctx, "unknown@test.com").Return(nil, errors.New("not found"))
 		// act
 		_, err := s.sut.Login(ctx, authdomain.LoginInput{Username: "unknown@test.com", Password: "p"})
 		// assert
-		assert.ErrorIs(t, err, userdomain.ErrInvalidCredentials)
+		assert.True(t, errs.IsUnauthorizedError(err))
 	})
 
 	t.Run("return error when account is inactive", func(t *testing.T) {
@@ -54,7 +56,7 @@ func TestCommand_Login(t *testing.T) {
 		// act
 		_, err := s.sut.Login(ctx, authdomain.LoginInput{Username: "user@test.com", Password: "correct-password"})
 		// assert
-		assert.ErrorIs(t, err, userdomain.ErrAccountNotActive)
+		assert.True(t, errs.IsForbiddenError(err))
 	})
 
 	t.Run("return error when password is incorrect", func(t *testing.T) {
@@ -66,7 +68,7 @@ func TestCommand_Login(t *testing.T) {
 		// act
 		_, err := s.sut.Login(ctx, authdomain.LoginInput{Username: "user@test.com", Password: "wrong-password"})
 		// assert
-		assert.ErrorIs(t, err, userdomain.ErrInvalidCredentials)
+		assert.True(t, errs.IsUnauthorizedError(err))
 	})
 
 	t.Run("return code and expiry when credentials are valid", func(t *testing.T) {

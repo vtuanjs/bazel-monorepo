@@ -116,6 +116,21 @@ func (mr *MockQuerierMockRecorder) GetOrgConfigByKeyName(ctx, arg1, arg any) *go
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgConfigByKeyName", reflect.TypeOf((*MockQuerier)(nil).GetOrgConfigByKeyName), ctx, arg1, arg)
 }
 
+// GetOrgConfigByKeyNameForCmd mocks base method.
+func (m *MockQuerier) GetOrgConfigByKeyNameForCmd(ctx context.Context, arg1 db.DBTX, arg db.GetOrgConfigByKeyNameForCmdParams) (*db.OrgConfig, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrgConfigByKeyNameForCmd", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.OrgConfig)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgConfigByKeyNameForCmd indicates an expected call of GetOrgConfigByKeyNameForCmd.
+func (mr *MockQuerierMockRecorder) GetOrgConfigByKeyNameForCmd(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgConfigByKeyNameForCmd", reflect.TypeOf((*MockQuerier)(nil).GetOrgConfigByKeyNameForCmd), ctx, arg1, arg)
+}
+
 // ListOrgConfigs mocks base method.
 func (m *MockQuerier) ListOrgConfigs(ctx context.Context, arg1 db.DBTX, arg db.ListOrgConfigsParams) ([]*db.ListOrgConfigsRow, error) {
 	m.ctrl.T.Helper()
@@ -131,32 +146,17 @@ func (mr *MockQuerierMockRecorder) ListOrgConfigs(ctx, arg1, arg any) *gomock.Ca
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgConfigs", reflect.TypeOf((*MockQuerier)(nil).ListOrgConfigs), ctx, arg1, arg)
 }
 
-// SoftDeleteOrgConfig mocks base method.
-func (m *MockQuerier) SoftDeleteOrgConfig(ctx context.Context, arg1 db.DBTX, arg db.SoftDeleteOrgConfigParams) (*db.OrgConfig, error) {
+// SaveOrgConfig mocks base method.
+func (m *MockQuerier) SaveOrgConfig(ctx context.Context, arg1 db.DBTX, arg db.SaveOrgConfigParams) (*db.OrgConfig, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SoftDeleteOrgConfig", ctx, arg1, arg)
+	ret := m.ctrl.Call(m, "SaveOrgConfig", ctx, arg1, arg)
 	ret0, _ := ret[0].(*db.OrgConfig)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// SoftDeleteOrgConfig indicates an expected call of SoftDeleteOrgConfig.
-func (mr *MockQuerierMockRecorder) SoftDeleteOrgConfig(ctx, arg1, arg any) *gomock.Call {
+// SaveOrgConfig indicates an expected call of SaveOrgConfig.
+func (mr *MockQuerierMockRecorder) SaveOrgConfig(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SoftDeleteOrgConfig", reflect.TypeOf((*MockQuerier)(nil).SoftDeleteOrgConfig), ctx, arg1, arg)
-}
-
-// UpsertOrgConfig mocks base method.
-func (m *MockQuerier) UpsertOrgConfig(ctx context.Context, arg1 db.DBTX, arg db.UpsertOrgConfigParams) (*db.OrgConfig, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpsertOrgConfig", ctx, arg1, arg)
-	ret0, _ := ret[0].(*db.OrgConfig)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// UpsertOrgConfig indicates an expected call of UpsertOrgConfig.
-func (mr *MockQuerierMockRecorder) UpsertOrgConfig(ctx, arg1, arg any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertOrgConfig", reflect.TypeOf((*MockQuerier)(nil).UpsertOrgConfig), ctx, arg1, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveOrgConfig", reflect.TypeOf((*MockQuerier)(nil).SaveOrgConfig), ctx, arg1, arg)
 }

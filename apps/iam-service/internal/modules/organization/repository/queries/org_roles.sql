@@ -1,21 +1,3 @@
--- name: InsertOrgRole :one
-INSERT INTO roles (
-    id, created_by_id, name, "group", description
-) VALUES (
-    uuid_generate_v7(), $1, $2, $3, $4
-)
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    "group",
-    description;
-
 -- name: GetOrgRoleByID :one
 SELECT
     id,
@@ -33,17 +15,8 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: UpdateOrgRole :one
-UPDATE roles
-SET
-    name          = $2,
-    description   = $3,
-    updated_at    = now(),
-    updated_by_id = $4,
-    version       = version + 1
-WHERE id = $1
-  AND deleted_at IS NULL
-RETURNING
+-- name: GetOrgRoleByIDForCmd :one
+SELECT
     id,
     created_at,
     updated_at,
@@ -53,16 +26,21 @@ RETURNING
     updated_by_id,
     name,
     "group",
-    description;
-
--- name: SoftDeleteOrgRole :one
-UPDATE roles
-SET
-    deleted_at    = now(),
-    updated_at    = now(),
-    updated_by_id = $2
+    description
+FROM roles
 WHERE id = $1
-  AND deleted_at IS NULL
+LIMIT 1;
+
+-- name: SaveOrgRole :one
+INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (id) DO UPDATE
+SET name          = EXCLUDED.name,
+    description   = EXCLUDED.description,
+    updated_at    = now(),
+    updated_by_id = EXCLUDED.updated_by_id,
+    version       = roles.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
 RETURNING
     id,
     created_at,
@@ -94,20 +72,3 @@ LIMIT $1 OFFSET $2;
 
 -- name: CountOrgRoles :one
 SELECT COUNT(*) FROM roles WHERE deleted_at IS NULL;
-
--- name: GetOrgRoleByIDForWrite :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    "group",
-    description
-FROM roles
-WHERE id = $1
-  AND deleted_at IS NULL
-LIMIT 1;

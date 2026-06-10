@@ -11,5 +11,5 @@ type RoleCommandPort interface {
 
 type RoleQueryPort interface {
 	GetByID(ctx context.Context, id string) (*RoleOutput, error)
-	List(ctx context.Context) ([]*RoleOutput, error)
+	List(ctx context.Context) ([]RoleOutput, error)
 }

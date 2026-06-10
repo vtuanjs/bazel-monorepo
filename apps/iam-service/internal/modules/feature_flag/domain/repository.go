@@ -4,8 +4,8 @@ package domain
 import "context"
 
 type FeatureFlagRepository interface {
-	GetByID(ctx context.Context, id string) (*FeatureFlag, error)
-	Update(ctx context.Context, input UpdateFeatureFlagInput) (*FeatureFlag, error)
+	GetFeatureFlagByIDForCmd(ctx context.Context, id string) (*FeatureFlag, error)
+	SaveFeatureFlag(ctx context.Context, r *FeatureFlag) (*FeatureFlag, error)
 	AddOrgs(ctx context.Context, featureFlagID string, orgIDs []string, createdByID string) error
 	RemoveOrgs(ctx context.Context, featureFlagID string, orgIDs []string) error
 }

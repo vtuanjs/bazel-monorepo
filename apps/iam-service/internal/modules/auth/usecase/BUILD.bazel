@@ -46,6 +46,7 @@ go_test(
         "//apps/iam-service/internal/modules/user/domain",
         "//apps/iam-service/internal/modules/user/domain/mock",
         "//libs/go/crypto",
+        "//libs/go/errs",
         "//libs/go/jwt",
         "@com_github_golang_jwt_jwt_v5//:jwt",
         "@com_github_stretchr_testify//assert",

@@ -5,13 +5,13 @@ import (
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 )
 
-func orgToDomain(row *orgdb.Organization) *domain.Organization {
+func orgToDomain(row orgdb.Organization) domain.Organization {
 	var metadata *string
 	if row.Metadata != nil && len(*row.Metadata) > 0 {
 		s := string(*row.Metadata)
 		metadata = &s
 	}
-	return &domain.Organization{
+	return domain.Organization{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   row.UpdatedAt,
@@ -29,8 +29,8 @@ func orgToDomain(row *orgdb.Organization) *domain.Organization {
 	}
 }
 
-func orgRoleToDomain(row *orgdb.Role) *domain.OrgRole {
-	return &domain.OrgRole{
+func orgRoleToDomain(row orgdb.Role) domain.OrgRole {
+	return domain.OrgRole{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   row.UpdatedAt,
@@ -44,8 +44,8 @@ func orgRoleToDomain(row *orgdb.Role) *domain.OrgRole {
 	}
 }
 
-func orgMemberToDomain(row *orgdb.OrgMember) *domain.OrgMember {
-	return &domain.OrgMember{
+func orgMemberToDomain(row orgdb.OrgMember) domain.OrgMember {
+	return domain.OrgMember{
 		ID:            row.ID,
 		CreatedAt:     row.CreatedAt,
 		UpdatedAt:     row.UpdatedAt,

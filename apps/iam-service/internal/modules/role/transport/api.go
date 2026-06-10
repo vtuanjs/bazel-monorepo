@@ -49,7 +49,7 @@ func (h *Handler) ListRoles(
 	}
 	msgs := make([]*iamv1.SystemRoleMessage, len(roles))
 	for i, r := range roles {
-		msgs[i] = toRoleMsg(r)
+		msgs[i] = toRoleMsg(&r)
 	}
 	return api.ResOK(&iamv1.ListRolesResponse{Roles: msgs})
 }

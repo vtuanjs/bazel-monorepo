@@ -67,10 +67,3 @@ func ToOutput(u *User) *UserOutput {
 	}
 }
 
-type ListParams struct {
-	Role      *string
-	Activated *bool
-	Locked    *bool
-	Skip      int
-	Limit     int
-}

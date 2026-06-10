@@ -2,6 +2,15 @@ package domain
 
 import "time"
 
+func NewOrgConfig(input SetOrgConfigInput, keyID string) OrgConfig {
+	return OrgConfig{
+		OrgID:   input.OrgID,
+		KeyID:   keyID,
+		KeyName: input.Key,
+		Value:   input.Value,
+	}
+}
+
 type ConfigKey struct {
 	ID          string
 	Name        string

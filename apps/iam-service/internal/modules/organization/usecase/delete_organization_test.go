@@ -35,7 +35,7 @@ func TestCommand_DeleteOrganization(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrganizationByIDForWrite(ctx, "org-1").Return(nil, errors.New("not found"))
+		s.mockRepo.EXPECT().GetOrganizationByIDForCmd(ctx, "org-1").Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.DeleteOrganization(ctx, "org-1")
 		// assert
@@ -43,12 +43,18 @@ func TestCommand_DeleteOrganization(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("return error when delete fails", func(t *testing.T) {
+	t.Run("return error when save fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrganizationByIDForWrite(ctx, "org-1").Return(&domain.Organization{ID: "org-1"}, nil)
-		s.mockRepo.EXPECT().SoftDeleteOrganization(ctx, "org-1", "user-1").Return(nil, errors.New("db error"))
+		s.mockRepo.EXPECT().GetOrganizationByIDForCmd(ctx, "org-1").Return(&domain.Organization{ID: "org-1"}, nil)
+		s.mockRepo.EXPECT().SaveOrganization(ctx, gomock.Any()).
+			Do(func(_ context.Context, org *domain.Organization) {
+				assert.Equal(t, "org-1", org.ID)
+				assert.NotNil(t, org.DeletedAt)
+				assert.Equal(t, "user-1", *org.UpdatedByID)
+			}).
+			Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.DeleteOrganization(ctx, "org-1")
 		// assert
@@ -61,8 +67,8 @@ func TestCommand_DeleteOrganization(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		expected := &domain.Organization{ID: "org-1"}
-		s.mockRepo.EXPECT().GetOrganizationByIDForWrite(ctx, "org-1").Return(&domain.Organization{ID: "org-1"}, nil)
-		s.mockRepo.EXPECT().SoftDeleteOrganization(ctx, "org-1", "user-1").Return(expected, nil)
+		s.mockRepo.EXPECT().GetOrganizationByIDForCmd(ctx, "org-1").Return(&domain.Organization{ID: "org-1"}, nil)
+		s.mockRepo.EXPECT().SaveOrganization(ctx, gomock.Any()).Return(expected, nil)
 		// act
 		out, err := s.sut.DeleteOrganization(ctx, "org-1")
 		// assert

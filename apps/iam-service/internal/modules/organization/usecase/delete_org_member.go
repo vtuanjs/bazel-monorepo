@@ -2,14 +2,20 @@ package usecase
 
 import (
 	"context"
+	"time"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *command) DeleteOrgMember(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
-	if _, err := c.repo.GetOrgMemberByIDForWrite(ctx, orgID, memberID); err != nil {
+func (c *command) DeleteOrgMember(ctx context.Context, _, memberID string) (*domain.OrgMember, error) {
+	member, err := c.repo.GetOrgMemberByIDForCmd(ctx, memberID)
+	if err != nil {
 		return nil, err
 	}
-	return c.repo.SoftDeleteOrgMember(ctx, orgID, memberID, cserver.UserIDFromCtx(ctx))
+	now := time.Now().UTC()
+	member.DeletedAt = &now
+	actorID := cserver.UserIDFromCtx(ctx)
+	member.UpdatedByID = &actorID
+	return c.repo.SaveOrgMember(ctx, member)
 }

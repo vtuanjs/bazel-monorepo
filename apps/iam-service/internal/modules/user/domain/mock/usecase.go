@@ -72,18 +72,18 @@ func (mr *MockUserCommandPortMockRecorder) BlockUser(ctx, id any) *gomock.Call {
 }
 
 // ChangePassword mocks base method.
-func (m *MockUserCommandPort) ChangePassword(ctx context.Context, userID, oldPassword, newPassword string) (*domain.UserOutput, error) {
+func (m *MockUserCommandPort) ChangePassword(ctx context.Context, oldPassword, newPassword string) (*domain.UserOutput, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ChangePassword", ctx, userID, oldPassword, newPassword)
+	ret := m.ctrl.Call(m, "ChangePassword", ctx, oldPassword, newPassword)
 	ret0, _ := ret[0].(*domain.UserOutput)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ChangePassword indicates an expected call of ChangePassword.
-func (mr *MockUserCommandPortMockRecorder) ChangePassword(ctx, userID, oldPassword, newPassword any) *gomock.Call {
+func (mr *MockUserCommandPortMockRecorder) ChangePassword(ctx, oldPassword, newPassword any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChangePassword", reflect.TypeOf((*MockUserCommandPort)(nil).ChangePassword), ctx, userID, oldPassword, newPassword)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChangePassword", reflect.TypeOf((*MockUserCommandPort)(nil).ChangePassword), ctx, oldPassword, newPassword)
 }
 
 // ForgotPassword mocks base method.
@@ -215,25 +215,25 @@ func (mr *MockUserQueryPortMockRecorder) GetByID(ctx, id any) *gomock.Call {
 }
 
 // GetCurrentUser mocks base method.
-func (m *MockUserQueryPort) GetCurrentUser(ctx context.Context, userID string) (*domain.UserOutput, error) {
+func (m *MockUserQueryPort) GetCurrentUser(ctx context.Context) (*domain.UserOutput, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetCurrentUser", ctx, userID)
+	ret := m.ctrl.Call(m, "GetCurrentUser", ctx)
 	ret0, _ := ret[0].(*domain.UserOutput)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetCurrentUser indicates an expected call of GetCurrentUser.
-func (mr *MockUserQueryPortMockRecorder) GetCurrentUser(ctx, userID any) *gomock.Call {
+func (mr *MockUserQueryPortMockRecorder) GetCurrentUser(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetCurrentUser", reflect.TypeOf((*MockUserQueryPort)(nil).GetCurrentUser), ctx, userID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetCurrentUser", reflect.TypeOf((*MockUserQueryPort)(nil).GetCurrentUser), ctx)
 }
 
 // List mocks base method.
-func (m *MockUserQueryPort) List(ctx context.Context, in domain.ListInput) ([]*domain.UserOutput, int64, error) {
+func (m *MockUserQueryPort) List(ctx context.Context, in domain.ListInput) ([]domain.UserOutput, int64, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx, in)
-	ret0, _ := ret[0].([]*domain.UserOutput)
+	ret0, _ := ret[0].([]domain.UserOutput)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2

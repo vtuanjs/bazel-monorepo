@@ -10,6 +10,5 @@ go_library(
         "//apps/iam-service/internal/modules/org_config/repository/db",
         "//libs/go/errs",
         "//libs/go/transaction",
-        "//libs/go/val",
     ],
 )

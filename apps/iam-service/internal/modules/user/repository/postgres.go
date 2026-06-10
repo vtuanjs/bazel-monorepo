@@ -5,8 +5,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
@@ -36,94 +38,41 @@ func internalRoleToStr(r *userdb.InternalRole) *string {
 	return &s
 }
 
-func userByIDRowToDomain(row userdb.GetUserByIDRow) domain.User {
-	u := domain.User{
-		ID:                 row.ID,
-		Email:              row.Email,
-		Password:           row.Password,
-		Role:               internalRoleToStr(row.Role),
-		Name:               row.Name,
-		ChangePassRequired: row.ChangePassRequired,
-		Locked:             row.Locked,
-		Activated:          row.Activated,
-		CreatedAt:          row.CreatedAt,
-		Version:            int(row.Version),
-		DeletedAt:          row.DeletedAt,
-		UpdatedAt:          row.UpdatedAt,
+func rowToDomain(
+	id, email, password, name string,
+	role *userdb.InternalRole,
+	salutation, firstName, lastName, avatarURL *string,
+	lastLogin *time.Time,
+	changePassRequired, locked, activated bool,
+	refID, refDescription *string,
+	createdAt time.Time,
+	updatedAt, deletedAt *time.Time,
+	version int32,
+	createdByID, updatedByID *string,
+) domain.User {
+	return domain.User{
+		ID:                 id,
+		Email:              email,
+		Password:           password,
+		Role:               internalRoleToStr(role),
+		Name:               name,
+		Salutation:         val.DerefStr(salutation, ""),
+		FirstName:          val.DerefStr(firstName, ""),
+		LastName:           val.DerefStr(lastName, ""),
+		AvatarURL:          val.DerefStr(avatarURL, ""),
+		LastLogin:          lastLogin,
+		ChangePassRequired: changePassRequired,
+		Locked:             locked,
+		Activated:          activated,
+		RefID:              val.DerefStr(refID, ""),
+		RefDescription:     val.DerefStr(refDescription, ""),
+		CreatedAt:          createdAt,
+		UpdatedAt:          updatedAt,
+		DeletedAt:          deletedAt,
+		Version:            int(version),
+		CreatedByID:        val.DerefStr(createdByID, ""),
+		UpdatedByID:        val.DerefStr(updatedByID, ""),
 	}
-	if row.Salutation != nil {
-		u.Salutation = *row.Salutation
-	}
-	if row.FirstName != nil {
-		u.FirstName = *row.FirstName
-	}
-	if row.LastName != nil {
-		u.LastName = *row.LastName
-	}
-	if row.AvatarUrl != nil {
-		u.AvatarURL = *row.AvatarUrl
-	}
-	if row.LastLogin != nil {
-		u.LastLogin = row.LastLogin
-	}
-	if row.RefID != nil {
-		u.RefID = *row.RefID
-	}
-	if row.RefDescription != nil {
-		u.RefDescription = *row.RefDescription
-	}
-	if row.CreatedByID != nil {
-		u.CreatedByID = *row.CreatedByID
-	}
-	if row.UpdatedByID != nil {
-		u.UpdatedByID = *row.UpdatedByID
-	}
-	return u
-}
-
-func userByEmailRowToDomain(row userdb.GetUserByEmailRow) domain.User {
-	u := domain.User{
-		ID:                 row.ID,
-		Email:              row.Email,
-		Password:           row.Password,
-		Role:               internalRoleToStr(row.Role),
-		Name:               row.Name,
-		ChangePassRequired: row.ChangePassRequired,
-		Locked:             row.Locked,
-		Activated:          row.Activated,
-		CreatedAt:          row.CreatedAt,
-		Version:            int(row.Version),
-		DeletedAt:          row.DeletedAt,
-		UpdatedAt:          row.UpdatedAt,
-	}
-	if row.Salutation != nil {
-		u.Salutation = *row.Salutation
-	}
-	if row.FirstName != nil {
-		u.FirstName = *row.FirstName
-	}
-	if row.LastName != nil {
-		u.LastName = *row.LastName
-	}
-	if row.AvatarUrl != nil {
-		u.AvatarURL = *row.AvatarUrl
-	}
-	if row.LastLogin != nil {
-		u.LastLogin = row.LastLogin
-	}
-	if row.RefID != nil {
-		u.RefID = *row.RefID
-	}
-	if row.RefDescription != nil {
-		u.RefDescription = *row.RefDescription
-	}
-	if row.CreatedByID != nil {
-		u.CreatedByID = *row.CreatedByID
-	}
-	if row.UpdatedByID != nil {
-		u.UpdatedByID = *row.UpdatedByID
-	}
-	return u
 }
 
 func userCodeToDomain(row userdb.UserCode) domain.UserCode {
@@ -138,57 +87,61 @@ func userCodeToDomain(row userdb.UserCode) domain.UserCode {
 	}
 }
 
-func (r *userRepo) Save(ctx context.Context, u *domain.User) error {
+func (r *userRepo) GetUserByIDForCmd(ctx context.Context, id string) (*domain.User, error) {
 	db := r.getDB(ctx)
-	var salutation *string
-	if u.Salutation != "" {
-		salutation = &u.Salutation
-	}
-	var refID *string
-	if u.RefID != "" {
-		refID = &u.RefID
-	}
-	var refDesc *string
-	if u.RefDescription != "" {
-		refDesc = &u.RefDescription
-	}
-	var createdByID *string
-	if u.CreatedByID != "" {
-		createdByID = &u.CreatedByID
-	}
-	var role *userdb.InternalRole
-	if u.Role != nil {
-		v := userdb.InternalRole(*u.Role)
-		role = &v
-	}
-	return r.q.InsertUser(ctx, db, userdb.InsertUserParams{
-		ID:                 u.ID,
-		Email:              u.Email,
-		Password:           u.Password,
-		Role:               role,
-		Name:               u.Name,
-		Salutation:         salutation,
-		FirstName:          &u.FirstName,
-		LastName:           &u.LastName,
-		ChangePassRequired: u.ChangePassRequired,
-		Activated:          u.Activated,
-		Locked:             u.Locked,
-		RefID:              refID,
-		RefDescription:     refDesc,
-		CreatedByID:        createdByID,
-	})
-}
-
-func (r *userRepo) FindByID(ctx context.Context, id string) (*domain.User, error) {
-	db := r.getDB(ctx)
-	row, err := r.q.GetUserByID(ctx, db, userdb.GetUserByIDParams{ID: id})
+	row, err := r.q.GetUserByIDForCmd(ctx, db, userdb.GetUserByIDForCmdParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
 		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}
-	result := userByIDRowToDomain(*row)
+	result := rowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
+		row.Salutation, row.FirstName, row.LastName, row.AvatarUrl,
+		row.LastLogin, row.ChangePassRequired, row.Locked, row.Activated,
+		row.RefID, row.RefDescription, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
+		row.Version, row.CreatedByID, row.UpdatedByID)
+	return &result, nil
+}
+
+func (r *userRepo) SaveUser(ctx context.Context, u *domain.User) (*domain.User, error) {
+	db := r.getDB(ctx)
+	var role *userdb.InternalRole
+	if u.Role != nil {
+		v := userdb.InternalRole(*u.Role)
+		role = &v
+	}
+	row, err := r.q.SaveUser(ctx, db, userdb.SaveUserParams{
+		ID:                 u.ID,
+		Email:              u.Email,
+		Password:           u.Password,
+		Role:               role,
+		Name:               u.Name,
+		Salutation:         val.PtrStr(u.Salutation),
+		FirstName:          val.PtrStr(u.FirstName),
+		LastName:           val.PtrStr(u.LastName),
+		AvatarUrl:          val.PtrStr(u.AvatarURL),
+		LastLogin:          u.LastLogin,
+		ChangePassRequired: u.ChangePassRequired,
+		Locked:             u.Locked,
+		Activated:          u.Activated,
+		RefID:              val.PtrStr(u.RefID),
+		RefDescription:     val.PtrStr(u.RefDescription),
+		CreatedByID:        val.PtrStr(u.CreatedByID),
+		UpdatedByID:        val.PtrStr(u.UpdatedByID),
+		DeletedAt:          u.DeletedAt,
+	})
+	if err != nil {
+		if database.IsUniqueViolation(err) {
+			return nil, errs.NewDuplicateError("EMAIL_ALREADY_EXISTS", "email already registered", nil)
+		}
+		return nil, err
+	}
+	result := rowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
+		row.Salutation, row.FirstName, row.LastName, row.AvatarUrl,
+		row.LastLogin, row.ChangePassRequired, row.Locked, row.Activated,
+		row.RefID, row.RefDescription, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
+		row.Version, row.CreatedByID, row.UpdatedByID)
 	return &result, nil
 }
 
@@ -201,53 +154,12 @@ func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User,
 	if row == nil {
 		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}
-	result := userByEmailRowToDomain(*row)
+	result := rowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
+		row.Salutation, row.FirstName, row.LastName, row.AvatarUrl,
+		row.LastLogin, row.ChangePassRequired, row.Locked, row.Activated,
+		row.RefID, row.RefDescription, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
+		row.Version, row.CreatedByID, row.UpdatedByID)
 	return &result, nil
-}
-
-func (r *userRepo) ExistsByEmail(ctx context.Context, email string) (bool, error) {
-	db := r.getDB(ctx)
-	row, err := r.q.GetUserByEmail(ctx, db, userdb.GetUserByEmailParams{Email: email})
-	if err != nil {
-		return false, err
-	}
-	return row != nil, nil
-}
-
-func (r *userRepo) Update(ctx context.Context, u *domain.User) error {
-	db := r.getDB(ctx)
-	now := time.Now().UTC()
-	var salutation *string
-	if u.Salutation != "" {
-		salutation = &u.Salutation
-	}
-	var avatarURL *string
-	if u.AvatarURL != "" {
-		avatarURL = &u.AvatarURL
-	}
-	var updatedByID *string
-	if u.UpdatedByID != "" {
-		updatedByID = &u.UpdatedByID
-	}
-	return r.q.UpdateUser(ctx, db, userdb.UpdateUserParams{
-		ID:                 u.ID,
-		Name:               u.Name,
-		Salutation:         salutation,
-		FirstName:          &u.FirstName,
-		LastName:           &u.LastName,
-		AvatarUrl:          avatarURL,
-		ChangePassRequired: u.ChangePassRequired,
-		Locked:             u.Locked,
-		Activated:          u.Activated,
-		Password:           u.Password,
-		UpdatedAt:          &now,
-		UpdatedByID:        updatedByID,
-	})
-}
-
-func (r *userRepo) Delete(ctx context.Context, id string) error {
-	db := r.getDB(ctx)
-	return r.q.DeleteUser(ctx, db, userdb.DeleteUserParams{ID: id})
 }
 
 func (r *userRepo) SaveCode(ctx context.Context, code *domain.UserCode) error {

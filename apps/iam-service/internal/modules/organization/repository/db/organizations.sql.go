@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -133,7 +134,7 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrgan
 	return &i, err
 }
 
-const getOrganizationByIDForWrite = `-- name: GetOrganizationByIDForWrite :one
+const getOrganizationByIDForCmd = `-- name: GetOrganizationByIDForCmd :one
 SELECT
     id,
     created_at,
@@ -151,18 +152,17 @@ SELECT
     owner_id
 FROM organizations
 WHERE id = $1
-  AND deleted_at IS NULL
 LIMIT 1
 `
 
-type GetOrganizationByIDForWriteParams struct {
+type GetOrganizationByIDForCmdParams struct {
 	ID string
 }
 
-func (q *Queries) GetOrganizationByIDForWrite(ctx context.Context, db DBTX, arg GetOrganizationByIDForWriteParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByIDForWrite")
+func (q *Queries) GetOrganizationByIDForCmd(ctx context.Context, db DBTX, arg GetOrganizationByIDForCmdParams) (*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByIDForCmd")
 	defer span.End()
-	row := db.QueryRow(ctx, getOrganizationByIDForWrite, arg.ID)
+	row := db.QueryRow(ctx, getOrganizationByIDForCmd, arg.ID)
 	var i Organization
 	err := row.Scan(
 		&i.ID,
@@ -183,75 +183,6 @@ func (q *Queries) GetOrganizationByIDForWrite(ctx context.Context, db DBTX, arg 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
-	return &i, err
-}
-
-const insertOrganization = `-- name: InsertOrganization :one
-INSERT INTO organizations (
-    id, created_by_id, code, name, logo_url, locked, metadata, address, owner_id
-) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9
-)
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    code,
-    name,
-    logo_url,
-    locked,
-    metadata,
-    address,
-    owner_id
-`
-
-type InsertOrganizationParams struct {
-	ID          string
-	CreatedByID *string
-	Code        string
-	Name        string
-	LogoUrl     *string
-	Locked      bool
-	Metadata    *[]byte
-	Address     *string
-	OwnerID     *string
-}
-
-func (q *Queries) InsertOrganization(ctx context.Context, db DBTX, arg InsertOrganizationParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrganization")
-	defer span.End()
-	row := db.QueryRow(ctx, insertOrganization,
-		arg.ID,
-		arg.CreatedByID,
-		arg.Code,
-		arg.Name,
-		arg.LogoUrl,
-		arg.Locked,
-		arg.Metadata,
-		arg.Address,
-		arg.OwnerID,
-	)
-	var i Organization
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.Code,
-		&i.Name,
-		&i.LogoUrl,
-		&i.Locked,
-		&i.Metadata,
-		&i.Address,
-		&i.OwnerID,
-	)
 	return &i, err
 }
 
@@ -385,14 +316,19 @@ func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg Li
 	return items, nil
 }
 
-const softDeleteOrganization = `-- name: SoftDeleteOrganization :one
-UPDATE organizations
-SET
-    deleted_at    = now(),
+const saveOrganization = `-- name: SaveOrganization :one
+INSERT INTO organizations (id, code, name, logo_url, locked, metadata, address, owner_id, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+ON CONFLICT (id) DO UPDATE
+SET name          = EXCLUDED.name,
+    logo_url      = EXCLUDED.logo_url,
+    address       = EXCLUDED.address,
+    metadata      = EXCLUDED.metadata,
+    locked        = EXCLUDED.locked,
     updated_at    = now(),
-    updated_by_id = $2
-WHERE id = $1
-  AND deleted_at IS NULL
+    updated_by_id = EXCLUDED.updated_by_id,
+    version       = organizations.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
 RETURNING
     id,
     created_at,
@@ -410,83 +346,35 @@ RETURNING
     owner_id
 `
 
-type SoftDeleteOrganizationParams struct {
+type SaveOrganizationParams struct {
 	ID          string
-	UpdatedByID *string
-}
-
-func (q *Queries) SoftDeleteOrganization(ctx context.Context, db DBTX, arg SoftDeleteOrganizationParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrganization")
-	defer span.End()
-	row := db.QueryRow(ctx, softDeleteOrganization, arg.ID, arg.UpdatedByID)
-	var i Organization
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.Code,
-		&i.Name,
-		&i.LogoUrl,
-		&i.Locked,
-		&i.Metadata,
-		&i.Address,
-		&i.OwnerID,
-	)
-	return &i, err
-}
-
-const updateOrganization = `-- name: UpdateOrganization :one
-UPDATE organizations
-SET
-    name         = $2,
-    logo_url     = $3,
-    address      = $4,
-    metadata     = $5,
-    updated_at   = now(),
-    updated_by_id = $6,
-    version      = version + 1
-WHERE id = $1
-  AND deleted_at IS NULL
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    code,
-    name,
-    logo_url,
-    locked,
-    metadata,
-    address,
-    owner_id
-`
-
-type UpdateOrganizationParams struct {
-	ID          string
+	Code        string
 	Name        string
 	LogoUrl     *string
-	Address     *string
+	Locked      bool
 	Metadata    *[]byte
+	Address     *string
+	OwnerID     *string
+	CreatedByID *string
 	UpdatedByID *string
+	DeletedAt   *time.Time
 }
 
-func (q *Queries) UpdateOrganization(ctx context.Context, db DBTX, arg UpdateOrganizationParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrganization")
+func (q *Queries) SaveOrganization(ctx context.Context, db DBTX, arg SaveOrganizationParams) (*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.SaveOrganization")
 	defer span.End()
-	row := db.QueryRow(ctx, updateOrganization,
+	row := db.QueryRow(ctx, saveOrganization,
 		arg.ID,
+		arg.Code,
 		arg.Name,
 		arg.LogoUrl,
-		arg.Address,
+		arg.Locked,
 		arg.Metadata,
+		arg.Address,
+		arg.OwnerID,
+		arg.CreatedByID,
 		arg.UpdatedByID,
+		arg.DeletedAt,
 	)
 	var i Organization
 	err := row.Scan(

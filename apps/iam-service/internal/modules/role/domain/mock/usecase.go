@@ -125,10 +125,10 @@ func (mr *MockRoleQueryPortMockRecorder) GetByID(ctx, id any) *gomock.Call {
 }
 
 // List mocks base method.
-func (m *MockRoleQueryPort) List(ctx context.Context) ([]*domain.RoleOutput, error) {
+func (m *MockRoleQueryPort) List(ctx context.Context) ([]domain.RoleOutput, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx)
-	ret0, _ := ret[0].([]*domain.RoleOutput)
+	ret0, _ := ret[0].([]domain.RoleOutput)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

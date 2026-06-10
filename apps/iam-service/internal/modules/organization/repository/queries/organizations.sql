@@ -1,25 +1,3 @@
--- name: InsertOrganization :one
-INSERT INTO organizations (
-    id, created_by_id, code, name, logo_url, locked, metadata, address, owner_id
-) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9
-)
-RETURNING
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    code,
-    name,
-    logo_url,
-    locked,
-    metadata,
-    address,
-    owner_id;
-
 -- name: GetOrganizationByID :one
 SELECT
     id,
@@ -41,19 +19,8 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: UpdateOrganization :one
-UPDATE organizations
-SET
-    name         = $2,
-    logo_url     = $3,
-    address      = $4,
-    metadata     = $5,
-    updated_at   = now(),
-    updated_by_id = $6,
-    version      = version + 1
-WHERE id = $1
-  AND deleted_at IS NULL
-RETURNING
+-- name: GetOrganizationByIDForCmd :one
+SELECT
     id,
     created_at,
     updated_at,
@@ -67,16 +34,24 @@ RETURNING
     locked,
     metadata,
     address,
-    owner_id;
-
--- name: SoftDeleteOrganization :one
-UPDATE organizations
-SET
-    deleted_at    = now(),
-    updated_at    = now(),
-    updated_by_id = $2
+    owner_id
+FROM organizations
 WHERE id = $1
-  AND deleted_at IS NULL
+LIMIT 1;
+
+-- name: SaveOrganization :one
+INSERT INTO organizations (id, code, name, logo_url, locked, metadata, address, owner_id, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+ON CONFLICT (id) DO UPDATE
+SET name          = EXCLUDED.name,
+    logo_url      = EXCLUDED.logo_url,
+    address       = EXCLUDED.address,
+    metadata      = EXCLUDED.metadata,
+    locked        = EXCLUDED.locked,
+    updated_at    = now(),
+    updated_by_id = EXCLUDED.updated_by_id,
+    version       = organizations.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
 RETURNING
     id,
     created_at,
@@ -161,24 +136,3 @@ WHERE m.user_id = $1
   AND m.disabled = false
   AND o.deleted_at IS NULL
 ORDER BY o.created_at DESC;
-
--- name: GetOrganizationByIDForWrite :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    code,
-    name,
-    logo_url,
-    locked,
-    metadata,
-    address,
-    owner_id
-FROM organizations
-WHERE id = $1
-  AND deleted_at IS NULL
-LIMIT 1;

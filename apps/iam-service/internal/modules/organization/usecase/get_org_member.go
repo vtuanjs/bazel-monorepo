@@ -9,13 +9,13 @@ import (
 )
 
 func (q *query) GetOrgMember(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
-	db := q.getDB(ctx)
-	row, err := q.querier.GetOrgMemberByID(ctx, db, orgdb.GetOrgMemberByIDParams{ID: memberID, OrgID: orgID})
+	row, err := q.querier.GetOrgMemberByID(ctx, q.db, orgdb.GetOrgMemberByIDParams{ID: memberID, OrgID: orgID})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
-	return orgMemberToDomain(row), nil
+	result := orgMemberToDomain(*row)
+	return &result, nil
 }

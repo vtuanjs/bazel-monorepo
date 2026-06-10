@@ -9,14 +9,14 @@ type UserCommandPort interface {
 	ResendVerification(ctx context.Context, username string) error
 	ForgotPassword(ctx context.Context, username string) (*UserOutput, error)
 	ResetPassword(ctx context.Context, code, newPassword string) (*UserOutput, error)
-	ChangePassword(ctx context.Context, userID, oldPassword, newPassword string) (*UserOutput, error)
+	ChangePassword(ctx context.Context, oldPassword, newPassword string) (*UserOutput, error)
 	ActivateUser(ctx context.Context, id string) (*UserOutput, error)
 	BlockUser(ctx context.Context, id string) (*UserOutput, error)
 	UnlockUser(ctx context.Context, id string) (*UserOutput, error)
 }
 
 type UserQueryPort interface {
-	GetCurrentUser(ctx context.Context, userID string) (*UserOutput, error)
+	GetCurrentUser(ctx context.Context) (*UserOutput, error)
 	GetByID(ctx context.Context, id string) (*UserOutput, error)
-	List(ctx context.Context, in ListInput) ([]*UserOutput, int64, error)
+	List(ctx context.Context, in ListInput) ([]UserOutput, int64, error)
 }

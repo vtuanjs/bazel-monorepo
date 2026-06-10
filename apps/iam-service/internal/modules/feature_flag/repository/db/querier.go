@@ -13,11 +13,12 @@ type Querier interface {
 	DeleteFeatureFlagOrg(ctx context.Context, db DBTX, arg DeleteFeatureFlagOrgParams) error
 	ExistsFeatureFlagOrg(ctx context.Context, db DBTX, arg ExistsFeatureFlagOrgParams) (bool, error)
 	GetFeatureFlagByID(ctx context.Context, db DBTX, arg GetFeatureFlagByIDParams) (*FeatureFlag, error)
+	GetFeatureFlagByIDForCmd(ctx context.Context, db DBTX, arg GetFeatureFlagByIDForCmdParams) (*FeatureFlag, error)
 	GetFeatureFlagByName(ctx context.Context, db DBTX, arg GetFeatureFlagByNameParams) (*FeatureFlag, error)
 	InsertFeatureFlagOrg(ctx context.Context, db DBTX, arg InsertFeatureFlagOrgParams) error
 	ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeatureFlagsParams) ([]*FeatureFlag, error)
 	ListOrgsByFlagID(ctx context.Context, db DBTX, arg ListOrgsByFlagIDParams) ([]string, error)
-	UpdateFeatureFlag(ctx context.Context, db DBTX, arg UpdateFeatureFlagParams) (*FeatureFlag, error)
+	SaveFeatureFlag(ctx context.Context, db DBTX, arg SaveFeatureFlagParams) (*FeatureFlag, error)
 }
 
 var _ Querier = (*Queries)(nil)
