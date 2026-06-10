@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_cross_binary", "go_library")
+load("@rules_go//go:def.bzl", "go_binary", "go_cross_binary", "go_library", "go_test")
 
 go_library(
     name = "api_lib",
@@ -52,4 +52,17 @@ go_cross_binary(
     platform = "@rules_go//go/toolchain:linux_arm64",
     target = ":iam",
     visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "api_test",
+    srcs = ["auth_test.go"],
+    embed = [":api_lib"],
+    deps = [
+        "//apps/iam-service/internal/constants",
+        "//libs/go/buf/iam/v1/iamv1connect",
+        "//libs/go/jwt",
+        "@com_github_golang_jwt_jwt_v5//:jwt",
+        "@com_github_stretchr_testify//assert",
+    ],
 )
