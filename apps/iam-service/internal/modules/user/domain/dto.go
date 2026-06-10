@@ -66,4 +66,3 @@ func ToOutput(u *User) *UserOutput {
 		UpdatedAt:          u.UpdatedAt,
 	}
 }
-

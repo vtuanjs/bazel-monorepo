@@ -73,7 +73,7 @@ repository/queries/*.sql  ← sqlc source queries (edit these, then regenerate)
 
 Queries live in `internal/modules/<module>/repository/queries/<module>.sql`. After editing:
 ```bash
-cd apps/iam-service && sqlc generate
+just sqlc iam-service
 ```
 The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) must not be edited manually.
 
@@ -89,13 +89,20 @@ The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) 
 | `OTLP_ENDPOINT` | — | OpenTelemetry collector |
 | `METRICS_PORT` | `:9093` | Prometheus scrape port |
 
+### Module boundaries
+
+Entity modules (`token/`, `user/`, `permission/`, …) are isolated — they own their own domain, repository, and usecase. The rules:
+
+1. **No cross-module imports.** An entity module must never import the domain, repository, or usecase of another entity module.
+2. **Cross-module data access via sqlc only.** If a module needs data owned by another module, add the SQL query to *its own* `repository/queries/` directory and run `just sqlc iam-service` to generate the db layer. Do not reach into the other module's repository.
+3. **Feature modules own cross-cutting logic.** When a flow requires coordinating multiple entity modules (e.g. `auth/` orchestrating `token/` + `user/`), implement it as a *feature module*. Feature modules may import other modules' usecases and repositories via their `domain/` interfaces.
+
 ### Patterns to follow
 
-- **Usecase split**: write operations go into a `Command` struct; reads into a `Query` struct. Both are defined in `usecase/abtraction.go` with no interfaces — `abtraction.go` only holds the structs and their constructors.
+- **Usecase split**: `command`/`query` structs and their constructors live in `usecase/abtraction.go` — no interfaces in that file.
 - **Port interfaces**: `<Module>CommandPort` and `<Module>QueryPort` live in `domain/usecase.go`, not in the usecase package. Mocks are generated into `domain/mock/usecase.go`.
 - **Repository naming**: the repository interface is named `<Module>Repository` (e.g. `UserRepository`, `RoleRepository`) and lives in `domain/repository.go`. Its mock is generated into `domain/mock/repository.go`.
 - **DTOs**: input/output types belong in `domain/dto.go` (or inline in `domain/<module>.go` for org-style modules). Never define DTOs in the usecase package.
-- **Errors**: use `errs.NewXxxError()` from `libs/go/errs` only. Do not define domain-level error variables. There is no `domain/errors.go`.
 - **Token pair issuance**: always goes through the private `issueTokenPair` helper in `auth/usecase/issue_token_pair.go`; never generate JWTs elsewhere.
-- **Mock regeneration**: after changing any interface in `domain/repository.go` or `domain/usecase.go`, run `go generate ./apps/iam-service/...` to regenerate `domain/mock/`.
+- **Mock regeneration**: after changing any interface in `domain/repository.go` or `domain/usecase.go`, run `just mock iam-service` to regenerate `domain/mock/`.
 

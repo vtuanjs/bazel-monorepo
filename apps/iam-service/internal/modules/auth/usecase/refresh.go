@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"fmt"
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
@@ -13,17 +12,17 @@ import (
 func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*authdomain.GenerateTokenOutput, error) {
 	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, refreshToken)
 	if err != nil || parsed.Kind != string(tokendomain.KindRefresh) {
-		return nil, fmt.Errorf("invalid refresh token")
+		return nil, errs.NewUnauthorizedError("INVALID_REFRESH_TOKEN", "invalid refresh token", nil)
 	}
-	stored, err := c.tokens.FindByJTI(ctx, parsed.JTI)
+	stored, err := c.tokens.GetTokenByJTI(ctx, parsed.JTI)
 	if err != nil {
-		return nil, tokendomain.ErrNotFound
+		return nil, err
 	}
 	if err := stored.Validate(); err != nil {
 		return nil, err
 	}
 	stored.Revoke()
-	_ = c.tokens.Save(ctx, stored)
+	_ = c.tokens.SaveToken(ctx, stored)
 
 	u, err := c.users.GetUserByIDForCmd(ctx, parsed.UserID)
 	if err != nil {

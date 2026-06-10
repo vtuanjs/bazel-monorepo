@@ -55,19 +55,19 @@ func (mr *MockTokenRepositoryMockRecorder) DeleteExpired(ctx any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteExpired", reflect.TypeOf((*MockTokenRepository)(nil).DeleteExpired), ctx)
 }
 
-// FindByJTI mocks base method.
-func (m *MockTokenRepository) FindByJTI(ctx context.Context, jti string) (*domain.Token, error) {
+// GetTokenByJTI mocks base method.
+func (m *MockTokenRepository) GetTokenByJTI(ctx context.Context, jti string) (*domain.Token, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindByJTI", ctx, jti)
+	ret := m.ctrl.Call(m, "GetTokenByJTI", ctx, jti)
 	ret0, _ := ret[0].(*domain.Token)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindByJTI indicates an expected call of FindByJTI.
-func (mr *MockTokenRepositoryMockRecorder) FindByJTI(ctx, jti any) *gomock.Call {
+// GetTokenByJTI indicates an expected call of GetTokenByJTI.
+func (mr *MockTokenRepositoryMockRecorder) GetTokenByJTI(ctx, jti any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByJTI", reflect.TypeOf((*MockTokenRepository)(nil).FindByJTI), ctx, jti)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTokenByJTI", reflect.TypeOf((*MockTokenRepository)(nil).GetTokenByJTI), ctx, jti)
 }
 
 // RevokeAllForUser mocks base method.
@@ -84,16 +84,16 @@ func (mr *MockTokenRepositoryMockRecorder) RevokeAllForUser(ctx, userID any) *go
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeAllForUser", reflect.TypeOf((*MockTokenRepository)(nil).RevokeAllForUser), ctx, userID)
 }
 
-// Save mocks base method.
-func (m *MockTokenRepository) Save(ctx context.Context, t *domain.Token) error {
+// SaveToken mocks base method.
+func (m *MockTokenRepository) SaveToken(ctx context.Context, t *domain.Token) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Save", ctx, t)
+	ret := m.ctrl.Call(m, "SaveToken", ctx, t)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// Save indicates an expected call of Save.
-func (mr *MockTokenRepositoryMockRecorder) Save(ctx, t any) *gomock.Call {
+// SaveToken indicates an expected call of SaveToken.
+func (mr *MockTokenRepositoryMockRecorder) SaveToken(ctx, t any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockTokenRepository)(nil).Save), ctx, t)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveToken", reflect.TypeOf((*MockTokenRepository)(nil).SaveToken), ctx, t)
 }

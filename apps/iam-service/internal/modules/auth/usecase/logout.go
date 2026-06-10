@@ -11,9 +11,9 @@ func (c *command) Logout(ctx context.Context, refreshToken string) error {
 	if err != nil {
 		return nil // best-effort, don't error on invalid token
 	}
-	if t, err := c.tokens.FindByJTI(ctx, parsed.JTI); err == nil {
+	if t, err := c.tokens.GetTokenByJTI(ctx, parsed.JTI); err == nil {
 		t.Revoke()
-		_ = c.tokens.Save(ctx, t)
+		_ = c.tokens.SaveToken(ctx, t)
 	}
 	return nil
 }

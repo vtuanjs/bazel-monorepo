@@ -7,12 +7,6 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-var (
-	ErrNotFound = errs.NewNotFoundError("token.not_found", "token not found", nil)
-	ErrRevoked  = errs.NewUnauthorizedError("token.revoked", "token has been revoked", nil)
-	ErrExpired  = errs.NewUnauthorizedError("token.expired", "token has expired", nil)
-)
-
 type Kind string
 
 const (
@@ -30,8 +24,8 @@ type Token struct {
 	CreatedAt time.Time
 }
 
-func New(userID string, jti string, kind Kind, expiresAt time.Time) *Token {
-	return &Token{
+func New(userID string, jti string, kind Kind, expiresAt time.Time) Token {
+	return Token{
 		ID:        uuid.Must(uuid.NewV7()).String(),
 		UserID:    userID,
 		JTI:       jti,
@@ -43,10 +37,10 @@ func New(userID string, jti string, kind Kind, expiresAt time.Time) *Token {
 
 func (t *Token) Validate() error {
 	if t.RevokedAt != nil {
-		return ErrRevoked
+		return errs.NewUnauthorizedError("TOKEN_REVOKED", "token has been revoked", nil)
 	}
 	if time.Now().UTC().After(t.ExpiresAt) {
-		return ErrExpired
+		return errs.NewUnauthorizedError("TOKEN_EXPIRED", "token has expired", nil)
 	}
 	return nil
 }

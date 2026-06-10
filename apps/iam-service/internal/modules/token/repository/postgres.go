@@ -41,7 +41,7 @@ func tokenToDomain(row tokendb.GetTokenByJTIRow) domain.Token {
 	return t
 }
 
-func (r *tokenRepo) Save(ctx context.Context, t *domain.Token) error {
+func (r *tokenRepo) SaveToken(ctx context.Context, t *domain.Token) error {
 	db := r.getDB(ctx)
 	return r.q.UpsertToken(ctx, db, tokendb.UpsertTokenParams{
 		ID:        t.ID,
@@ -53,7 +53,7 @@ func (r *tokenRepo) Save(ctx context.Context, t *domain.Token) error {
 	})
 }
 
-func (r *tokenRepo) FindByJTI(ctx context.Context, jti string) (*domain.Token, error) {
+func (r *tokenRepo) GetTokenByJTI(ctx context.Context, jti string) (*domain.Token, error) {
 	db := r.getDB(ctx)
 	row, err := r.q.GetTokenByJTI(ctx, db, tokendb.GetTokenByJTIParams{Jti: jti})
 	if err != nil {

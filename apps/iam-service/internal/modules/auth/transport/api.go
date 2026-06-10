@@ -7,15 +7,14 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
-	authapp "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 )
 
 type Handler struct {
-	cmd authapp.AuthCommandPort
+	cmd authdomain.AuthCommandPort
 }
 
-func NewHandler(cmd authapp.AuthCommandPort) *Handler { return &Handler{cmd: cmd} }
+func NewHandler(cmd authdomain.AuthCommandPort) *Handler { return &Handler{cmd: cmd} }
 
 func (h *Handler) Login(
 	ctx context.Context,

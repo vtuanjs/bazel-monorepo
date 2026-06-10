@@ -30,8 +30,10 @@ func (c *command) issueTokenPair(ctx context.Context, u *userdomain.User) (*toke
 	if err != nil {
 		return nil, fmt.Errorf("generate refresh token: %w", err)
 	}
-	_ = c.tokens.Save(ctx, tokendomain.New(u.ID, access.JTI, tokendomain.KindAccess, access.ExpiresAt))
-	_ = c.tokens.Save(ctx, tokendomain.New(u.ID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt))
+	at := tokendomain.New(u.ID, access.JTI, tokendomain.KindAccess, access.ExpiresAt)
+	rt := tokendomain.New(u.ID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt)
+	_ = c.tokens.SaveToken(ctx, &at)
+	_ = c.tokens.SaveToken(ctx, &rt)
 	return &tokenPairResult{
 		AccessToken:   access.Token,
 		RefreshToken:  refresh.Token,
@@ -48,6 +50,7 @@ func (c *command) issueAccessToken(ctx context.Context, u *userdomain.User) (*sh
 	if err != nil {
 		return nil, fmt.Errorf("generate access token: %w", err)
 	}
-	_ = c.tokens.Save(ctx, tokendomain.New(u.ID, access.JTI, tokendomain.KindAccess, access.ExpiresAt))
+	t := tokendomain.New(u.ID, access.JTI, tokendomain.KindAccess, access.ExpiresAt)
+	_ = c.tokens.SaveToken(ctx, &t)
 	return access, nil
 }

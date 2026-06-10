@@ -42,7 +42,7 @@ func TestCommand_GenerateToken(t *testing.T) {
 		// act
 		_, err := s.sut.GenerateToken(ctx, "not-a-jwt")
 		// assert
-		assert.Error(t, err)
+		assert.True(t, errs.IsUnauthorizedError(err))
 	})
 
 	t.Run("return error when token kind is not REFRESH", func(t *testing.T) {
@@ -53,7 +53,7 @@ func TestCommand_GenerateToken(t *testing.T) {
 		// act
 		_, err := s.sut.GenerateToken(ctx, accessToken)
 		// assert
-		assert.Error(t, err)
+		assert.True(t, errs.IsUnauthorizedError(err))
 	})
 
 	t.Run("return error when token not found in store", func(t *testing.T) {
@@ -61,11 +61,11 @@ func TestCommand_GenerateToken(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		refreshToken := makeTokenWithKind(testJWTCfg.Secret, "u1", "jti-nf", "REFRESH")
-		s.mockTokens.EXPECT().FindByJTI(ctx, "jti-nf").Return(nil, errors.New("db error"))
+		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-nf").Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.GenerateToken(ctx, refreshToken)
 		// assert
-		assert.ErrorIs(t, err, tokendomain.ErrNotFound)
+		assert.Error(t, err)
 	})
 
 	t.Run("return error when token is revoked", func(t *testing.T) {
@@ -75,11 +75,11 @@ func TestCommand_GenerateToken(t *testing.T) {
 		refreshToken := makeTokenWithKind(testJWTCfg.Secret, "u1", "jti-rv", "REFRESH")
 		now := time.Now()
 		stored := &tokendomain.Token{ID: "tid", JTI: "jti-rv", ExpiresAt: time.Now().Add(time.Hour), RevokedAt: &now}
-		s.mockTokens.EXPECT().FindByJTI(ctx, "jti-rv").Return(stored, nil)
+		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-rv").Return(stored, nil)
 		// act
 		_, err := s.sut.GenerateToken(ctx, refreshToken)
 		// assert
-		assert.ErrorIs(t, err, tokendomain.ErrRevoked)
+		assert.True(t, errs.IsUnauthorizedError(err))
 	})
 
 	t.Run("return error when user not found after token validation", func(t *testing.T) {
@@ -88,8 +88,8 @@ func TestCommand_GenerateToken(t *testing.T) {
 		s := newSuite(ctrl)
 		refreshToken := makeTokenWithKind(testJWTCfg.Secret, "u1", "jti-un", "REFRESH")
 		stored := &tokendomain.Token{ID: "tid", JTI: "jti-un", ExpiresAt: time.Now().Add(time.Hour)}
-		s.mockTokens.EXPECT().FindByJTI(ctx, "jti-un").Return(stored, nil)
-		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil)
+		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-un").Return(stored, nil)
+		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil)
 		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.GenerateToken(ctx, refreshToken)
@@ -104,8 +104,8 @@ func TestCommand_GenerateToken(t *testing.T) {
 		refreshToken := makeTokenWithKind(testJWTCfg.Secret, "u1", "jti-ok", "REFRESH")
 		stored := &tokendomain.Token{ID: "tid", JTI: "jti-ok", ExpiresAt: time.Now().Add(time.Hour)}
 		u := &userdomain.User{ID: "u1"}
-		s.mockTokens.EXPECT().FindByJTI(ctx, "jti-ok").Return(stored, nil)
-		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
+		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-ok").Return(stored, nil)
+		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil).AnyTimes()
 		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
 		// act
 		out, err := s.sut.GenerateToken(ctx, refreshToken)

@@ -5,8 +5,4 @@ go_library(
     srcs = ["abtraction.go"],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/usecase/mock",
     visibility = ["//apps/iam-service:__subpackages__"],
-    deps = [
-        "//apps/iam-service/internal/modules/auth/domain",
-        "@org_uber_go_mock//gomock",
-    ],
 )

@@ -14,14 +14,14 @@ import (
 func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeTokenInput) (*authdomain.ExchangeTokenOutput, error) {
 	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, in.AccessToken)
 	if err != nil {
-		return nil, errs.NewUnauthorizedError("auth", "invalid access token", nil)
+		return nil, errs.NewUnauthorizedError("INVALID_ACCESS_TOKEN", "invalid access token", nil)
 	}
 	userID := parsed.UserID
 	db := c.getDB(ctx)
 
 	org, err := c.orgq.GetOrganizationByCode(ctx, db, orgdb.GetOrganizationByCodeParams{Code: in.OrgCode})
 	if err != nil {
-		return nil, errs.NewNotFoundError("org", "organization not found", nil)
+		return nil, errs.NewNotFoundError("ORG_NOT_FOUND", "organization not found", nil)
 	}
 
 	member, err := c.orgq.GetOrgMemberByUserAndOrg(ctx, db, orgdb.GetOrgMemberByUserAndOrgParams{
@@ -29,7 +29,7 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 		OrgID:  org.ID,
 	})
 	if err != nil {
-		return nil, errs.NewForbiddenError("org_member", "not a member of this organization", nil)
+		return nil, errs.NewForbiddenError("ORG_MEMBER_NOT_FOUND", "not a member of this organization", nil)
 	}
 
 	role, err := c.orgq.GetOrgRoleByID(ctx, db, orgdb.GetOrgRoleByIDParams{ID: member.RoleID})
@@ -51,8 +51,10 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 		return nil, fmt.Errorf("generate refresh token: %w", err)
 	}
 
-	_ = c.tokens.Save(ctx, tokendomain.New(userID, access.JTI, tokendomain.KindAccess, access.ExpiresAt))
-	_ = c.tokens.Save(ctx, tokendomain.New(userID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt))
+	at := tokendomain.New(userID, access.JTI, tokendomain.KindAccess, access.ExpiresAt)
+	rt := tokendomain.New(userID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt)
+	_ = c.tokens.SaveToken(ctx, &at)
+	_ = c.tokens.SaveToken(ctx, &rt)
 
 	return &authdomain.ExchangeTokenOutput{
 		AccessToken:           access.Token,

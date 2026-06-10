@@ -103,7 +103,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc1").Return(nil)
 		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
+		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil).AnyTimes()
 		s.mockOrgq.EXPECT().ListOrganizationsByUserID(ctx, gomock.Any(), orgdb.ListOrganizationsByUserIDParams{UserID: "u1"}).Return(orgs, nil)
 		// act
 		out, err := s.sut.LoginByCode(ctx, "valid-code")
@@ -126,7 +126,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code2", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc2").Return(nil)
 		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u2").Return(u, nil)
-		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
+		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil).AnyTimes()
 		s.mockOrgq.EXPECT().ListOrganizationsByUserID(ctx, gomock.Any(), orgdb.ListOrganizationsByUserIDParams{UserID: "u2"}).Return(nil, nil)
 		// act
 		out, err := s.sut.LoginByCode(ctx, "valid-code2")
@@ -144,7 +144,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code3", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc3").Return(nil)
 		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u3").Return(u, nil)
-		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil).AnyTimes()
+		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil).AnyTimes()
 		s.mockOrgq.EXPECT().ListOrganizationsByUserID(ctx, gomock.Any(), orgdb.ListOrganizationsByUserIDParams{UserID: "u3"}).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.LoginByCode(ctx, "valid-code3")

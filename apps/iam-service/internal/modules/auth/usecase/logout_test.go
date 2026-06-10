@@ -75,7 +75,7 @@ func TestCommand_Logout(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		token := makeTokenWithKind(testJWTCfg.Secret, "u1", "jti-nf", "REFRESH")
-		s.mockTokens.EXPECT().FindByJTI(ctx, "jti-nf").Return(nil, errors.New("not found"))
+		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-nf").Return(nil, errors.New("not found"))
 		// act
 		err := s.sut.Logout(ctx, token)
 		// assert
@@ -88,8 +88,8 @@ func TestCommand_Logout(t *testing.T) {
 		s := newSuite(ctrl)
 		token := makeTokenWithKind(testJWTCfg.Secret, "u1", "jti-ok", "REFRESH")
 		stored := &tokendomain.Token{ID: "tid", JTI: "jti-ok", ExpiresAt: time.Now().Add(time.Hour)}
-		s.mockTokens.EXPECT().FindByJTI(ctx, "jti-ok").Return(stored, nil)
-		s.mockTokens.EXPECT().Save(ctx, gomock.Any()).Return(nil)
+		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-ok").Return(stored, nil)
+		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil)
 		// act
 		err := s.sut.Logout(ctx, token)
 		// assert
