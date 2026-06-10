@@ -59,6 +59,7 @@ build-all:
 test APP:
     go generate ./apps/{{APP}}/...
     bazel test //apps/{{APP}}/...
+    just coverage {{APP}}
 
 # Run integration tests against a real DB (requires: just deps)
 # Usage: just integration-test iam-service
@@ -115,6 +116,35 @@ debug APP:
 
 format APP:
     go fmt ./apps/{{APP}}/...
+
+# Show code coverage for an app, excluding generated files (mock/, db/)
+# Fails if total coverage is below THRESHOLD (default 80)
+# Usage: just coverage iam-service
+#        just coverage iam-service 90
+coverage APP THRESHOLD="80":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    go test -coverprofile=coverage.out ./apps/{{APP}}/...
+    grep -vE '^(.*/(mock|db)/)' coverage.out > coverage.filtered.out
+    go tool cover -func=coverage.filtered.out
+    total=$(go tool cover -func=coverage.filtered.out | awk '/^total:/ {gsub(/%/,"",$NF); print $NF}')
+    echo "Total coverage: ${total}% (threshold: {{THRESHOLD}}%)"
+    awk -v total="$total" -v threshold="{{THRESHOLD}}" 'BEGIN { if (total+0 < threshold+0) { print "FAIL: coverage " total "% is below threshold " threshold "%"; exit 1 } }'
+
+# Show code coverage for a specific package path, excluding generated files (mock/, db/)
+# Fails if total coverage is below THRESHOLD (default 80)
+# Usage: just coverage-path ./apps/iam-service/internal/modules/user/...
+#        just coverage-path ./apps/iam-service/internal/modules/user/... 90
+coverage-path PATH THRESHOLD="80":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    go test -coverprofile=coverage.out {{PATH}}
+    grep -vE '^(.*/(mock|db)/)' coverage.out > coverage.filtered.out
+    go tool cover -func=coverage.filtered.out
+    total=$(go tool cover -func=coverage.filtered.out | awk '/^total:/ {gsub(/%/,"",$NF); print $NF}')
+    echo "Total coverage: ${total}% (threshold: {{THRESHOLD}}%)"
+    awk -v total="$total" -v threshold="{{THRESHOLD}}" 'BEGIN { if (total+0 < threshold+0) { print "FAIL: coverage " total "% is below threshold " threshold "%"; exit 1 } }'
+
 # ─── Secrets (SOPS) ───────────────────────────────────────────────────────────
 
 # Decrypt apps/<app>/.env.enc → apps/<app>/.env

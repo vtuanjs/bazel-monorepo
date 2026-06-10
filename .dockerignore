@@ -10,3 +10,6 @@ docs/
 proto/
 apps/iam-service/
 libs/go/
+# Coverage
+coverage.out
+coverage.filtered.out

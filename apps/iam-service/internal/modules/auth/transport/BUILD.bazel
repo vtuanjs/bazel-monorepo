@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "transport",
@@ -10,5 +10,19 @@ go_library(
         "//libs/go/api",
         "//libs/go/buf/iam/v1:iam",
         "@com_connectrpc_connect//:connect",
+    ],
+)
+
+go_test(
+    name = "transport_test",
+    srcs = ["api_test.go"],
+    embed = [":transport"],
+    deps = [
+        "//apps/iam-service/internal/modules/auth/domain",
+        "//apps/iam-service/internal/modules/auth/domain/mock",
+        "//libs/go/buf/iam/v1:iam",
+        "@com_connectrpc_connect//:connect",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
     ],
 )

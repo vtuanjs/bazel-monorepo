@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "repository",
@@ -13,5 +13,20 @@ go_library(
         "//libs/go/transaction",
         "//libs/go/val",
         "@com_github_google_uuid//:uuid",
+    ],
+)
+
+go_test(
+    name = "repository_test",
+    srcs = ["postgres_test.go"],
+    embed = [":repository"],
+    deps = [
+        "//apps/iam-service/internal/modules/user/domain",
+        "//apps/iam-service/internal/modules/user/repository/db",
+        "//apps/iam-service/internal/modules/user/repository/mock",
+        "//libs/go/errs",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
     ],
 )

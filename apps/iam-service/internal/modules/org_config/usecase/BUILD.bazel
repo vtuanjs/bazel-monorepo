@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "usecase",
@@ -19,5 +19,26 @@ go_library(
         "//libs/go/database",
         "//libs/go/errs",
         "//libs/go/val",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "delete_org_config_test.go",
+        "get_org_config_test.go",
+        "list_org_configs_test.go",
+        "set_org_config_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/iam-service/internal/modules/org_config/domain",
+        "//apps/iam-service/internal/modules/org_config/domain/mock",
+        "//apps/iam-service/internal/modules/org_config/repository/db",
+        "//apps/iam-service/internal/modules/org_config/repository/mock",
+        "//libs/go/cserver",
+        "//libs/go/errs",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
     ],
 )

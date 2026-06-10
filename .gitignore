@@ -44,3 +44,6 @@ docker-compose.override.yml
 deploy/terraform/live/**/tokens.yaml
 secrets/**
 !secrets/.gitkeep
+# Coverage
+coverage.out
+coverage.filtered.out

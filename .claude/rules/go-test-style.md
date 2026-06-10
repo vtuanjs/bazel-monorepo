@@ -10,7 +10,7 @@ paths: ["**/*_test.go"]
 - **Never edit implementation just to pass a test.** No `if testing { return nil }` gaming.
 - **When a test fails, decide which side is wrong first.** Read the implementation to learn the intended behavior, then fix the test or the code. If the implementation is wrong, **show a warning** (what it does / what's correct / why) and wait for confirmation before editing — never silently change implementation code.
 - One assertion per behavior; no logic branches inside test cases; no duplicate sub-cases.
-- **Coverage > 70% per function** (happy, error, nil paths). Add cases until met before considering done.
+- **Coverage > 80% per function** (happy, error, nil paths). Add cases until met before considering done.
 
 ## Mocks — `go.uber.org/mock/gomock` (not testify/mock)
 
@@ -37,7 +37,7 @@ Generated into `mock/` beside the source. Base path: `github.com/vtuanjsorg/mono
 ```bash
 bazel test //apps/<service>/...                                   # all
 bazel test //apps/<service>/internal/modules/<module>/usecase/... # one package
-bazel coverage //apps/<service>/... --combined_report=lcov        # coverage → $(bazel info output_path)/_coverage/_coverage_report.dat
+just coverage-path ./apps/<service>/internal/modules/<module>/... # coverage report, excludes mock/ and db/, fails if below 80%
 ```
 
 ## File layout

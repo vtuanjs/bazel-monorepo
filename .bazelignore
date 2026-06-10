@@ -9,3 +9,6 @@ libs/ts/ui/node_modules
 .next/
 apps/web/.next
 dist/
+# Coverage
+coverage.out
+coverage.filtered.out
