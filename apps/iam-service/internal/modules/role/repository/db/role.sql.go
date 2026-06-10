@@ -60,19 +60,18 @@ func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParam
 	return &i, err
 }
 
-const getRoleByIDForWrite = `-- name: GetRoleByIDForWrite :one
+const getRoleByIDForCmd = `-- name: GetRoleByIDForCmd :one
 SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE id = $1
-  AND deleted_at IS NULL
 LIMIT 1
 `
 
-type GetRoleByIDForWriteParams struct {
+type GetRoleByIDForCmdParams struct {
 	ID string
 }
 
-type GetRoleByIDForWriteRow struct {
+type GetRoleByIDForCmdRow struct {
 	ID          string
 	Name        string
 	Group       string
@@ -85,11 +84,11 @@ type GetRoleByIDForWriteRow struct {
 	UpdatedByID *string
 }
 
-func (q *Queries) GetRoleByIDForWrite(ctx context.Context, db DBTX, arg GetRoleByIDForWriteParams) (*GetRoleByIDForWriteRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByIDForWrite")
+func (q *Queries) GetRoleByIDForCmd(ctx context.Context, db DBTX, arg GetRoleByIDForCmdParams) (*GetRoleByIDForCmdRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByIDForCmd")
 	defer span.End()
-	row := db.QueryRow(ctx, getRoleByIDForWrite, arg.ID)
-	var i GetRoleByIDForWriteRow
+	row := db.QueryRow(ctx, getRoleByIDForCmd, arg.ID)
+	var i GetRoleByIDForCmdRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -220,7 +219,6 @@ SET name          = EXCLUDED.name,
     updated_by_id = EXCLUDED.updated_by_id,
     version       = roles.version + 1,
     deleted_at    = EXCLUDED.deleted_at
-WHERE roles.deleted_at IS NULL
 RETURNING
     id,
     name,

@@ -9,14 +9,14 @@ import (
 )
 
 func (c *command) Update(ctx context.Context, in domain.UpdateInput) (*domain.RoleOutput, error) {
-	r, err := c.roles.GetByIDForWrite(ctx, in.ID)
+	r, err := c.roles.GetRoleByIDForCmd(ctx, in.ID)
 	if err != nil {
 		return nil, err
 	}
 	r.Name = in.Name
 	r.Description = in.Description
 	r.UpdatedByID = cserver.UserIDFromCtx(ctx)
-	saved, err := c.roles.Save(ctx, r)
+	saved, err := c.roles.SaveRole(ctx, r)
 	if err != nil {
 		return nil, err
 	}

@@ -56,19 +56,19 @@ func (mr *MockQuerierMockRecorder) GetRoleByID(ctx, arg1, arg any) *gomock.Call 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRoleByID", reflect.TypeOf((*MockQuerier)(nil).GetRoleByID), ctx, arg1, arg)
 }
 
-// GetRoleByIDForWrite mocks base method.
-func (m *MockQuerier) GetRoleByIDForWrite(ctx context.Context, arg1 db.DBTX, arg db.GetRoleByIDForWriteParams) (*db.GetRoleByIDForWriteRow, error) {
+// GetRoleByIDForCmd mocks base method.
+func (m *MockQuerier) GetRoleByIDForCmd(ctx context.Context, arg1 db.DBTX, arg db.GetRoleByIDForCmdParams) (*db.GetRoleByIDForCmdRow, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetRoleByIDForWrite", ctx, arg1, arg)
-	ret0, _ := ret[0].(*db.GetRoleByIDForWriteRow)
+	ret := m.ctrl.Call(m, "GetRoleByIDForCmd", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.GetRoleByIDForCmdRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetRoleByIDForWrite indicates an expected call of GetRoleByIDForWrite.
-func (mr *MockQuerierMockRecorder) GetRoleByIDForWrite(ctx, arg1, arg any) *gomock.Call {
+// GetRoleByIDForCmd indicates an expected call of GetRoleByIDForCmd.
+func (mr *MockQuerierMockRecorder) GetRoleByIDForCmd(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRoleByIDForWrite", reflect.TypeOf((*MockQuerier)(nil).GetRoleByIDForWrite), ctx, arg1, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRoleByIDForCmd", reflect.TypeOf((*MockQuerier)(nil).GetRoleByIDForCmd), ctx, arg1, arg)
 }
 
 // GetRoleByName mocks base method.

@@ -13,7 +13,7 @@ func (c *command) Create(ctx context.Context, in domain.CreateInput) (*domain.Ro
 	actorID := cserver.UserIDFromCtx(ctx)
 	r.CreatedByID = actorID
 	r.UpdatedByID = actorID
-	saved, err := c.roles.Save(ctx, r)
+	saved, err := c.roles.SaveRole(ctx, &r)
 	if err != nil {
 		return nil, err
 	}

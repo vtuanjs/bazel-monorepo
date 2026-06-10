@@ -5,11 +5,10 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetRoleByIDForWrite :one
+-- name: GetRoleByIDForCmd :one
 SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE id = $1
-  AND deleted_at IS NULL
 LIMIT 1;
 
 -- name: GetRoleByName :one
@@ -30,7 +29,6 @@ SET name          = EXCLUDED.name,
     updated_by_id = EXCLUDED.updated_by_id,
     version       = roles.version + 1,
     deleted_at    = EXCLUDED.deleted_at
-WHERE roles.deleted_at IS NULL
 RETURNING
     id,
     name,

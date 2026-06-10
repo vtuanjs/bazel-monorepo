@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
@@ -30,7 +29,7 @@ func (r *roleRepo) getDB(ctx context.Context) roledb.DBTX {
 	return r.db
 }
 
-func rowToDomain(id, name, group string, description, createdByID, updatedByID *string, createdAt time.Time, updatedAt *time.Time) domain.Role {
+func rowToDomain(id, name, group string, description, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time) domain.Role {
 	var ua time.Time
 	if updatedAt != nil {
 		ua = *updatedAt
@@ -44,23 +43,24 @@ func rowToDomain(id, name, group string, description, createdByID, updatedByID *
 		UpdatedByID: val.DerefStr(updatedByID, ""),
 		CreatedAt:   createdAt,
 		UpdatedAt:   ua,
+		DeletedAt:   deletedAt,
 	}
 }
 
-func (r *roleRepo) GetByIDForWrite(ctx context.Context, id string) (*domain.Role, error) {
+func (r *roleRepo) GetRoleByIDForCmd(ctx context.Context, id string) (*domain.Role, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.GetRoleByIDForWrite(ctx, db, roledb.GetRoleByIDForWriteParams{ID: id})
+	row, err := r.q.GetRoleByIDForCmd(ctx, db, roledb.GetRoleByIDForCmdParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
 		return nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil)
 	}
-	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt)
+	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt)
 	return &result, nil
 }
 
-func (r *roleRepo) Save(ctx context.Context, ro *domain.Role) (*domain.Role, error) {
+func (r *roleRepo) SaveRole(ctx context.Context, ro *domain.Role) (*domain.Role, error) {
 	db := r.getDB(ctx)
 	row, err := r.q.SaveRole(ctx, db, roledb.SaveRoleParams{
 		ID:          ro.ID,
@@ -72,14 +72,11 @@ func (r *roleRepo) Save(ctx context.Context, ro *domain.Role) (*domain.Role, err
 		DeletedAt:   ro.DeletedAt,
 	})
 	if err != nil {
-		if errors.Is(err, database.ErrNoRows) {
-			return nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil)
-		}
 		if database.IsUniqueViolation(err) {
 			return nil, errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil)
 		}
 		return nil, err
 	}
-	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt)
+	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt)
 	return &result, nil
 }

@@ -18,8 +18,8 @@ type Role struct {
 	DeletedAt   *time.Time
 }
 
-func New(name, group, description string) *Role {
-	return &Role{
+func New(name, group, description string) Role {
+	return Role{
 		ID:          uuid.Must(uuid.NewV7()).String(),
 		Name:        name,
 		Group:       group,

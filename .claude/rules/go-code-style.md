@@ -42,6 +42,7 @@ func (s *svc) CreateItem(ctx context.Context, db DBTX, input CreateItemInput) er
 ## Pointer usage
 
 - Pointers only for: receivers, modify-in-place args, large structs, disambiguating `(nil, err)`.
+- Domain factory funcs (`New`, `NewXxx` in `domain/<module>.go`) return the value `T`, never `*T` — they always build a valid aggregate, so there's no "no data"/`(nil, err)` case to signal with `nil`. Callers take `&r` if a `*T` is needed downstream (e.g. passing to `SaveXxx`).
 - Never for maps, channels, funcs, interfaces (already hold internal pointers).
 - Nullable DB fields → `*string`/`*bool`/`*time.Time`/`*[]byte` (SQL NULL), in both sqlc models and mirroring domain types.
 - sqlc `:many` returns `[]*T` — accept it in `repository/db/`. Domain list results use `[]T`; mappers convert `[]*T` → `[]T`.
@@ -53,8 +54,9 @@ func (s *svc) CreateItem(ctx context.Context, db DBTX, input CreateItemInput) er
 - **Actor ID belongs in the usecase**, never transport. The usecase reads it from context:
   ```go
   func (c *command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleInput) (*domain.OrgRole, error) {
-      input.CreatedByID = cserver.UserIDFromCtx(ctx)
-      return c.repo.CreateOrgRole(ctx, input)
+      role := domain.NewOrgRole(input)
+      role.CreatedByID = cserver.UserIDFromCtx(ctx)
+      return c.repo.SaveOrgRole(ctx, role)
   }
   ```
   Input DTOs must not expose `CreatedByID`/`UpdatedByID`/`DeletedByID` for the caller to set. In tests, inject via `cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, "")` and assert the actor field in mock expectations.
@@ -62,7 +64,7 @@ func (s *svc) CreateItem(ctx context.Context, db DBTX, input CreateItemInput) er
 - **Write path** — always go through the `domain.<Module>Repository` interface; never call `db/Querier` directly for writes.
 - **Single write method per aggregate** — the repository and querier db exposes exactly one `Save<Entity>` method (upsert via `ON CONFLICT DO UPDATE`). There are no separate `Create<Entity>` / `Update<Entity>` write methods.
   - **Create**: build the domain entity directly from the input, then call `Save<Entity>`. No prior `Get` needed.
-  - **Update / delete**: call `Get<Entity>ByIDForWrite` first to load the current state, apply mutations, then call `Save<Entity>` with the full entity.
+  - **Update / delete**: call `Get<Entity>ByIDForCmd` first to load the current state, apply mutations, then call `Save<Entity>` with the full entity.
   ```go
   // create
   func (c *command) CreateOrgConfig(ctx context.Context, input domain.CreateOrgConfigInput) error {
@@ -73,13 +75,47 @@ func (s *svc) CreateItem(ctx context.Context, db DBTX, input CreateItemInput) er
 
   // update
   func (c *command) UpdateOrgConfig(ctx context.Context, input domain.UpdateOrgConfigInput) error {
-      cfg, err := c.repo.GetOrgConfigByIDForWrite(ctx, input.ID)
+      cfg, err := c.repo.GetOrgConfigByIDForCmd(ctx, input.ID)
       if err != nil { return err }
       cfg.Value = input.Value
       cfg.UpdatedByID = cserver.UserIDFromCtx(ctx)
       return c.repo.SaveOrgConfig(ctx, *cfg)
   }
   ```
+
+### `Get<Entity>ByIDForCmd` — naming and implementation
+
+The method that loads an entity before a mutation is always named `Get<Entity>ByIDForCmd` on the domain interface.
+
+**Domain interface** (`domain/repository.go`):
+```go
+type RoleRepository interface {
+    GetRoleByIDForCmd(ctx context.Context, id string) (*Role, error)
+    SaveRole(ctx context.Context, r *Role) (*Role, error)
+}
+```
+
+**Repository implementation** (`repository/postgres.go`):
+```go
+func (r *roleRepo) GetRoleByIDForCmd(ctx context.Context, id string) (*domain.Role, error) {
+    db := r.getDB(ctx)
+    row, err := r.q.GetRoleByIDForCmd(ctx, db, roledb.GetRoleByIDForCmdParams{ID: id})
+    if err != nil {
+        return nil, err
+    }
+    if row == nil { // sqlc :one returns (nil, nil) on no rows — never errors.Is(err, ErrNoRows)
+        return nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil)
+    }
+    result := rowToDomain(row)
+    return &result, nil
+}
+```
+
+Rules:
+- Domain method is always `Get<Entity>ByIDForCmd` (e.g. `GetRoleByIDForCmd`) — entity-prefixed to mirror the sqlc-generated querier method, so the name is identical across the querier, repo, and domain layers.
+- Return `errs.NewNotFoundError` (never `nil, nil`) when the row is missing.
+- Only call this from write-path (command) usecases; read-path callers query the DB directly.
+- The `.sql` query shape for `Get<Entity>ByIDForCmd` (by id only, no `deleted_at IS NULL`, no `FOR UPDATE`) and `Save<Entity>` (no `WHERE` on the upsert) lives in `sqlc-queries.md` → **Command-path queries**.
 
 ## Constructors
 

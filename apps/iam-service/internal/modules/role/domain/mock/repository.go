@@ -41,32 +41,32 @@ func (m *MockRoleRepository) EXPECT() *MockRoleRepositoryMockRecorder {
 	return m.recorder
 }
 
-// GetByIDForWrite mocks base method.
-func (m *MockRoleRepository) GetByIDForWrite(ctx context.Context, id string) (*domain.Role, error) {
+// GetRoleByIDForCmd mocks base method.
+func (m *MockRoleRepository) GetRoleByIDForCmd(ctx context.Context, id string) (*domain.Role, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByIDForWrite", ctx, id)
+	ret := m.ctrl.Call(m, "GetRoleByIDForCmd", ctx, id)
 	ret0, _ := ret[0].(*domain.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetByIDForWrite indicates an expected call of GetByIDForWrite.
-func (mr *MockRoleRepositoryMockRecorder) GetByIDForWrite(ctx, id any) *gomock.Call {
+// GetRoleByIDForCmd indicates an expected call of GetRoleByIDForCmd.
+func (mr *MockRoleRepositoryMockRecorder) GetRoleByIDForCmd(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByIDForWrite", reflect.TypeOf((*MockRoleRepository)(nil).GetByIDForWrite), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRoleByIDForCmd", reflect.TypeOf((*MockRoleRepository)(nil).GetRoleByIDForCmd), ctx, id)
 }
 
-// Save mocks base method.
-func (m *MockRoleRepository) Save(ctx context.Context, r *domain.Role) (*domain.Role, error) {
+// SaveRole mocks base method.
+func (m *MockRoleRepository) SaveRole(ctx context.Context, r *domain.Role) (*domain.Role, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Save", ctx, r)
+	ret := m.ctrl.Call(m, "SaveRole", ctx, r)
 	ret0, _ := ret[0].(*domain.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// Save indicates an expected call of Save.
-func (mr *MockRoleRepositoryMockRecorder) Save(ctx, r any) *gomock.Call {
+// SaveRole indicates an expected call of SaveRole.
+func (mr *MockRoleRepositoryMockRecorder) SaveRole(ctx, r any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRoleRepository)(nil).Save), ctx, r)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveRole", reflect.TypeOf((*MockRoleRepository)(nil).SaveRole), ctx, r)
 }

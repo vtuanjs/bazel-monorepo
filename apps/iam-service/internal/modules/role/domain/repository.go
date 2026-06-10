@@ -4,6 +4,6 @@ package domain
 import "context"
 
 type RoleRepository interface {
-	GetByIDForWrite(ctx context.Context, id string) (*Role, error)
-	Save(ctx context.Context, r *Role) (*Role, error)
+	GetRoleByIDForCmd(ctx context.Context, id string) (*Role, error)
+	SaveRole(ctx context.Context, r *Role) (*Role, error)
 }

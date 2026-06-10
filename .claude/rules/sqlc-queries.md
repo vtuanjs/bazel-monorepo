@@ -78,7 +78,7 @@ type SearchUsersParams struct {
 
 ## Soft delete
 
-Never physical `DELETE`. Soft delete sets `deleted_at = now()`. Every read/mutate query includes `AND deleted_at IS NULL`.
+Never physical `DELETE`. Soft delete sets `deleted_at = now()`. Every read/mutate query includes `AND deleted_at IS NULL` — **except** the command-path aggregate I/O: `Get<Entity>ByIDForCmd` fetches by primary key only (no `deleted_at IS NULL`, no `FOR UPDATE`), and the `Save<Entity>` upsert's `DO UPDATE` carries no `WHERE` clause. There, soft-delete travels in the entity's `deleted_at` field rather than a SQL guard. See **Command-path queries** below.
 
 ## INSERT / UPDATE / RETURNING
 
@@ -93,6 +93,38 @@ SET name = $2, logo_url = $3, updated_at = now(), updated_by_id = $4, version = 
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING id, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id, name, logo_url;
 ```
+
+## Command-path queries (`Get<Entity>ByIDForCmd` + `Save<Entity>`)
+
+Write-path aggregates use one load-before-mutate query plus one upsert. Both intentionally skip the `deleted_at IS NULL` guard (see **Soft delete**) — soft-delete travels in the entity's `deleted_at` field. Go-side naming and usage are in `go-code-style.md`.
+
+**`Get<Entity>ByIDForCmd` (`:one`)** — load by primary key only; no `AND deleted_at IS NULL`, no `FOR UPDATE`. Loads the row regardless of soft-delete state, as a plain (non-locking) read:
+```sql
+-- name: GetRoleByIDForCmd :one
+SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+FROM roles
+WHERE id = $1
+LIMIT 1;
+```
+
+**`Save<Entity>` (`:one`)** — `INSERT … ON CONFLICT (id) DO UPDATE` with **no `WHERE`** on the `DO UPDATE`. Writes the full entity (including `deleted_at`), so one query covers create, update, soft-delete (set `deleted_at`), and restore (clear `deleted_at`):
+```sql
+-- name: SaveRole :one
+INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (id) DO UPDATE
+SET name          = EXCLUDED.name,
+    "group"       = EXCLUDED."group",
+    description   = EXCLUDED.description,
+    updated_at    = now(),
+    updated_by_id = EXCLUDED.updated_by_id,
+    version       = roles.version + 1,
+    deleted_at    = EXCLUDED.deleted_at
+RETURNING id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id;
+```
+
+- No `WHERE` on the `DO UPDATE` — never `WHERE deleted_at IS NULL`. A guard would block updating or restoring a soft-deleted row, which the single-`Save` pattern must support; unlike a plain **UPDATE** (above), the upsert is unconditional.
+- The upsert always INSERTs or UPDATEs, so `RETURNING` always yields a row.
 
 ## Pagination
 

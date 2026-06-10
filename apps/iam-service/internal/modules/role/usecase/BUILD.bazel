@@ -30,6 +30,7 @@ go_test(
         "delete_role_test.go",
         "get_role_test.go",
         "list_roles_test.go",
+        "update_role_test.go",
     ],
     embed = [":usecase"],
     deps = [
@@ -37,6 +38,7 @@ go_test(
         "//apps/iam-service/internal/modules/role/domain/mock",
         "//apps/iam-service/internal/modules/role/repository/db",
         "//apps/iam-service/internal/modules/role/repository/mock",
+        "//libs/go/cserver",
         "//libs/go/errs",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",
