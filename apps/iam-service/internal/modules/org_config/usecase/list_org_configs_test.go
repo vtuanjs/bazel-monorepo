@@ -50,7 +50,7 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.ListOrgConfigsInput{OrgID: "org-1", Limit: 10}
 		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: "org-1", Limit: 10, Offset: 0}).
-			Return([]*ocdb.ListOrgConfigsRow{}, nil)
+			Return([]ocdb.ListOrgConfigsRow{}, nil)
 		s.mockDB.EXPECT().CountOrgConfigs(ctx, gomock.Any(), ocdb.CountOrgConfigsParams{OrgID: "org-1"}).
 			Return(int64(0), errors.New("db error"))
 		// act
@@ -66,7 +66,7 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.ListOrgConfigsInput{OrgID: "org-1", Limit: 0}
 		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: "org-1", Limit: 50, Offset: 0}).
-			Return([]*ocdb.ListOrgConfigsRow{}, nil)
+			Return([]ocdb.ListOrgConfigsRow{}, nil)
 		s.mockDB.EXPECT().CountOrgConfigs(ctx, gomock.Any(), ocdb.CountOrgConfigsParams{OrgID: "org-1"}).
 			Return(int64(0), nil)
 		// act
@@ -82,7 +82,7 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.ListOrgConfigsInput{OrgID: "org-1", Limit: 10, Skip: 5}
-		rows := []*ocdb.ListOrgConfigsRow{
+		rows := []ocdb.ListOrgConfigsRow{
 			{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", KeyName: "feature-x", Value: "true"},
 			{ID: "cfg-2", OrgID: "org-1", KeyID: "key-2", KeyName: "feature-y", Value: "false"},
 		}

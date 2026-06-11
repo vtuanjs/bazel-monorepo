@@ -15,7 +15,7 @@ type Querier interface {
 	GetUserByID(ctx context.Context, db DBTX, arg GetUserByIDParams) (*GetUserByIDRow, error)
 	GetUserByIDForCmd(ctx context.Context, db DBTX, arg GetUserByIDForCmdParams) (*GetUserByIDForCmdRow, error)
 	InsertUserCode(ctx context.Context, db DBTX, arg InsertUserCodeParams) error
-	ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]*ListUsersRow, error)
+	ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error)
 	MarkUserCodeUsed(ctx context.Context, db DBTX, arg MarkUserCodeUsedParams) error
 	SaveUser(ctx context.Context, db DBTX, arg SaveUserParams) (*SaveUserRow, error)
 }

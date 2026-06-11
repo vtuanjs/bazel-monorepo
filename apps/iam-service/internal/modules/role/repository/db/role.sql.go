@@ -175,7 +175,7 @@ type ListRolesRow struct {
 	UpdatedByID *string
 }
 
-func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, error) {
+func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]ListRolesRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListRoles")
 	defer span.End()
 	rows, err := db.Query(ctx, listRoles)
@@ -183,7 +183,7 @@ func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, erro
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*ListRolesRow{}
+	var items []ListRolesRow
 	for rows.Next() {
 		var i ListRolesRow
 		if err := rows.Scan(
@@ -200,7 +200,7 @@ func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, erro
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

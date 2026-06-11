@@ -38,7 +38,7 @@ func TestQuery_List(t *testing.T) {
 	t.Run("return empty list when no roles exist", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockQ.EXPECT().ListRoles(ctx, gomock.Any()).Return([]*roledb.ListRolesRow{}, nil)
+		s.mockQ.EXPECT().ListRoles(ctx, gomock.Any()).Return([]roledb.ListRolesRow{}, nil)
 		out, err := s.sut.List(ctx)
 		assert.Nil(t, err)
 		assert.Empty(t, out)
@@ -47,7 +47,7 @@ func TestQuery_List(t *testing.T) {
 	t.Run("return role outputs when list succeeds", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		rows := []*roledb.ListRolesRow{
+		rows := []roledb.ListRolesRow{
 			{ID: "r1", Name: "Admin", Group: "INTERNAL"},
 			{ID: "r2", Name: "Member", Group: "INTERNAL"},
 		}

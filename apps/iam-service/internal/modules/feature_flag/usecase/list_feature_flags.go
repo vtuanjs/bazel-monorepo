@@ -25,7 +25,7 @@ func (q *query) ListFeatureFlags(ctx context.Context, input domain.ListFeatureFl
 	}
 	flags := make([]domain.FeatureFlag, len(rows))
 	for i, row := range rows {
-		flags[i] = featureFlagToDomain(*row)
+		flags[i] = featureFlagToDomain(row)
 	}
 	return &domain.ListFeatureFlagsResult{Items: flags, Total: int(total)}, nil
 }

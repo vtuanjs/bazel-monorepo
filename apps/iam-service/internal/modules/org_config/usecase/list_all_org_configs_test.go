@@ -50,7 +50,7 @@ func TestQuery_ListAllOrgConfigs(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.ListAllOrgConfigsInput{Limit: 10}
 		s.mockDB.EXPECT().ListAllOrgConfigs(ctx, gomock.Any(), ocdb.ListAllOrgConfigsParams{Limit: 10, Offset: 0}).
-			Return([]*ocdb.ListAllOrgConfigsRow{}, nil)
+			Return([]ocdb.ListAllOrgConfigsRow{}, nil)
 		s.mockDB.EXPECT().CountAllOrgConfigs(ctx, gomock.Any()).
 			Return(int64(0), errors.New("db error"))
 		// act
@@ -66,7 +66,7 @@ func TestQuery_ListAllOrgConfigs(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.ListAllOrgConfigsInput{Limit: 0}
 		s.mockDB.EXPECT().ListAllOrgConfigs(ctx, gomock.Any(), ocdb.ListAllOrgConfigsParams{Limit: 50, Offset: 0}).
-			Return([]*ocdb.ListAllOrgConfigsRow{}, nil)
+			Return([]ocdb.ListAllOrgConfigsRow{}, nil)
 		s.mockDB.EXPECT().CountAllOrgConfigs(ctx, gomock.Any()).
 			Return(int64(0), nil)
 		// act
@@ -82,7 +82,7 @@ func TestQuery_ListAllOrgConfigs(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.ListAllOrgConfigsInput{Limit: 10, Skip: 5}
-		rows := []*ocdb.ListAllOrgConfigsRow{
+		rows := []ocdb.ListAllOrgConfigsRow{
 			{OrgID: "org-1", KeyName: "THEME", Value: "dark"},
 			{OrgID: "org-2", KeyName: "LANG", Value: "en"},
 		}

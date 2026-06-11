@@ -87,10 +87,10 @@ func (mr *MockQuerierMockRecorder) GetRoleByName(ctx, arg1, arg any) *gomock.Cal
 }
 
 // ListRoles mocks base method.
-func (m *MockQuerier) ListRoles(ctx context.Context, arg1 db.DBTX) ([]*db.ListRolesRow, error) {
+func (m *MockQuerier) ListRoles(ctx context.Context, arg1 db.DBTX) ([]db.ListRolesRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListRoles", ctx, arg1)
-	ret0, _ := ret[0].([]*db.ListRolesRow)
+	ret0, _ := ret[0].([]db.ListRolesRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

@@ -39,7 +39,7 @@ func TestQuery_ListFeatureFlags(t *testing.T) {
 	t.Run("return result when list succeeds", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		rows := []*ffdb.FeatureFlag{{ID: "f1"}}
+		rows := []ffdb.FeatureFlag{{ID: "f1"}}
 		s.mockQ.EXPECT().ListFeatureFlags(ctx, gomock.Any(), ffdb.ListFeatureFlagsParams{Limit: 10}).Return(rows, nil)
 		s.mockQ.EXPECT().CountFeatureFlags(ctx, gomock.Any()).Return(int64(1), nil)
 		out, err := s.sut.ListFeatureFlags(ctx, domain.ListFeatureFlagsInput{Limit: 10})

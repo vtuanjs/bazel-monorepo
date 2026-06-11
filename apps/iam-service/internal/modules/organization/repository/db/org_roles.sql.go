@@ -140,7 +140,7 @@ type ListOrgRolesParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesParams) ([]*Role, error) {
+func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesParams) ([]Role, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgRoles")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrgRoles, arg.Limit, arg.Offset)
@@ -148,7 +148,7 @@ func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesPar
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*Role{}
+	var items []Role
 	for rows.Next() {
 		var i Role
 		if err := rows.Scan(
@@ -165,7 +165,7 @@ func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesPar
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

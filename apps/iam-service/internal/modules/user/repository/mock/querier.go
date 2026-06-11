@@ -131,10 +131,10 @@ func (mr *MockQuerierMockRecorder) InsertUserCode(ctx, arg1, arg any) *gomock.Ca
 }
 
 // ListUsers mocks base method.
-func (m *MockQuerier) ListUsers(ctx context.Context, arg1 db.DBTX, arg db.ListUsersParams) ([]*db.ListUsersRow, error) {
+func (m *MockQuerier) ListUsers(ctx context.Context, arg1 db.DBTX, arg db.ListUsersParams) ([]db.ListUsersRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListUsers", ctx, arg1, arg)
-	ret0, _ := ret[0].([]*db.ListUsersRow)
+	ret0, _ := ret[0].([]db.ListUsersRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

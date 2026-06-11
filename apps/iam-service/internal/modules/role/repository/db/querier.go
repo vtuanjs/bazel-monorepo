@@ -12,7 +12,7 @@ type Querier interface {
 	GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParams) (*GetRoleByIDRow, error)
 	GetRoleByIDForCmd(ctx context.Context, db DBTX, arg GetRoleByIDForCmdParams) (*GetRoleByIDForCmdRow, error)
 	GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameParams) (*GetRoleByNameRow, error)
-	ListRoles(ctx context.Context, db DBTX) ([]*ListRolesRow, error)
+	ListRoles(ctx context.Context, db DBTX) ([]ListRolesRow, error)
 	SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*SaveRoleRow, error)
 }
 

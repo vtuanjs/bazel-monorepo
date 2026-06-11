@@ -37,7 +37,7 @@ func (q *query) List(ctx context.Context, in domain.ListInput) ([]domain.UserOut
 	}
 	out := make([]domain.UserOutput, len(rows))
 	for i, row := range rows {
-		out[i] = listUsersRowToOutput(*row)
+		out[i] = listUsersRowToOutput(row)
 	}
 	return out, total, nil
 }

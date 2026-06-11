@@ -35,7 +35,7 @@ Adds an entry to `apps/{app}/sqlc.yaml` for a new module.
           package: db
           sql_package: "pgx/v5"
           emit_pointers_for_null_types: true
-          emit_empty_slices: true
+          emit_empty_slices: false
           emit_interface: true
           emit_result_struct_pointers: true
           emit_enum_valid_method: false
@@ -52,6 +52,7 @@ Adds an entry to `apps/{app}/sqlc.yaml` for a new module.
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
           emit_dynamic_filter: true
+          disable_result_slice_pointers: true
 ```
 
 ## Steps

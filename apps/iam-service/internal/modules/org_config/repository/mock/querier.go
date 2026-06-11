@@ -147,10 +147,10 @@ func (mr *MockQuerierMockRecorder) GetOrgConfigByKeyNameForCmd(ctx, arg1, arg an
 }
 
 // ListAllOrgConfigs mocks base method.
-func (m *MockQuerier) ListAllOrgConfigs(ctx context.Context, arg1 db.DBTX, arg db.ListAllOrgConfigsParams) ([]*db.ListAllOrgConfigsRow, error) {
+func (m *MockQuerier) ListAllOrgConfigs(ctx context.Context, arg1 db.DBTX, arg db.ListAllOrgConfigsParams) ([]db.ListAllOrgConfigsRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListAllOrgConfigs", ctx, arg1, arg)
-	ret0, _ := ret[0].([]*db.ListAllOrgConfigsRow)
+	ret0, _ := ret[0].([]db.ListAllOrgConfigsRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -162,10 +162,10 @@ func (mr *MockQuerierMockRecorder) ListAllOrgConfigs(ctx, arg1, arg any) *gomock
 }
 
 // ListOrgConfigs mocks base method.
-func (m *MockQuerier) ListOrgConfigs(ctx context.Context, arg1 db.DBTX, arg db.ListOrgConfigsParams) ([]*db.ListOrgConfigsRow, error) {
+func (m *MockQuerier) ListOrgConfigs(ctx context.Context, arg1 db.DBTX, arg db.ListOrgConfigsParams) ([]db.ListOrgConfigsRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListOrgConfigs", ctx, arg1, arg)
-	ret0, _ := ret[0].([]*db.ListOrgConfigsRow)
+	ret0, _ := ret[0].([]db.ListOrgConfigsRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

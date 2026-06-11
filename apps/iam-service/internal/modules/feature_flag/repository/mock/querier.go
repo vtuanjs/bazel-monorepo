@@ -145,10 +145,10 @@ func (mr *MockQuerierMockRecorder) InsertFeatureFlagOrg(ctx, arg1, arg any) *gom
 }
 
 // ListFeatureFlags mocks base method.
-func (m *MockQuerier) ListFeatureFlags(ctx context.Context, arg1 db.DBTX, arg db.ListFeatureFlagsParams) ([]*db.FeatureFlag, error) {
+func (m *MockQuerier) ListFeatureFlags(ctx context.Context, arg1 db.DBTX, arg db.ListFeatureFlagsParams) ([]db.FeatureFlag, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListFeatureFlags", ctx, arg1, arg)
-	ret0, _ := ret[0].([]*db.FeatureFlag)
+	ret0, _ := ret[0].([]db.FeatureFlag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

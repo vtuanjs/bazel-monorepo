@@ -213,7 +213,7 @@ type ListOrganizationsParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListOrganizations(ctx context.Context, db DBTX, arg ListOrganizationsParams) ([]*Organization, error) {
+func (q *Queries) ListOrganizations(ctx context.Context, db DBTX, arg ListOrganizationsParams) ([]Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizations")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrganizations, arg.Limit, arg.Offset)
@@ -221,7 +221,7 @@ func (q *Queries) ListOrganizations(ctx context.Context, db DBTX, arg ListOrgani
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*Organization{}
+	var items []Organization
 	for rows.Next() {
 		var i Organization
 		if err := rows.Scan(
@@ -242,7 +242,7 @@ func (q *Queries) ListOrganizations(ctx context.Context, db DBTX, arg ListOrgani
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -279,7 +279,7 @@ type ListOrganizationsByUserIDParams struct {
 	UserID string
 }
 
-func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg ListOrganizationsByUserIDParams) ([]*Organization, error) {
+func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg ListOrganizationsByUserIDParams) ([]Organization, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizationsByUserID")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrganizationsByUserID, arg.UserID)
@@ -287,7 +287,7 @@ func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg Li
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*Organization{}
+	var items []Organization
 	for rows.Next() {
 		var i Organization
 		if err := rows.Scan(
@@ -308,7 +308,7 @@ func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg Li
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

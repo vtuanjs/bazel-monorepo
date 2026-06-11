@@ -25,7 +25,7 @@ func (q *query) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput
 	}
 	out := make([]*domain.OrgRole, len(rows))
 	for i, r := range rows {
-		v := orgRoleToDomain(*r)
+		v := orgRoleToDomain(r)
 		out[i] = &v
 	}
 	return out, total, nil

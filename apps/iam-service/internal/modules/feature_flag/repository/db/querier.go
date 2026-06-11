@@ -16,7 +16,7 @@ type Querier interface {
 	GetFeatureFlagByIDForCmd(ctx context.Context, db DBTX, arg GetFeatureFlagByIDForCmdParams) (*FeatureFlag, error)
 	GetFeatureFlagByName(ctx context.Context, db DBTX, arg GetFeatureFlagByNameParams) (*FeatureFlag, error)
 	InsertFeatureFlagOrg(ctx context.Context, db DBTX, arg InsertFeatureFlagOrgParams) error
-	ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeatureFlagsParams) ([]*FeatureFlag, error)
+	ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeatureFlagsParams) ([]FeatureFlag, error)
 	ListOrgsByFlagID(ctx context.Context, db DBTX, arg ListOrgsByFlagIDParams) ([]string, error)
 	SaveFeatureFlag(ctx context.Context, db DBTX, arg SaveFeatureFlagParams) (*FeatureFlag, error)
 }

@@ -26,7 +26,7 @@ func (q *query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsI
 	}
 	configs := make([]domain.OrgConfig, len(rows))
 	for i, row := range rows {
-		configs[i] = orgConfigFromListRow(*row)
+		configs[i] = orgConfigFromListRow(row)
 	}
 	return &domain.ListOrgConfigsResult{Items: configs, Total: int(total)}, nil
 }

@@ -97,7 +97,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		uc := &userdomain.UserCode{ID: "uc1", UserID: "u1", ExpiresAt: time.Now().Add(time.Hour)}
 		u := &userdomain.User{ID: "u1", Name: "Alice", Email: "alice@example.com"}
 		logoURL := "https://example.com/logo.png"
-		orgs := []*orgdb.Organization{
+		orgs := []orgdb.Organization{
 			{ID: "org1", Name: "Org One", Code: "ORG1", LogoUrl: &logoURL},
 		}
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code", userdomain.CodeKindLoginCode).Return(uc, nil)

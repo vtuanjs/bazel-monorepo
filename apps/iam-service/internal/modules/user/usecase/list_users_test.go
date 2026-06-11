@@ -39,7 +39,7 @@ func TestQuery_List(t *testing.T) {
 	t.Run("apply default limit 50 when limit is zero", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockQ.EXPECT().ListUsers(ctx, gomock.Any(), userdb.ListUsersParams{Lmt: 50}).Return([]*userdb.ListUsersRow{}, nil)
+		s.mockQ.EXPECT().ListUsers(ctx, gomock.Any(), userdb.ListUsersParams{Lmt: 50}).Return([]userdb.ListUsersRow{}, nil)
 		s.mockQ.EXPECT().CountUsers(ctx, gomock.Any(), userdb.CountUsersParams{}).Return(int64(0), nil)
 		_, _, err := s.sut.List(ctx, domain.ListInput{Limit: 0})
 		assert.Nil(t, err)
@@ -48,7 +48,7 @@ func TestQuery_List(t *testing.T) {
 	t.Run("apply default limit 50 when limit exceeds 100", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockQ.EXPECT().ListUsers(ctx, gomock.Any(), userdb.ListUsersParams{Lmt: 50}).Return([]*userdb.ListUsersRow{}, nil)
+		s.mockQ.EXPECT().ListUsers(ctx, gomock.Any(), userdb.ListUsersParams{Lmt: 50}).Return([]userdb.ListUsersRow{}, nil)
 		s.mockQ.EXPECT().CountUsers(ctx, gomock.Any(), userdb.CountUsersParams{}).Return(int64(0), nil)
 		_, _, err := s.sut.List(ctx, domain.ListInput{Limit: 200})
 		assert.Nil(t, err)
@@ -57,7 +57,7 @@ func TestQuery_List(t *testing.T) {
 	t.Run("return users and total when list succeeds", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		rows := []*userdb.ListUsersRow{{ID: "u1"}, {ID: "u2"}}
+		rows := []userdb.ListUsersRow{{ID: "u1"}, {ID: "u2"}}
 		s.mockQ.EXPECT().ListUsers(ctx, gomock.Any(), userdb.ListUsersParams{Off: 5, Lmt: 20}).Return(rows, nil)
 		s.mockQ.EXPECT().CountUsers(ctx, gomock.Any(), userdb.CountUsersParams{}).Return(int64(2), nil)
 		out, total, err := s.sut.List(ctx, domain.ListInput{Limit: 20, Skip: 5})

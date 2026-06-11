@@ -330,7 +330,7 @@ type ListAllOrgConfigsRow struct {
 	Value   string
 }
 
-func (q *Queries) ListAllOrgConfigs(ctx context.Context, db DBTX, arg ListAllOrgConfigsParams) ([]*ListAllOrgConfigsRow, error) {
+func (q *Queries) ListAllOrgConfigs(ctx context.Context, db DBTX, arg ListAllOrgConfigsParams) ([]ListAllOrgConfigsRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListAllOrgConfigs")
 	defer span.End()
 	rows, err := db.Query(ctx, listAllOrgConfigs, arg.Limit, arg.Offset)
@@ -338,13 +338,13 @@ func (q *Queries) ListAllOrgConfigs(ctx context.Context, db DBTX, arg ListAllOrg
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*ListAllOrgConfigsRow{}
+	var items []ListAllOrgConfigsRow
 	for rows.Next() {
 		var i ListAllOrgConfigsRow
 		if err := rows.Scan(&i.OrgID, &i.KeyName, &i.Value); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -393,7 +393,7 @@ type ListOrgConfigsRow struct {
 	KeyName     string
 }
 
-func (q *Queries) ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfigsParams) ([]*ListOrgConfigsRow, error) {
+func (q *Queries) ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfigsParams) ([]ListOrgConfigsRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgConfigs")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrgConfigs, arg.OrgID, arg.Limit, arg.Offset)
@@ -401,7 +401,7 @@ func (q *Queries) ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfig
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*ListOrgConfigsRow{}
+	var items []ListOrgConfigsRow
 	for rows.Next() {
 		var i ListOrgConfigsRow
 		if err := rows.Scan(
@@ -419,7 +419,7 @@ func (q *Queries) ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfig
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

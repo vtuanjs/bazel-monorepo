@@ -254,7 +254,7 @@ type ListFeatureFlagsParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeatureFlagsParams) ([]*FeatureFlag, error) {
+func (q *Queries) ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeatureFlagsParams) ([]FeatureFlag, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListFeatureFlags")
 	defer span.End()
 	rows, err := db.Query(ctx, listFeatureFlags, arg.Limit, arg.Offset)
@@ -262,7 +262,7 @@ func (q *Queries) ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeature
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*FeatureFlag{}
+	var items []FeatureFlag
 	for rows.Next() {
 		var i FeatureFlag
 		if err := rows.Scan(
@@ -280,7 +280,7 @@ func (q *Queries) ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeature
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -304,7 +304,7 @@ func (q *Queries) ListOrgsByFlagID(ctx context.Context, db DBTX, arg ListOrgsByF
 		return nil, err
 	}
 	defer rows.Close()
-	items := []string{}
+	var items []string
 	for rows.Next() {
 		var org_id string
 		if err := rows.Scan(&org_id); err != nil {

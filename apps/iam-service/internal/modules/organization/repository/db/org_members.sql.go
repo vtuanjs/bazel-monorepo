@@ -216,7 +216,7 @@ type ListOrgMembersParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]*OrgMember, error) {
+func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]OrgMember, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgMembers")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrgMembers, arg.OrgID, arg.Limit, arg.Offset)
@@ -224,7 +224,7 @@ func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMember
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*OrgMember{}
+	var items []OrgMember
 	for rows.Next() {
 		var i OrgMember
 		if err := rows.Scan(
@@ -244,7 +244,7 @@ func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMember
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

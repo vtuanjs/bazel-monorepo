@@ -25,7 +25,7 @@ func (q *query) ListOrganizations(ctx context.Context, input domain.ListOrganiza
 	}
 	out := make([]*domain.Organization, len(rows))
 	for i, r := range rows {
-		v := orgToDomain(*r)
+		v := orgToDomain(r)
 		out[i] = &v
 	}
 	return out, total, nil

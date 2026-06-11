@@ -307,7 +307,7 @@ type ListUsersRow struct {
 	UpdatedByID        *string
 }
 
-func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]*ListUsersRow, error) {
+func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "Queries.ListUsers")
 	defer span.End()
 	dynQuery, dynArgs := _listUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked, arg.Off, arg.Lmt})
@@ -316,7 +316,7 @@ func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) (
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*ListUsersRow{}
+	var items []ListUsersRow
 	for rows.Next() {
 		var i ListUsersRow
 		if err := rows.Scan(
@@ -344,7 +344,7 @@ func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) (
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, &i)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

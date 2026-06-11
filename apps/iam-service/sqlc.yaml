@@ -3,8 +3,8 @@ version: "2"
 plugins:
   - name: golang
     wasm:
-      url: https://github.com/vtuanjs/sqlc-gen-go/releases/download/v2.4.1/sqlc-gen-go.wasm
-      sha256: 4b90887b709c3b531add02d8cfcc342f01d4ca50c55549df6ee101efc33cd340
+      url: https://github.com/vtuanjs/sqlc-gen-go/releases/download/v2.5.0/sqlc-gen-go.wasm
+      sha256: 22ff409d72b41992d9dd9bb1ff132b9132a6c1b41c9a0a10afbaacab1f94445b
 
 options:
   golang:
@@ -86,7 +86,7 @@ sql:
           package: db
           sql_package: "pgx/v5"
           emit_pointers_for_null_types: true
-          emit_empty_slices: true
+          emit_empty_slices: false
           emit_interface: true
           emit_result_struct_pointers: true
           emit_enum_valid_method: false
@@ -104,6 +104,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
 
   - schema: sql/schema.sql
     queries: internal/modules/role/repository/queries
@@ -115,7 +116,7 @@ sql:
           package: db
           sql_package: "pgx/v5"
           emit_pointers_for_null_types: true
-          emit_empty_slices: true
+          emit_empty_slices: false
           emit_interface: true
           emit_result_struct_pointers: true
           emit_enum_valid_method: false
@@ -133,6 +134,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
 
   - schema: sql/schema.sql
     queries: internal/modules/token/repository/queries
@@ -144,7 +146,7 @@ sql:
           package: db
           sql_package: "pgx/v5"
           emit_pointers_for_null_types: true
-          emit_empty_slices: true
+          emit_empty_slices: false
           emit_interface: true
           emit_result_struct_pointers: true
           emit_enum_valid_method: false
@@ -162,6 +164,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
 
   - schema: sql/schema.sql
     queries: internal/modules/user/repository/queries
@@ -173,7 +176,7 @@ sql:
           package: db
           sql_package: "pgx/v5"
           emit_pointers_for_null_types: true
-          emit_empty_slices: true
+          emit_empty_slices: false
           emit_interface: true
           emit_result_struct_pointers: true
           emit_enum_valid_method: false
@@ -191,6 +194,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
 
   - schema: sql/schema.sql
     queries: internal/modules/feature_flag/repository/queries
@@ -202,7 +206,7 @@ sql:
           package: db
           sql_package: "pgx/v5"
           emit_pointers_for_null_types: true
-          emit_empty_slices: true
+          emit_empty_slices: false
           emit_interface: true
           emit_result_struct_pointers: true
           emit_enum_valid_method: false
@@ -220,6 +224,7 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
 
   - schema: sql/schema.sql
     queries: internal/modules/org_config/repository/queries
@@ -231,7 +236,7 @@ sql:
           package: db
           sql_package: "pgx/v5"
           emit_pointers_for_null_types: true
-          emit_empty_slices: true
+          emit_empty_slices: false
           emit_interface: true
           emit_result_struct_pointers: true
           emit_enum_valid_method: false
@@ -249,5 +254,4 @@ sql:
           omit_sqlc_version: true
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
-
-
+          disable_result_slice_pointers: true

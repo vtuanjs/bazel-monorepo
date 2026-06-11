@@ -45,7 +45,7 @@ func (s *svc) CreateItem(ctx context.Context, db DBTX, input CreateItemInput) er
 - Domain factory funcs (`New`, `NewXxx` in `domain/<module>.go`) return the value `T`, never `*T` — they always build a valid aggregate, so there's no "no data"/`(nil, err)` case to signal with `nil`. Callers take `&r` if a `*T` is needed downstream (e.g. passing to `SaveXxx`).
 - Never for maps, channels, funcs, interfaces (already hold internal pointers).
 - Nullable DB fields → `*string`/`*bool`/`*time.Time`/`*[]byte` (SQL NULL), in both sqlc models and mirroring domain types.
-- sqlc `:many` returns `[]*T` — accept it in `repository/db/`. Domain list results use `[]T`; mappers convert `[]*T` → `[]T`.
+- sqlc `:many` returns `[]T` (value slice, `disable_result_slice_pointers: true`) — accept it in `repository/db/`. Domain list results use `[]T`; mappers receive each element by value directly.
 
 ## Layer architecture
 

@@ -207,10 +207,10 @@ func (mr *MockQuerierMockRecorder) GetOrganizationByIDForCmd(ctx, arg1, arg any)
 }
 
 // ListOrgMembers mocks base method.
-func (m *MockQuerier) ListOrgMembers(ctx context.Context, arg1 db.DBTX, arg db.ListOrgMembersParams) ([]*db.OrgMember, error) {
+func (m *MockQuerier) ListOrgMembers(ctx context.Context, arg1 db.DBTX, arg db.ListOrgMembersParams) ([]db.OrgMember, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListOrgMembers", ctx, arg1, arg)
-	ret0, _ := ret[0].([]*db.OrgMember)
+	ret0, _ := ret[0].([]db.OrgMember)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -222,10 +222,10 @@ func (mr *MockQuerierMockRecorder) ListOrgMembers(ctx, arg1, arg any) *gomock.Ca
 }
 
 // ListOrgRoles mocks base method.
-func (m *MockQuerier) ListOrgRoles(ctx context.Context, arg1 db.DBTX, arg db.ListOrgRolesParams) ([]*db.Role, error) {
+func (m *MockQuerier) ListOrgRoles(ctx context.Context, arg1 db.DBTX, arg db.ListOrgRolesParams) ([]db.Role, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListOrgRoles", ctx, arg1, arg)
-	ret0, _ := ret[0].([]*db.Role)
+	ret0, _ := ret[0].([]db.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -237,10 +237,10 @@ func (mr *MockQuerierMockRecorder) ListOrgRoles(ctx, arg1, arg any) *gomock.Call
 }
 
 // ListOrganizations mocks base method.
-func (m *MockQuerier) ListOrganizations(ctx context.Context, arg1 db.DBTX, arg db.ListOrganizationsParams) ([]*db.Organization, error) {
+func (m *MockQuerier) ListOrganizations(ctx context.Context, arg1 db.DBTX, arg db.ListOrganizationsParams) ([]db.Organization, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListOrganizations", ctx, arg1, arg)
-	ret0, _ := ret[0].([]*db.Organization)
+	ret0, _ := ret[0].([]db.Organization)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -252,10 +252,10 @@ func (mr *MockQuerierMockRecorder) ListOrganizations(ctx, arg1, arg any) *gomock
 }
 
 // ListOrganizationsByUserID mocks base method.
-func (m *MockQuerier) ListOrganizationsByUserID(ctx context.Context, arg1 db.DBTX, arg db.ListOrganizationsByUserIDParams) ([]*db.Organization, error) {
+func (m *MockQuerier) ListOrganizationsByUserID(ctx context.Context, arg1 db.DBTX, arg db.ListOrganizationsByUserIDParams) ([]db.Organization, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListOrganizationsByUserID", ctx, arg1, arg)
-	ret0, _ := ret[0].([]*db.Organization)
+	ret0, _ := ret[0].([]db.Organization)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
