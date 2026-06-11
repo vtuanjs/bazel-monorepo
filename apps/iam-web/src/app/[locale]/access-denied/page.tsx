@@ -1,0 +1,33 @@
+"use client";
+
+import { Button, Result } from "antd";
+import { useTranslations } from "next-intl";
+
+import { Link } from "@/navigation";
+
+export default function AccessDeniedPage() {
+  const t = useTranslations("Auth");
+  const tCommon = useTranslations("Common");
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: "100vh",
+      }}
+    >
+      <Result
+        status="403"
+        title={t("AccessDenied")}
+        subTitle={t("AccessDeniedMessage")}
+        extra={
+          <Link href="/login">
+            <Button type="primary">{tCommon("Login")}</Button>
+          </Link>
+        }
+      />
+    </div>
+  );
+}

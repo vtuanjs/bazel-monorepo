@@ -2,6 +2,8 @@ package jwt
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	gojwt "github.com/golang-jwt/jwt/v5"
@@ -15,15 +17,29 @@ type Config struct {
 }
 
 func NewConfig(secret, accessTTL, refreshTTL string) (Config, error) {
-	a, err := time.ParseDuration(accessTTL)
+	a, err := parseDuration(accessTTL)
 	if err != nil {
 		return Config{}, fmt.Errorf("invalid access TTL: %w", err)
 	}
-	r, err := time.ParseDuration(refreshTTL)
+	r, err := parseDuration(refreshTTL)
 	if err != nil {
 		return Config{}, fmt.Errorf("invalid refresh TTL: %w", err)
 	}
 	return Config{Secret: []byte(secret), AccessTTL: a, RefreshTTL: r}, nil
+}
+
+// parseDuration extends time.ParseDuration with a "d" (days) suffix, since TTL
+// config values are expressed in days (e.g. "7d"). Any non-day duration falls
+// through to time.ParseDuration unchanged.
+func parseDuration(s string) (time.Duration, error) {
+	if days, ok := strings.CutSuffix(s, "d"); ok {
+		n, err := strconv.ParseFloat(days, 64)
+		if err != nil {
+			return 0, fmt.Errorf("invalid duration %q: %w", s, err)
+		}
+		return time.Duration(n * float64(24*time.Hour)), nil
+	}
+	return time.ParseDuration(s)
 }
 
 type GeneratedToken struct {

@@ -42,15 +42,15 @@ go_library(
 )
 
 go_binary(
-    name = "iam",
+    name = "iam-service",
     embed = [":api_lib"],
     visibility = ["//visibility:public"],
 )
 
 go_cross_binary(
-    name = "iam_linux",
+    name = "iam-service_linux",
     platform = "@rules_go//go/toolchain:linux_arm64",
-    target = ":iam",
+    target = ":iam-service",
     visibility = ["//visibility:public"],
 )
 

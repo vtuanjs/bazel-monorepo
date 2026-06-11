@@ -60,6 +60,16 @@ services:
       - path: apps/web/.env.local
         required: false
 
+  iam-web:
+    image: vtuanjsorg/iam-web:local
+    profiles: ["iam-web", "team-frontend", "full"]
+    ports:
+      - "3008:3000"
+    env_file:
+      - apps/iam-web/.env
+      - path: apps/iam-web/.env.local
+        required: false
+
   pg_dump:
     image: postgres:16-alpine
     profiles: ["tools"]

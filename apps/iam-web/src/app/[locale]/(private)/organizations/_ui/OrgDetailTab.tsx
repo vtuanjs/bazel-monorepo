@@ -1,0 +1,128 @@
+"use client";
+
+import type { OrganizationMessage } from "@vtuanjsorg/api-client";
+import { Button, Descriptions, Form, Input, Space, Tag } from "antd";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { formatTimestamp } from "../_logic/format";
+import type { OrgDetailFormValues } from "../_logic/useOrganizationDetail";
+
+interface OrgDetailTabProps {
+  organization: OrganizationMessage;
+  isUpdating: boolean;
+  onSave: (values: OrgDetailFormValues) => void | Promise<void>;
+}
+
+/**
+ * OrgDetailTab shows the organization's read-only facts plus an editable form
+ * for the mutable fields (name, logo, address, metadata).
+ */
+export function OrgDetailTab({
+  organization,
+  isUpdating,
+  onSave,
+}: OrgDetailTabProps) {
+  const t = useTranslations("Common");
+  const tOrg = useTranslations("Organizations");
+  const [form] = Form.useForm<OrgDetailFormValues>();
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    form.setFieldsValue({
+      name: organization.name,
+      logoUrl: organization.logoUrl,
+      address: organization.address,
+      metadata: organization.metadata,
+    });
+  }, [organization, form]);
+
+  const handleSave = async () => {
+    const values = await form.validateFields();
+    await onSave(values);
+    setEditing(false);
+  };
+
+  const handleCancel = () => {
+    form.setFieldsValue({
+      name: organization.name,
+      logoUrl: organization.logoUrl,
+      address: organization.address,
+      metadata: organization.metadata,
+    });
+    setEditing(false);
+  };
+
+  return (
+    <div>
+      <Descriptions
+        bordered
+        column={1}
+        size="small"
+        style={{ marginBottom: 24 }}
+      >
+        <Descriptions.Item label="ID">{organization.id}</Descriptions.Item>
+        <Descriptions.Item label={t("Code")}>
+          {organization.code}
+        </Descriptions.Item>
+        <Descriptions.Item label={t("Status")}>
+          {organization.locked ? (
+            <Tag color="red">{tOrg("Locked")}</Tag>
+          ) : (
+            <Tag color="green">{t("Active")}</Tag>
+          )}
+        </Descriptions.Item>
+        <Descriptions.Item label={tOrg("OwnerId")}>
+          {organization.ownerId || "-"}
+        </Descriptions.Item>
+        <Descriptions.Item label={tOrg("CreatedAt")}>
+          {formatTimestamp(organization.createdAt)}
+        </Descriptions.Item>
+        <Descriptions.Item label={tOrg("UpdatedAt")}>
+          {formatTimestamp(organization.updatedAt)}
+        </Descriptions.Item>
+      </Descriptions>
+
+      <Form
+        form={form}
+        layout="vertical"
+        disabled={!editing}
+        style={{ maxWidth: 560 }}
+      >
+        <Form.Item
+          name="name"
+          label={t("Name")}
+          rules={[{ required: true, message: tOrg("NameRequired") }]}
+        >
+          <Input placeholder={t("Name")} />
+        </Form.Item>
+        <Form.Item name="logoUrl" label={tOrg("LogoUrl")}>
+          <Input placeholder={tOrg("LogoUrl")} />
+        </Form.Item>
+        <Form.Item name="address" label={tOrg("Address")}>
+          <Input placeholder={tOrg("Address")} />
+        </Form.Item>
+        <Form.Item name="metadata" label={tOrg("Metadata")}>
+          <Input.TextArea rows={3} placeholder={tOrg("MetadataHint")} />
+        </Form.Item>
+      </Form>
+
+      <Space>
+        {editing ? (
+          <>
+            <Button type="primary" loading={isUpdating} onClick={handleSave}>
+              {t("Save")}
+            </Button>
+            <Button onClick={handleCancel} disabled={isUpdating}>
+              {t("Cancel")}
+            </Button>
+          </>
+        ) : (
+          <Button type="primary" onClick={() => setEditing(true)}>
+            {t("Edit")}
+          </Button>
+        )}
+      </Space>
+    </div>
+  );
+}

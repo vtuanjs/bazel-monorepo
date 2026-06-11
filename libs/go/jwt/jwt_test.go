@@ -18,6 +18,17 @@ func TestNewConfig(t *testing.T) {
 		assert.Equal(t, 168*time.Hour, cfg.RefreshTTL)
 	})
 
+	t.Run("parses day-suffix durations", func(t *testing.T) {
+		cfg, err := NewConfig("secret", "15m", "7d")
+		assert.NoError(t, err)
+		assert.Equal(t, 7*24*time.Hour, cfg.RefreshTTL)
+	})
+
+	t.Run("returns error for malformed day-suffix duration", func(t *testing.T) {
+		_, err := NewConfig("secret", "15m", "xd")
+		assert.Error(t, err)
+	})
+
 	t.Run("returns error for invalid access TTL", func(t *testing.T) {
 		_, err := NewConfig("secret", "bad-duration", "7d")
 		assert.Error(t, err)

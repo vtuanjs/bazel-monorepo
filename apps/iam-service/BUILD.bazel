@@ -4,14 +4,14 @@ load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files")
 
 pkg_tar(
     name = "binary_layer",
-    srcs = ["//apps/iam-service/cmd/api:iam"],
+    srcs = ["//apps/iam-service/cmd/api:iam-service"],
     package_dir = "/app",
 )
 
 oci_image(
     name = "image",
     base = "@distroless_base",
-    entrypoint = ["/app/iam"],
+    entrypoint = ["/app/iam-service"],
     tars = [":binary_layer"],
 )
 
@@ -29,10 +29,10 @@ oci_push(
 
 pkg_files(
     name = "binary_files_linux",
-    srcs = ["//apps/iam-service/cmd/api:iam_linux"],
+    srcs = ["//apps/iam-service/cmd/api:iam-service_linux"],
     attributes = pkg_attributes(mode = "0755"),
     prefix = "/app",
-    renames = {"//apps/iam-service/cmd/api:iam_linux": "iam"},
+    renames = {"//apps/iam-service/cmd/api:iam-service_linux": "iam-service"},
 )
 
 pkg_tar(
@@ -43,7 +43,7 @@ pkg_tar(
 oci_image(
     name = "image_linux",
     base = "@distroless_base",
-    entrypoint = ["/app/iam"],
+    entrypoint = ["/app/iam-service"],
     tars = [":binary_layer_linux"],
 )
 

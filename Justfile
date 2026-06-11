@@ -54,6 +54,7 @@ build APP:
 build-all:
     just build iam-service
     just build web
+    just build iam-web
     @echo "All service images built"
 
 test APP:
@@ -82,13 +83,13 @@ dev APP:
     #!/usr/bin/env bash
     set -euo pipefail
     {{_dc}} stop {{APP}} 2>/dev/null || true
-    if [[ "{{APP}}" == "web" ]]; then
-        just decrypt-env web
-        cd apps/web && pnpm dev
+    if [[ "{{APP}}" == "web" || "{{APP}}" == "iam-web" ]]; then
+        [[ -f apps/{{APP}}/.env.enc ]] && just decrypt-env {{APP}} || true
+        cd apps/{{APP}} && pnpm dev
     else
         just decrypt-env {{APP}}
         set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
-        reflex -r 'apps/{{APP}}/.*\.go$' -d none -s -- bash -c '
+        reflex -r 'apps/{{APP}}/.*\.go$' -R 'node_modules/' -d none -s -- bash -c '
             bazel run //:gazelle -- update apps/{{APP}}
             bazel build //apps/{{APP}}/cmd/api:{{APP}}
             .bazel/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}}
@@ -107,7 +108,7 @@ debug APP:
     {{_dc}} stop {{APP}} 2>/dev/null || true
     just decrypt-env {{APP}}
     set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
-    reflex -r 'apps/{{APP}}/.*\.go$' -d none -s -- bash -c '
+    reflex -r 'apps/{{APP}}/.*\.go$' -R 'node_modules/' -d none -s -- bash -c '
         lsof -ti tcp:40000 | xargs kill -9 2>/dev/null || true
         bazel --output_base="$HOME/.cache/bazel-debug" build --compilation_mode=dbg --symlink_prefix=.bazel-dbg/ //apps/{{APP}}/cmd/api:{{APP}}
         dlv exec .bazel-dbg/bin/apps/{{APP}}/cmd/api/{{APP}}_/{{APP}} \
