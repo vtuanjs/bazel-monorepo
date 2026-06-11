@@ -1,0 +1,90 @@
+import type { UnaryRequest } from "@connectrpc/connect";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { setToken } from "./auth";
+import { authInterceptor, loggingInterceptor } from "./interceptors";
+
+/**
+ * makeRequest builds the minimal slice of a Connect request the interceptors
+ * touch: a mutable `header` plus the service/method names used for logging.
+ */
+function makeRequest(): UnaryRequest {
+  return {
+    header: new Headers(),
+    service: { typeName: "iam.v1.UserService" },
+    method: { name: "ListUsers" },
+  } as unknown as UnaryRequest;
+}
+
+describe("authInterceptor", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("attaches a Bearer Authorization header when a token is stored", async () => {
+    setToken("abc123");
+    const req = makeRequest();
+    const next = vi.fn(async (r) => r);
+
+    await authInterceptor(next)(req);
+
+    expect(req.header.get("Authorization")).toBe("Bearer abc123");
+    expect(next).toHaveBeenCalledWith(req);
+  });
+
+  it("does not double-prefix a token that already starts with 'Bearer '", async () => {
+    setToken("Bearer already-prefixed");
+    const req = makeRequest();
+
+    await authInterceptor(vi.fn(async (r) => r))(req);
+
+    expect(req.header.get("Authorization")).toBe("Bearer already-prefixed");
+  });
+
+  it("leaves the request unauthenticated when no token is stored", async () => {
+    const req = makeRequest();
+    const next = vi.fn(async (r) => r);
+
+    await authInterceptor(next)(req);
+
+    expect(req.header.has("Authorization")).toBe(false);
+    expect(next).toHaveBeenCalledWith(req);
+  });
+});
+
+describe("loggingInterceptor", () => {
+  it("passes the response through and logs a success line", async () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const req = makeRequest();
+    const response = { ok: true };
+
+    const res = await loggingInterceptor(vi.fn(async () => response))(req);
+
+    expect(res).toBe(response);
+    expect(debug).toHaveBeenCalledWith(
+      expect.stringContaining("iam.v1.UserService/ListUsers ✓"),
+    );
+    debug.mockRestore();
+  });
+
+  it("logs and rethrows when the downstream call fails", async () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const req = makeRequest();
+    const boom = new Error("boom");
+
+    await expect(
+      loggingInterceptor(vi.fn(async () => {
+        throw boom;
+      }))(req),
+    ).rejects.toBe(boom);
+
+    expect(debug).toHaveBeenCalledWith(
+      expect.stringContaining("iam.v1.UserService/ListUsers ✗"),
+      boom,
+    );
+    debug.mockRestore();
+  });
+});

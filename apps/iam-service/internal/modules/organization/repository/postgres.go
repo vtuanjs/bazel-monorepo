@@ -130,6 +130,9 @@ func (r *orgRepo) SaveOrganization(ctx context.Context, org *domain.Organization
 		DeletedAt:   org.DeletedAt,
 	})
 	if err != nil {
+		if database.IsUniqueViolation(err) {
+			return nil, errs.NewDuplicateError("ORGANIZATION_CODE_ALREADY_EXISTS", "organization code already exists", nil)
+		}
 		return nil, err
 	}
 	result := orgToDomain(*row)

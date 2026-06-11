@@ -69,3 +69,9 @@ func (s *UserSuite) TestRegisterUser_DuplicateEmail() {
 	// assert
 	s.True(errs.IsDuplicateError(err))
 }
+
+func (s *UserSuite) TestGetByID_NotFound() {
+	_, err := s.qry.GetByID(s.Ctx, "nonexistent-user-id")
+
+	s.True(errs.IsNotFoundError(err))
+}
