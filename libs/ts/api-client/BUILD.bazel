@@ -7,11 +7,7 @@ npm_link_all_packages(name = "node_modules")
 # TS stubs are committed to src/gen/; expose as js_library for Bazel consumers.
 js_library(
     name = "api-client",
-    srcs = glob([
-        "src/**/*.ts",
-        "src/**/*.js",
-        "src/**/*.d.ts",
-    ]),
+    srcs = glob(["src/**/*.ts"]),
     visibility = ["//visibility:public"],
     deps = [
         ":node_modules/@bufbuild/protobuf",

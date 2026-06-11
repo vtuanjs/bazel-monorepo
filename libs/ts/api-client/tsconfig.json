@@ -3,8 +3,8 @@
   "compilerOptions": {
     "composite": false,
     "outDir": "dist",
-    "rootDir": "src/gen",
+    "rootDir": "src",
     "paths": {}
   },
-  "include": ["src/gen/**/*"]
+  "include": ["src/**/*"]
 }
