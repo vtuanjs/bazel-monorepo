@@ -1,4 +1,12 @@
 version: v2
 plugins:
-  - remote: buf.build/connectrpc/es
+  # protobuf-es v2: message types + service descriptors -> *_pb.ts
+  - remote: buf.build/bufbuild/es:v2.12.0
     out: ../libs/ts/api-client/src/gen
+    opt:
+      - target=ts
+  # connect-query-es: TanStack Query helpers -> *_connectquery.ts
+  - remote: buf.build/connectrpc/query-es:v2.2.0
+    out: ../libs/ts/api-client/src/gen
+    opt:
+      - target=ts
