@@ -1,11 +1,15 @@
 package middleware
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
@@ -37,34 +41,62 @@ func TestRequestID(t *testing.T) {
 	})
 }
 
-func TestSecureLogger(t *testing.T) {
+func TestNewRPCLogger(t *testing.T) {
 	t.Parallel()
 
-	t.Run("pass request through and capture status via responseWriter", func(t *testing.T) {
-		handler := SecureLogger(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.WriteHeader(http.StatusCreated)
-		}))
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/test", nil))
-		assert.Equal(t, http.StatusCreated, rec.Code)
+	t.Run("pass through response on success", func(t *testing.T) {
+		next := connect.UnaryFunc(func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			return connect.NewResponse(&iamv1.LoginResponse{}), nil
+		})
+		wrapped := NewRPCLogger()(next)
+		resp, err := wrapped(context.Background(), connect.NewRequest(&iamv1.LoginRequest{Password: "secret"}))
+		assert.Nil(t, err)
+		assert.NotNil(t, resp)
 	})
 
-	t.Run("default status 200 when WriteHeader not called", func(t *testing.T) {
-		handler := SecureLogger(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
-		assert.Equal(t, http.StatusOK, rec.Code)
+	t.Run("propagate error from next", func(t *testing.T) {
+		next := connect.UnaryFunc(func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			return nil, connect.NewError(connect.CodeInternal, errors.New("boom"))
+		})
+		wrapped := NewRPCLogger()(next)
+		resp, err := wrapped(context.Background(), connect.NewRequest(&iamv1.LoginRequest{}))
+		assert.Nil(t, resp)
+		var connectErr *connect.Error
+		assert.ErrorAs(t, err, &connectErr)
+		assert.Equal(t, connect.CodeInternal, connectErr.Code())
 	})
 }
 
-func TestResponseWriter_WriteHeader(t *testing.T) {
+func TestMarshalPayload(t *testing.T) {
 	t.Parallel()
 
-	t.Run("store status and delegate to underlying writer", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		rw := &responseWriter{ResponseWriter: rec, status: http.StatusOK}
-		rw.WriteHeader(http.StatusNotFound)
-		assert.Equal(t, http.StatusNotFound, rw.status)
-		assert.Equal(t, http.StatusNotFound, rec.Code)
+	t.Run("redact sensitive fields", func(t *testing.T) {
+		out := marshalPayload(&iamv1.LoginRequest{Username: "alice", Password: "hunter2"})
+		assert.Contains(t, out, `"username":"alice"`)
+		assert.Contains(t, out, `"password":"[REDACTED]"`)
+		assert.NotContains(t, out, "hunter2")
+	})
+
+	t.Run("return null for non-proto value", func(t *testing.T) {
+		assert.Equal(t, "null", marshalPayload(nil))
+		assert.Equal(t, "null", marshalPayload("not a proto"))
+	})
+}
+
+func TestRedact(t *testing.T) {
+	t.Parallel()
+
+	t.Run("redact nested and array values", func(t *testing.T) {
+		payload := map[string]any{
+			"username": "bob",
+			"token":    "abc",
+			"nested":   map[string]any{"password": "p"},
+			"list":     []any{map[string]any{"secret": "s"}},
+		}
+		redact(payload)
+		assert.Equal(t, "bob", payload["username"])
+		assert.Equal(t, "[REDACTED]", payload["token"])
+		assert.Equal(t, "[REDACTED]", payload["nested"].(map[string]any)["password"])
+		assert.Equal(t, "[REDACTED]", payload["list"].([]any)[0].(map[string]any)["secret"])
 	})
 }

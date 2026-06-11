@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/config"
 	middleware "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/middlewares"
 	authtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/transport"
@@ -91,42 +92,45 @@ func main() {
 	orgConfigQry := orgconfiguc.NewQuery(pool)
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
-	opts := buildAuthInterceptor(cfg.JWT.Secret, cfg.SecretRead)
+	// NewRPCLogger runs outermost so it captures auth-interceptor errors too.
+	opts := []connect.HandlerOption{
+		connect.WithInterceptors(middleware.NewRPCLogger()),
+		buildAuthInterceptor(cfg.JWT.Secret, cfg.SecretWeb, cfg.SecretService),
+	}
 
 	mux := http.NewServeMux()
 
 	// AuthService
-	path, svc := iamv1connect.NewAuthServiceHandler(authtransport.NewHandler(authCmd), opts)
+	path, svc := iamv1connect.NewAuthServiceHandler(authtransport.NewHandler(authCmd), opts...)
 	mux.Handle(path, svc)
 
 	// UserService
-	path, svc = iamv1connect.NewUserServiceHandler(usertransport.NewHandler(userCmd, userQry), opts)
+	path, svc = iamv1connect.NewUserServiceHandler(usertransport.NewHandler(userCmd, userQry), opts...)
 	mux.Handle(path, svc)
 
 	// RoleService
-	path, svc = iamv1connect.NewRoleServiceHandler(roletransport.NewHandler(roleCmd, roleQry), opts)
+	path, svc = iamv1connect.NewRoleServiceHandler(roletransport.NewHandler(roleCmd, roleQry), opts...)
 	mux.Handle(path, svc)
 
 	// HealthService
-	path, svc = iamv1connect.NewHealthServiceHandler(healthtransport.NewHandler(), opts)
+	path, svc = iamv1connect.NewHealthServiceHandler(healthtransport.NewHandler(), opts...)
 	mux.Handle(path, svc)
 
 	// OrganizationService
 	orgHandler := orgtransport.NewHandler(orgCmd, orgQry)
-	path, svc = iamv1connect.NewOrganizationServiceHandler(orgHandler, opts)
+	path, svc = iamv1connect.NewOrganizationServiceHandler(orgHandler, opts...)
 	mux.Handle(path, svc)
 
 	// FeatureFlagService
-	path, svc = iamv1connect.NewFeatureFlagServiceHandler(featureflagtransport.NewHandler(featureFlagCmd, featureFlagQry), opts)
+	path, svc = iamv1connect.NewFeatureFlagServiceHandler(featureflagtransport.NewHandler(featureFlagCmd, featureFlagQry), opts...)
 	mux.Handle(path, svc)
 
 	// OrgConfigService
-	path, svc = iamv1connect.NewOrgConfigServiceHandler(orgconfigtransport.NewHandler(orgConfigCmd, orgConfigQry), opts)
+	path, svc = iamv1connect.NewOrgConfigServiceHandler(orgconfigtransport.NewHandler(orgConfigCmd, orgConfigQry), opts...)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,
 		middleware.RequestID,
-		middleware.SecureLogger,
 		middleware.ErrorHandler,
 		middleware.SecureHeaders,
 		middleware.CORS("*"),

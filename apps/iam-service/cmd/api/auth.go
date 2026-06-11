@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -14,12 +15,12 @@ import (
 	libjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
-// procedurePermissions declares every gRPC procedure and its required access level.
+// proceduleRules declares every gRPC procedure and its required access level.
 //
 //	nil              = unauthenticated (public)
 //	[]Role{}         = valid JWT required
 //	[]Role{...}      = valid JWT + all listed roles required
-var procedurePermissions = map[string][]constants.Role{
+var proceduleRules = map[string][]constants.Role{
 	// AuthService
 	iamv1connect.AuthServiceLoginProcedure:         nil,
 	iamv1connect.AuthServiceLoginByCodeProcedure:   nil,
@@ -67,25 +68,25 @@ var procedurePermissions = map[string][]constants.Role{
 	iamv1connect.FeatureFlagServiceAddFeatureFlagOrgsProcedure:    {constants.RoleAdmin},
 	iamv1connect.FeatureFlagServiceRemoveFeatureFlagOrgsProcedure: {constants.RoleAdmin},
 	iamv1connect.FeatureFlagServiceUpdateFeatureFlagProcedure:     {constants.RoleAdmin},
-	iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure:        {constants.SecretRead},
-	iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure:      {constants.SecretRead},
-	iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure:      {constants.SecretRead},
+	iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure:        {constants.RoleAdmin, constants.SecretWeb, constants.SecretService},
+	iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure:      {constants.RoleAdmin, constants.SecretWeb, constants.SecretService},
+	iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure:      {constants.RoleAdmin, constants.SecretWeb, constants.SecretService},
 	// OrgConfigService
 	iamv1connect.OrgConfigServiceSetOrgConfigProcedure:      {constants.RoleAdmin},
 	iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure:   {constants.RoleAdmin},
-	iamv1connect.OrgConfigServiceGetOrgConfigProcedure:      {constants.SecretRead},
-	iamv1connect.OrgConfigServiceListOrgConfigsProcedure:    {constants.SecretRead},
-	iamv1connect.OrgConfigServiceListAllOrgConfigsProcedure: {constants.SecretRead},
+	iamv1connect.OrgConfigServiceGetOrgConfigProcedure:      {constants.SecretWeb, constants.SecretService},
+	iamv1connect.OrgConfigServiceListOrgConfigsProcedure:    {constants.SecretWeb, constants.SecretService},
+	iamv1connect.OrgConfigServiceListAllOrgConfigsProcedure: {constants.SecretWeb, constants.SecretService},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that enforces
-// auth and permissions for every procedure via procedurePermissions.
+// auth and permissions for every procedure via proceduleRules.
 // Procedures not declared in the map receive CodeUnimplemented at request time.
-func buildAuthInterceptor(jwtSecret, secretRead string) connect.HandlerOption {
+func buildAuthInterceptor(jwtSecret, secretWeb, secretService string) connect.HandlerOption {
 	key := []byte(jwtSecret)
 	return connect.WithInterceptors(connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			perms, ok := procedurePermissions[req.Spec().Procedure]
+			perms, ok := proceduleRules[req.Spec().Procedure]
 			if !ok {
 				return nil, connect.NewError(connect.CodeUnimplemented, fmt.Errorf("auth: undeclared procedure %q", req.Spec().Procedure))
 			}
@@ -94,16 +95,15 @@ func buildAuthInterceptor(jwtSecret, secretRead string) connect.HandlerOption {
 			}
 
 			if sk := req.Header().Get("secret-key"); sk != "" {
-				if secretRead == "" || sk != secretRead {
+				role, ok := resolveSecretRole(sk, secretWeb, secretService)
+				if !ok {
 					return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 				}
-				for _, p := range perms {
-					if p == constants.SecretRead {
-						ctx = cserver.SetAuthClaims(ctx, "", "", nil, string(constants.SecretRead))
-						return next(ctx, req)
-					}
+				if !slices.Contains(perms, role) {
+					return nil, connect.NewError(connect.CodePermissionDenied, nil)
 				}
-				return nil, connect.NewError(connect.CodePermissionDenied, nil)
+				ctx = cserver.SetAuthClaims(ctx, "", "", nil, string(role))
+				return next(ctx, req)
 			}
 
 			cl, err := parseBearer(key, req.Header().Get("Authorization"))
@@ -114,13 +114,34 @@ func buildAuthInterceptor(jwtSecret, secretRead string) connect.HandlerOption {
 			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, nil, cl.Role)
 			ctx = cserver.SetOrgContext(ctx, cl.OrgID, cl.OrgCode, cl.OrgRole)
 
-			if len(perms) > 0 && cl.Role == "" {
+			if !roleAllowed(perms, cl.Role) {
 				return nil, connect.NewError(connect.CodePermissionDenied, nil)
 			}
 
 			return next(ctx, req)
 		}
 	}))
+}
+
+// roleAllowed reports whether a caller holding role may invoke a procedure with
+// the given perms. An empty perms slice means "any valid JWT" (no specific role);
+// a non-empty slice requires role to be one of the listed roles.
+func roleAllowed(perms []constants.Role, role string) bool {
+	return len(perms) == 0 || slices.Contains(perms, constants.Role(role))
+}
+
+// resolveSecretRole maps a presented secret-key header to its role. The web and
+// service keys share one header; the server tells them apart by value. An empty
+// configured key never matches, so an unset secret can't be impersonated.
+func resolveSecretRole(sk, secretWeb, secretService string) (constants.Role, bool) {
+	switch {
+	case secretWeb != "" && sk == secretWeb:
+		return constants.SecretWeb, true
+	case secretService != "" && sk == secretService:
+		return constants.SecretService, true
+	default:
+		return "", false
+	}
 }
 
 func parseBearer(key []byte, authHeader string) (*libjwt.Claims, error) {

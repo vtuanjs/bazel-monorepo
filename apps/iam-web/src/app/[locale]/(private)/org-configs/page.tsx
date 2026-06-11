@@ -29,6 +29,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { useConnectError } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 
 const PAGE_SIZE = 20;
@@ -41,6 +42,7 @@ interface ConfigFormValues {
 export default function OrgConfigsPage() {
   const t = useTranslations();
   const { message } = App.useApp();
+  const handleError = useConnectError();
   const queryClient = useQueryClient();
   const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
@@ -82,7 +84,7 @@ export default function OrgConfigsPage() {
       form.resetFields();
       await invalidateList();
     },
-    onError: (err) => message.error(err.message || t("Common.Error")),
+    onError: (err) => handleError(err, t("Common.Error")),
   });
 
   const deleteConfig = useMutation(OrgConfigQuery.deleteOrgConfig, {
@@ -90,7 +92,7 @@ export default function OrgConfigsPage() {
       message.success(t("OrgConfigs.DeletedSuccess"));
       await invalidateList();
     },
-    onError: (err) => message.error(err.message || t("Common.Error")),
+    onError: (err) => handleError(err, t("Common.Error")),
   });
 
   const openCreate = () => {

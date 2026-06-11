@@ -6,6 +6,7 @@ import { useMutation } from "@connectrpc/connect-query";
 import { App, Button, Form, Input, Space, Spin, Typography } from "antd";
 import { useTranslations } from "next-intl";
 
+import { connectMessage } from "@/lib/connect-error";
 import { Link } from "@/navigation";
 
 const { Title, Text } = Typography;
@@ -24,7 +25,7 @@ export default function ResendPage() {
       message.success(res.message || t("Auth.VerificationResent"));
     },
     onError: (err) => {
-      message.error(err.message || t("Common.Error"));
+      message.error(connectMessage(err, t("Common.Error")));
     },
   });
 

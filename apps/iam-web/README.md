@@ -51,4 +51,4 @@ src/app/api/healthz/   k8s liveness probe (returns { status: "ok" })
 
 Tokens live in `localStorage` (see `@/lib/auth`). The `(private)` layout checks `isAuthenticated()` on mount and on every pathname change; unauthenticated users are redirected to `/login?callbackUrl=...`. The Connect transport (`@/lib/transport`) attaches the bearer token to every browser request via an interceptor.
 
-See `ARCHITECTURE.md` for the full module map and `CLAUDE.md` for contributor guidance.
+See `CLAUDE.md` for the full module map and contributor guidance.

@@ -7,6 +7,7 @@ import { App, Button, Form, Input, Result, Space, Spin, Typography } from "antd"
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { connectMessage } from "@/lib/connect-error";
 import { Link } from "@/navigation";
 
 const { Title, Text } = Typography;
@@ -27,7 +28,7 @@ export default function ForgotPasswordPage() {
       message.success(t("Auth.ResetEmailSent"));
     },
     onError: (err) => {
-      message.error(err.message || t("Common.Error"));
+      message.error(connectMessage(err, t("Common.Error")));
     },
   });
 

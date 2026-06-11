@@ -30,6 +30,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { useConnectError } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 
 interface CreateRoleFormValues {
@@ -47,6 +48,7 @@ function formatTimestamp(seconds?: bigint): string {
 export default function RolesPage() {
   const t = useTranslations();
   const { message } = App.useApp();
+  const handleError = useConnectError();
   const queryClient = useQueryClient();
   const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
@@ -83,7 +85,7 @@ export default function RolesPage() {
       await invalidateList();
     },
     onError: (err) => {
-      message.error(err.message || t("Common.Error"));
+      handleError(err, t("Common.Error"));
     },
   });
 
@@ -93,7 +95,7 @@ export default function RolesPage() {
       await invalidateList();
     },
     onError: (err) => {
-      message.error(err.message || t("Common.Error"));
+      handleError(err, t("Common.Error"));
     },
   });
 

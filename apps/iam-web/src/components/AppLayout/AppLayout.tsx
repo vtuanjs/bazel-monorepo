@@ -8,7 +8,7 @@ import { Sidebar } from "./Sidebar";
 
 const { Content } = Layout;
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <Layout style={{ minHeight: "100vh" }}>
       <Sidebar />

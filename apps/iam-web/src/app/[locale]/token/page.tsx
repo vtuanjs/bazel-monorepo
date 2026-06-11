@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 
 import { setRefreshToken, setToken } from "@/lib/auth";
+import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { useRouter } from "@/navigation";
 
@@ -62,7 +63,7 @@ function TokenExchange() {
       router.replace(dest);
     },
     onError: (err) => {
-      message.error(err.message || t("Auth.SessionExpired"));
+      message.error(connectMessage(err, t("Auth.SessionExpired")));
       router.replace("/login");
     },
   });

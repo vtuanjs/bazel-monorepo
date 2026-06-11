@@ -3,7 +3,7 @@
 import { Spin } from "antd";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { AppShell } from "@/components/AppShell";
+import { AppLayout } from "@/components/AppLayout";
 import { isAuthenticated } from "@/lib/auth";
 import { usePathname, useRouter } from "@/navigation";
 
@@ -36,5 +36,5 @@ export default function PrivateLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  return <AppShell>{children}</AppShell>;
+  return <AppLayout>{children}</AppLayout>;
 }

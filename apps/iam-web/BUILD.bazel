@@ -2,9 +2,34 @@ load("@aspect_rules_js//contrib/nextjs:defs.bzl", "nextjs_standalone_build", "ne
 load("@aspect_rules_js//js:defs.bzl", "js_image_layer")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//apps/iam-web:next/package_json.bzl", next_bin = "bin")
+load("@npm//apps/iam-web:vitest/package_json.bzl", vitest_bin = "bin")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
 
 npm_link_all_packages(name = "node_modules")
+
+# Vitest unit/component tests (jsdom + @testing-library + connect mock transport).
+# `bazel test //apps/iam-web/...` runs `vitest run` with cwd set to this package
+# so vitest.config.ts and the src/ paths resolve as they do locally.
+vitest_bin.vitest_test(
+    name = "test",
+    size = "small",
+    args = ["run"],
+    chdir = package_name(),
+    data = glob(
+        [
+            "src/**/*.ts",
+            "src/**/*.tsx",
+            "global.d.ts",
+        ],
+    ) + [
+        "tsconfig.json",
+        "vitest.config.ts",
+        ":node_modules",
+        "//:tsconfig_base_json",
+        "//libs/ts/api-client",
+        "//libs/ts/ui",
+    ],
+)
 
 # js_binary that the nextjs macros use to invoke the `next` CLI.
 next_bin.next_binary(

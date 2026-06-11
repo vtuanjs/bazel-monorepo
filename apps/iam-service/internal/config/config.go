@@ -3,12 +3,13 @@ package config
 import "os"
 
 type Config struct {
-	Server       ServerConfig
-	Database     DatabaseConfig
-	JWT          JWTConfig
-	SecretRead   string
-	OTLPEndpoint string
-	MetricsPort  string
+	Server        ServerConfig
+	Database      DatabaseConfig
+	JWT           JWTConfig
+	SecretWeb     string
+	SecretService string
+	OTLPEndpoint  string
+	MetricsPort   string
 }
 
 type ServerConfig struct {
@@ -38,9 +39,10 @@ func Load() (*Config, error) {
 			AccessTTL:  getEnv("JWT_ACCESS_TTL", "15m"),
 			RefreshTTL: getEnv("JWT_REFRESH_TTL", "7d"),
 		},
-		SecretRead:   os.Getenv("SECRET_READ"),
-		OTLPEndpoint: os.Getenv("OTLP_ENDPOINT"),
-		MetricsPort:  getEnv("METRICS_PORT", ":9093"),
+		SecretWeb:     os.Getenv("SECRET_WEB"),
+		SecretService: os.Getenv("SECRET_SERVICE"),
+		OTLPEndpoint:  os.Getenv("OTLP_ENDPOINT"),
+		MetricsPort:   getEnv("METRICS_PORT", ":9093"),
 	}, nil
 }
 

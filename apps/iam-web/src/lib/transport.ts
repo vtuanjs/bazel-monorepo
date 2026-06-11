@@ -1,7 +1,6 @@
-import type { Interceptor } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 
-import { getToken } from "./auth";
+import { authInterceptor, loggingInterceptor } from "./interceptors";
 
 // Default Connect endpoint for the iam-service backend. Overridden per
 // environment via NEXT_PUBLIC_API_URL (substituted at container start by
@@ -9,27 +8,25 @@ import { getToken } from "./auth";
 const DEFAULT_BASE_URL = "http://localhost:8083";
 
 /**
- * authInterceptor attaches the stored bearer token to every outgoing request
- * when running in the browser. Server-side renders have no token store, so it
- * is a no-op there.
+ * DEFAULT_TIMEOUT_MS caps every RPC. Connect propagates this to the server as a
+ * deadline header; on expiry the client throws a ConnectError with
+ * Code.DeadlineExceeded. Per-call `timeoutMs` overrides this default.
+ * See https://connectrpc.com/docs/web/cancellation-and-timeouts/.
  */
-const authInterceptor: Interceptor = (next) => async (req) => {
-  if (typeof window !== "undefined") {
-    const token = getToken();
-    if (token) {
-      req.header.set("Authorization", token.startsWith("Bearer ") ? token : `Bearer ${token}`);
-    }
-  }
-  return next(req);
-};
+export const DEFAULT_TIMEOUT_MS = 15_000;
 
 /**
  * makeTransport creates the Connect web transport used by the connect-query
  * TransportProvider. Call once per browser session.
+ *
+ * Interceptors run as a layered onion — the last entry is closest to the
+ * network, so `authInterceptor` sets the header and `loggingInterceptor` wraps
+ * (and times) the whole call including auth.
  */
 export function makeTransport() {
   return createConnectTransport({
     baseUrl: process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_BASE_URL,
-    interceptors: [authInterceptor],
+    defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
+    interceptors: [loggingInterceptor, authInterceptor],
   });
 }

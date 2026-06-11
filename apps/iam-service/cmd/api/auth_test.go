@@ -84,7 +84,31 @@ func TestParseBearer(t *testing.T) {
 	})
 }
 
-func TestProcedurePermissions(t *testing.T) {
+func TestRoleAllowed(t *testing.T) {
+	t.Parallel()
+
+	t.Run("allow any role when perms is empty (valid JWT only)", func(t *testing.T) {
+		assert.True(t, roleAllowed([]constants.Role{}, string(constants.RoleUser)))
+	})
+
+	t.Run("allow even an empty role when perms is empty", func(t *testing.T) {
+		assert.True(t, roleAllowed([]constants.Role{}, ""))
+	})
+
+	t.Run("allow when role is one of the listed roles", func(t *testing.T) {
+		assert.True(t, roleAllowed([]constants.Role{constants.RoleAdmin, constants.RoleViewer}, string(constants.RoleViewer)))
+	})
+
+	t.Run("deny when role is not one of the listed roles", func(t *testing.T) {
+		assert.False(t, roleAllowed([]constants.Role{constants.RoleAdmin}, string(constants.RoleUser)))
+	})
+
+	t.Run("deny when role is empty but a specific role is required", func(t *testing.T) {
+		assert.False(t, roleAllowed([]constants.Role{constants.RoleAdmin}, ""))
+	})
+}
+
+func TestproceduleRules(t *testing.T) {
 	t.Parallel()
 
 	t.Run("auth service procedures are public", func(t *testing.T) {
@@ -96,7 +120,7 @@ func TestProcedurePermissions(t *testing.T) {
 			iamv1connect.AuthServiceExchangeTokenProcedure,
 			iamv1connect.AuthServiceLogoutProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
 			assert.Nil(t, perms, "procedure %s should be public", proc)
 		}
@@ -110,14 +134,14 @@ func TestProcedurePermissions(t *testing.T) {
 			iamv1connect.UserServiceForgotPasswordProcedure,
 			iamv1connect.UserServiceResetPasswordProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
 			assert.Nil(t, perms, "procedure %s should be public", proc)
 		}
 	})
 
 	t.Run("health check is public", func(t *testing.T) {
-		perms, ok := procedurePermissions[iamv1connect.HealthServiceCheckProcedure]
+		perms, ok := proceduleRules[iamv1connect.HealthServiceCheckProcedure]
 		assert.True(t, ok)
 		assert.Nil(t, perms)
 	})
@@ -132,7 +156,7 @@ func TestProcedurePermissions(t *testing.T) {
 			iamv1connect.UserServiceUnlockUserProcedure,
 			iamv1connect.UserServiceChangePasswordProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
 			assert.NotNil(t, perms, "procedure %s should require auth", proc)
 			assert.Empty(t, perms, "procedure %s should not require a specific role", proc)
@@ -146,7 +170,7 @@ func TestProcedurePermissions(t *testing.T) {
 			iamv1connect.RoleServiceGetRoleProcedure,
 			iamv1connect.RoleServiceListRolesProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
 			assert.NotNil(t, perms, "procedure %s should require auth", proc)
 			assert.Empty(t, perms, "procedure %s should not require a specific role", proc)
@@ -165,7 +189,7 @@ func TestProcedurePermissions(t *testing.T) {
 			iamv1connect.OrganizationServiceUpdateOrgRoleProcedure,
 			iamv1connect.OrganizationServiceDeleteOrgRoleProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
 			assert.Equal(t, []constants.Role{constants.RoleAdmin}, perms, "procedure %s should require admin only", proc)
 		}
@@ -180,7 +204,7 @@ func TestProcedurePermissions(t *testing.T) {
 			iamv1connect.OrganizationServiceGetOrgRoleProcedure,
 			iamv1connect.OrganizationServiceListOrgRolesProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
 			assert.Equal(t, []constants.Role{constants.RoleAdmin, constants.RoleViewer}, perms, "procedure %s should allow admin and viewer", proc)
 		}
@@ -192,21 +216,21 @@ func TestProcedurePermissions(t *testing.T) {
 			iamv1connect.FeatureFlagServiceRemoveFeatureFlagOrgsProcedure,
 			iamv1connect.FeatureFlagServiceUpdateFeatureFlagProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
 			assert.Equal(t, []constants.Role{constants.RoleAdmin}, perms, "procedure %s should require admin only", proc)
 		}
 	})
 
-	t.Run("feature flag read procedures require secret read role", func(t *testing.T) {
+	t.Run("feature flag read procedures allow admin, secret web or secret service role", func(t *testing.T) {
 		for _, proc := range []string{
 			iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure,
 			iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure,
 			iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
-			assert.Equal(t, []constants.Role{constants.SecretRead}, perms, "procedure %s should require secret read role", proc)
+			assert.Equal(t, []constants.Role{constants.RoleAdmin, constants.SecretWeb, constants.SecretService}, perms, "procedure %s should allow admin, secret web or secret service role", proc)
 		}
 	})
 
@@ -215,21 +239,55 @@ func TestProcedurePermissions(t *testing.T) {
 			iamv1connect.OrgConfigServiceSetOrgConfigProcedure,
 			iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
 			assert.Equal(t, []constants.Role{constants.RoleAdmin}, perms, "procedure %s should require admin only", proc)
 		}
 	})
 
-	t.Run("org config read procedures require secret read role", func(t *testing.T) {
+	t.Run("org config read procedures allow secret web or secret service role", func(t *testing.T) {
 		for _, proc := range []string{
 			iamv1connect.OrgConfigServiceGetOrgConfigProcedure,
 			iamv1connect.OrgConfigServiceListOrgConfigsProcedure,
 			iamv1connect.OrgConfigServiceListAllOrgConfigsProcedure,
 		} {
-			perms, ok := procedurePermissions[proc]
+			perms, ok := proceduleRules[proc]
 			assert.True(t, ok, "procedure %s not declared", proc)
-			assert.Equal(t, []constants.Role{constants.SecretRead}, perms, "procedure %s should require secret read role", proc)
+			assert.Equal(t, []constants.Role{constants.SecretWeb, constants.SecretService}, perms, "procedure %s should allow secret web or secret service role", proc)
 		}
+	})
+}
+
+func TestResolveSecretRole(t *testing.T) {
+	t.Parallel()
+
+	t.Run("return secret web role when key matches web secret", func(t *testing.T) {
+		role, ok := resolveSecretRole("web-key", "web-key", "service-key")
+		assert.True(t, ok)
+		assert.Equal(t, constants.SecretWeb, role)
+	})
+
+	t.Run("return secret service role when key matches service secret", func(t *testing.T) {
+		role, ok := resolveSecretRole("service-key", "web-key", "service-key")
+		assert.True(t, ok)
+		assert.Equal(t, constants.SecretService, role)
+	})
+
+	t.Run("return false when key matches neither secret", func(t *testing.T) {
+		role, ok := resolveSecretRole("other-key", "web-key", "service-key")
+		assert.False(t, ok)
+		assert.Empty(t, role)
+	})
+
+	t.Run("return false when key is empty and web secret is unset", func(t *testing.T) {
+		role, ok := resolveSecretRole("", "", "service-key")
+		assert.False(t, ok)
+		assert.Empty(t, role)
+	})
+
+	t.Run("prefer web role when both secrets share the same value", func(t *testing.T) {
+		role, ok := resolveSecretRole("same", "same", "same")
+		assert.True(t, ok)
+		assert.Equal(t, constants.SecretWeb, role)
 	})
 }

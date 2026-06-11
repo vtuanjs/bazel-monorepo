@@ -9,5 +9,6 @@ const (
 	RoleUser     Role = "USER"
 
 	// From environment variable, not stored in DB
-	SecretRead Role = "SECRET_READ"
+	SecretWeb     Role = "SECRET_WEB"
+	SecretService Role = "SECRET_SERVICE"
 )

@@ -1,12 +1,17 @@
 package middleware
 
 import (
+	"context"
+	"encoding/json"
 	"log"
 	"net/http"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 )
 
 const headerRequestID = "X-Request-Id"
@@ -25,36 +30,99 @@ func RequestID(next http.Handler) http.Handler {
 	})
 }
 
-type responseWriter struct {
-	http.ResponseWriter
-	status int
+// sensitiveFields are request/response payload keys whose values are replaced
+// with "[REDACTED]" before logging. IAM payloads carry credentials and tokens
+// that must never reach the logs.
+var sensitiveFields = map[string]struct{}{
+	"password":     {},
+	"oldPassword":  {},
+	"newPassword":  {},
+	"old_password": {},
+	"new_password": {},
+	"token":        {},
+	"accessToken":  {},
+	"refreshToken": {},
+	"access_token": {},
+	"secret":       {},
+	"secretKey":    {},
+	"secret_key":   {},
 }
 
-func (rw *responseWriter) WriteHeader(code int) {
-	rw.status = code
-	rw.ResponseWriter.WriteHeader(code)
-}
+// NewRPCLogger returns a ConnectRPC unary interceptor that logs a single line
+// per call: the procedure, request payload (input), and either the response
+// payload (output) or the error code, tagged with the request ID and duration.
+// Sensitive payload fields (passwords, tokens, secrets) are redacted before
+// logging. Authorization headers are never logged.
+func NewRPCLogger() connect.UnaryInterceptorFunc {
+	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			start := time.Now()
+			reqID := cserver.RequestIDFromCtx(ctx)
+			procedure := req.Spec().Procedure
 
-// SecureLogger logs each request's method, path, status, duration, and request ID.
-// Authorization headers are never logged.
-func SecureLogger(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-		log.Printf("%s %s %s",
-			cserver.RequestIDFromCtx(r.Context()),
-			r.Method,
-			r.URL.Path,
-		)
+			res, err := next(ctx, req)
+			elapsed := time.Since(start)
 
-		rw := &responseWriter{ResponseWriter: w, status: http.StatusOK}
-		next.ServeHTTP(rw, r)
+			if err != nil {
+				log.Printf("[rpc] %s %s input=%s code=%s error=%q %s",
+					reqID, procedure, marshalPayload(req.Any()), connect.CodeOf(err), err.Error(), elapsed)
+				return nil, err
+			}
 
-		log.Printf("%s %s %s %d %s",
-			cserver.RequestIDFromCtx(r.Context()),
-			r.Method,
-			r.URL.Path,
-			rw.status,
-			time.Since(start),
-		)
+			var out any
+			if res != nil {
+				out = res.Any()
+			}
+			log.Printf("[rpc] %s %s input=%s output=%s %s",
+				reqID, procedure, marshalPayload(req.Any()), marshalPayload(out), elapsed)
+			return res, nil
+		}
 	})
+}
+
+// marshalPayload renders a proto message as compact JSON with sensitive fields
+// redacted. It never returns an error — logging must not break the request.
+func marshalPayload(msg any) string {
+	pm, ok := msg.(proto.Message)
+	if !ok || pm == nil {
+		return "null"
+	}
+
+	raw, err := protojson.Marshal(pm)
+	if err != nil {
+		return "<unmarshalable>"
+	}
+
+	var decoded map[string]any
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		return string(raw)
+	}
+	redact(decoded)
+
+	out, err := json.Marshal(decoded)
+	if err != nil {
+		return "<unmarshalable>"
+	}
+	return string(out)
+}
+
+// redact walks a decoded JSON payload and replaces sensitive field values with
+// "[REDACTED]", recursing into nested objects and arrays.
+func redact(v map[string]any) {
+	for k, val := range v {
+		if _, sensitive := sensitiveFields[k]; sensitive {
+			v[k] = "[REDACTED]"
+			continue
+		}
+		switch child := val.(type) {
+		case map[string]any:
+			redact(child)
+		case []any:
+			for _, item := range child {
+				if obj, ok := item.(map[string]any); ok {
+					redact(obj)
+				}
+			}
+		}
+	}
 }

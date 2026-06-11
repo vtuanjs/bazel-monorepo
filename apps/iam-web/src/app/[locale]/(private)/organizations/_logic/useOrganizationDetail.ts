@@ -11,6 +11,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 import { useCallback } from "react";
 
+import { useConnectError } from "@/lib/connect-error";
+
 export interface OrgDetailFormValues {
   name: string;
   logoUrl: string;
@@ -25,13 +27,14 @@ export interface OrgDetailFormValues {
  */
 export function useOrganizationDetail(orgId: string) {
   const { message } = App.useApp();
+  const handleError = useConnectError();
   const transport = useTransport();
   const queryClient = useQueryClient();
 
   const detailQuery = useQuery(OrganizationQuery.getOrganization, { id: orgId });
   const organization = detailQuery.data?.organization;
 
-  const updateMutation = useMutation(OrganizationQuery.updateOrganization);
+  const updateMutation = useMutation(OrganizationQuery.updateOrganization, { onError: (err) => handleError(err) });
 
   const updateOrg = useCallback(
     async (values: OrgDetailFormValues) => {

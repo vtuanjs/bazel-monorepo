@@ -14,6 +14,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 import { useCallback, useMemo, useState } from "react";
 
+import { useConnectError } from "@/lib/connect-error";
+
 const DEFAULT_PAGE_SIZE = 10;
 
 export interface MemberCreateValues {
@@ -35,6 +37,7 @@ export interface MemberUpdateValues {
  */
 export function useOrgMembers(orgId: string) {
   const { message } = App.useApp();
+  const handleError = useConnectError();
   const transport = useTransport();
   const queryClient = useQueryClient();
 
@@ -62,9 +65,9 @@ export function useOrgMembers(orgId: string) {
     });
   }, [queryClient, transport]);
 
-  const createMutation = useMutation(OrganizationQuery.createOrgMember);
-  const updateMutation = useMutation(OrganizationQuery.updateOrgMember);
-  const deleteMutation = useMutation(OrganizationQuery.deleteOrgMember);
+  const createMutation = useMutation(OrganizationQuery.createOrgMember, { onError: (err) => handleError(err) });
+  const updateMutation = useMutation(OrganizationQuery.updateOrgMember, { onError: (err) => handleError(err) });
+  const deleteMutation = useMutation(OrganizationQuery.deleteOrgMember, { onError: (err) => handleError(err) });
 
   const createMember = useCallback(
     async (values: MemberCreateValues) => {

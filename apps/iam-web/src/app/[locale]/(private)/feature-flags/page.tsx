@@ -31,6 +31,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { useConnectError } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 
 const PAGE_SIZE = 20;
@@ -44,6 +45,7 @@ interface EditFormValues {
 export default function FeatureFlagsPage() {
   const t = useTranslations();
   const { message } = App.useApp();
+  const handleError = useConnectError();
   const queryClient = useQueryClient();
   const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
@@ -77,7 +79,7 @@ export default function FeatureFlagsPage() {
       form.resetFields();
       await invalidateList();
     },
-    onError: (err) => message.error(err.message || t("Common.Error")),
+    onError: (err) => handleError(err, t("Common.Error")),
   });
 
   const addOrgs = useMutation(FeatureFlagQuery.addFeatureFlagOrgs, {
@@ -89,7 +91,7 @@ export default function FeatureFlagsPage() {
       }
       await invalidateList();
     },
-    onError: (err) => message.error(err.message || t("Common.Error")),
+    onError: (err) => handleError(err, t("Common.Error")),
   });
 
   const removeOrgs = useMutation(FeatureFlagQuery.removeFeatureFlagOrgs, {
@@ -100,7 +102,7 @@ export default function FeatureFlagsPage() {
       }
       await invalidateList();
     },
-    onError: (err) => message.error(err.message || t("Common.Error")),
+    onError: (err) => handleError(err, t("Common.Error")),
   });
 
   const toggleEnabled = (flag: FeatureFlagMessage, enabled: boolean) => {

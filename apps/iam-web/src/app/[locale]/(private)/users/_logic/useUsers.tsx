@@ -14,6 +14,8 @@ import type { UserMessage } from "@vtuanjsorg/api-client";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 
+import { useConnectError } from "@/lib/connect-error";
+
 import { buildUserColumns } from "../_ui/columns";
 
 export type TriState = "any" | "true" | "false";
@@ -67,6 +69,7 @@ function buildFilter(state: UsersFilterState): UserFilterInit {
 export function useUsers() {
   const t = useTranslations();
   const { message } = App.useApp();
+  const handleError = useConnectError();
   const transport = useTransport();
   const queryClient = useQueryClient();
 
@@ -108,7 +111,7 @@ export function useUsers() {
       message.success(t("Users.ActivateSuccess"));
       await invalidateList();
     },
-    onError: (err) => message.error(err.message),
+    onError: (err) => handleError(err),
   });
 
   const blockMutation = useMutation(UserQuery.blockUser, {
@@ -116,7 +119,7 @@ export function useUsers() {
       message.success(t("Users.BlockSuccess"));
       await invalidateList();
     },
-    onError: (err) => message.error(err.message),
+    onError: (err) => handleError(err),
   });
 
   const unlockMutation = useMutation(UserQuery.unlockUser, {
@@ -124,7 +127,7 @@ export function useUsers() {
       message.success(t("Users.UnlockSuccess"));
       await invalidateList();
     },
-    onError: (err) => message.error(err.message),
+    onError: (err) => handleError(err),
   });
 
   const handleActivate = useCallback(

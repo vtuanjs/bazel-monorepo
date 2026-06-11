@@ -7,6 +7,7 @@ import { App, Button, Form, Input, Space, Spin, Typography } from "antd";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 
+import { connectMessage } from "@/lib/connect-error";
 import { useRouter } from "@/navigation";
 
 const { Title, Text } = Typography;
@@ -31,7 +32,7 @@ export default function ResetPasswordPage() {
       router.replace("/success");
     },
     onError: (err) => {
-      message.error(err.message || t("Common.Error"));
+      message.error(connectMessage(err, t("Common.Error")));
     },
   });
 

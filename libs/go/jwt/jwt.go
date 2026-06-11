@@ -76,11 +76,11 @@ type AccessTokenInput struct {
 }
 
 func GenerateAccessToken(cfg Config, input AccessTokenInput) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.AccessTTL, "access", input)
+	return sign(cfg.Secret, cfg.AccessTTL, "ACCESS", input)
 }
 
 func GenerateRefreshToken(cfg Config, userID string) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.RefreshTTL, "refresh", AccessTokenInput{UserID: userID})
+	return sign(cfg.Secret, cfg.RefreshTTL, "REFRESH", AccessTokenInput{UserID: userID})
 }
 
 func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {

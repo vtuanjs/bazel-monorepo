@@ -5,6 +5,8 @@ import { useMutation } from "@connectrpc/connect-query";
 import { UserQuery } from "@vtuanjsorg/api-client";
 import { useTranslations } from "next-intl";
 
+import { useConnectError } from "@/lib/connect-error";
+
 interface RegisterUserFormValues {
   email: string;
   password: string;
@@ -28,6 +30,7 @@ interface RegisterUserModalProps {
 export function RegisterUserModal({ open, onClose, onSuccess }: RegisterUserModalProps) {
   const t = useTranslations();
   const { message } = App.useApp();
+  const handleError = useConnectError();
   const [form] = Form.useForm<RegisterUserFormValues>();
 
   const register = useMutation(UserQuery.registerUser, {
@@ -37,7 +40,7 @@ export function RegisterUserModal({ open, onClose, onSuccess }: RegisterUserModa
       await onSuccess();
       onClose();
     },
-    onError: (err) => message.error(err.message),
+    onError: (err) => handleError(err),
   });
 
   const handleOk = async () => {

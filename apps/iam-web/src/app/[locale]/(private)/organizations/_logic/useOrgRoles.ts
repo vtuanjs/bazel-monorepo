@@ -14,6 +14,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 import { useCallback, useMemo, useState } from "react";
 
+import { useConnectError } from "@/lib/connect-error";
+
 const DEFAULT_PAGE_SIZE = 10;
 
 export interface RoleFormValues {
@@ -27,6 +29,7 @@ export interface RoleFormValues {
  */
 export function useOrgRoles(orgId: string) {
   const { message } = App.useApp();
+  const handleError = useConnectError();
   const transport = useTransport();
   const queryClient = useQueryClient();
 
@@ -54,9 +57,9 @@ export function useOrgRoles(orgId: string) {
     });
   }, [queryClient, transport]);
 
-  const createMutation = useMutation(OrganizationQuery.createOrgRole);
-  const updateMutation = useMutation(OrganizationQuery.updateOrgRole);
-  const deleteMutation = useMutation(OrganizationQuery.deleteOrgRole);
+  const createMutation = useMutation(OrganizationQuery.createOrgRole, { onError: (err) => handleError(err) });
+  const updateMutation = useMutation(OrganizationQuery.updateOrgRole, { onError: (err) => handleError(err) });
+  const deleteMutation = useMutation(OrganizationQuery.deleteOrgRole, { onError: (err) => handleError(err) });
 
   const createRole = useCallback(
     async (values: RoleFormValues) => {

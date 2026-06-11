@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback } from "react";
 
+import { connectMessage } from "@/lib/connect-error";
 import { Link, useRouter } from "@/navigation";
 
 // Reads query params (authUrl/callbackUrl) at request time — opt out of static prerender.
@@ -48,7 +49,7 @@ function LoginForm() {
       router.replace(`/token?${params.toString()}`);
     },
     onError: (err) => {
-      message.error(err.message || t("Auth.LoginFailed"));
+      message.error(connectMessage(err, t("Auth.LoginFailed")));
     },
   });
 

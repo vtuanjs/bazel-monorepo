@@ -93,7 +93,7 @@ func TestParseJTI(t *testing.T) {
 		parsed, err := ParseJTI(secret, generated.Token)
 		assert.NoError(t, err)
 		assert.Equal(t, "user-42", parsed.UserID)
-		assert.Equal(t, "access", parsed.Kind)
+		assert.Equal(t, "ACCESS", parsed.Kind)
 		assert.Equal(t, generated.JTI, parsed.JTI)
 		assert.Equal(t, "ADMIN", parsed.Role)
 		assert.Equal(t, "org-1", parsed.OrgID)
@@ -105,7 +105,7 @@ func TestParseJTI(t *testing.T) {
 		generated, _ := GenerateRefreshToken(cfg, "user-7")
 		parsed, err := ParseJTI(secret, generated.Token)
 		assert.NoError(t, err)
-		assert.Equal(t, "refresh", parsed.Kind)
+		assert.Equal(t, "REFRESH", parsed.Kind)
 		assert.Equal(t, "user-7", parsed.UserID)
 	})
 
