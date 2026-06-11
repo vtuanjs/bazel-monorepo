@@ -11,7 +11,7 @@ on:
         description: 'Apps to build, comma-separated.'
         required: false
         # Keep in sync with .github/actions/app-list/action.yml
-        default: 'iam-service,web,iam-web'
+        default: 'iam-service,iam-web'
       auto_deploy:
         description: 'Auto-deploy after build'
         type: boolean
@@ -65,7 +65,7 @@ jobs:
 
   test-ts:
     needs: resolve
-    if: contains(inputs.apps, 'web')
+    if: contains(inputs.apps, 'iam-web')
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment }}
@@ -83,7 +83,7 @@ jobs:
       - name: pnpm install
         run: pnpm install --frozen-lockfile
       - name: TypeScript typecheck
-        run: pnpm --filter=@vtuanjsorg/web --filter=@vtuanjsorg/iam-web typecheck
+        run: pnpm --filter=@vtuanjsorg/iam-web typecheck
 
   test-go:
     needs: resolve
@@ -103,7 +103,7 @@ jobs:
         env:
           APPS: ${{ inputs.apps }}
         run: |
-          TARGETS=$(echo "$APPS" | tr ',' '\n' | grep -vE "(^web$|^iam-web$)" | sed 's|^|//apps/|; s|$|/...|' | tr '\n' ' ' | xargs)
+          TARGETS=$(echo "$APPS" | tr ',' '\n' | grep -vE "^iam-web$" | sed 's|^|//apps/|; s|$|/...|' | tr '\n' ' ' | xargs)
           if [[ -n "$TARGETS" ]]; then
             bazel test --config=ci $TARGETS
           fi

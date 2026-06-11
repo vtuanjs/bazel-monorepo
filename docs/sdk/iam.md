@@ -6,7 +6,7 @@ service, authenticated with a shared **secret key**. Two flavors:
 | Flavor | Package | For | Behaviour |
 |---|---|---|---|
 | **Go** | `github.com/vtuanjsorg/monorepo/libs/go/iam-sdk` (pkg `iamsdk`) | backend services | Polls IAM on an interval, caches everything **in memory**, answers reads **locally** (no per-call network). |
-| **TS** | `@vtuanjsorg/iam-sdk` (`libs/ts/iam-sdk`) | the `web` app | **Thin, server-side-only** client; one network call per read, scoped to a specific org. No cache. |
+| **TS** | `@vtuanjsorg/iam-sdk` (`libs/ts/iam-sdk`) | the `iam-web` app | **Thin, server-side-only** client; one network call per read, scoped to a specific org. No cache. |
 
 Both reuse the `iam.v1` proto contract over the Connect protocol. They can read **only**
 these endpoints (all gated by the secret key on the server):
@@ -139,7 +139,7 @@ bazel test //libs/go/iam-sdk:iam-sdk_test
 
 ---
 
-## 3. TS SDK (web — server-side only)
+## 3. TS SDK (iam-web — server-side only)
 
 > ⚠️ **The secret key is a service credential. Use this SDK only from a trusted server
 > runtime** — Next.js route handlers, server components, or server actions. Never import it
@@ -149,7 +149,7 @@ bazel test //libs/go/iam-sdk:iam-sdk_test
 ### 3.1 Add the dependency
 
 ```jsonc
-// apps/web/package.json
+// apps/iam-web/package.json
 "dependencies": {
   "@vtuanjsorg/iam-sdk": "workspace:*"
 }
@@ -161,7 +161,7 @@ pnpm install
 ### 3.2 Configure (server-only env)
 
 ```bash
-# apps/web .env  — NOT prefixed with NEXT_PUBLIC_
+# apps/iam-web .env  — NOT prefixed with NEXT_PUBLIC_
 IAM_BASE_URL=http://iam-service:8083
 IAM_SECRET_KEY=<same value as iam-service SECRET_READ>
 ```
@@ -169,7 +169,7 @@ IAM_SECRET_KEY=<same value as iam-service SECRET_READ>
 ### 3.3 Use it (e.g. a route handler)
 
 ```ts
-// apps/web/src/app/api/flags/route.ts
+// apps/iam-web/src/app/api/flags/route.ts
 import { createIamClient } from "@vtuanjsorg/iam-sdk";
 
 const iam = createIamClient({

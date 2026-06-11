@@ -93,52 +93,6 @@ importers:
         specifier: ^3.0.0
         version: 3.2.6(@types/node@25.9.1)(jsdom@25.0.1)
 
-  apps/web:
-    dependencies:
-      '@bufbuild/protobuf':
-        specifier: ^2.12.0
-        version: 2.12.0
-      '@connectrpc/connect':
-        specifier: ^2.1.1
-        version: 2.1.1(@bufbuild/protobuf@2.12.0)
-      '@connectrpc/connect-query':
-        specifier: ^2.2.0
-        version: 2.2.0(@bufbuild/protobuf@2.12.0)(@connectrpc/connect@2.1.1(@bufbuild/protobuf@2.12.0))(@tanstack/query-core@5.101.0)(@tanstack/react-query@5.101.0(react@19.2.6))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
-      '@connectrpc/connect-web':
-        specifier: ^2.1.1
-        version: 2.1.1(@bufbuild/protobuf@2.12.0)(@connectrpc/connect@2.1.1(@bufbuild/protobuf@2.12.0))
-      '@tanstack/react-query':
-        specifier: ^5.101.0
-        version: 5.101.0(react@19.2.6)
-      '@vtuanjsorg/api-client':
-        specifier: workspace:*
-        version: link:../../libs/ts/api-client
-      '@vtuanjsorg/ui':
-        specifier: workspace:*
-        version: link:../../libs/ts/ui
-      next:
-        specifier: ^15
-        version: 15.5.18(@babel/core@7.29.7)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
-      react:
-        specifier: ^19
-        version: 19.2.6
-      react-dom:
-        specifier: ^19
-        version: 19.2.6(react@19.2.6)
-    devDependencies:
-      '@types/node':
-        specifier: ^25
-        version: 25.9.1
-      '@types/react':
-        specifier: ^19
-        version: 19.2.15
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.2.3(@types/react@19.2.15)
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
   libs/ts/api-client:
     dependencies:
       '@bufbuild/protobuf':

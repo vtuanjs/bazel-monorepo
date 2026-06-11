@@ -13,7 +13,6 @@
 
 # Services
 /apps/api-gateway/                      @vtuanjsorg/platform
-/apps/web/                              @vtuanjsorg/frontend
 /libs/ts/ui/                            @vtuanjsorg/frontend
 
 # Architecture docs (platform-gated)

@@ -50,16 +50,6 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:dev@postgres:5432/iam?sslmode=disable
 
-  web:
-    image: vtuanjsorg/web:local
-    profiles: ["web", "team-frontend", "full"]
-    ports:
-      - "3000:3000"
-    env_file:
-      - apps/web/.env
-      - path: apps/web/.env.local
-        required: false
-
   iam-web:
     image: vtuanjsorg/iam-web:local
     profiles: ["iam-web", "team-frontend", "full"]

@@ -119,7 +119,7 @@ jobs:
       - name: pnpm install
         run: pnpm install --frozen-lockfile
       - name: TypeScript typecheck
-        run: pnpm --filter=@vtuanjsorg/web --filter=@vtuanjsorg/iam-web typecheck
+        run: pnpm --filter=@vtuanjsorg/iam-web typecheck
 
   test-go:
     needs: setup

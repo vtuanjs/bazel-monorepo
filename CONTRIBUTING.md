@@ -52,17 +52,17 @@ See [TEAM_OPERATIONS.md](docs/workflow/TEAM_OPERATIONS.md) for detailed cross-te
 **Always build with Bazel** — never `pnpm build`, `next build`, or `go build` directly.
 
 ```bash
-bazel run //apps/web:load              # after any apps/web change
+bazel run //apps/iam-web:load          # after any apps/iam-web change
 bazel run //apps/<service>:load        # after any Go service change
 bazel build //...                      # build everything
 ```
 
-`pnpm --filter=@vtuanjsorg/web typecheck` is acceptable for TypeScript-only checks but is not a substitute for a Bazel build.
+`pnpm --filter=@vtuanjsorg/iam-web typecheck` is acceptable for TypeScript-only checks but is not a substitute for a Bazel build.
 
 ## Local verification before PR
 
 ```bash
 just check        # Bazel build + test
-pnpm --filter=@vtuanjsorg/web typecheck
+pnpm --filter=@vtuanjsorg/iam-web typecheck
 ./scripts/doctor.sh
 ```

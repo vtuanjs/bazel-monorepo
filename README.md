@@ -70,7 +70,7 @@ just down        # stop Docker Compose infra
 
 ```bash
 just frontend-dev          # starts infra
-cd apps/web && pnpm dev    # run Next.js dev server at http://localhost:3000
+cd apps/iam-web && pnpm dev    # run Next.js dev server at http://localhost:3008
 ```
 
 ### Logs and status
@@ -169,5 +169,5 @@ just migrate-local <service>
 |---|---|
 | Platform | build system, CI, shared libs |
 | IAM | apps/iam-service, proto/iam/ |
-| Frontend | apps/web, libs/ts/ui |
+| Frontend | apps/iam-web, libs/ts/ui |
 

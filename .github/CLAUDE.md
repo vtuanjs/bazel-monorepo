@@ -14,7 +14,7 @@ Runs on every PR targeting `develop` / `hotfixes/**`.
 The `affected-targets` action diffs changed files and builds a minimal Bazel test target set — unchanged packages are cache-hits. Changes to `MODULE.bazel`, `go.mod`, `go.sum`, `pnpm-lock.yaml`, or `.bazelversion` trigger a full `//...` run.
 
 - **proto/**: lint + breaking-change check against `develop`, verifies committed TS stubs are up-to-date.
-- **apps/web, libs/ts/**: TypeScript typecheck via pnpm.
+- **libs/ts/**: TypeScript typecheck via pnpm.
 - **apps/, libs/go/**: Bazel test for affected subtrees; a `libs/go/` change also retests all app reverse-dependencies.
 - **`ci-gate`** is the required status check — passes even when individual jobs are skipped.
 
@@ -46,7 +46,7 @@ After a successful preprod/prod deploy, a hotfix branch (`hotfixes/<env>/<TAG>`)
 ```bash
 # Build specific apps at a tag (no deploy)
 gh workflow run tbd.build.yml --ref develop \
-  -f tag=<TAG> -f apps=iam-service,web -f auto_deploy=false
+  -f tag=<TAG> -f apps=iam-service,iam-web -f auto_deploy=false
 
 # Deploy a tag to an environment
 gh workflow run tbd.deploy.yml --ref develop \

@@ -159,7 +159,7 @@ Every PR and every merge queue entry runs the same pipeline:
 ```
 setup
   ├── test-proto   (only if proto/ changed)
-  ├── test-ts      (only if apps/web or libs/ts changed)
+  ├── test-ts      (only if libs/ts changed)
   └── test-go      (only if apps/<svc> or libs/go changed)
           ↓
        ci-gate      ← required status check

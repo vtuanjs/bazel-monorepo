@@ -9,7 +9,7 @@ outputs:
     description: '"true" if proto/ files changed'
     value: ${{ steps.affected.outputs.proto_changed }}
   ts_changed:
-    description: '"true" if apps/web or libs/ts files changed'
+    description: '"true" if libs/ts files changed'
     value: ${{ steps.affected.outputs.ts_changed }}
 
 runs:
@@ -48,7 +48,7 @@ runs:
         fi
 
         echo "proto_changed=$(echo "$CHANGED" | grep -q '^proto/'               && echo true || echo false)" >> "$GITHUB_OUTPUT"
-        echo "ts_changed=$(echo "$CHANGED"    | grep -qE '^(apps/web|libs/ts)/' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+        echo "ts_changed=$(echo "$CHANGED"    | grep -qE '^libs/ts/' && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
         # Map each changed file to its top-level app or Go lib, then test the whole subtree.
         # Bazel's caching means unchanged packages won't re-run.
@@ -57,7 +57,7 @@ runs:
         LIB_PKGS=""
         while IFS= read -r file; do
           case "$file" in
-            apps/web/*|libs/ts/*|proto/*) continue ;;
+            libs/ts/*|proto/*) continue ;;
             apps/*)      pkg=$(echo "$file" | cut -d/ -f1-2) ;;
             libs/go/*/*) pkg=$(echo "$file" | cut -d/ -f1-3) ;;
             *) continue ;;
