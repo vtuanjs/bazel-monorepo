@@ -54,8 +54,25 @@ apps/iam-web/
     test/
       setup.ts            # vitest setup: jest-dom matchers + RTL cleanup
       connect.tsx         # createMockTransport() + renderWithProviders() (connect testing)
+    styles/
+      globals.scss        # imported once in [locale]/layout.tsx; @use's tokens + base resets
+      tokens.scss         # :root CSS custom properties (mirror of @vtuanjsorg/ui theme tokens)
+      css-modules.d.ts    # ambient types so `tsc` resolves *.module.scss imports
+    theme/
+      themeConfig.ts      # app AntD theme = baseTheme (@vtuanjsorg/ui) + overrides
+    utils/
+      format.ts           # formatTimestamp(Timestamp) + formatUnixSeconds(bigint)
+    hooks/                # app-specific reusable hooks (see "Design system")
+      usePageMeta.ts      # sets selectedMenu + breadcrumbs for a page
+      useFormModal.ts     # create/edit modal: open/editing state + AntD Form wiring
+      useListPageState.ts # page/pageSize pagination state for list tables
     components/
-      AppLayout/          # AntD Layout: Header (user dropdown + logout) + Sidebar (nav menu)
+      AppLayout/          # the app shell: Header + Sidebar + Layout (styles.module.scss)
+      common/             # app-specific reusable components (see "Design system")
+        PageCard/         # standard list/detail card: title + right-aligned action
+        FilterForm.tsx    # inline filter bar (search / reset / reload)
+        TableWithError.tsx   # AntD Table preceded by an error Alert
+        buildActionColumn.tsx # edit/delete actions column (uses ui ConfirmButton)
     app/
       api/healthz/route.ts  # k8s probe (not localized)
       [locale]/
@@ -72,7 +89,7 @@ apps/iam-web/
 
 - Next.js 15 (App Router, `output: standalone`), React 19, TypeScript strict.
 - Data: Connect-RPC via `@vtuanjsorg/api-client` + `@connectrpc/connect-query` (`useQuery`/`useMutation`) over `@tanstack/react-query`. NO axios.
-- UI: Ant Design 5 only. NO Tailwind, NO SCSS, NO `wl-` classes, NO fontawesome. CSS Modules (`.module.css`) only when truly needed.
+- UI: Ant Design 5. NO Tailwind, NO `wl-` utility classes, NO fontawesome. Custom styling is done with **SCSS Modules** (`*.module.scss`) keyed off the design tokens (CSS variables) — see "Design system" below. Theme lives in `src/theme/themeConfig.ts` (extends the shared `baseTheme` from `@vtuanjsorg/ui`), not inline `ConfigProvider` tokens.
 - i18n: `next-intl`, top-level `[locale]` segment (`en`, `vi`; default `vi`). Navigate with the `@/navigation` helpers (`Link`, `useRouter`, `redirect`, `usePathname`) — not `next/navigation` directly (except a server `redirect` where simplest).
 
 ## Provider composition
@@ -125,9 +142,9 @@ Each `(private)` feature follows the same shape; grow into it as a page gets non
 - `page.tsx` is a thin `"use client"` shell — it calls one hook and renders. No data logic inline.
 - `_logic/use<Feature>.ts(x)` is one cohesive hook that owns the list query, mutations (with invalidation), derived AntD column defs, and modal/drawer open state, returning a flat object the page spreads into UI. (`.tsx` when it builds JSX such as columns.)
 - `_ui/` holds presentational pieces: modals, drawers, a `columns.tsx` builder (`build<X>Columns({ t, ... })`), tab bodies.
-- `_logic/format.ts` holds pure formatters.
+- Shared formatters live in `@/utils/format` (`formatTimestamp`, `formatUnixSeconds`); add feature-only pure helpers under `_logic/`.
 - Detail routes (`[id]/page.tsx`) unwrap params with React 19 `use(params)`, render AntD `Tabs` of `_ui/*Tab` components, and give each tab its own `_logic` hook.
-- On feature/detail pages set `setBreadcrumbs` / `setSelectedMenu` from `useCommon()` inside a `useEffect`.
+- On feature/detail pages call `usePageMeta(menuKey, [{ title }])` (from `@/hooks`) to set the selected menu + breadcrumbs — don't hand-roll the `useCommon()` effect.
 - Any file using hooks / AntD / state starts with `"use client"`.
 
 ## Conventions
@@ -136,17 +153,42 @@ Each `(private)` feature follows the same shape; grow into it as a page gets non
 - Code style: 2-space indent, semicolons, double quotes. Named exports for libs; default export for Next pages.
 - Missing i18n keys are permissive (`getMessageFallback` returns the key), so use descriptive `t("...")` keys freely without editing locale JSON.
 
+## Design system
+
+Reusable UI is split by boundary — generic primitives in the shared lib, app-specific pieces in the app:
+
+- **`@vtuanjsorg/ui`** (`libs/ts/ui`) — generic, app-agnostic primitives that wrap AntD, plus the shared theme. `baseTheme` + design tokens (`colors`/`radius`/`spacing`/`layout`), and components: `StatusTag` (semantic tone → Tag color), `ConfirmButton` (Button + Popconfirm), `ErrorResult` (Result from a thrown error), `Loader` (centered Spin), `Search` (debounced input), and the `cn()` classnames helper. Reach for these before hand-rolling a Tag/Popconfirm/Result/Spin. Keep it app-agnostic: nothing here may import from the app (`@/…`) or from `next-intl`.
+- **`@/components/common`** (`apps/iam-web/src/components/common`) — app-specific reusable **components**: `PageCard` (list/detail card: title + right-aligned action), `FilterForm` (inline search/reset/reload bar), `TableWithError` (Table preceded by an error Alert), and `buildActionColumn` (edit/delete actions column built on the ui `ConfirmButton`). These may use `next-intl` and app context.
+- **`@/hooks`** (`apps/iam-web/src/hooks`) — app-specific reusable **hooks**: `usePageMeta(menuKey, breadcrumbs)` (sets selected menu + breadcrumbs, replacing the per-page `setSelectedMenu`/`setBreadcrumbs` effect), `useFormModal` (create/edit modal state + AntD `Form`), `useListPageState` (table pagination state).
+- **`@/components/AppLayout`** (`apps/iam-web/src/components/AppLayout`) — the single app shell (`Header` + `Sidebar` + `Layout`), consumed only by the `(private)` layout. Not a reusable building block.
+
+**Boundary:** components come from `@/components/common`, hooks from `@/hooks` — don't re-export one through the other's barrel.
+
+Styling rules:
+- Tokens are defined once in `@vtuanjsorg/ui` (`theme/tokens.ts`, JS) and mirrored as CSS variables in `src/styles/tokens.scss`. Keep the two in sync. Color tokens are concrete hex (AntD derives palettes from them); other values may be CSS vars.
+- Custom styles go in a co-located `styles.module.scss` and reference the CSS variables (`var(--space-lg)`, `var(--color-border)`), never hard-coded hex.
+- `src/styles/globals.scss` is imported exactly once (in `[locale]/layout.tsx`).
+
+**`libs/ts/ui` Bazel gotchas** (its `BUILD.bazel` is hand-maintained, not Gazelle-managed — edit it directly when adding deps):
+- Any npm package a component imports (e.g. `antd`, `@ant-design/icons`) must be added to both the package's `package.json` (as a peer/dev dep) and the `ts_project` `deps` in `BUILD.bazel`, and the inline tsconfig needs `"lib": ["ES2022","DOM","DOM.Iterable"]`.
+- The swc transpiler emits **classic** JSX, so every `.tsx` must `import * as React from "react"` or it fails at prerender with `ReferenceError: React is not defined`.
+
 ## Shared modules (created by the scaffold)
 
 | Import | Provides |
 |---|---|
+| `@vtuanjsorg/ui` | Design-system primitives + `baseTheme` + tokens + `cn()` (see "Design system") |
+| `@/theme/themeConfig` | `themeConfig` — the app AntD theme (consumed by `ConfigProvider`) |
+| `@/utils/format` | `formatTimestamp(Timestamp)`, `formatUnixSeconds(bigint)` |
+| `@/components/common` | `PageCard`, `FilterForm`, `TableWithError`, `buildActionColumn` |
+| `@/hooks` | `usePageMeta()`, `useFormModal()`, `useListPageState()` |
+| `@/components/AppLayout` | `AppLayout` — the `(private)` app shell (Header + Sidebar) |
 | `@/lib/transport` | `makeTransport()` — Connect web transport at `NEXT_PUBLIC_API_URL`, interceptors + `DEFAULT_TIMEOUT_MS` deadline |
 | `@/lib/interceptors` | `authInterceptor` (bearer token), `loggingInterceptor` (dev-only RPC timing) |
 | `@/lib/connect-error` | `toConnectError`/`connectMessage`/`connectCode`/`isCode`/`isCanceled`/`isUnauthenticated`, `useConnectError()` (use in `onError`) |
 | `@/lib/auth` | `getToken`/`setToken`/`clearToken`, `getRefreshToken`/`setRefreshToken`, `isAuthenticated()`, `useAuth()` |
 | `@/test/connect` | `createMockTransport()` (in-memory router) + `renderWithProviders()` for testing connect-query components |
 | `@/lib/context` | `CommonProvider`, `useCommon()` (breadcrumbs, selectedMenu, userInfo + setters) |
-| `@/components/AppLayout` | `AppLayout` (AntD Layout: Header + Sidebar Menu) |
 | `@/navigation` | locale-aware `Link`, `redirect`, `usePathname`, `useRouter`, `locales` |
 
 ## Build & deploy

@@ -12,10 +12,10 @@ import {
   Typography,
 } from "antd";
 import { useTranslations } from "next-intl";
-import { use, useEffect } from "react";
+import { use } from "react";
 
+import { usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
-import { useCommon } from "@/lib/context";
 
 import { useOrganizationDetail } from "../_logic/useOrganizationDetail";
 import { OrgDetailTab } from "../_ui/OrgDetailTab";
@@ -32,18 +32,14 @@ export default function OrganizationDetailPage({
   const { orgId } = use(params);
   const t = useTranslations("Common");
   const tOrg = useTranslations("Organizations");
-  const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
   const { organization, isLoading, error, updateOrg, isUpdating } =
     useOrganizationDetail(orgId);
 
-  useEffect(() => {
-    setSelectedMenu("organizations");
-    setBreadcrumbs([
-      { title: tOrg("Title"), href: "/organizations" },
-      { title: organization?.name ?? organization?.code ?? orgId },
-    ]);
-  }, [setSelectedMenu, setBreadcrumbs, tOrg, organization, orgId]);
+  usePageMeta("organizations", [
+    { title: tOrg("Title"), href: "/organizations" },
+    { title: organization?.name ?? organization?.code ?? orgId },
+  ]);
 
   const items = organization
     ? [

@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 
 import { CommonProvider } from "@/lib/context";
 import { makeTransport } from "@/lib/transport";
+import { themeConfig } from "@/theme/themeConfig";
 
 export function Providers({ children }: { children: ReactNode }) {
   // One transport + one QueryClient per browser session.
@@ -18,7 +19,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <AntdRegistry>
-      <ConfigProvider theme={{ token: { colorPrimary: "#1677ff" } }}>
+      <ConfigProvider theme={themeConfig}>
         <AntdApp>
           <TransportProvider transport={transport}>
             <QueryClientProvider client={queryClient}>

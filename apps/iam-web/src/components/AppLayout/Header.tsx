@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { useCommon } from "@/lib/context";
 import { useRouter } from "@/navigation";
 
+import styles from "./styles.module.scss";
+
 const { Header: AntHeader } = Layout;
 
 export function Header() {
@@ -34,21 +36,12 @@ export function Header() {
   const displayName = userInfo?.name || userInfo?.email || "";
 
   return (
-    <AntHeader
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        background: "#fff",
-        paddingInline: 24,
-        borderBottom: "1px solid #f0f0f0",
-      }}
-    >
-      <Typography.Title level={4} style={{ margin: 0 }}>
+    <AntHeader className={styles.header}>
+      <Typography.Title level={4} className={styles.title}>
         {t("App.name")}
       </Typography.Title>
       <Dropdown menu={{ items: menuItems }} trigger={["click"]}>
-        <Space style={{ cursor: "pointer" }}>
+        <Space className={styles.userTrigger}>
           <Avatar icon={<UserOutlined />} />
           {displayName ? <span>{displayName}</span> : null}
         </Space>

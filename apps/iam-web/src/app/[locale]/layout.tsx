@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 
 import { locales } from "@/navigation";
 
+import "@/styles/globals.scss";
+
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {

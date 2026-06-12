@@ -10,3 +10,13 @@ export function formatTimestamp(ts?: Timestamp): string {
   if (!Number.isFinite(millis)) return "-";
   return new Date(millis).toLocaleString();
 }
+
+/**
+ * formatUnixSeconds renders a bare Unix-seconds value (e.g. a Timestamp's
+ * `seconds` field used on its own) as a locale date-time string.
+ * Returns "-" when the value is missing.
+ */
+export function formatUnixSeconds(seconds?: bigint): string {
+  if (seconds === undefined) return "-";
+  return new Date(Number(seconds) * 1000).toLocaleString();
+}

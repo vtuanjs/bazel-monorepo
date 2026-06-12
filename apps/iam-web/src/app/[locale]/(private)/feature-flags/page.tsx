@@ -14,12 +14,10 @@ import {
 import {
   App,
   Button,
-  Card,
   Form,
   Input,
   InputNumber,
   Modal,
-  Result,
   Select,
   Space,
   Switch,
@@ -28,11 +26,13 @@ import {
   Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useEffect, useState } from "react";
+import { ErrorResult } from "@vtuanjsorg/ui";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { PageCard } from "@/components/common";
+import { usePageMeta } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
-import { useCommon } from "@/lib/context";
 
 const PAGE_SIZE = 20;
 
@@ -47,7 +47,6 @@ export default function FeatureFlagsPage() {
   const { message } = App.useApp();
   const handleError = useConnectError();
   const queryClient = useQueryClient();
-  const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<FeatureFlagMessage | null>(null);
@@ -55,10 +54,7 @@ export default function FeatureFlagsPage() {
   const [orgsToAdd, setOrgsToAdd] = useState<string[]>([]);
   const [form] = Form.useForm<EditFormValues>();
 
-  useEffect(() => {
-    setSelectedMenu("/feature-flags");
-    setBreadcrumbs([{ title: t("Nav.FeatureFlags") }]);
-  }, [setBreadcrumbs, setSelectedMenu, t]);
+  usePageMeta("feature-flags", [{ title: t("Nav.FeatureFlags") }]);
 
   const { data, isLoading, error } = useQuery(FeatureFlagQuery.listFeatureFlags, {
     pagination: { page, limit: PAGE_SIZE, skip: 0, offset: "" },
@@ -210,17 +206,11 @@ export default function FeatureFlagsPage() {
   ];
 
   if (error) {
-    return (
-      <Result
-        status="error"
-        title={t("Common.Error")}
-        subTitle={error.message}
-      />
-    );
+    return <ErrorResult error={error} title={t("Common.Error")} />;
   }
 
   return (
-    <Card title={t("Nav.FeatureFlags")} data-testid="feature-flags-page">
+    <PageCard title={t("Nav.FeatureFlags")} data-testid="feature-flags-page">
       <Table<FeatureFlagMessage>
         rowKey="id"
         loading={isLoading}
@@ -341,6 +331,6 @@ export default function FeatureFlagsPage() {
           </Button>
         </Space.Compact>
       </Modal>
-    </Card>
+    </PageCard>
   );
 }

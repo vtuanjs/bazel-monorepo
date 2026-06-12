@@ -41,7 +41,7 @@ NEXT_PUBLIC_API_URL=http://localhost:8083
 ```
 src/app/[locale]/
   (public)/    login · forgot-password · reset-password/[code] · verify/[code] · resend · success
-  (private)/   dashboard · users · organizations · roles · feature-flags · org-configs   (auth guard + AppShell)
+  (private)/   dashboard · users · organizations · roles · feature-flags · org-configs   (auth guard + AppLayout)
   token/       exchange ?code -> token
   access-denied/ · [...not-found]/
 src/app/api/healthz/   k8s liveness probe (returns { status: "ok" })

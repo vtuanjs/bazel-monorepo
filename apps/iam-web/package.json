@@ -36,6 +36,7 @@
     "@types/react-dom": "^19",
     "@types/node": "^25",
     "vitest": "^3.0.0",
+    "sass": "^1.80.0",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^25.0.1",
     "@testing-library/react": "^16.1.0",

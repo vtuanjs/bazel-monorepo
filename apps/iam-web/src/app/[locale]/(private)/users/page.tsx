@@ -1,21 +1,12 @@
 "use client";
 
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
-import {
-  Alert,
-  Button,
-  Card,
-  Form,
-  Input,
-  Select,
-  Space,
-  Table,
-} from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import type { UserMessage } from "@vtuanjsorg/api-client";
+import { Button, Form, Input, Select } from "antd";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
 
-import { useCommon } from "@/lib/context";
+import { FilterForm, PageCard, TableWithError } from "@/components/common";
+import { usePageMeta } from "@/hooks";
 
 import { useUsers } from "./_logic/useUsers";
 import type { TriState } from "./_logic/useUsers";
@@ -24,7 +15,6 @@ import { UserDetailDrawer } from "./_ui/UserDetailDrawer";
 
 export default function UsersPage() {
   const t = useTranslations();
-  const { setSelectedMenu, setBreadcrumbs } = useCommon();
 
   const {
     users,
@@ -48,10 +38,7 @@ export default function UsersPage() {
     invalidateList,
   } = useUsers();
 
-  useEffect(() => {
-    setSelectedMenu("users");
-    setBreadcrumbs([{ title: t("Nav.Users") }]);
-  }, [setSelectedMenu, setBreadcrumbs, t]);
+  usePageMeta("users", [{ title: t("Nav.Users") }]);
 
   const triStateOptions: { value: TriState; label: string }[] = [
     { value: "any", label: t("Users.Any") },
@@ -61,10 +48,10 @@ export default function UsersPage() {
 
   return (
     <>
-      <Card
+      <PageCard
         data-testid="users-page"
         title={t("Nav.Users")}
-        extra={
+        action={
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -75,28 +62,20 @@ export default function UsersPage() {
           </Button>
         }
       >
-        <Form
-          layout="inline"
-          style={{ marginBottom: 16, rowGap: 8, flexWrap: "wrap" }}
-          onFinish={applyFilter}
-        >
+        <FilterForm onFinish={applyFilter} onReset={resetFilter} onReload={() => invalidateList()}>
           <Form.Item label={t("Users.Role")}>
             <Input
               allowClear
               placeholder={t("Users.RolePlaceholder")}
               value={filterForm.role}
-              onChange={(e) =>
-                setFilterForm({ ...filterForm, role: e.target.value })
-              }
+              onChange={(e) => setFilterForm({ ...filterForm, role: e.target.value })}
               style={{ width: 180 }}
             />
           </Form.Item>
           <Form.Item label={t("Users.Activated")}>
             <Select<TriState>
               value={filterForm.activated}
-              onChange={(value) =>
-                setFilterForm({ ...filterForm, activated: value })
-              }
+              onChange={(value) => setFilterForm({ ...filterForm, activated: value })}
               options={triStateOptions}
               style={{ width: 120 }}
             />
@@ -109,29 +88,11 @@ export default function UsersPage() {
               style={{ width: 120 }}
             />
           </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
-                {t("Common.Search")}
-              </Button>
-              <Button onClick={resetFilter}>{t("Common.Cancel")}</Button>
-              <Button icon={<ReloadOutlined />} onClick={() => invalidateList()} />
-            </Space>
-          </Form.Item>
-        </Form>
+        </FilterForm>
 
-        {error ? (
-          <Alert
-            type="error"
-            showIcon
-            message={t("Common.Error")}
-            description={error.message}
-            style={{ marginBottom: 16 }}
-          />
-        ) : null}
-
-        <Table<UserMessage>
+        <TableWithError<UserMessage>
           rowKey="id"
+          error={error}
           columns={columns}
           dataSource={users}
           loading={isLoading || isFetching}
@@ -145,7 +106,7 @@ export default function UsersPage() {
             showTotal: (count) => `${count} ${t("Users.UsersUnit")}`,
           }}
         />
-      </Card>
+      </PageCard>
 
       <RegisterUserModal
         open={registerOpen}

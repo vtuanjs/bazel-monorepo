@@ -2,25 +2,15 @@
 
 import { PlusOutlined } from "@ant-design/icons";
 import type { OrgMemberMessage, OrgRoleMessage } from "@vtuanjsorg/api-client";
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Flex,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tag,
-} from "antd";
+import { Button, Checkbox, Flex, Form, Input, Modal, Select, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import { formatTimestamp } from "../_logic/format";
+import { buildActionColumn, TableWithError } from "@/components/common";
+import { useFormModal } from "@/hooks";
+import { formatTimestamp } from "@/utils/format";
+
 import {
   type MemberCreateValues,
   type MemberUpdateValues,
@@ -39,11 +29,6 @@ interface OrgMembersTabProps {
   orgId: string;
 }
 
-/**
- * OrgMembersTab lists organization members and lets an admin add, edit role /
- * job-title / main-contact, and remove members. Role options are sourced from
- * the org's roles so the dropdown shows human-readable names.
- */
 export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
   const t = useTranslations("Common");
   const tOrg = useTranslations("Organizations");
@@ -65,7 +50,6 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
     isDeleting,
   } = useOrgMembers(orgId);
 
-  // Used only to populate the role dropdown with names.
   const { roles } = useOrgRoles(orgId);
   const roleNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -73,60 +57,33 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
     return map;
   }, [roles]);
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<OrgMemberMessage | null>(null);
-  const [form] = Form.useForm<MemberFormValues>();
-  const isEdit = Boolean(editing);
-
-  useEffect(() => {
-    if (!modalOpen) return;
-    if (editing) {
-      form.setFieldsValue({
-        userId: editing.userId,
-        roleId: editing.roleId,
-        jobTitle: editing.jobTitle,
-        isMainContact: editing.isMainContact,
-      });
-    } else {
-      form.resetFields();
-    }
-  }, [modalOpen, editing, form]);
-
-  const openCreate = () => {
-    setEditing(null);
-    setModalOpen(true);
-  };
-
-  const openEdit = (member: OrgMemberMessage) => {
-    setEditing(member);
-    setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-    setEditing(null);
-  };
-
-  const handleOk = async () => {
-    const values = await form.validateFields();
-    if (editing) {
-      const update: MemberUpdateValues = {
-        roleId: values.roleId,
-        jobTitle: values.jobTitle ?? "",
-        isMainContact: Boolean(values.isMainContact),
-      };
-      await updateMember(editing.id, update);
-    } else {
-      const create: MemberCreateValues = {
-        userId: values.userId,
-        roleId: values.roleId,
-        jobTitle: values.jobTitle ?? "",
-        isMainContact: Boolean(values.isMainContact),
-      };
-      await createMember(create);
-    }
-    closeModal();
-  };
+  const { open: modalOpen, editing, isEdit, form, openCreate, openEdit, close: closeModal, handleOk } =
+    useFormModal<MemberFormValues, OrgMemberMessage>({
+      getInitialValues: (record) => ({
+        userId: record.userId,
+        roleId: record.roleId,
+        jobTitle: record.jobTitle,
+        isMainContact: record.isMainContact,
+      }),
+      onSubmit: async (values, record) => {
+        if (record) {
+          const update: MemberUpdateValues = {
+            roleId: values.roleId,
+            jobTitle: values.jobTitle ?? "",
+            isMainContact: Boolean(values.isMainContact),
+          };
+          await updateMember(record.id, update);
+        } else {
+          const create: MemberCreateValues = {
+            userId: values.userId,
+            roleId: values.roleId,
+            jobTitle: values.jobTitle ?? "",
+            isMainContact: Boolean(values.isMainContact),
+          };
+          await createMember(create);
+        }
+      },
+    });
 
   const roleOptions = useMemo(
     () => roles.map((role: OrgRoleMessage) => ({ value: role.id, label: role.name })),
@@ -174,29 +131,17 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
       key: "createdAt",
       render: (_, record) => formatTimestamp(record.createdAt),
     },
-    {
-      title: t("Actions"),
-      key: "actions",
-      width: 160,
-      render: (_, record) => (
-        <Space size="small">
-          <Button type="link" size="small" onClick={() => openEdit(record)}>
-            {t("Edit")}
-          </Button>
-          <Popconfirm
-            title={tOrg("RemoveMemberConfirm")}
-            okText={t("Yes")}
-            cancelText={t("No")}
-            okButtonProps={{ danger: true, loading: isDeleting }}
-            onConfirm={() => deleteMember(record.id)}
-          >
-            <Button type="link" size="small" danger>
-              {t("Delete")}
-            </Button>
-          </Popconfirm>
-        </Space>
-      ),
-    },
+    buildActionColumn<OrgMemberMessage>({
+      labels: { title: t("Actions"), edit: t("Edit"), delete: t("Delete") },
+      onEdit: openEdit,
+      onDelete: (record) => deleteMember(record.id),
+      deleteConfirm: {
+        title: tOrg("RemoveMemberConfirm"),
+        okText: t("Yes"),
+        cancelText: t("No"),
+      },
+      deleteLoading: isDeleting,
+    }),
   ];
 
   return (
@@ -207,18 +152,9 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
         </Button>
       </Flex>
 
-      {error ? (
-        <Alert
-          type="error"
-          showIcon
-          message={t("Error")}
-          description={error.message}
-          style={{ marginBottom: 16 }}
-        />
-      ) : null}
-
-      <Table<OrgMemberMessage>
+      <TableWithError<OrgMemberMessage>
         rowKey="id"
+        error={error}
         loading={isLoading}
         columns={columns}
         dataSource={members}

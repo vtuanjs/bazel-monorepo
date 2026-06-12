@@ -1,6 +1,6 @@
 "use client";
 
-import { Spin } from "antd";
+import { Loader } from "@vtuanjsorg/ui";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { AppLayout } from "@/components/AppLayout";
@@ -22,18 +22,7 @@ export default function PrivateLayout({ children }: { children: ReactNode }) {
   }, [pathname, router]);
 
   if (!ready) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100vh",
-        }}
-      >
-        <Spin size="large" />
-      </div>
-    );
+    return <Loader fullHeight />;
   }
 
   return <AppLayout>{children}</AppLayout>;

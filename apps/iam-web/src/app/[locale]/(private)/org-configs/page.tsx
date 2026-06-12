@@ -14,23 +14,22 @@ import {
 import {
   App,
   Button,
-  Card,
   Empty,
   Form,
   Input,
   Modal,
-  Popconfirm,
-  Result,
   Space,
   Table,
   Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useEffect, useState } from "react";
+import { ConfirmButton, ErrorResult } from "@vtuanjsorg/ui";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { PageCard } from "@/components/common";
+import { usePageMeta } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
-import { useCommon } from "@/lib/context";
 
 const PAGE_SIZE = 20;
 
@@ -44,7 +43,6 @@ export default function OrgConfigsPage() {
   const { message } = App.useApp();
   const handleError = useConnectError();
   const queryClient = useQueryClient();
-  const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
   const [orgId, setOrgId] = useState("");
   const [page, setPage] = useState(1);
@@ -52,10 +50,7 @@ export default function OrgConfigsPage() {
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [form] = Form.useForm<ConfigFormValues>();
 
-  useEffect(() => {
-    setSelectedMenu("/org-configs");
-    setBreadcrumbs([{ title: t("Nav.OrgConfigs") }]);
-  }, [setBreadcrumbs, setSelectedMenu, t]);
+  usePageMeta("org-configs", [{ title: t("Nav.OrgConfigs") }]);
 
   const hasOrg = orgId.trim().length > 0;
 
@@ -144,33 +139,30 @@ export default function OrgConfigsPage() {
           >
             {t("Common.Edit")}
           </Button>
-          <Popconfirm
-            title={t("OrgConfigs.DeleteConfirm")}
+          <ConfirmButton
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            loading={deleteConfig.isPending}
+            confirmTitle={t("OrgConfigs.DeleteConfirm")}
             okText={t("Common.Yes")}
             cancelText={t("Common.No")}
             onConfirm={() =>
               deleteConfig.mutate({ orgId: orgId.trim(), key: config.key })
             }
           >
-            <Button
-              size="small"
-              danger
-              icon={<DeleteOutlined />}
-              loading={deleteConfig.isPending}
-            >
-              {t("Common.Delete")}
-            </Button>
-          </Popconfirm>
+            {t("Common.Delete")}
+          </ConfirmButton>
         </Space>
       ),
     },
   ];
 
   return (
-    <Card
+    <PageCard
       data-testid="org-configs-page"
       title={t("Nav.OrgConfigs")}
-      extra={
+      action={
         hasOrg ? (
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
             {t("OrgConfigs.SetConfig")}
@@ -192,11 +184,7 @@ export default function OrgConfigsPage() {
       {!hasOrg ? (
         <Empty description={t("OrgConfigs.EnterOrgId")} />
       ) : error ? (
-        <Result
-          status="error"
-          title={t("Common.Error")}
-          subTitle={error.message}
-        />
+        <ErrorResult error={error} title={t("Common.Error")} />
       ) : (
         <Table<OrgConfigMessage>
           rowKey="key"
@@ -250,6 +238,6 @@ export default function OrgConfigsPage() {
           </Form.Item>
         </Form>
       </Modal>
-    </Card>
+    </PageCard>
   );
 }

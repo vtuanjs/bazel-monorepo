@@ -5,7 +5,7 @@ import { Button, Descriptions, Form, Input, Space, Tag } from "antd";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { formatTimestamp } from "../_logic/format";
+import { formatTimestamp } from "@/utils/format";
 import type { OrgDetailFormValues } from "../_logic/useOrganizationDetail";
 
 interface OrgDetailTabProps {

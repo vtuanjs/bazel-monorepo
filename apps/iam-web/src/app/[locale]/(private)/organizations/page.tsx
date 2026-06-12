@@ -2,25 +2,17 @@
 
 import { PlusOutlined } from "@ant-design/icons";
 import type { OrganizationMessage } from "@vtuanjsorg/api-client";
-import {
-  Alert,
-  Button,
-  Card,
-  Flex,
-  Popconfirm,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
+import { Button, Space } from "antd";
 import type { ColumnsType } from "antd/es/table";
+import { ConfirmButton, StatusTag } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { PageCard, TableWithError } from "@/components/common";
+import { usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
-import { useCommon } from "@/lib/context";
+import { formatTimestamp } from "@/utils/format";
 
-import { formatTimestamp } from "./_logic/format";
 import {
   type OrgFormValues,
   useOrganizations,
@@ -30,7 +22,6 @@ import { OrganizationFormModal } from "./_ui/OrganizationFormModal";
 export default function OrganizationsPage() {
   const t = useTranslations("Common");
   const tOrg = useTranslations("Organizations");
-  const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
   const {
     organizations,
@@ -52,10 +43,7 @@ export default function OrganizationsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<OrganizationMessage | null>(null);
 
-  useEffect(() => {
-    setSelectedMenu("organizations");
-    setBreadcrumbs([{ title: tOrg("Title") }]);
-  }, [setSelectedMenu, setBreadcrumbs, tOrg]);
+  usePageMeta("organizations", [{ title: tOrg("Title") }]);
 
   const openCreate = () => {
     setEditing(null);
@@ -98,12 +86,11 @@ export default function OrganizationsPage() {
       title: t("Status"),
       dataIndex: "locked",
       key: "locked",
-      render: (locked: boolean) =>
-        locked ? (
-          <Tag color="red">{tOrg("Locked")}</Tag>
-        ) : (
-          <Tag color="green">{t("Active")}</Tag>
-        ),
+      render: (locked: boolean) => (
+        <StatusTag tone={locked ? "error" : "success"}>
+          {locked ? tOrg("Locked") : t("Active")}
+        </StatusTag>
+      ),
     },
     {
       title: tOrg("Address"),
@@ -130,29 +117,29 @@ export default function OrganizationsPage() {
           <Button type="link" size="small" onClick={() => openEdit(record)}>
             {t("Edit")}
           </Button>
-          <Popconfirm
-            title={tOrg("DeleteConfirmTitle")}
-            description={tOrg("DeleteConfirmDescription")}
+          <ConfirmButton
+            type="link"
+            size="small"
+            danger
+            confirmTitle={tOrg("DeleteConfirmTitle")}
+            confirmDescription={tOrg("DeleteConfirmDescription")}
             okText={t("Yes")}
             cancelText={t("No")}
-            okButtonProps={{ danger: true, loading: isDeleting }}
+            popconfirmProps={{ okButtonProps: { danger: true, loading: isDeleting } }}
             onConfirm={() => deleteOrg(record.id)}
           >
-            <Button type="link" size="small" danger>
-              {t("Delete")}
-            </Button>
-          </Popconfirm>
+            {t("Delete")}
+          </ConfirmButton>
         </Space>
       ),
     },
   ];
 
   return (
-    <Card data-testid="organizations-page">
-      <Flex justify="space-between" align="center" style={{ marginBottom: 16 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          {tOrg("Title")}
-        </Typography.Title>
+    <PageCard
+      data-testid="organizations-page"
+      title={tOrg("Title")}
+      action={
         <Button
           type="primary"
           icon={<PlusOutlined />}
@@ -161,20 +148,11 @@ export default function OrganizationsPage() {
         >
           {tOrg("CreateOrganization")}
         </Button>
-      </Flex>
-
-      {error ? (
-        <Alert
-          type="error"
-          showIcon
-          message={t("Error")}
-          description={error.message}
-          style={{ marginBottom: 16 }}
-        />
-      ) : null}
-
-      <Table<OrganizationMessage>
+      }
+    >
+      <TableWithError<OrganizationMessage>
         rowKey="id"
+        error={error}
         loading={isLoading}
         columns={columns}
         dataSource={organizations}
@@ -200,6 +178,6 @@ export default function OrganizationsPage() {
         }}
         onSubmit={handleSubmit}
       />
-    </Card>
+    </PageCard>
   );
 }

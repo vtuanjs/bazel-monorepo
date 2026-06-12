@@ -5,7 +5,7 @@ import { skipToken, useQuery } from "@connectrpc/connect-query";
 import { UserQuery } from "@vtuanjsorg/api-client";
 import { useTranslations } from "next-intl";
 
-import { formatTimestamp } from "../_logic/format";
+import { formatTimestamp } from "@/utils/format";
 
 interface UserDetailDrawerProps {
   userId: string | null;

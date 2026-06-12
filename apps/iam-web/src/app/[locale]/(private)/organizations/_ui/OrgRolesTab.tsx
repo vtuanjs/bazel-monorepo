@@ -2,33 +2,20 @@
 
 import { PlusOutlined } from "@ant-design/icons";
 import type { OrgRoleMessage } from "@vtuanjsorg/api-client";
-import {
-  Alert,
-  Button,
-  Flex,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Space,
-  Table,
-  Tag,
-} from "antd";
+import { Button, Flex, Form, Input, Modal, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 
-import { formatTimestamp } from "../_logic/format";
+import { buildActionColumn, TableWithError } from "@/components/common";
+import { useFormModal } from "@/hooks";
+import { formatTimestamp } from "@/utils/format";
+
 import { type RoleFormValues, useOrgRoles } from "../_logic/useOrgRoles";
 
 interface OrgRolesTabProps {
   orgId: string;
 }
 
-/**
- * OrgRolesTab lists organization-scoped roles and lets an admin create, edit
- * and delete them. System roles are flagged and cannot be deleted.
- */
 export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
   const t = useTranslations("Common");
   const tOrg = useTranslations("Organizations");
@@ -50,47 +37,20 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
     isDeleting,
   } = useOrgRoles(orgId);
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<OrgRoleMessage | null>(null);
-  const [form] = Form.useForm<RoleFormValues>();
-  const isEdit = Boolean(editing);
-
-  useEffect(() => {
-    if (!modalOpen) return;
-    if (editing) {
-      form.setFieldsValue({
-        name: editing.name,
-        description: editing.description,
-      });
-    } else {
-      form.resetFields();
-    }
-  }, [modalOpen, editing, form]);
-
-  const openCreate = () => {
-    setEditing(null);
-    setModalOpen(true);
-  };
-
-  const openEdit = (role: OrgRoleMessage) => {
-    setEditing(role);
-    setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-    setEditing(null);
-  };
-
-  const handleOk = async () => {
-    const values = await form.validateFields();
-    if (editing) {
-      await updateRole(editing.id, values);
-    } else {
-      await createRole(values);
-    }
-    closeModal();
-  };
+  const { open: modalOpen, editing, isEdit, form, openCreate, openEdit, close: closeModal, handleOk } =
+    useFormModal<RoleFormValues, OrgRoleMessage>({
+      getInitialValues: (record) => ({
+        name: record.name,
+        description: record.description,
+      }),
+      onSubmit: async (values, record) => {
+        if (record) {
+          await updateRole(record.id, values);
+        } else {
+          await createRole(values);
+        }
+      },
+    });
 
   const columns: ColumnsType<OrgRoleMessage> = [
     {
@@ -120,35 +80,19 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
       key: "createdAt",
       render: (_, record) => formatTimestamp(record.createdAt),
     },
-    {
-      title: t("Actions"),
-      key: "actions",
-      width: 160,
-      render: (_, record) => (
-        <Space size="small">
-          <Button
-            type="link"
-            size="small"
-            onClick={() => openEdit(record)}
-            disabled={record.isSystem}
-          >
-            {t("Edit")}
-          </Button>
-          <Popconfirm
-            title={tOrg("DeleteRoleConfirm")}
-            okText={t("Yes")}
-            cancelText={t("No")}
-            okButtonProps={{ danger: true, loading: isDeleting }}
-            onConfirm={() => deleteRole(record.id)}
-            disabled={record.isSystem}
-          >
-            <Button type="link" size="small" danger disabled={record.isSystem}>
-              {t("Delete")}
-            </Button>
-          </Popconfirm>
-        </Space>
-      ),
-    },
+    buildActionColumn<OrgRoleMessage>({
+      labels: { title: t("Actions"), edit: t("Edit"), delete: t("Delete") },
+      onEdit: openEdit,
+      onDelete: (record) => deleteRole(record.id),
+      deleteConfirm: {
+        title: tOrg("DeleteRoleConfirm"),
+        okText: t("Yes"),
+        cancelText: t("No"),
+      },
+      deleteLoading: isDeleting,
+      editDisabled: (record) => record.isSystem,
+      deleteDisabled: (record) => record.isSystem,
+    }),
   ];
 
   return (
@@ -159,18 +103,9 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
         </Button>
       </Flex>
 
-      {error ? (
-        <Alert
-          type="error"
-          showIcon
-          message={t("Error")}
-          description={error.message}
-          style={{ marginBottom: 16 }}
-        />
-      ) : null}
-
-      <Table<OrgRoleMessage>
+      <TableWithError<OrgRoleMessage>
         rowKey="id"
+        error={error}
         loading={isLoading}
         columns={columns}
         dataSource={roles}

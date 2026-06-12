@@ -15,6 +15,9 @@ export default defineConfig({
       "@vtuanjsorg/api-client": fileURLToPath(
         new URL("../../libs/ts/api-client/src/index.ts", import.meta.url),
       ),
+      "@vtuanjsorg/ui": fileURLToPath(
+        new URL("../../libs/ts/ui/src/index.ts", import.meta.url),
+      ),
     },
   },
   test: {

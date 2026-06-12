@@ -1,12 +1,13 @@
 "use client";
 
 import { CheckCircleOutlined, EyeOutlined, StopOutlined, UnlockOutlined } from "@ant-design/icons";
-import { Button, Popconfirm, Space, Tag } from "antd";
+import { Button, Space } from "antd";
 import type { TableProps } from "antd";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import type { UserMessage } from "@vtuanjsorg/api-client";
+import { ConfirmButton, StatusTag } from "@vtuanjsorg/ui";
 
-import { formatTimestamp } from "../_logic/format";
+import { formatTimestamp } from "@/utils/format";
 
 interface BuildColumnsArgs {
   // Method-signature form so a narrower-keyed next-intl translator is assignable.
@@ -61,9 +62,9 @@ export function buildUserColumns({
       key: "activated",
       align: "center",
       render: (activated: boolean) => (
-        <Tag color={activated ? "green" : "default"}>
+        <StatusTag tone={activated ? "success" : "default"}>
           {activated ? t("Common.Active") : t("Common.Inactive")}
-        </Tag>
+        </StatusTag>
       ),
     },
     {
@@ -72,9 +73,9 @@ export function buildUserColumns({
       key: "locked",
       align: "center",
       render: (locked: boolean) => (
-        <Tag color={locked ? "red" : "green"}>
+        <StatusTag tone={locked ? "error" : "success"}>
           {locked ? t("Users.LockedYes") : t("Users.LockedNo")}
-        </Tag>
+        </StatusTag>
       ),
     },
     {
@@ -95,47 +96,46 @@ export function buildUserColumns({
             {t("Common.View")}
           </Button>
           {!record.activated ? (
-            <Popconfirm
-              title={t("Users.ActivateConfirm")}
+            <ConfirmButton
+              size="small"
+              type="primary"
+              ghost
+              icon={<CheckCircleOutlined />}
+              disabled={actionPending}
+              confirmTitle={t("Users.ActivateConfirm")}
               okText={t("Common.Yes")}
               cancelText={t("Common.No")}
               onConfirm={() => onActivate(record.id)}
             >
-              <Button
-                size="small"
-                type="primary"
-                ghost
-                icon={<CheckCircleOutlined />}
-                disabled={actionPending}
-              >
-                {t("Users.Activate")}
-              </Button>
-            </Popconfirm>
+              {t("Users.Activate")}
+            </ConfirmButton>
           ) : null}
           {record.activated && !record.locked ? (
-            <Popconfirm
-              title={t("Users.BlockConfirm")}
+            <ConfirmButton
+              size="small"
+              danger
+              icon={<StopOutlined />}
+              disabled={actionPending}
+              confirmTitle={t("Users.BlockConfirm")}
               okText={t("Common.Yes")}
               cancelText={t("Common.No")}
-              okButtonProps={{ danger: true }}
               onConfirm={() => onBlock(record.id)}
             >
-              <Button size="small" danger icon={<StopOutlined />} disabled={actionPending}>
-                {t("Users.Block")}
-              </Button>
-            </Popconfirm>
+              {t("Users.Block")}
+            </ConfirmButton>
           ) : null}
           {record.locked ? (
-            <Popconfirm
-              title={t("Users.UnlockConfirm")}
+            <ConfirmButton
+              size="small"
+              icon={<UnlockOutlined />}
+              disabled={actionPending}
+              confirmTitle={t("Users.UnlockConfirm")}
               okText={t("Common.Yes")}
               cancelText={t("Common.No")}
               onConfirm={() => onUnlock(record.id)}
             >
-              <Button size="small" icon={<UnlockOutlined />} disabled={actionPending}>
-                {t("Users.Unlock")}
-              </Button>
-            </Popconfirm>
+              {t("Users.Unlock")}
+            </ConfirmButton>
           ) : null}
         </Space>
       ),

@@ -14,35 +14,28 @@ import {
 import {
   App,
   Button,
-  Card,
   Descriptions,
   Form,
   Input,
   Modal,
-  Popconfirm,
-  Result,
   Space,
   Spin,
   Table,
   Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useEffect, useState } from "react";
+import { ConfirmButton, ErrorResult } from "@vtuanjsorg/ui";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { PageCard } from "@/components/common";
+import { usePageMeta } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
-import { useCommon } from "@/lib/context";
+import { formatUnixSeconds } from "@/utils/format";
 
 interface CreateRoleFormValues {
   name: string;
   description: string;
-}
-
-function formatTimestamp(seconds?: bigint): string {
-  if (seconds === undefined) {
-    return "-";
-  }
-  return new Date(Number(seconds) * 1000).toLocaleString();
 }
 
 export default function RolesPage() {
@@ -50,16 +43,12 @@ export default function RolesPage() {
   const { message } = App.useApp();
   const handleError = useConnectError();
   const queryClient = useQueryClient();
-  const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [viewId, setViewId] = useState<string | null>(null);
   const [form] = Form.useForm<CreateRoleFormValues>();
 
-  useEffect(() => {
-    setSelectedMenu("/roles");
-    setBreadcrumbs([{ title: t("Nav.Roles") }]);
-  }, [setBreadcrumbs, setSelectedMenu, t]);
+  usePageMeta("roles", [{ title: t("Nav.Roles") }]);
 
   const { data, isLoading, error } = useQuery(RoleQuery.listRoles, {});
 
@@ -123,7 +112,7 @@ export default function RolesPage() {
     {
       title: t("Roles.CreatedAt"),
       key: "createdAt",
-      render: (_, role) => formatTimestamp(role.createdAt?.seconds),
+      render: (_, role) => formatUnixSeconds(role.createdAt?.seconds),
     },
     {
       title: t("Common.Actions"),
@@ -138,43 +127,34 @@ export default function RolesPage() {
           >
             {t("Common.View")}
           </Button>
-          <Popconfirm
-            title={t("Roles.DeleteConfirm")}
+          <ConfirmButton
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            loading={deleteRole.isPending}
+            confirmTitle={t("Roles.DeleteConfirm")}
             okText={t("Common.Yes")}
             cancelText={t("Common.No")}
             onConfirm={() => deleteRole.mutate({ id: role.id })}
           >
-            <Button
-              size="small"
-              danger
-              icon={<DeleteOutlined />}
-              loading={deleteRole.isPending}
-            >
-              {t("Common.Delete")}
-            </Button>
-          </Popconfirm>
+            {t("Common.Delete")}
+          </ConfirmButton>
         </Space>
       ),
     },
   ];
 
   if (error) {
-    return (
-      <Result
-        status="error"
-        title={t("Common.Error")}
-        subTitle={error.message}
-      />
-    );
+    return <ErrorResult error={error} title={t("Common.Error")} />;
   }
 
   const viewRole = viewQuery.data?.role;
 
   return (
-    <Card
+    <PageCard
       data-testid="roles-page"
       title={t("Nav.Roles")}
-      extra={
+      action={
         <Button
           type="primary"
           icon={<PlusOutlined />}
@@ -241,11 +221,11 @@ export default function RolesPage() {
               {viewRole?.description || "-"}
             </Descriptions.Item>
             <Descriptions.Item label={t("Roles.CreatedAt")}>
-              {formatTimestamp(viewRole?.createdAt?.seconds)}
+              {formatUnixSeconds(viewRole?.createdAt?.seconds)}
             </Descriptions.Item>
           </Descriptions>
         </Spin>
       </Modal>
-    </Card>
+    </PageCard>
   );
 }

@@ -6,26 +6,17 @@ import {
   type UserMessage,
 } from "@vtuanjsorg/api-client";
 import { useQuery } from "@connectrpc/connect-query";
-import {
-  Card,
-  Col,
-  Result,
-  Row,
-  Skeleton,
-  Statistic,
-  Table,
-  Tag,
-} from "antd";
+import { Card, Col, Row, Skeleton, Statistic, Table } from "antd";
 import {
   ApartmentOutlined,
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
-import { useEffect } from "react";
+import { ErrorResult, StatusTag } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
 
-import { useCommon } from "@/lib/context";
+import { usePageMeta } from "@/hooks";
 
 const RECENT_USERS_LIMIT = 5;
 
@@ -33,12 +24,8 @@ export default function DashboardPage() {
   const t = useTranslations("Dashboard");
   const tNav = useTranslations("Nav");
   const tCommon = useTranslations("Common");
-  const { setBreadcrumbs, setSelectedMenu } = useCommon();
 
-  useEffect(() => {
-    setSelectedMenu("/dashboard");
-    setBreadcrumbs([{ title: tNav("Dashboard") }]);
-  }, [setBreadcrumbs, setSelectedMenu, tNav]);
+  usePageMeta("dashboard", [{ title: tNav("Dashboard") }]);
 
   // Total users — ask for a single row and read the pagination total when the
   // backend provides it, otherwise fall back to the returned slice length.
@@ -66,10 +53,9 @@ export default function DashboardPage() {
   const hasError = usersCount.error || orgsCount.error;
   if (hasError) {
     return (
-      <Result
-        status="error"
+      <ErrorResult
+        error={usersCount.error ?? orgsCount.error}
         title={tCommon("Error")}
-        subTitle={(usersCount.error ?? orgsCount.error)?.message}
       />
     );
   }
@@ -91,11 +77,11 @@ export default function DashboardPage() {
       key: "status",
       render: (_: unknown, user) =>
         user.locked ? (
-          <Tag color="red">{tCommon("Inactive")}</Tag>
+          <StatusTag tone="error">{tCommon("Inactive")}</StatusTag>
         ) : user.activated ? (
-          <Tag color="green">{tCommon("Active")}</Tag>
+          <StatusTag tone="success">{tCommon("Active")}</StatusTag>
         ) : (
-          <Tag color="orange">{t("Pending")}</Tag>
+          <StatusTag tone="warning">{t("Pending")}</StatusTag>
         ),
     },
   ];

@@ -5,16 +5,17 @@ import type { ReactNode } from "react";
 
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
+import styles from "./styles.module.scss";
 
 const { Content } = Layout;
 
 export function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <Layout style={{ minHeight: "100vh" }}>
+    <Layout className={styles.layout}>
       <Sidebar />
       <Layout>
         <Header />
-        <Content style={{ padding: 24 }}>{children}</Content>
+        <Content className={styles.content}>{children}</Content>
       </Layout>
     </Layout>
   );
