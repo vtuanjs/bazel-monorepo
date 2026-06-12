@@ -119,10 +119,14 @@ Rules:
 
 ## Constructors
 
-- **Usecase** `command`/`query` structs are unexported. `NewCommand`/`NewQuery` return the **concrete** `*command`/`*query` (tests in the same package instantiate them directly). The `command` holds `db *database.DBPool` (the concrete pool, needed for `transaction.WithTx`); the `query` holds `db database.DB` (pool or tx) plus a `getDB(ctx)` helper, so reads pick up a context-scoped tx — see **DB and transaction plumbing**.
+- **Usecase** `command`/`query` structs are unexported. `NewCommand`/`NewQuery` return the **concrete** `*command`/`*query` (tests in the same package instantiate them directly). Both `command` and `query` hold `db database.DB` plus a `getDB(ctx)` helper so they pick up a context-scoped tx — see **DB and transaction plumbing**.
   ```go
-  type command struct{ db *database.DBPool; repo domain.OrgRepository }
-  func NewCommand(db *database.DBPool, repo domain.OrgRepository) *command { return &command{db: db, repo: repo} }
+  type command struct{ db database.DB; repo domain.OrgRepository }
+  func NewCommand(db database.DB, repo domain.OrgRepository) *command { return &command{db: db, repo: repo} }
+  func (c *command) getDB(ctx context.Context) database.DB {
+      if tx := transaction.TxFromCtx(ctx); tx != nil { return tx }
+      return c.db
+  }
 
   type query struct{ db database.DB; q orgdb.Querier }
   func NewQuery(db database.DB) *query { return &query{db: db, q: orgdb.New()} }

@@ -13,7 +13,7 @@ import (
 )
 
 type command struct {
-	db     *database.DBPool
+	db     database.DB
 	users  userdomain.UserRepository
 	tokens tokendomain.TokenRepository
 	jwt    sharedjwt.Config
@@ -21,7 +21,7 @@ type command struct {
 }
 
 func NewCommand(
-	db *database.DBPool,
+	db database.DB,
 	users userdomain.UserRepository,
 	tokens tokendomain.TokenRepository,
 	jwt sharedjwt.Config,
