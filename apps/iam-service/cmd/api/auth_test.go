@@ -108,7 +108,7 @@ func TestRoleAllowed(t *testing.T) {
 	})
 }
 
-func TestproceduleRules(t *testing.T) {
+func TestProceduleRules(t *testing.T) {
 	t.Parallel()
 
 	t.Run("auth service procedures are public", func(t *testing.T) {
