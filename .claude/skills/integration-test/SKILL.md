@@ -127,7 +127,7 @@ Leave input values as `"TODO: ..."` when the exact value is context-dependent â€
 
 ```bash
 # must be running first
-just deps && just migrate iam-service
+just deps && just migrate iam-service && just seed iam-service
 
 # run the suite
 go test -tags=integration \

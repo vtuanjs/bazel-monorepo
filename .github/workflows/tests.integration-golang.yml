@@ -52,5 +52,11 @@ jobs:
           fi
           goose -dir "$DIR" postgres "$DATABASE_URL" up
 
+      - name: Run seed
+        run: GOOSE_TABLE=goose_seed_revisions goose -dir apps/${{ matrix.app }}/sql/seed postgres "$DATABASE_URL" up
+
       - name: Integration tests
-        run: go test -tags=integration -run Suite -v ./apps/${{ matrix.app }}/...
+        run: |
+          set -o pipefail
+          go test -tags=integration -run Suite -v ./apps/${{ matrix.app }}/... 2>&1 \
+            | grep -Ev "^\?|no tests to run|testing: warning:"

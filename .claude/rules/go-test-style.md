@@ -106,6 +106,38 @@ Rules:
 - For query unit tests mocking the `Querier`, pass `gomock.Any()` for the `db` arg (pool is nil):
   `s.mockDB.EXPECT().GetOrganizationByID(ctx, gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(row, nil)`
 
+## Integration tests — seed data
+
+Integration tests run after `just migrate` + `just seed`. Seed rows are inserted **outside** the per-test transaction, so they are visible inside every test and survive the rollback.
+
+**Use seed data instead of inserting your own.** Reference seed IDs and emails directly — do not create rows inline unless the test is specifically exercising the creation path.
+
+Canonical seed identifiers (from `apps/iam-service/sql/seed/001_init.sql`):
+
+| Kind | Examples |
+|---|---|
+| Users | `alice@vtuan.js`, `bob@vtuan.js`, `internal.admin@vtuan.js` |
+| Roles | `role-org-admin`, `role-developer`, `role-org-viewer` |
+| Orgs | `org-alpha`, `org-beta`, `org-gamma` |
+
+```go
+// good — reference seed data
+func (s *UserSuite) TestGetByID_Found() {
+    out, err := s.qry.GetByID(s.Ctx, "alice@vtuan.js") // seed user
+    s.NoError(err)
+    s.Equal("Alice Johnson", out.Name)
+}
+
+// bad — inserts its own data for a read test
+func (s *UserSuite) TestGetByID_Found() {
+    _, _ = s.cmd.RegisterUser(s.Ctx, domain.CreateInput{Email: "alice@example.com", ...})
+    out, err := s.qry.GetByID(s.Ctx, ...)
+    ...
+}
+```
+
+Only insert data inline when the test exercises a **write path** (e.g. `TestRegisterUser_Success`, `TestRegisterUser_DuplicateEmail`) — those tests must own their input.
+
 ## Coverage checklist (per function)
 
 1. Error from every external call (repo/downstream)  2. Nil/not-found returns  3. Guard/early-return conditions  4. Happy create  5. Happy update  6. Transaction commit/rollback failures (where applicable)
