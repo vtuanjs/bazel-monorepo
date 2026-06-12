@@ -56,7 +56,11 @@ func main() {
 		slog.Error("failed to init telemetry", "err", err)
 		os.Exit(1)
 	}
-	defer shutdown(context.Background())
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		shutdown(ctx)
+	}()
 
 	pool, err := database.Connect(ctx, &database.Config{URL: cfg.Database.URL})
 	if err != nil {
