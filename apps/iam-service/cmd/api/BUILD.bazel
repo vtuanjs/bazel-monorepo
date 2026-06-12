@@ -60,7 +60,6 @@ go_test(
     embed = [":api_lib"],
     deps = [
         "//apps/iam-service/internal/constants",
-        "//libs/go/buf/iam/v1/iamv1connect",
         "//libs/go/jwt",
         "@com_github_golang_jwt_jwt_v5//:jwt",
         "@com_github_stretchr_testify//assert",
