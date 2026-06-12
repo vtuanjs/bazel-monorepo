@@ -23,12 +23,12 @@ import {
   Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { ConfirmButton, ErrorResult } from "@vtuanjsorg/ui";
+import { ConfirmButton, ErrorResult, Search } from "@vtuanjsorg/ui";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { PageCard } from "@/components/common";
-import { usePageMeta } from "@/hooks";
+import { usePageMeta, useListPageState } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
 
 const PAGE_SIZE = 20;
@@ -45,7 +45,8 @@ export default function OrgConfigsPage() {
   const queryClient = useQueryClient();
 
   const [orgId, setOrgId] = useState("");
-  const [page, setPage] = useState(1);
+  const { page, pageSize, onPaginationChange, resetPage } =
+    useListPageState(PAGE_SIZE);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [form] = Form.useForm<ConfigFormValues>();
@@ -58,7 +59,7 @@ export default function OrgConfigsPage() {
     OrgConfigQuery.listOrgConfigs,
     {
       orgId: orgId.trim(),
-      pagination: { page, limit: PAGE_SIZE, skip: 0, offset: "" },
+      pagination: { page, limit: pageSize, skip: 0, offset: "" },
     },
     { enabled: hasOrg },
   );
@@ -170,14 +171,12 @@ export default function OrgConfigsPage() {
         ) : null
       }
     >
-      <Input.Search
-        allowClear
-        enterButton={t("Common.Search")}
+      <Search
         placeholder={t("OrgConfigs.OrgIdPlaceholder")}
         style={{ maxWidth: 480, marginBottom: 16 }}
         onSearch={(value) => {
           setOrgId(value.trim());
-          setPage(1);
+          resetPage();
         }}
       />
 
@@ -193,10 +192,10 @@ export default function OrgConfigsPage() {
           dataSource={data?.configs ?? []}
           pagination={{
             current: page,
-            pageSize: PAGE_SIZE,
+            pageSize,
             total: data?.pagination?.total ?? 0,
             showSizeChanger: false,
-            onChange: (next) => setPage(next),
+            onChange: onPaginationChange,
           }}
         />
       )}

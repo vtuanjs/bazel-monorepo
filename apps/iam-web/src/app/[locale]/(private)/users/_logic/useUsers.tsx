@@ -14,6 +14,7 @@ import type { UserMessage } from "@vtuanjsorg/api-client";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 
+import { useListPageState } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
 
 import { buildUserColumns } from "../_ui/columns";
@@ -26,7 +27,6 @@ export interface UsersFilterState {
   locked: TriState;
 }
 
-const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 10;
 
 const EMPTY_FILTER: UsersFilterState = {
@@ -75,8 +75,8 @@ export function useUsers() {
 
   const [filterForm, setFilterForm] = useState<UsersFilterState>(EMPTY_FILTER);
   const [appliedFilter, setAppliedFilter] = useState<UsersFilterState>(EMPTY_FILTER);
-  const [page, setPage] = useState(DEFAULT_PAGE);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const { page, pageSize, setPage, setPageSize, resetPage } =
+    useListPageState(DEFAULT_PAGE_SIZE);
 
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [registerOpen, setRegisterOpen] = useState(false);
@@ -144,22 +144,22 @@ export function useUsers() {
   );
 
   const applyFilter = useCallback(() => {
-    setPage(DEFAULT_PAGE);
+    resetPage();
     setAppliedFilter(filterForm);
-  }, [filterForm]);
+  }, [filterForm, resetPage]);
 
   const resetFilter = useCallback(() => {
     setFilterForm(EMPTY_FILTER);
     setAppliedFilter(EMPTY_FILTER);
-    setPage(DEFAULT_PAGE);
-  }, []);
+    resetPage();
+  }, [resetPage]);
 
   const onTableChange = useCallback<NonNullable<TableProps<UserMessage>["onChange"]>>(
     (pagination) => {
       if (pagination.current) setPage(pagination.current);
       if (pagination.pageSize) setPageSize(pagination.pageSize);
     },
-    [],
+    [setPage, setPageSize],
   );
 
   const actionPending =

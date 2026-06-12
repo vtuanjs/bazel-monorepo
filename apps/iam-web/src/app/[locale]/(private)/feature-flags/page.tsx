@@ -31,7 +31,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { PageCard } from "@/components/common";
-import { usePageMeta } from "@/hooks";
+import { usePageMeta, useListPageState } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
 
 const PAGE_SIZE = 20;
@@ -48,7 +48,7 @@ export default function FeatureFlagsPage() {
   const handleError = useConnectError();
   const queryClient = useQueryClient();
 
-  const [page, setPage] = useState(1);
+  const { page, pageSize, onPaginationChange } = useListPageState(PAGE_SIZE);
   const [editing, setEditing] = useState<FeatureFlagMessage | null>(null);
   const [orgTarget, setOrgTarget] = useState<FeatureFlagMessage | null>(null);
   const [orgsToAdd, setOrgsToAdd] = useState<string[]>([]);
@@ -57,7 +57,7 @@ export default function FeatureFlagsPage() {
   usePageMeta("feature-flags", [{ title: t("Nav.FeatureFlags") }]);
 
   const { data, isLoading, error } = useQuery(FeatureFlagQuery.listFeatureFlags, {
-    pagination: { page, limit: PAGE_SIZE, skip: 0, offset: "" },
+    pagination: { page, limit: pageSize, skip: 0, offset: "" },
   });
 
   const invalidateList = () =>
@@ -218,10 +218,10 @@ export default function FeatureFlagsPage() {
         dataSource={data?.featureFlags ?? []}
         pagination={{
           current: page,
-          pageSize: PAGE_SIZE,
+          pageSize,
           total: data?.pagination?.total ?? 0,
           showSizeChanger: false,
-          onChange: (next) => setPage(next),
+          onChange: onPaginationChange,
         }}
       />
 

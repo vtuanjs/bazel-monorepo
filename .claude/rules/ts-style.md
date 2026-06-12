@@ -31,7 +31,7 @@ Routes live under `src/app/[locale]/(public|private)/<feature>/`. Per feature:
 <feature>/
   page.tsx                  # thin "use client" shell → one hook → JSX
   _logic/use<Feature>.ts(x) # the cohesive hook: queries, mutations, handlers, UI state (.tsx only if it renders JSX)
-  _logic/format.ts          # pure formatters
+  _logic/format.ts          # feature-only pure formatters (shared ones live in @/utils)
   _ui/columns.tsx, *.tsx    # presentational pieces (tables, modals, drawers)
   [id]/page.tsx             # detail page; unwrap async params with React 19 `use(params)`
 ```
@@ -64,7 +64,7 @@ queryClient.invalidateQueries({
 
 ## UI, errors, navigation, i18n
 
-- **UI is Ant Design 5.** `@vtuanjsorg/ui` is a thin shared lib (e.g. `Button`), not a full design system — don't assume components beyond what it exports. No Tailwind/CSS-modules unless genuinely needed.
+- **UI is Ant Design 5**, with `@vtuanjsorg/ui` the shared design system on top: primitives (`StatusTag`, `ConfirmButton`, `ErrorResult`, `Loader`, `Search`), the `cn()` classname helper, and `baseTheme` + design tokens. Reach for these before hand-rolling. App-specific reusable pieces live in `@/components/common` (components) and `@/hooks` (hooks) — see the app's `CLAUDE.md` "Design system". Custom styling uses **SCSS modules** (`*.module.scss`) keyed off the token CSS variables; no Tailwind.
 - **Messages/modals**: use `App.useApp()` (`const { message } = App.useApp()`), never the static `message.*` API.
 - **Errors**: handle ConnectRPC errors with `useConnectError()` (`@/lib/connect-error`) — it produces a clean message and handles auth redirects. Wire it as the mutation `onError`.
 - **Navigation**: import `Link`/`useRouter`/`usePathname`/`redirect` from `@/navigation` (locale-aware), **not** `next/navigation`.
