@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from "@playwright/test";
 
 /**
- * Shared e2e fixtures for iam-web.
+ * Shared browser-test fixtures for iam-web.
  *
  * - `stubConnect()`  — intercept a Connect-RPC method with a canned response.
  * - `mintToken()`    — forge a JWT the app's `isAuthenticated()` accepts.

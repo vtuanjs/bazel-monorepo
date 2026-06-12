@@ -16,8 +16,8 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# Playwright e2e (reports, traces, screenshots)
-**/e2e/.report/
+# Playwright browser tests (reports, traces, screenshots)
+**/browser-tests/.report/
 **/test-results/
 **/playwright-report/
 

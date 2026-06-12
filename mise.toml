@@ -22,3 +22,7 @@ kind = "0.27.0"
 kubectl = "1.32.4"
 sqlc = "1.31.1"
 "go:go.uber.org/mock/mockgen" = "0.6.0"
+
+[tasks.setup-e2e]
+description = "Install Playwright browsers for just e2e (run once after pnpm install)"
+run = "cd apps/iam-web && pnpm exec playwright install chromium"

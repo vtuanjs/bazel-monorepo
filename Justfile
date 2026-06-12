@@ -62,7 +62,7 @@ test APP:
     bazel test //apps/{{APP}}/...
     just coverage {{APP}}
 
-# ─── Browser e2e (apps/iam-web — runs outside Bazel; see apps/iam-web/e2e/README.md) ───
+# ─── Browser tests (apps/iam-web — runs outside Bazel; see apps/iam-web/browser-tests/README.md) ───
 
 # Run the Playwright browser suite (auto-starts the dev server). Optional name filter.
 # Usage: just e2e | just e2e smoke | just e2e users
@@ -75,7 +75,7 @@ e2e-ui:
 
 # Open the last HTML report
 e2e-report:
-    cd apps/iam-web && pnpm exec playwright show-report e2e/.report/html
+    cd apps/iam-web && pnpm exec playwright show-report browser-tests/.report/html
 
 # Run integration tests against a real DB (requires: just deps)
 # Usage: just integration-test iam-service

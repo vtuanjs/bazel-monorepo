@@ -15,7 +15,7 @@ Frontend is `apps/<domain>-web` (Next.js 15 App Router, React 19) + shared libs 
 | Typecheck | `cd apps/<domain>-web && pnpm typecheck` (`tsc --noEmit`) |
 | Lint | `cd apps/<domain>-web && pnpm lint` (`next lint`) — no separate eslint/prettier/biome config |
 | Dev (HMR) | `just dev <domain>-web` |
-| e2e | `just` Playwright recipes — runs **outside** Bazel (see `apps/<domain>-web/e2e/README.md`); prefer the `browser-test` skill |
+| Browser tests | `just` Playwright recipes — runs **outside** Bazel (see `apps/<domain>-web/browser-tests/README.md`); prefer the `browser-test` skill |
 
 TS strict mode is on via `tsconfig.base.json`; `apps/<domain>-web/tsconfig.json` intentionally relaxes `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` to `false`. Path aliases: `@/*` → `apps/<domain>-web/src/*`, `@vtuanjsorg/*` → `libs/ts/*/src`.
 

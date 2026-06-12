@@ -5,24 +5,24 @@ const PORT = 3008;
 const BASE_URL = `http://localhost:${PORT}`;
 
 /**
- * Playwright e2e config for apps/iam-web.
+ * Playwright browser-test config for apps/iam-web.
  *
  * Runs OUTSIDE Bazel (browser binaries aren't hermetic-friendly; same precedent
  * as deployments/). Invoke via `just e2e` from the repo root.
  *
  * The default tier is STUBBED: specs intercept Connect-RPC calls with
- * `stubConnect()` (see e2e/fixtures.ts), so no backend is required and runs are
+ * `stubConnect()` (see browser-tests/fixtures.ts), so no backend is required and runs are
  * deterministic. A real-backend tier (`@integration` tag) is documented in
- * e2e/README.md for when higher fidelity is needed.
+ * browser-tests/README.md for when higher fidelity is needed.
  *
- * Artifacts the agent reads on failure all land under e2e/.report/ (gitignored):
+ * Artifacts the agent reads on failure all land under browser-tests/.report/ (gitignored):
  *   results.json  — machine-readable verdict (status + error per test)
  *   html/         — human report
  *   artifacts/    — traces (retain-on-failure) + screenshots (only-on-failure)
  */
 export default defineConfig({
-  testDir: "./e2e/specs",
-  outputDir: "./e2e/.report/artifacts",
+  testDir: "./browser-tests/specs",
+  outputDir: "./browser-tests/.report/artifacts",
 
   // Next dev compiles routes on first hit; keep it serial so parallel workers
   // don't each trigger a cold compile and time out. Bump once routes are warm.
@@ -36,8 +36,8 @@ export default defineConfig({
 
   reporter: [
     ["list"],
-    ["json", { outputFile: "e2e/.report/results.json" }],
-    ["html", { outputFolder: "e2e/.report/html", open: "never" }],
+    ["json", { outputFile: "browser-tests/.report/results.json" }],
+    ["html", { outputFolder: "browser-tests/.report/html", open: "never" }],
   ],
 
   use: {

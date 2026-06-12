@@ -1,6 +1,6 @@
-# iam-web browser e2e
+# iam-web browser tests
 
-Playwright e2e tests that let the agent (or you) drive the real app in a browser
+Playwright browser tests that let the agent (or you) drive the real app in a browser
 and get a machine-readable pass/fail signal. This is the UI analog of the Go
 `integration-test` skill, and the engine behind the frontend `verify` loop.
 
@@ -60,12 +60,12 @@ the login fixture can use real credentials instead of a minted token.
 ## Self-heal loop (what the agent does)
 
 1. Change app code → `just e2e <spec>`.
-2. On failure, read `e2e/.report/results.json` for the failing test + assertion.
-3. Pull the failure bundle from `e2e/.report/artifacts/`: `browser-errors.txt`
+2. On failure, read `browser-tests/.report/results.json` for the failing test + assertion.
+3. Pull the failure bundle from `browser-tests/.report/artifacts/`: `browser-errors.txt`
    (console + failed RPCs), the screenshot, and the trace (`retain-on-failure`).
 4. Localize → fix → re-run focused → then the full suite → green.
 
-## Artifacts (gitignored, under `e2e/.report/`)
+## Artifacts (gitignored, under `browser-tests/.report/`)
 
 | Path | What |
 |---|---|
