@@ -1,0 +1,56 @@
+name: tests.integration-golang
+run-name: "Integration tests — Go services"
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # 02:00 UTC daily
+  workflow_dispatch:
+
+jobs:
+  test-integration:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: iam-service
+            db: iam
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: ${{ matrix.db }}
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:dev@localhost:5432/${{ matrix.db }}?sslmode=disable
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: jdx/mise-action@dba19683ed58901619b14f395a24841710cb4925 # v4.1.0
+        with:
+          mise_toml: |
+            [tools]
+            go = "1.25.10"
+            "go:github.com/pressly/goose/v3/cmd/goose" = "3.27.1"
+
+      - name: Run migrations
+        run: |
+          if [[ -d apps/${{ matrix.app }}/sql/migration ]]; then
+            DIR=apps/${{ matrix.app }}/sql/migration
+          else
+            DIR=apps/${{ matrix.app }}/migrations
+          fi
+          goose -dir "$DIR" postgres "$DATABASE_URL" up
+
+      - name: Integration tests
+        run: go test -tags=integration -run Suite -v ./apps/${{ matrix.app }}/...
