@@ -88,7 +88,8 @@ integration-test APP MODULE="":
     if [[ -n "{{MODULE}}" ]]; then
         go test -tags=integration -run Suite -v ./apps/{{APP}}/internal/modules/{{MODULE}}/usecase/...
     else
-        go test -tags=integration -run Suite -v ./apps/{{APP}}/...
+        pkgs=$(find ./apps/{{APP}}/internal/modules -type d -name usecase | sed 's|$|/...|' | tr '\n' ' ')
+        go test -tags=integration -run Suite -v $pkgs
     fi
 
 # Run with hot reload — rebuilds on file changes

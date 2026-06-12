@@ -58,5 +58,6 @@ jobs:
       - name: Integration tests
         run: |
           set -o pipefail
-          go test -tags=integration -run Suite -v ./apps/${{ matrix.app }}/... 2>&1 \
+          pkgs=$(find ./apps/${{ matrix.app }}/internal/modules -type d -name usecase | sed 's|$|/...|' | tr '\n' ' ')
+          go test -tags=integration -run Suite -v $pkgs 2>&1 \
             | grep -Ev "^\?|no tests to run|testing: warning:"
