@@ -11,7 +11,7 @@ import (
 
 func (q *query) GetCurrentUser(ctx context.Context) (*domain.UserOutput, error) {
 	userID := cserver.UserIDFromCtx(ctx)
-	row, err := q.q.GetUserByID(ctx, q.db, userdb.GetUserByIDParams{ID: userID})
+	row, err := q.q.GetUserByID(ctx, q.getDB(ctx), userdb.GetUserByIDParams{ID: userID})
 	if err != nil {
 		return nil, err
 	}
@@ -22,7 +22,7 @@ func (q *query) GetCurrentUser(ctx context.Context) (*domain.UserOutput, error) 
 }
 
 func (q *query) GetByID(ctx context.Context, id string) (*domain.UserOutput, error) {
-	row, err := q.q.GetUserByID(ctx, q.db, userdb.GetUserByIDParams{ID: id})
+	row, err := q.q.GetUserByID(ctx, q.getDB(ctx), userdb.GetUserByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}

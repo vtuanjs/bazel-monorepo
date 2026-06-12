@@ -9,7 +9,7 @@ import (
 )
 
 func (q *query) GetOrgRole(ctx context.Context, _, roleID string) (*domain.OrgRole, error) {
-	row, err := q.querier.GetOrgRoleByID(ctx, q.db, orgdb.GetOrgRoleByIDParams{ID: roleID})
+	row, err := q.querier.GetOrgRoleByID(ctx, q.getDB(ctx), orgdb.GetOrgRoleByIDParams{ID: roleID})
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
@@ -11,15 +12,15 @@ import (
 )
 
 type tokenRepo struct {
-	db tokendb.DBTX
+	db database.DB
 	q  tokendb.Querier
 }
 
-func NewPostgres(db tokendb.DBTX) domain.TokenRepository {
+func NewPostgres(db database.DB) domain.TokenRepository {
 	return &tokenRepo{db: db, q: tokendb.New()}
 }
 
-func (r *tokenRepo) getDB(ctx context.Context) tokendb.DBTX {
+func (r *tokenRepo) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

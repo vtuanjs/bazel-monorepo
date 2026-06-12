@@ -8,5 +8,5 @@ import (
 
 // GetFeatureFlagOrgIDs returns the list of org IDs explicitly enabled for the given feature flag.
 func (q *query) GetFeatureFlagOrgIDs(ctx context.Context, featureFlagID string) ([]string, error) {
-	return q.q.ListOrgsByFlagID(ctx, q.db, ffdb.ListOrgsByFlagIDParams{FeatureFlagID: featureFlagID})
+	return q.q.ListOrgsByFlagID(ctx, q.getDB(ctx), ffdb.ListOrgsByFlagIDParams{FeatureFlagID: featureFlagID})
 }

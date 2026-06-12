@@ -1,4 +1,4 @@
-import type { UnaryRequest } from "@connectrpc/connect";
+import type { UnaryRequest, UnaryResponse } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setToken } from "./auth";
@@ -59,7 +59,8 @@ describe("loggingInterceptor", () => {
   it("passes the response through and logs a success line", async () => {
     const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
     const req = makeRequest();
-    const response = { ok: true };
+    // Stand-in for a Connect response; the test only needs reference identity.
+    const response = { ok: true } as unknown as UnaryResponse;
 
     const res = await loggingInterceptor(vi.fn(async () => response))(req);
 

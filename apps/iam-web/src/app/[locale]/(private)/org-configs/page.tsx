@@ -168,6 +168,7 @@ export default function OrgConfigsPage() {
 
   return (
     <Card
+      data-testid="org-configs-page"
       title={t("Nav.OrgConfigs")}
       extra={
         hasOrg ? (

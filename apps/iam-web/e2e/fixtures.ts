@@ -1,0 +1,109 @@
+import { test as base, expect, type Page } from "@playwright/test";
+
+/**
+ * Shared e2e fixtures for iam-web.
+ *
+ * - `stubConnect()`  — intercept a Connect-RPC method with a canned response.
+ * - `mintToken()`    — forge a JWT the app's `isAuthenticated()` accepts.
+ * - `authedPage`     — a page that is already logged in (token in localStorage
+ *                      before any app script runs).
+ * - console/page/network errors are captured and attached to the report when a
+ *   test fails (auto fixture) — this is the signal the agent reads to debug.
+ */
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers": "*",
+};
+
+/**
+ * stubConnect fulfills a Connect-RPC unary call with `body` as proto3-JSON.
+ *
+ * `methodPath` is the wire path WITHOUT the leading slash, e.g.
+ *   "iam.v1.AuthService/Login"  ·  "iam.v1.UserService/ListUsers"
+ *
+ * The `** /` prefix matches whatever origin NEXT_PUBLIC_API_URL points at, and
+ * the OPTIONS branch + CORS headers keep it working cross-origin too.
+ * Connect unary success = HTTP 200, application/json, the response message JSON.
+ */
+export async function stubConnect(
+  page: Page,
+  methodPath: string,
+  body: unknown = {},
+): Promise<void> {
+  await page.route(`**/${methodPath}`, async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: CORS_HEADERS,
+      body: JSON.stringify(body),
+    });
+  });
+}
+
+/** base64url-encode a JSON object (no padding), as JWT segments require. */
+function base64url(value: object): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+/**
+ * mintToken forges an unsigned JWT with a future `exp`. The frontend never
+ * verifies the signature — `isAuthenticated()` (src/lib/auth.ts) only decodes
+ * the `exp` claim — so this is enough to satisfy the private-route guard.
+ */
+export function mintToken(ttlSeconds = 3600): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64url({ alg: "none", typ: "JWT" });
+  const payload = base64url({ sub: "e2e", exp: now + ttlSeconds, iat: now });
+  return `${header}.${payload}.e2e-signature`;
+}
+
+type Fixtures = {
+  /** Collected browser-side errors; attached to the report only on failure. */
+  browserErrors: string[];
+  /** A page pre-authenticated with a valid token in localStorage. */
+  authedPage: Page;
+};
+
+export const test = base.extend<Fixtures>({
+  browserErrors: [
+    async ({ page }, use, testInfo) => {
+      const errors: string[] = [];
+      page.on("console", (msg) => {
+        if (msg.type() === "error") errors.push(`[console.error] ${msg.text()}`);
+      });
+      page.on("pageerror", (err) => errors.push(`[pageerror] ${err.message}`));
+      page.on("requestfailed", (req) => {
+        errors.push(
+          `[requestfailed] ${req.method()} ${req.url()} — ${req.failure()?.errorText ?? "?"}`,
+        );
+      });
+
+      await use(errors);
+
+      if (testInfo.status !== testInfo.expectedStatus && errors.length > 0) {
+        await testInfo.attach("browser-errors.txt", {
+          body: errors.join("\n"),
+          contentType: "text/plain",
+        });
+      }
+    },
+    { auto: true },
+  ],
+
+  authedPage: async ({ page }, use) => {
+    // addInitScript runs before any page script on every navigation, so the
+    // token is present when the guard's effect first checks isAuthenticated().
+    await page.addInitScript((token) => {
+      window.localStorage.setItem("iam_token", token as string);
+    }, mintToken());
+    await use(page);
+  },
+});
+
+export { expect };

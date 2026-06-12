@@ -1,0 +1,21 @@
+import { expect, stubConnect, test } from "../fixtures";
+
+test.describe("roles", () => {
+  test("renders the roles list page", async ({ authedPage }) => {
+    await stubConnect(authedPage, "iam.v1.RoleService/ListRoles", {});
+
+    await authedPage.goto("/en/roles");
+
+    await expect(authedPage.getByTestId("roles-page")).toBeVisible();
+    await expect(authedPage.getByRole("table")).toBeVisible();
+  });
+
+  test("opens the create-role modal", async ({ authedPage }) => {
+    await stubConnect(authedPage, "iam.v1.RoleService/ListRoles", {});
+
+    await authedPage.goto("/en/roles");
+    await authedPage.getByTestId("roles-create-button").click();
+
+    await expect(authedPage.getByRole("dialog")).toBeVisible();
+  });
+});

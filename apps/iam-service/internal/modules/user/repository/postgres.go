@@ -15,15 +15,15 @@ import (
 )
 
 type userRepo struct {
-	db userdb.DBTX
+	db database.DB
 	q  userdb.Querier
 }
 
-func NewPostgres(db userdb.DBTX) domain.UserRepository {
+func NewPostgres(db database.DB) domain.UserRepository {
 	return &userRepo{db: db, q: userdb.New()}
 }
 
-func (r *userRepo) getDB(ctx context.Context) userdb.DBTX {
+func (r *userRepo) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

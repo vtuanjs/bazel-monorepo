@@ -1,0 +1,27 @@
+import { expect, stubConnect, test } from "../fixtures";
+
+/**
+ * Private-page test template: start already authenticated (`authedPage`), stub
+ * the RPCs the page fires, then assert it renders past the guard.
+ *
+ * Copy this shape for users / organizations / roles / feature-flags / org-configs:
+ * stub that page's list RPC, navigate, assert its content.
+ */
+test("renders the dashboard for an authenticated session", async ({
+  authedPage,
+}) => {
+  await stubConnect(authedPage, "iam.v1.UserService/ListUsers", {});
+  await stubConnect(authedPage, "iam.v1.OrganizationService/ListOrganizations", {});
+
+  await authedPage.goto("/en/dashboard");
+
+  // Past the guard: on the dashboard URL with no login form in sight.
+  await expect(authedPage).toHaveURL(/\/dashboard/);
+  await expect(
+    authedPage.locator('input[autocomplete="username"]'),
+  ).toHaveCount(0);
+  // The page shell rendered (its <h1> title); locale-agnostic via role.
+  await expect(
+    authedPage.getByRole("heading", { level: 1 }).first(),
+  ).toBeVisible();
+});

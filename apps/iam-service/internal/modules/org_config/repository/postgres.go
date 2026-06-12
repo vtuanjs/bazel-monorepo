@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
@@ -11,15 +12,15 @@ import (
 )
 
 type ocRepo struct {
-	db ocdb.DBTX
+	db database.DB
 	q  ocdb.Querier
 }
 
-func NewPostgres(db ocdb.DBTX) domain.OrgConfigRepository {
+func NewPostgres(db database.DB) domain.OrgConfigRepository {
 	return &ocRepo{db: db, q: ocdb.New()}
 }
 
-func (r *ocRepo) getDB(ctx context.Context) ocdb.DBTX {
+func (r *ocRepo) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

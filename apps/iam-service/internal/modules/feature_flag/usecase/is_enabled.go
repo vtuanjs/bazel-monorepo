@@ -23,7 +23,7 @@ func hashOrg(featureFlagID, orgID string) uint32 {
 //  5. org_percentage > 0 → deterministic hash rollout
 //  6. Default → false
 func (q *query) IsFeatureEnabled(ctx context.Context, name string, orgID string) (bool, error) {
-	row, err := q.q.GetFeatureFlagByName(ctx, q.db, ffdb.GetFeatureFlagByNameParams{Name: name})
+	row, err := q.q.GetFeatureFlagByName(ctx, q.getDB(ctx), ffdb.GetFeatureFlagByNameParams{Name: name})
 	if err != nil {
 		return false, err
 	}
@@ -37,7 +37,7 @@ func (q *query) IsFeatureEnabled(ctx context.Context, name string, orgID string)
 	if !flag.Enabled {
 		return false, nil
 	}
-	exists, err := q.q.ExistsFeatureFlagOrg(ctx, q.db, ffdb.ExistsFeatureFlagOrgParams{
+	exists, err := q.q.ExistsFeatureFlagOrg(ctx, q.getDB(ctx), ffdb.ExistsFeatureFlagOrgParams{
 		FeatureFlagID: flag.ID,
 		OrgID:         orgID,
 	})

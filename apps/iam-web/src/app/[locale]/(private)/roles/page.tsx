@@ -172,12 +172,14 @@ export default function RolesPage() {
 
   return (
     <Card
+      data-testid="roles-page"
       title={t("Nav.Roles")}
       extra={
         <Button
           type="primary"
           icon={<PlusOutlined />}
           onClick={() => setCreateOpen(true)}
+          data-testid="roles-create-button"
         >
           {t("Roles.CreateRole")}
         </Button>

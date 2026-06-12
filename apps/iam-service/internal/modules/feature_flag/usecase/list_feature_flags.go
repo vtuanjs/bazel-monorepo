@@ -12,14 +12,14 @@ func (q *query) ListFeatureFlags(ctx context.Context, input domain.ListFeatureFl
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := q.q.ListFeatureFlags(ctx, q.db, ffdb.ListFeatureFlagsParams{
+	rows, err := q.q.ListFeatureFlags(ctx, q.getDB(ctx), ffdb.ListFeatureFlagsParams{
 		Limit:  limit,
 		Offset: int32(input.Skip),
 	})
 	if err != nil {
 		return nil, err
 	}
-	total, err := q.q.CountFeatureFlags(ctx, q.db)
+	total, err := q.q.CountFeatureFlags(ctx, q.getDB(ctx))
 	if err != nil {
 		return nil, err
 	}

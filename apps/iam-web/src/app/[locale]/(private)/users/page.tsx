@@ -62,9 +62,15 @@ export default function UsersPage() {
   return (
     <>
       <Card
+        data-testid="users-page"
         title={t("Nav.Users")}
         extra={
-          <Button type="primary" icon={<PlusOutlined />} onClick={openRegister}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={openRegister}
+            data-testid="users-register-button"
+          >
             {t("Users.RegisterUser")}
           </Button>
         }

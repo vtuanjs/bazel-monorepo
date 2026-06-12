@@ -1,0 +1,71 @@
+---
+paths: ["**/*.ts", "**/*.tsx"]
+---
+
+# TypeScript / React Style
+
+Frontend is `apps/<domain>-web` (Next.js 15 App Router, React 19) + shared libs `libs/ts/{ui,api-client,iam-sdk}`.
+
+## Build & checks — always via Bazel
+
+| Task | Command |
+|---|---|
+| Build | `bazel build //apps/<domain>-web/...` (or `just build web`) — **never** `next build`/`pnpm build` |
+| Unit/component test | `bazel test //apps/<domain>-web/...` (Vitest, jsdom) |
+| Typecheck | `cd apps/<domain>-web && pnpm typecheck` (`tsc --noEmit`) |
+| Lint | `cd apps/<domain>-web && pnpm lint` (`next lint`) — no separate eslint/prettier/biome config |
+| Dev (HMR) | `just dev <domain>-web` |
+| e2e | `just` Playwright recipes — runs **outside** Bazel (see `apps/<domain>-web/e2e/README.md`); prefer the `browser-test` skill |
+
+TS strict mode is on via `tsconfig.base.json`; `apps/<domain>-web/tsconfig.json` intentionally relaxes `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` to `false`. Path aliases: `@/*` → `apps/<domain>-web/src/*`, `@vtuanjsorg/*` → `libs/ts/*/src`.
+
+## Generated — never hand-edit
+
+`libs/ts/api-client/src/gen/**` (`*_pb.ts` message types, `*_connectquery.ts` service descriptors) is committed proto output. Regenerate with `just proto` after editing `.proto` (see `proto-style.md`). Gazelle owns `BUILD.bazel` — run `bazel run //:gazelle` after import changes; never hand-edit them.
+
+## Feature folder layout (App Router)
+
+Routes live under `src/app/[locale]/(public|private)/<feature>/`. Per feature:
+
+```
+<feature>/
+  page.tsx                  # thin "use client" shell → one hook → JSX
+  _logic/use<Feature>.ts(x) # the cohesive hook: queries, mutations, handlers, UI state (.tsx only if it renders JSX)
+  _logic/format.ts          # pure formatters
+  _ui/columns.tsx, *.tsx    # presentational pieces (tables, modals, drawers)
+  [id]/page.tsx             # detail page; unwrap async params with React 19 `use(params)`
+```
+
+- One cohesive `use<Feature>` hook per feature owns connect-query calls, mutations, column defs, and modal/dialog state; it returns a flat object the page spreads into JSX. Keep `_ui/` components presentational. Prefer extracting table columns to `_ui/columns.tsx` (some older pages still build them inline — follow the extracted pattern).
+
+## Naming & exports
+
+- **Components**: PascalCase files (`RegisterUserModal.tsx`), `export function` declarations (named export, not arrow, not default).
+- **Hooks**: camelCase files (`useUsers.tsx` / `useOrgRoles.ts` — `.tsx` only when the hook renders JSX), named `export function useX()`.
+- **Next pages/layouts**: `export default function`.
+- Folder names `_logic` / `_ui` are literal.
+
+## Data fetching — ConnectRPC via connect-query
+
+Call the backend through `@vtuanjsorg/api-client` service namespaces + `@connectrpc/connect-query` hooks. Never hand-roll fetch/axios.
+
+```ts
+import { UserQuery } from "@vtuanjsorg/api-client";
+import type { UserMessage } from "@vtuanjsorg/api-client";
+import { useQuery, useMutation, createConnectQueryKey } from "@connectrpc/connect-query";
+
+const list = useQuery(UserQuery.listUsers, { filter, pagination });
+const activate = useMutation(UserQuery.activateUser, { onSuccess, onError: handleError });
+// Invalidate all filter variants with a partial key:
+queryClient.invalidateQueries({
+  queryKey: createConnectQueryKey({ schema: UserQuery.listUsers, transport, cardinality: "finite" }),
+});
+```
+
+## UI, errors, navigation, i18n
+
+- **UI is Ant Design 5.** `@vtuanjsorg/ui` is a thin shared lib (e.g. `Button`), not a full design system — don't assume components beyond what it exports. No Tailwind/CSS-modules unless genuinely needed.
+- **Messages/modals**: use `App.useApp()` (`const { message } = App.useApp()`), never the static `message.*` API.
+- **Errors**: handle ConnectRPC errors with `useConnectError()` (`@/lib/connect-error`) — it produces a clean message and handles auth redirects. Wire it as the mutation `onError`.
+- **Navigation**: import `Link`/`useRouter`/`usePathname`/`redirect` from `@/navigation` (locale-aware), **not** `next/navigation`.
+- **i18n**: next-intl with `[locale]` segment (`vi` default, no prefix; `en` prefixed). Use namespaced keys (`t("Users.RegisterSuccess")`).

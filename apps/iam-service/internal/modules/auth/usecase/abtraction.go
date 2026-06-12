@@ -29,7 +29,7 @@ func NewCommand(
 	return &command{db: db, users: users, tokens: tokens, jwt: jwt, orgq: orgdb.New()}
 }
 
-func (c *command) getDB(ctx context.Context) orgdb.DBTX {
+func (c *command) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

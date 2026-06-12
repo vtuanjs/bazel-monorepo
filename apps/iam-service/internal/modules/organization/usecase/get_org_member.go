@@ -9,7 +9,7 @@ import (
 )
 
 func (q *query) GetOrgMember(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
-	row, err := q.querier.GetOrgMemberByID(ctx, q.db, orgdb.GetOrgMemberByIDParams{ID: memberID, OrgID: orgID})
+	row, err := q.querier.GetOrgMemberByID(ctx, q.getDB(ctx), orgdb.GetOrgMemberByIDParams{ID: memberID, OrgID: orgID})
 	if err != nil {
 		return nil, err
 	}

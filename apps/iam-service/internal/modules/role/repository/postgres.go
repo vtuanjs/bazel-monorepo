@@ -14,15 +14,15 @@ import (
 )
 
 type roleRepo struct {
-	db roledb.DBTX
+	db database.DB
 	q  roledb.Querier
 }
 
-func NewPostgres(db roledb.DBTX) domain.RoleRepository {
+func NewPostgres(db database.DB) domain.RoleRepository {
 	return &roleRepo{db: db, q: roledb.New()}
 }
 
-func (r *roleRepo) getDB(ctx context.Context) roledb.DBTX {
+func (r *roleRepo) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

@@ -16,6 +16,11 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# Playwright e2e (reports, traces, screenshots)
+**/e2e/.report/
+**/test-results/
+**/playwright-report/
+
 # Terraform / Terragrunt
 .terraform/
 .terragrunt-cache/

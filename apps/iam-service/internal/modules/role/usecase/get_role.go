@@ -9,7 +9,7 @@ import (
 )
 
 func (q *query) GetByID(ctx context.Context, id string) (*domain.RoleOutput, error) {
-	row, err := q.q.GetRoleByID(ctx, q.db, roledb.GetRoleByIDParams{ID: id})
+	row, err := q.q.GetRoleByID(ctx, q.getDB(ctx), roledb.GetRoleByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}

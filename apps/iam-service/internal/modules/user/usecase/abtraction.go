@@ -1,7 +1,10 @@
 package usecase
 
 import (
+	"context"
+
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
@@ -17,10 +20,17 @@ func NewCommand(db *database.DBPool, users domain.UserRepository) *command {
 }
 
 type query struct {
-	db *database.DBPool
+	db database.DB
 	q  userdb.Querier
 }
 
-func NewQuery(db *database.DBPool) *query {
+func NewQuery(db database.DB) *query {
 	return &query{db: db, q: userdb.New()}
+}
+
+func (q *query) getDB(ctx context.Context) database.DB {
+	if tx := transaction.TxFromCtx(ctx); tx != nil {
+		return tx
+	}
+	return q.db
 }

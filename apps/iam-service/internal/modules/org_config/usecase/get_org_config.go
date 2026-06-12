@@ -9,7 +9,7 @@ import (
 )
 
 func (q *query) GetOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
-	row, err := q.q.GetOrgConfigByKeyName(ctx, q.db, ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: key})
+	row, err := q.q.GetOrgConfigByKeyName(ctx, q.getDB(ctx), ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: key})
 	if err != nil {
 		return nil, err
 	}

@@ -220,7 +220,7 @@ export default function FeatureFlagsPage() {
   }
 
   return (
-    <Card title={t("Nav.FeatureFlags")}>
+    <Card title={t("Nav.FeatureFlags")} data-testid="feature-flags-page">
       <Table<FeatureFlagMessage>
         rowKey="id"
         loading={isLoading}

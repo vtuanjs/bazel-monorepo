@@ -12,7 +12,7 @@ func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersI
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := q.querier.ListOrgMembers(ctx, q.db, orgdb.ListOrgMembersParams{
+	rows, err := q.querier.ListOrgMembers(ctx, q.getDB(ctx), orgdb.ListOrgMembersParams{
 		OrgID:  input.OrgID,
 		Limit:  limit,
 		Offset: int32(input.Skip),
@@ -20,7 +20,7 @@ func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersI
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := q.querier.CountOrgMembers(ctx, q.db, orgdb.CountOrgMembersParams{OrgID: input.OrgID})
+	total, err := q.querier.CountOrgMembers(ctx, q.getDB(ctx), orgdb.CountOrgMembersParams{OrgID: input.OrgID})
 	if err != nil {
 		return nil, 0, err
 	}

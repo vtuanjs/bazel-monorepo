@@ -72,8 +72,22 @@ func (s *FeatureFlagSuite) TestUpdateFeatureFlag_NotFound() {
 	s.True(errs.IsNotFoundError(err))
 }
 
-func (s *FeatureFlagSuite) TestListFeatureFlags_ReturnsNoError() {
-	_, err := s.qry.ListFeatureFlags(s.Ctx, domain.ListFeatureFlagsInput{Limit: 10})
+func (s *FeatureFlagSuite) TestGetFeatureFlag_ReturnsUpdatedFlag() {
+	// arrange — update the seeded flag through the command path (into the per-test tx)
+	_, err := s.cmd.UpdateFeatureFlag(s.Ctx, domain.UpdateFeatureFlagInput{
+		ID:            s.flagID,
+		Description:   "read-after-write",
+		Enabled:       true,
+		OrgPercentage: 25,
+	})
+	s.Require().NoError(err)
 
+	// act — read it back through the query path (same tx)
+	out, err := s.qry.GetFeatureFlag(s.Ctx, s.flagID)
+
+	// assert — the query observes the command's uncommitted write
 	s.NoError(err)
+	s.Equal(s.flagID, out.ID)
+	s.True(out.Enabled)
+	s.Equal(int16(25), out.OrgPercentage)
 }

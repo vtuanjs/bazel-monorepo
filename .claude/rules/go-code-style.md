@@ -31,12 +31,12 @@ Every interface file needs this directive after `package`:
 ## Function parameters
 
 - Max 3 business params (excluding `ctx`/`db`). More → group into an input struct.
-- `ctx context.Context` first; `db DBTX` second (if present).
+- `ctx context.Context` first; `db database.DB` second (if present).
 - Only inputs get wrapped — simple scalar outputs don't.
 
 ```go
 type CreateItemInput struct{ ID, Name, Status string; Order int }
-func (s *svc) CreateItem(ctx context.Context, db DBTX, input CreateItemInput) error
+func (s *svc) CreateItem(ctx context.Context, db database.DB, input CreateItemInput) error
 ```
 
 ## Pointer usage
@@ -119,15 +119,22 @@ Rules:
 
 ## Constructors
 
-- **Usecase** `command`/`query` structs are unexported. `NewCommand`/`NewQuery` return the **concrete** `*command`/`*query` (tests in the same package instantiate them directly). Both hold `db *database.DBPool` for transactions.
+- **Usecase** `command`/`query` structs are unexported. `NewCommand`/`NewQuery` return the **concrete** `*command`/`*query` (tests in the same package instantiate them directly). The `command` holds `db *database.DBPool` (the concrete pool, needed for `transaction.WithTx`); the `query` holds `db database.DB` (pool or tx) plus a `getDB(ctx)` helper, so reads pick up a context-scoped tx — see **DB and transaction plumbing**.
   ```go
   type command struct{ db *database.DBPool; repo domain.OrgRepository }
   func NewCommand(db *database.DBPool, repo domain.OrgRepository) *command { return &command{db: db, repo: repo} }
+
+  type query struct{ db database.DB; q orgdb.Querier }
+  func NewQuery(db database.DB) *query { return &query{db: db, q: orgdb.New()} }
+  func (q *query) getDB(ctx context.Context) database.DB {
+      if tx := transaction.TxFromCtx(ctx); tx != nil { return tx }
+      return q.db
+  }
   ```
-- **Repository** `NewPostgres` accepts `<module>db.DBTX` (satisfied by `*database.DBPool` and `pgx.Tx`) and returns the **domain interface** `domain.<Module>Repository`, hiding the concrete struct:
+- **Repository** `NewPostgres` accepts `database.DB` (satisfied by `*database.DBPool` and a transaction) and returns the **domain interface** `domain.<Module>Repository`, hiding the concrete struct:
   ```go
-  type orgRepo struct{ db orgdb.DBTX; q orgdb.Querier }
-  func NewPostgres(db orgdb.DBTX) domain.OrgRepository { return &orgRepo{db: db, q: orgdb.New()} }
+  type orgRepo struct{ db database.DB; q orgdb.Querier }
+  func NewPostgres(db database.DB) domain.OrgRepository { return &orgRepo{db: db, q: orgdb.New()} }
   ```
   Never instantiate with a bare `&orgRepo{}` — fields stay nil and panic.
 
@@ -156,7 +163,7 @@ Prefer these over rolling your own. Prefix: `github.com/vtuanjsorg/monorepo/libs
 | `chunk` | `Of[T](s, n)` | Split slices into chunks |
 | `crypto` | `Hash`, `Verify` | bcrypt hashing |
 | `cserver` | `SetAuthClaims`, `UserIDFromCtx`, `OrgIDFromCtx`, `RequestIDFromCtx` | Auth + request metadata in context |
-| `database` | `Connect`, `LoadConfig`, `IsUniqueViolation`, `DBTX`, `DBPool`, `ErrNoRows` | pgx pool + re-exported pgx types |
+| `database` | `Connect`, `LoadConfig`, `IsUniqueViolation`, `DBTX`, `DB`, `DBPool`, `ErrNoRows` | pgx pool + re-exported pgx types |
 | `errs` | `NewXxxError`, `Check`, `IsCode`, `IsKey` | Typed error codes |
 | `jwt` | `GenerateAccessToken`, `GenerateRefreshToken`, `ParseJTI` | HMAC-SHA256 JWT |
 | `must` | `Must[T]`, `OK` | Panic helpers (init/startup only) |
@@ -173,17 +180,17 @@ Prefer these over rolling your own. Prefix: `github.com/vtuanjsorg/monorepo/libs
 ## DB and transaction plumbing
 
 - **Never import pgx/pgxpool directly in app code.** Use `database` re-exports: `*database.DBPool` (not `*pgxpool.Pool`), `database.DBTX` (not `pgx.Tx`), `database.ErrNoRows` (not `pgx.ErrNoRows`). Only `libs/go/database` and `libs/go/transaction` import pgx.
-- **Two DBTX interfaces** — don't confuse them:
-  - `database.DBTX` embeds full `pgx.Tx`; only real transactions satisfy it. Used for context-stored tx and test-suite `Tx` fields. `*database.DBPool` does **not** satisfy it.
-  - `<module>db.DBTX` (sqlc-generated, e.g. `orgdb.DBTX`) needs only `Exec`/`Query`/`QueryRow`. Both `*database.DBPool` and `database.DBTX` satisfy it. Used in `NewPostgres`, repo fields, and `getDB` returns. All querier methods take `db <module>db.DBTX` as the 2nd param.
-- **`getDB` helper** — used in write-path structs (postgres repos, command usecases) to pick up a context-scoped transaction:
+- **`database.DB` vs `database.DBTX`** — don't confuse them:
+  - `database.DB` is the minimal `Exec`/`Query`/`QueryRow` interface; both `*database.DBPool` and a transaction satisfy it. Use it for repo fields, `NewPostgres` params, and `getDB` returns. All querier methods take `db database.DB` as the 2nd param. (The sqlc-generated `<module>db.DBTX`, e.g. `orgdb.DBTX`, is structurally identical — always prefer the shared `database.DB` name, never the per-module alias.)
+  - `database.DBTX` embeds full `pgx.Tx`; only real transactions satisfy it (`*database.DBPool` does **not**). Use it only for context-stored tx and test-suite `Tx` fields.
+- **`getDB` helper** — used in postgres repos, command usecases, **and query usecases** to pick up a context-scoped transaction:
   ```go
-  func (r *orgRepo) getDB(ctx context.Context) orgdb.DBTX {
+  func (r *orgRepo) getDB(ctx context.Context) database.DB {
       if tx := transaction.TxFromCtx(ctx); tx != nil { return tx }
       return r.db
   }
   ```
-  Read-path callers (transport or query usecase) pass their `.db` field directly — no `getDB` needed.
+  Query usecases use `getDB(ctx)` too, so reads pick up a context-scoped tx (e.g. a per-test tx — this is what makes integration-test read-after-write work). Only the transport read path passes its `.db` field directly.
 - **Starting a transaction** in a command usecase — repo calls with `txCtx` auto-use the tx via `getDB`:
   ```go
   func (c *command) TransferMember(ctx context.Context, ...) error {
@@ -194,4 +201,4 @@ Prefer these over rolling your own. Prefix: `github.com/vtuanjsorg/monorepo/libs
       })
   }
   ```
-- **Test isolation**: applies to the write path only — reads don't need transactions. Integration tests store a per-test tx via `transaction.SetTx(s.Ctx, tx)` (suite `Tx` is `database.DBTX`) so repo calls auto-roll-back. Construct repos/usecases with the **pool** (`s.Pool`), not the tx — the ctx carries the tx.
+- **Test isolation**: Integration tests store a per-test tx via `transaction.SetTx(s.Ctx, tx)` (suite `Tx` is `database.DBTX`) and roll it back in teardown. Both paths pick the tx up from the context via `getDB` — repos/command usecases on the write side, query usecases on the read side. Construct repos and usecases (command **and** query) with the **pool** (`s.Pool`), not the tx — the ctx carries the tx, so a query can read back a write made earlier in the same test (read-after-write).

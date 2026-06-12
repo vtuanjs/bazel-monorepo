@@ -9,7 +9,7 @@ import (
 )
 
 func (q *query) GetFeatureFlag(ctx context.Context, id string) (*domain.FeatureFlag, error) {
-	row, err := q.q.GetFeatureFlagByID(ctx, q.db, ffdb.GetFeatureFlagByIDParams{ID: id})
+	row, err := q.q.GetFeatureFlagByID(ctx, q.getDB(ctx), ffdb.GetFeatureFlagByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}

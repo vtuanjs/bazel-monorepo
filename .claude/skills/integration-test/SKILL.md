@@ -19,8 +19,8 @@ apps/iam-service/internal/modules/<module>/usecase/abtraction.go
 Note:
 - Which struct owns the method: `command` or `query`
 - What fields the struct has (each is a dependency to wire)
-- For `command`: fields are `domain.Repository` interfaces → wire via `repository.NewPostgres(db.New(tx))`
-- For `query`: the `db` field is `orgdb.Querier` → wire via `db.New(tx)` directly
+- For `command`: wire `NewCommand(s.Pool, <module>repo.NewPostgres(s.Pool), …)` — pass the pool; writes pick up the per-test tx from the context via `getDB`.
+- For `query`: wire `NewQuery(s.Pool)` — pass the pool; the query's own `getDB` picks up the per-test tx, so reads see writes made earlier in the same test.
 
 ### 2. Check for existing integration_test.go
 
@@ -33,9 +33,9 @@ ls apps/iam-service/internal/modules/<module>/usecase/integration_test.go 2>/dev
 
 ### 3. Wire the concrete dependencies
 
-The `DBTX` interface in every generated `db` package accepts both `*pgxpool.Pool` and `pgx.Tx`. Pass `s.tx` so every SQL call in the test is within the same rolled-back transaction.
+Wire every dependency with `s.Pool`. Both the write path (repo/command) and the read path (query) call `getDB(ctx)`, which returns the per-test tx stored in the context by `DBSuite.SetupTest` — so all SQL, reads and writes, runs inside the same rolled-back transaction without passing the tx explicitly.
 
-| Module | `db.New(s.tx)` import alias | `repository.NewPostgres(q)` import alias |
+| Module | generated-db import alias | repository import alias |
 |---|---|---|
 | organization | `orgdb "…/organization/repository/db"` | `orgrepo "…/organization/repository"` |
 | user | `userdb "…/user/repository/db"` | `userrepo "…/user/repository"` |
@@ -67,7 +67,6 @@ import (
 
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
 	domain      "<module-domain-import-path>"
-	<module>db   "<module-db-import-path>"
 	<module>repo "<module-repo-import-path>"
 )
 
@@ -84,9 +83,12 @@ func Test<Module>Suite(t *testing.T) {
 func (s *<Module>Suite) SetupTest() {
 	s.DBSuite.SetupTest() // initializes s.Tx and s.Ctx — must be first
 
-	q := <module>db.New(s.Tx)
-	s.cmd = NewCommand(<module>repo.NewPostgres(q))
-	s.qry = NewQuery(q)
+	// Wire everything with s.Pool. Writes (repo/command) and reads (query) both
+	// pick up the per-test tx from the context via getDB, so they share one
+	// rolled-back transaction — including read-after-write assertions.
+	repo := <module>repo.NewPostgres(s.Pool)
+	s.cmd = NewCommand(s.Pool, repo)
+	s.qry = NewQuery(s.Pool)
 }
 ```
 
@@ -94,7 +96,7 @@ Rules:
 - Build tag `//go:build integration` is mandatory — keeps these out of normal `bazel test //...`.
 - Package is `package usecase` (same package, not `_test`) so test methods can access unexported structs directly.
 - Always call `s.DBSuite.SetupTest()` first in the overriding `SetupTest` — it opens the transaction and sets `s.Tx`/`s.Ctx`.
-- Wire deps against `s.Tx` (not `s.Pool`) so all SQL runs inside the rolled-back transaction.
+- Wire deps with `s.Pool` (command, repo, **and** query). `getDB(ctx)` picks the per-test tx up from the context on both the read and write paths, so all SQL runs inside the rolled-back transaction.
 - One suite struct per module, not per usecase.
 
 ### 5. Add test methods to the suite

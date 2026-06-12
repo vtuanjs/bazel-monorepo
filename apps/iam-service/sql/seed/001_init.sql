@@ -1,0 +1,177 @@
+-- +goose Up
+
+-- ============================================================
+-- Users  (password: 123456)
+-- ============================================================
+INSERT INTO users (email, password, name, role, activated, change_pass_required)
+VALUES
+    ('internal.admin@vtuan.js',    crypt('123456', gen_salt('bf', 10)), 'Internal Admin',    'INTERNAL_ADMIN',    true, false),
+    ('internal.viewer@vtuan.js',   crypt('123456', gen_salt('bf', 10)), 'Internal Viewer',   'INTERNAL_VIEWER',   true, false),
+    ('internal.operator@vtuan.js', crypt('123456', gen_salt('bf', 10)), 'Internal Operator', 'INTERNAL_OPERATOR', true, false),
+    ('user@vtuan.js',              crypt('123456', gen_salt('bf', 10)), 'Regular User',      'USER',              true, false),
+    ('alice@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Alice Johnson',     'USER',              true, false),
+    ('bob@vtuan.js',               crypt('123456', gen_salt('bf', 10)), 'Bob Smith',         'USER',              true, false),
+    ('charlie@vtuan.js',           crypt('123456', gen_salt('bf', 10)), 'Charlie Brown',     'USER',              true, false),
+    ('diana@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Diana Prince',      'USER',              true, false),
+    ('eve@vtuan.js',               crypt('123456', gen_salt('bf', 10)), 'Eve Adams',         'USER',              true, false),
+    ('frank@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Frank Castle',      'USER',              true, false)
+ON CONFLICT (email) DO NOTHING;
+
+-- ============================================================
+-- Roles
+-- ============================================================
+INSERT INTO roles (id, name, "group", description)
+VALUES
+    ('role-org-admin',       'Org Admin',       'ORGANIZATION', 'Full organization administration access'),
+    ('role-org-viewer',      'Org Viewer',      'ORGANIZATION', 'Read-only organization access'),
+    ('role-org-operator',    'Org Operator',    'ORGANIZATION', 'Organization operational access'),
+    ('role-manager',         'Manager',         'MANAGEMENT',   'Team manager with reporting access'),
+    ('role-developer',       'Developer',       'ENGINEERING',  'Software developer access'),
+    ('role-hr-manager',      'HR Manager',      'HR',           'Human resources manager'),
+    ('role-finance-manager', 'Finance Manager', 'FINANCE',      'Finance team manager'),
+    ('role-support-agent',   'Support Agent',   'SUPPORT',      'Customer support agent access'),
+    ('role-content-creator', 'Content Creator', 'CONTENT',      'Content creation and management'),
+    ('role-data-analyst',    'Data Analyst',    'ANALYTICS',    'Data analytics and reporting access')
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- Organizations  (owner = internal.admin@vtuan.js)
+-- ============================================================
+INSERT INTO organizations (id, code, name, owner_id, created_by_id)
+SELECT o.id, o.code, o.name, admin.id, admin.id
+FROM (VALUES
+    ('org-alpha',   'ALPHA',   'Alpha Corporation'),
+    ('org-beta',    'BETA',    'Beta Technologies'),
+    ('org-gamma',   'GAMMA',   'Gamma Industries'),
+    ('org-delta',   'DELTA',   'Delta Solutions'),
+    ('org-epsilon', 'EPSILON', 'Epsilon Labs'),
+    ('org-zeta',    'ZETA',    'Zeta Ventures'),
+    ('org-eta',     'ETA',     'Eta Systems'),
+    ('org-theta',   'THETA',   'Theta Networks'),
+    ('org-iota',    'IOTA',    'Iota Digital'),
+    ('org-kappa',   'KAPPA',   'Kappa Innovations')
+) AS o(id, code, name)
+CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- Org Members
+-- ============================================================
+INSERT INTO org_members (org_id, user_id, role_id, job_title, is_main_contact, created_by_id)
+SELECT m.org_id, u.id, m.role_id, m.job_title, m.is_main, admin.id
+FROM (VALUES
+    ('org-alpha',   'internal.admin@vtuan.js',    'role-org-admin',       'Administrator',     true),
+    ('org-alpha',   'alice@vtuan.js',              'role-developer',       'Lead Developer',    false),
+    ('org-alpha',   'bob@vtuan.js',                'role-developer',       'Backend Developer', false),
+    ('org-beta',    'internal.admin@vtuan.js',     'role-org-admin',       'Administrator',     true),
+    ('org-beta',    'charlie@vtuan.js',             'role-manager',         'Product Manager',   true),
+    ('org-beta',    'diana@vtuan.js',               'role-hr-manager',      'HR Director',       false),
+    ('org-gamma',   'internal.operator@vtuan.js',  'role-org-operator',    'Operations Lead',   true),
+    ('org-gamma',   'eve@vtuan.js',                'role-support-agent',   'Support Lead',      false),
+    ('org-delta',   'internal.viewer@vtuan.js',    'role-org-viewer',      'Auditor',           false),
+    ('org-delta',   'frank@vtuan.js',               'role-finance-manager', 'CFO',               true),
+    ('org-epsilon', 'user@vtuan.js',               'role-developer',       'Senior Developer',  false),
+    ('org-epsilon', 'alice@vtuan.js',              'role-data-analyst',    'Data Analyst',      false)
+) AS m(org_id, email, role_id, job_title, is_main)
+JOIN users u ON u.email = m.email
+CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
+ON CONFLICT (user_id, org_id) DO NOTHING;
+
+-- ============================================================
+-- Feature Flags
+-- ============================================================
+INSERT INTO feature_flags (id, name, description, enabled, org_percentage, created_by_id)
+SELECT f.id, f.name, f.description, f.enabled, f.org_pct, admin.id
+FROM (VALUES
+    ('ff-dark-mode',       'DARK_MODE',        'Dark Mode UI theme',                   true,  100),
+    ('ff-new-dashboard',   'NEW_DASHBOARD',    'Redesigned dashboard layout',           true,   75),
+    ('ff-advanced-search', 'ADVANCED_SEARCH',  'Advanced search with filters',          true,   50),
+    ('ff-two-factor-auth', 'TWO_FACTOR_AUTH',  'Two-factor authentication support',     true,  100),
+    ('ff-api-v2',          'API_V2',           'API version 2 endpoints',               false,   0),
+    ('ff-bulk-ops',        'BULK_OPERATIONS',  'Bulk create/update/delete operations',  false,  25),
+    ('ff-analytics',       'ANALYTICS',        'Advanced analytics dashboard',          true,   60),
+    ('ff-notifications',   'NOTIFICATIONS',    'Push notification support',             true,   80),
+    ('ff-export',          'EXPORT',           'Data export to CSV/Excel',              true,  100),
+    ('ff-audit-log',       'AUDIT_LOG',        'Detailed audit logging',                false,  10)
+) AS f(id, name, description, enabled, org_pct)
+CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- Config Keys
+-- ============================================================
+INSERT INTO config_keys (id, name, description, value_type, created_by_id)
+SELECT k.id, k.name, k.description, k.value_type, admin.id
+FROM (VALUES
+    ('cfg-max-members',     'MAX_MEMBERS_PER_ORG',    'Maximum members per organization',          'integer'),
+    ('cfg-session-timeout', 'SESSION_TIMEOUT_MINUTES','Session timeout in minutes',                'integer'),
+    ('cfg-max-orgs',        'MAX_ORGS_PER_USER',      'Maximum organizations per user',            'integer'),
+    ('cfg-email-domains',   'ALLOWED_EMAIL_DOMAINS',  'Comma-separated allowed email domains',     'string'),
+    ('cfg-storage-limit',   'STORAGE_LIMIT_GB',       'Storage limit in gigabytes',                'integer'),
+    ('cfg-api-rate-limit',  'API_RATE_LIMIT',         'API rate limit per hour',                   'integer'),
+    ('cfg-max-roles',       'MAX_ROLES_PER_ORG',      'Maximum roles per organization',            'integer'),
+    ('cfg-password-expiry', 'PASSWORD_EXPIRY_DAYS',   'Password expiry in days (0 = never)',       'integer'),
+    ('cfg-login-attempts',  'MAX_LOGIN_ATTEMPTS',     'Maximum failed login attempts before lock', 'integer'),
+    ('cfg-mfa-required',    'MFA_REQUIRED',           'Require MFA for all org members',           'boolean')
+) AS k(id, name, description, value_type)
+CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- Feature Flag Orgs
+-- ============================================================
+INSERT INTO feature_flag_orgs (feature_flag_id, org_id, created_by_id)
+SELECT ff.id, o.id, admin.id
+FROM (VALUES
+    ('ff-dark-mode',       'org-alpha'),
+    ('ff-dark-mode',       'org-beta'),
+    ('ff-new-dashboard',   'org-alpha'),
+    ('ff-new-dashboard',   'org-beta'),
+    ('ff-new-dashboard',   'org-gamma'),
+    ('ff-advanced-search', 'org-alpha'),
+    ('ff-two-factor-auth', 'org-alpha'),
+    ('ff-two-factor-auth', 'org-beta'),
+    ('ff-analytics',       'org-delta'),
+    ('ff-notifications',   'org-epsilon'),
+    ('ff-export',          'org-alpha'),
+    ('ff-export',          'org-delta')
+) AS pairs(ff_id, org_id)
+JOIN feature_flags  ff ON ff.id = pairs.ff_id
+JOIN organizations  o  ON o.id  = pairs.org_id
+CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- Org Configs
+-- ============================================================
+INSERT INTO org_configs (org_id, key_id, value, created_by_id)
+SELECT o.id, k.id, cv.val, admin.id
+FROM (VALUES
+    ('org-alpha',   'cfg-max-members',    '100'),
+    ('org-alpha',   'cfg-session-timeout','30'),
+    ('org-alpha',   'cfg-api-rate-limit', '1000'),
+    ('org-beta',    'cfg-max-members',    '50'),
+    ('org-beta',    'cfg-session-timeout','60'),
+    ('org-beta',    'cfg-password-expiry','90'),
+    ('org-gamma',   'cfg-max-members',    '200'),
+    ('org-gamma',   'cfg-mfa-required',   'true'),
+    ('org-delta',   'cfg-max-members',    '25'),
+    ('org-delta',   'cfg-storage-limit',  '100'),
+    ('org-epsilon', 'cfg-api-rate-limit', '500'),
+    ('org-epsilon', 'cfg-max-roles',      '20')
+) AS cv(org_id, key_id, val)
+JOIN organizations o ON o.id = cv.org_id
+JOIN config_keys   k ON k.id = cv.key_id
+CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
+ON CONFLICT (org_id, key_id) DO NOTHING;
+
+-- +goose Down
+
+DELETE FROM org_configs        WHERE org_id IN (SELECT id FROM organizations WHERE id LIKE 'org-%');
+DELETE FROM feature_flag_orgs  WHERE feature_flag_id LIKE 'ff-%';
+DELETE FROM org_members        WHERE role_id LIKE 'role-%';
+DELETE FROM organizations      WHERE id LIKE 'org-%';
+DELETE FROM feature_flags      WHERE id LIKE 'ff-%';
+DELETE FROM config_keys        WHERE id LIKE 'cfg-%';
+DELETE FROM roles              WHERE id LIKE 'role-%';
+DELETE FROM users              WHERE email LIKE '%@vtuan.js';

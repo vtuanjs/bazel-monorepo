@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
@@ -12,15 +13,15 @@ import (
 )
 
 type ffRepo struct {
-	db ffdb.DBTX
+	db database.DB
 	q  ffdb.Querier
 }
 
-func NewPostgres(db ffdb.DBTX) domain.FeatureFlagRepository {
+func NewPostgres(db database.DB) domain.FeatureFlagRepository {
 	return &ffRepo{db: db, q: ffdb.New()}
 }
 
-func (r *ffRepo) getDB(ctx context.Context) ffdb.DBTX {
+func (r *ffRepo) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

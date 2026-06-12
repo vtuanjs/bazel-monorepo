@@ -12,14 +12,14 @@ func (q *query) ListOrganizations(ctx context.Context, input domain.ListOrganiza
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := q.querier.ListOrganizations(ctx, q.db, orgdb.ListOrganizationsParams{
+	rows, err := q.querier.ListOrganizations(ctx, q.getDB(ctx), orgdb.ListOrganizationsParams{
 		Limit:  limit,
 		Offset: int32(input.Skip),
 	})
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := q.querier.CountOrganizations(ctx, q.db)
+	total, err := q.querier.CountOrganizations(ctx, q.getDB(ctx))
 	if err != nil {
 		return nil, 0, err
 	}

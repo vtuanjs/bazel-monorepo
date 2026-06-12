@@ -17,7 +17,7 @@ func (q *query) List(ctx context.Context, in domain.ListInput) ([]domain.UserOut
 		v := userdb.InternalRole(*in.Role)
 		role = &v
 	}
-	rows, err := q.q.ListUsers(ctx, q.db, userdb.ListUsersParams{
+	rows, err := q.q.ListUsers(ctx, q.getDB(ctx), userdb.ListUsersParams{
 		Role:      role,
 		Activated: in.Activated,
 		Locked:    in.Locked,
@@ -27,7 +27,7 @@ func (q *query) List(ctx context.Context, in domain.ListInput) ([]domain.UserOut
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := q.q.CountUsers(ctx, q.db, userdb.CountUsersParams{
+	total, err := q.q.CountUsers(ctx, q.getDB(ctx), userdb.CountUsersParams{
 		Role:      role,
 		Activated: in.Activated,
 		Locked:    in.Locked,

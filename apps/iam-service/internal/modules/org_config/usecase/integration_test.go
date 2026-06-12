@@ -80,8 +80,22 @@ func (s *OrgConfigSuite) TestSetOrgConfig_KeyNotFound() {
 	s.True(errs.IsNotFoundError(err))
 }
 
-func (s *OrgConfigSuite) TestListOrgConfigs_ReturnsNoError() {
-	_, err := s.qry.ListOrgConfigs(s.Ctx, domain.ListOrgConfigsInput{OrgID: s.orgID, Limit: 10})
+func (s *OrgConfigSuite) TestListOrgConfigs_ReturnsWrittenConfig() {
+	// arrange — write a config through the command path (into the per-test tx)
+	_, err := s.cmd.SetOrgConfig(s.Ctx, domain.SetOrgConfigInput{
+		OrgID: s.orgID,
+		Key:   s.configKey,
+		Value: "dark",
+	})
+	s.Require().NoError(err)
 
+	// act — read it back through the query path (same tx)
+	res, err := s.qry.ListOrgConfigs(s.Ctx, domain.ListOrgConfigsInput{OrgID: s.orgID, Limit: 10})
+
+	// assert — the query observes the command's uncommitted write
 	s.NoError(err)
+	s.Equal(1, res.Total)
+	s.Require().Len(res.Items, 1)
+	s.Equal(s.configKey, res.Items[0].KeyName)
+	s.Equal("dark", res.Items[0].Value)
 }

@@ -3,7 +3,7 @@
 Guidance for Claude Code when working in this repository.
 
 > - **Test every change before shipping.** If no test covers the changed behavior, write one.
-> - **Before writing Go code** read `.claude/rules/go-code-style.md`; **Go tests** `.claude/rules/go-test-style.md`; **SQL** `.claude/rules/sqlc-queries.md`; **protos** `.claude/rules/proto-style.md`.
+> - **Before writing Go code** read `.claude/rules/go-code-style.md`; **Go tests** `.claude/rules/go-test-style.md`; **SQL** `.claude/rules/sqlc-queries.md`; **protos** `.claude/rules/proto-style.md`; **TS/React** `.claude/rules/ts-style.md`.
 > - **After editing any `.proto`, run `just proto`.**
 
 ## Commands
@@ -36,7 +36,7 @@ just deps && just seed <app>      # apps/<app>/sql/seed/
 Polyglot monorepo (Go, TypeScript, Protocol Buffers, Terraform) built with Bazel (bzlmod).
 
 ```
-apps/      # iam-service (Go); web (TS)
+apps/      # iam-service (Go); iam-web (TS)
 libs/go/   # auth, database, tracing, errs, api, buf (generated stubs), val, retry, chunk, must, crypto, cserver, jwt, transaction
 libs/ts/   # ui (React), api-client (committed TS proto stubs)
 proto/     # contracts versioned by domain (iam/v1)

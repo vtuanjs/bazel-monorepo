@@ -22,6 +22,12 @@ type DBTX interface {
 // Use *DBPool instead of *pgxpool.Pool in app code to avoid direct pgxpool imports.
 type DBPool = pgxpool.Pool
 
+type DB interface {
+	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // ErrNoRows is pgx's sentinel returned when a query finds no rows.
 // Re-exported here so app code does not need to import pgx directly.
 var ErrNoRows = pgx.ErrNoRows

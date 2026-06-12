@@ -148,12 +148,17 @@ export default function OrganizationsPage() {
   ];
 
   return (
-    <Card>
+    <Card data-testid="organizations-page">
       <Flex justify="space-between" align="center" style={{ marginBottom: 16 }}>
         <Typography.Title level={3} style={{ margin: 0 }}>
           {tOrg("Title")}
         </Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={openCreate}
+          data-testid="organizations-create-button"
+        >
           {tOrg("CreateOrganization")}
         </Button>
       </Flex>

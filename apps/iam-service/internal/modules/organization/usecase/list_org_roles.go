@@ -12,14 +12,14 @@ func (q *query) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := q.querier.ListOrgRoles(ctx, q.db, orgdb.ListOrgRolesParams{
+	rows, err := q.querier.ListOrgRoles(ctx, q.getDB(ctx), orgdb.ListOrgRolesParams{
 		Limit:  limit,
 		Offset: int32(input.Skip),
 	})
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := q.querier.CountOrgRoles(ctx, q.db)
+	total, err := q.querier.CountOrgRoles(ctx, q.getDB(ctx))
 	if err != nil {
 		return nil, 0, err
 	}
