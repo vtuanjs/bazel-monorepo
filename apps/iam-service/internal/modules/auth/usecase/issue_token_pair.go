@@ -38,9 +38,7 @@ func (c *command) issueTokenPairFromInput(ctx context.Context, input sharedjwt.A
 	if err != nil {
 		return nil, fmt.Errorf("generate refresh token: %w", err)
 	}
-	at := tokendomain.New(input.UserID, access.JTI, tokendomain.KindAccess, access.ExpiresAt)
 	rt := tokendomain.New(input.UserID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt)
-	_ = c.tokens.SaveToken(ctx, &at)
 	_ = c.tokens.SaveToken(ctx, &rt)
 	return &tokenPairResult{
 		AccessToken:   access.Token,
