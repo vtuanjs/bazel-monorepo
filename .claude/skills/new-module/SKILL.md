@@ -8,7 +8,7 @@ description: Scaffold a new Go module under apps/<domain>-service/internal/modul
 Creates a new module in `apps/<domain>-service/internal/modules/<module>/` matching the **`role`** template (the reference for the optimistic-lock write path; `org_config`/`feature_flag` are the older single-`Save` style — don't copy them for new modules).
 
 **Read first** — this skill is the workflow; conventions live in the rules:
-- `.claude/rules/go-code-style.md` — layer architecture, naming, `database.DBPool`/`DB`/`DBTX`, command/query split, the three-method write path (`Get<Entity>ByID` + `Insert<Entity>` + `RetryUpdate<Entity>`), errs.
+- `.claude/rules/go-code-style.md` — layer architecture, naming, `database.Pool`/`DB`/`DBTX`, command/query split, the three-method write path (`Get<Entity>ByID` + `Insert<Entity>` + `RetryUpdate<Entity>`), errs.
 - `.claude/rules/sqlc-queries.md` — query shapes (use the **sqlc-setup** + **sqlc-writer** skills for the SQL steps).
 - `.claude/rules/proto-style.md` — proto contracts (run `just proto` after edits).
 - `apps/<domain>-service/CLAUDE.md` — layer stack + module boundaries.
@@ -40,7 +40,7 @@ Package = the directory name (`domain`, `usecase`, `repository`, `transport`). M
 - `<operation>.go` — one file per op. Commands hang off `*command`: **create** → `domain.New(...)` → set actor → `Insert<Entity>`; **update/delete** → `RetryUpdate<Entity>(ctx, id, func(e){ mutate; return nil })`, guarding `if err != nil { return nil, err }` before `ToOutput` (set actor from `cserver.UserIDFromCtx(ctx)` inside the closure). Queries hang off `*query` (call `q.q.<Query>(ctx, q.getDB(ctx), …)` → map → return; missing row → `errs.NewNotFoundError`, never `nil,nil`).
 
 **repository/**
-- `postgres.go` — unexported `<abbr>Repo{ db database.DBPool; q <module>db.Querier }` (DBPool, not DB — `RetryUpdate` needs `Begin`), `NewPostgres(db database.DBPool) domain.<Module>Repository`, `getDB(ctx) database.DB`, named mappers, the three interface methods. `Insert<Entity>` → `Save<Entity>`, translating `database.IsUniqueViolation` → `errs.NewDuplicateError`. `RetryUpdate<Entity>` wraps `transaction.WithTx(ctx, r.db, …)`: load via `Get<Entity>ByID` → `mutateFn` → version-guarded `Update<Entity>` (passing `e.Version`) → branch on `err != nil` FIRST: `errors.Is(err, database.ErrNoRows)` → `errs.NewConflictError` (zero rows = stale version), `database.IsUniqueViolation` → `errs.NewDuplicateError`, else return; map on success. See go-code-style.md for the full body and the ErrNoRows gotcha.
+- `postgres.go` — unexported `<abbr>Repo{ db database.Pool; q <module>db.Querier }` (Pool, not DB — `RetryUpdate` needs `Begin`), `NewPostgres(db database.Pool) domain.<Module>Repository`, `getDB(ctx) database.DB`, named mappers, the three interface methods. `Insert<Entity>` → `Save<Entity>`, translating `database.IsUniqueViolation` → `errs.NewDuplicateError`. `RetryUpdate<Entity>` wraps `transaction.WithTx(ctx, r.db, …)`: load via `Get<Entity>ByID` → `mutateFn` → version-guarded `Update<Entity>` (passing `e.Version`) → branch on `err != nil` FIRST: `errors.Is(err, database.ErrNoRows)` → `errs.NewConflictError` (zero rows = stale version), `database.IsUniqueViolation` → `errs.NewDuplicateError`, else return; map on success. See go-code-style.md for the full body and the ErrNoRows gotcha.
 - `queries/<module>.sql` — written via the **sqlc-writer** skill (one file per table).
 
 **transport/**

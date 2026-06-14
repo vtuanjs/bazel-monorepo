@@ -115,13 +115,13 @@ func (s *svc) CreateItem(ctx context.Context, db database.DB, input CreateItemIn
 
 The aggregate carries a `Version int32` field (DB-managed: `DEFAULT 0` on insert, `version + 1` per update). Optimistic locking is a true compare-and-swap: `RetryUpdate` loads the current version, then issues a version-guarded `UPDATE … WHERE id = $1 AND version = $expected` — a stale version matches zero rows and becomes a retryable conflict.
 
-**Repository implementation** (`repository/postgres.go`). The repo holds `database.DBPool` (not `database.DB`) because `RetryUpdate` opens its own transaction — only the pool has `Begin`:
+**Repository implementation** (`repository/postgres.go`). The repo holds `database.Pool` (not `database.DB`) because `RetryUpdate` opens its own transaction — only the pool has `Begin`:
 ```go
 type roleRepo struct {
-    db database.DBPool
+    db database.Pool
     q  roledb.Querier
 }
-func NewPostgres(db database.DBPool) domain.RoleRepository { return &roleRepo{db: db, q: roledb.New()} }
+func NewPostgres(db database.Pool) domain.RoleRepository { return &roleRepo{db: db, q: roledb.New()} }
 
 // GetRoleByID is the SAME read query as the read path (deleted_at IS NULL).
 func (r *roleRepo) GetRoleByID(ctx context.Context, id string) (*domain.Role, error) {
@@ -203,13 +203,13 @@ Rules:
       return q.db
   }
   ```
-- **Repository** `NewPostgres` returns the **domain interface** `domain.<Module>Repository`, hiding the concrete struct. A write-path repo that implements `RetryUpdate` takes `database.DBPool` (it needs `Begin` for `WithTx`); a read-only/legacy repo may take the narrower `database.DB`:
+- **Repository** `NewPostgres` returns the **domain interface** `domain.<Module>Repository`, hiding the concrete struct. A write-path repo that implements `RetryUpdate` takes `database.Pool` (it needs `Begin` for `WithTx`); a read-only/legacy repo may take the narrower `database.DB`:
   ```go
   // write-path repo (role pattern) — owns transaction boundaries
-  type roleRepo struct{ db database.DBPool; q roledb.Querier }
-  func NewPostgres(db database.DBPool) domain.RoleRepository { return &roleRepo{db: db, q: roledb.New()} }
+  type roleRepo struct{ db database.Pool; q roledb.Querier }
+  func NewPostgres(db database.Pool) domain.RoleRepository { return &roleRepo{db: db, q: roledb.New()} }
   ```
-  `database.DBPool` satisfies `database.DB`, so `getDB(ctx) database.DB` and the querier calls still work unchanged. Never instantiate with a bare `&roleRepo{}` — fields stay nil and panic.
+  `database.Pool` satisfies `database.DB`, so `getDB(ctx) database.DB` and the querier calls still work unchanged. Never instantiate with a bare `&roleRepo{}` — fields stay nil and panic.
 
 ## Repository layer
 
@@ -236,7 +236,7 @@ Prefer these over rolling your own. Prefix: `github.com/vtuanjsorg/monorepo/libs
 | `chunk` | `Of[T](s, n)` | Split slices into chunks |
 | `crypto` | `Hash`, `Verify` | bcrypt hashing |
 | `cserver` | `SetAuthClaims`, `UserIDFromCtx`, `OrgIDFromCtx`, `RequestIDFromCtx` | Auth + request metadata in context |
-| `database` | `Connect`, `LoadConfig`, `IsUniqueViolation`, `DBTX`, `DB`, `DBPool`, `ErrNoRows` | pgx pool + re-exported pgx types |
+| `database` | `Connect`, `LoadConfig`, `IsUniqueViolation`, `DBTX`, `DB`, `Pool`, `ErrNoRows` | pgx pool + re-exported pgx types |
 | `errs` | `NewXxxError`, `Check`, `IsCode`, `IsKey` | Typed error codes |
 | `jwt` | `GenerateAccessToken`, `GenerateRefreshToken`, `ParseJTI` | HMAC-SHA256 JWT |
 | `must` | `Must[T]`, `OK` | Panic helpers (init/startup only) |
@@ -247,16 +247,16 @@ Prefer these over rolling your own. Prefix: `github.com/vtuanjsorg/monorepo/libs
 | `buf/iam/v1` | Generated stubs | IAM proto bindings |
 
 - **errs**: all errors use `errs`. Codes: `CodeValidationError, CodeNotFoundError, CodeUnauthorizedError, CodeForbiddenError, CodeDuplicateError, CodeConflictError, CodeTimeoutError, CodeInternalError, CodeTransactionError, CodeCancelledError, CodeAbortedError, CodeRetryableError`. Test with `IsCode`/`IsKey`; never match message strings.
-- **transaction**: `WithTx(ctx, dbtx database.DBPool, fn)` opens a tx, stores it via `SetTx`, runs the callback, commits/rolls back, and retries serialization (`40001`), deadlock (`40P01`), **and optimistic-lock conflicts (`errs.CodeConflictError`)** up to 3×. If ctx already carries a tx, `fn` runs in it directly (no new tx, no retry). The retry predicate is `err == nil || (!isRetryable(err) && !errs.IsConflictError(err))` → return; i.e. retry on retryable-PG-error **or** conflict (an `OR`, not an `AND`).
+- **transaction**: `WithTx(ctx, dbtx database.Pool, fn)` opens a tx, stores it via `SetTx`, runs the callback, commits/rolls back, and retries serialization (`40001`), deadlock (`40P01`), **and optimistic-lock conflicts (`errs.CodeConflictError`)** up to 3×. If ctx already carries a tx, `fn` runs in it directly (no new tx, no retry). The retry predicate is `err == nil || (!isRetryable(err) && !errs.IsConflictError(err))` → return; i.e. retry on retryable-PG-error **or** conflict (an `OR`, not an `AND`).
 - **cserver**: setters return a new ctx; getters return zero on miss (never panic).
 
 ## DB and transaction plumbing
 
-- **Never import pgx/pgxpool directly in app code.** Use `database` re-exports: `database.DBPool` (= `*pgxpool.Pool` — the alias already includes the pointer, so write `database.DBPool`, not `*database.DBPool`), `database.DBTX` (= `pgx.Tx`), `database.ErrNoRows` (not `pgx.ErrNoRows`). Only `libs/go/database` and `libs/go/transaction` import pgx.
-- **`database.DBPool` vs `database.DB` vs `database.DBTX`** — don't confuse them:
-  - `database.DBPool` (= `*pgxpool.Pool`) is the concrete pool. It has `Begin`, so a write-path repo that calls `transaction.WithTx` holds a `DBPool` field and takes it in `NewPostgres`.
-  - `database.DB` is the minimal `Exec`/`Query`/`QueryRow` interface; both `database.DBPool` and a transaction satisfy it. Use it for query-usecase fields, legacy repo fields, `getDB` returns, and the 2nd param of every querier method. (The sqlc-generated `<module>db.DBTX`, e.g. `orgdb.DBTX`, is structurally identical — always prefer the shared `database.DB` name, never the per-module alias.)
-  - `database.DBTX` (= `pgx.Tx`) is the full transaction; only real transactions satisfy it (`database.DBPool` does **not**). Use it only for the context-stored tx and test-suite `Tx` fields.
+- **Never import pgx/pgxpool directly in app code.** Use `database` re-exports: `database.Pool` (an **interface** — `DB` + the pool-only `Begin`/`Close`; `*pgxpool.Pool` satisfies it, and `database.Connect` returns one), `database.DBTX` (= `pgx.Tx`), `database.ErrNoRows` (not `pgx.ErrNoRows`). Only `libs/go/database` and `libs/go/transaction` import pgx.
+- **`database.Pool` vs `database.DB` vs `database.DBTX`** — don't confuse them:
+  - `database.Pool` is the pool **interface** (`DB` plus the pool-only `Begin`/`Close`); `*pgxpool.Pool` satisfies it. It has `Begin`, so a write-path repo that calls `transaction.WithTx` holds a `Pool` field and takes it in `NewPostgres`. Because it is an interface — not the concrete `*pgxpool.Pool` — unit tests can inject `testutil.NewMockDB()`, a fake that records `Begin`/`Commit`/`Rollback`, to exercise `WithTx`'s "no tx in ctx → start one" branch without a real DB.
+  - `database.DB` is the minimal `Exec`/`Query`/`QueryRow` interface; both `database.Pool` and a transaction satisfy it. Use it for query-usecase fields, legacy repo fields, `getDB` returns, and the 2nd param of every querier method. (The sqlc-generated `<module>db.DBTX`, e.g. `orgdb.DBTX`, is structurally identical — always prefer the shared `database.DB` name, never the per-module alias.)
+  - `database.DBTX` (= `pgx.Tx`) is the full transaction; only real transactions satisfy it (`database.Pool` does **not**). Use it only for the context-stored tx and test-suite `Tx` fields.
 - **`getDB` helper** — used in postgres repos, command usecases, **and query usecases** to pick up a context-scoped transaction:
   ```go
   func (r *orgRepo) getDB(ctx context.Context) database.DB {

@@ -34,8 +34,8 @@ If the module is not yet registered in `apps/{app}/sqlc.yaml`, run the **sqlc-se
 
 Generated querier methods take the DB as the **2nd param** (after `ctx`). Use the shared `database` package types — **never** the per-module generated `<module>db.DBTX` alias (they are structurally identical; `database.DB` is the canonical name):
 
-- `database.DB` — minimal `Exec`/`Query`/`QueryRow` interface, satisfied by both `database.DBPool` and a transaction. Use it for the `getDB` return and the querier method's 2nd arg. (A write-path repo's field / `NewPostgres` param is `database.DBPool` — it needs `Begin`; see go-code-style.md.)
-- `database.DBPool` — `= *pgxpool.Pool` (the alias includes the pointer; write `database.DBPool`, not `*database.DBPool`).
+- `database.DB` — minimal `Exec`/`Query`/`QueryRow` interface, satisfied by both `database.Pool` and a transaction. Use it for the `getDB` return and the querier method's 2nd arg. (A write-path repo's field / `NewPostgres` param is `database.Pool` — it needs `Begin`; see go-code-style.md.)
+- `database.Pool` — the pool **interface** (`DB` + `Begin` + `Close`); `*pgxpool.Pool` satisfies it. Being an interface lets unit tests inject `testutil.NewMockDB()`.
 - `database.DBTX` — the full `pgx.Tx` (only real transactions satisfy it). Use it only where a true transaction value is needed (context-stored tx, test-suite `Tx` field).
 
 ```go

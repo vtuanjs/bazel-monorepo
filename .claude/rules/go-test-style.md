@@ -63,7 +63,7 @@ func TestCommand_AssignRole(t *testing.T) {
         mockUsers := mock_user_domain.NewMockUserRepository(ctrl)
         mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
         return &testSuite{
-            sut:       &command{users: mockUsers, roles: mockRoles}, // db nil — no WithTx in unit tests
+            sut:       &command{users: mockUsers, roles: mockRoles}, // db omitted — this command doesn't call WithTx
             mockUsers: mockUsers,
             mockRoles: mockRoles,
         }
@@ -105,6 +105,22 @@ Rules:
 - Only the mock fields the usecase depends on go in `testSuite`.
 - For query unit tests mocking the `Querier`, pass `gomock.Any()` for the `db` arg (pool is nil):
   `s.mockDB.EXPECT().GetOrganizationByID(ctx, gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(row, nil)`
+
+### Commands that open their own transaction — `testutil.NewMockDB()`
+
+A multi-repo command holds a `db database.Pool` and calls `transaction.WithTx(ctx, c.db, …)`. In unit tests the ctx carries **no** tx, so `WithTx` calls `Begin` on the pool itself — leaving `db` nil panics. Inject `testutil.NewMockDB()`, a fake `database.Pool` that records `Begin`/`Commit`/`Rollback` (the repo calls inside the callback are still mocked at the interface level, so its `Exec`/`Query`/`QueryRow` panic if ever reached — a misuse signal):
+
+```go
+mockDB := testutil.NewMockDB()
+s := &testSuite{sut: &command{db: mockDB, users: mockUsers}, mockUsers: mockUsers}
+// act → WithTx begins a tx on mockDB, runs fn, commits (or rolls back on error)
+_, err := s.sut.RegisterUser(ctx, in)
+// assert the tx lifecycle
+assert.Equal(t, 1, mockDB.BeginCount)
+assert.Equal(t, 1, mockDB.Tx.CommitCount)   // RollbackCount == 1 on the error path
+```
+
+Set `mockDB.BeginErr` / `mockDB.Tx.CommitErr` / `mockDB.Tx.RollbackErr` to drive the transaction-failure branches in the coverage checklist. Single-aggregate commands that delegate writes to the repo's `RetryUpdate` (the repo owns the tx) don't hold `db` at all — omit it.
 
 ## Integration tests — seed data
 
