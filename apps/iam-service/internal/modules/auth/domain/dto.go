@@ -20,6 +20,7 @@ type DirectLoginOutput struct {
 	ChangePassRequired  bool
 	RefreshToken        string
 	RefreshTokenExpired int64
+	Orgs                []OrgSummary
 }
 
 type OrgSummary struct {
