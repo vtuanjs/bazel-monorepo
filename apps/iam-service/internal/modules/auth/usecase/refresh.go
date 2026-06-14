@@ -24,8 +24,6 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 	if err := stored.Validate(); err != nil {
 		return nil, err
 	}
-	stored.Revoke()
-	_ = c.tokens.SaveToken(ctx, stored)
 
 	u, err := c.users.GetUserByID(ctx, parsed.UserID)
 	if err != nil {
@@ -44,11 +42,11 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 			UserID: parsed.UserID,
 			OrgID:  parsed.OrgID,
 		})
-		if err != nil {
+		if err != nil || member == nil {
 			return nil, errs.NewForbiddenError("ORG_MEMBER_NOT_FOUND", "not a member of this organization", nil)
 		}
 		role, err := c.orgq.GetOrgRoleByID(ctx, db, orgdb.GetOrgRoleByIDParams{ID: member.RoleID})
-		if err != nil {
+		if err != nil || role == nil {
 			return nil, fmt.Errorf("get org role: %w", err)
 		}
 		tokenInput.OrgRole = role.Name
@@ -56,14 +54,27 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 		tokenInput.Role = val.DerefStr(u.Role, "")
 	}
 
-	pair, err := c.issueTokenPairFromInput(ctx, tokenInput)
+	access, err := sharedjwt.GenerateAccessToken(c.jwt, tokenInput)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("generate access token: %w", err)
 	}
+	refresh, err := sharedjwt.GenerateRefreshToken(c.jwt, sharedjwt.AccessTokenInput{
+		UserID:  tokenInput.UserID,
+		OrgID:   tokenInput.OrgID,
+		OrgCode: tokenInput.OrgCode,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("generate refresh token: %w", err)
+	}
+
+	stored.JTI = refresh.JTI
+	stored.ExpiresAt = refresh.ExpiresAt
+	_ = c.tokens.SaveToken(ctx, stored)
+
 	return &authdomain.GenerateTokenOutput{
-		AccessToken:           pair.AccessToken,
-		AccessTokenExpiresAt:  pair.AccessExpiry.UnixMilli(),
-		RefreshToken:          pair.RefreshToken,
-		RefreshTokenExpiresAt: pair.RefreshExpiry.UnixMilli(),
+		AccessToken:           access.Token,
+		AccessTokenExpiresAt:  access.ExpiresAt.UnixMilli(),
+		RefreshToken:          refresh.Token,
+		RefreshTokenExpiresAt: refresh.ExpiresAt.UnixMilli(),
 	}, nil
 }
