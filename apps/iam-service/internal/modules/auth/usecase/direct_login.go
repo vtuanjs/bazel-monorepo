@@ -3,7 +3,9 @@ package usecase
 import (
 	"context"
 
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
@@ -24,6 +26,22 @@ func (c *command) DirectLogin(ctx context.Context, in authdomain.LoginInput) (*a
 	if err != nil {
 		return nil, err
 	}
+
+	var orgs []authdomain.OrgSummary
+	if val.DerefStr(u.Role, "") == string(constants.RoleUser) {
+		db := c.getDB(ctx)
+		rows, _ := c.orgq.ListOrganizationsByUserID(ctx, db, orgdb.ListOrganizationsByUserIDParams{UserID: u.ID})
+		orgs = make([]authdomain.OrgSummary, 0, len(rows))
+		for _, r := range rows {
+			orgs = append(orgs, authdomain.OrgSummary{
+				ID:      r.ID,
+				Name:    r.Name,
+				Code:    r.Code,
+				LogoURL: val.DerefStr(r.LogoUrl, ""),
+			})
+		}
+	}
+
 	return &authdomain.DirectLoginOutput{
 		ID:                  u.ID,
 		Name:                u.Name,
@@ -34,5 +52,6 @@ func (c *command) DirectLogin(ctx context.Context, in authdomain.LoginInput) (*a
 		ChangePassRequired:  u.ChangePassRequired,
 		RefreshToken:        pair.RefreshToken,
 		RefreshTokenExpired: pair.RefreshExpiry.UnixMilli(),
+		Orgs:                orgs,
 	}, nil
 }

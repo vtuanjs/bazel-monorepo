@@ -19,19 +19,27 @@ type tokenPairResult struct {
 }
 
 func (c *command) issueTokenPair(ctx context.Context, u *userdomain.User) (*tokenPairResult, error) {
-	access, err := sharedjwt.GenerateAccessToken(c.jwt, sharedjwt.AccessTokenInput{
+	return c.issueTokenPairFromInput(ctx, sharedjwt.AccessTokenInput{
 		UserID: u.ID,
 		Role:   val.DerefStr(u.Role, ""),
 	})
+}
+
+func (c *command) issueTokenPairFromInput(ctx context.Context, input sharedjwt.AccessTokenInput) (*tokenPairResult, error) {
+	access, err := sharedjwt.GenerateAccessToken(c.jwt, input)
 	if err != nil {
 		return nil, fmt.Errorf("generate access token: %w", err)
 	}
-	refresh, err := sharedjwt.GenerateRefreshToken(c.jwt, u.ID)
+	refresh, err := sharedjwt.GenerateRefreshToken(c.jwt, sharedjwt.AccessTokenInput{
+		UserID:  input.UserID,
+		OrgID:   input.OrgID,
+		OrgCode: input.OrgCode,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("generate refresh token: %w", err)
 	}
-	at := tokendomain.New(u.ID, access.JTI, tokendomain.KindAccess, access.ExpiresAt)
-	rt := tokendomain.New(u.ID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt)
+	at := tokendomain.New(input.UserID, access.JTI, tokendomain.KindAccess, access.ExpiresAt)
+	rt := tokendomain.New(input.UserID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt)
 	_ = c.tokens.SaveToken(ctx, &at)
 	_ = c.tokens.SaveToken(ctx, &rt)
 	return &tokenPairResult{
@@ -40,17 +48,4 @@ func (c *command) issueTokenPair(ctx context.Context, u *userdomain.User) (*toke
 		AccessExpiry:  access.ExpiresAt,
 		RefreshExpiry: refresh.ExpiresAt,
 	}, nil
-}
-
-func (c *command) issueAccessToken(ctx context.Context, u *userdomain.User) (*sharedjwt.GeneratedToken, error) {
-	access, err := sharedjwt.GenerateAccessToken(c.jwt, sharedjwt.AccessTokenInput{
-		UserID: u.ID,
-		Role:   val.DerefStr(u.Role, ""),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("generate access token: %w", err)
-	}
-	t := tokendomain.New(u.ID, access.JTI, tokendomain.KindAccess, access.ExpiresAt)
-	_ = c.tokens.SaveToken(ctx, &t)
-	return access, nil
 }
