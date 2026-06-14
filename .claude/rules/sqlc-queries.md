@@ -28,7 +28,7 @@ Every generated method takes `db DBTX` as the **2nd param** (after `ctx`); calle
 func (q *Queries) GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrganizationByIDParams) (*Organization, error)
 ```
 
-- `:one` → `*T, error`; returns `nil, nil` on no rows (never check `pgx.ErrNoRows`).
+- `:one` → `*T, error`. A plain `SELECT :one` returns `nil, nil` on no rows (never check `pgx.ErrNoRows`). **Exception:** an `INSERT/UPDATE … RETURNING :one` returns **raw `pgx.ErrNoRows`** on zero rows (the custom plugin only rewrites no-rows→nil for `SELECT`s) — so a version-guarded `UPDATE … RETURNING` whose `WHERE` matched nothing must be detected with `errors.Is(err, database.ErrNoRows)`. See **Command-path queries**.
 - `:many` → `[]*T, error`  ·  `:exec` → `error`  ·  `:execresult` → `pgconn.CommandTag, error`
 
 ## Dynamic filter (optional clauses)
@@ -94,9 +94,14 @@ WHERE id = $1 AND deleted_at IS NULL
 RETURNING id, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id, name, logo_url;
 ```
 
-## Command-path queries (`Get<Entity>ByID` + `Save<Entity>`)
+## Command-path queries (`Get<Entity>ByID` + `Save<Entity>` + `Update<Entity>`)
 
-The write path needs just **two** SQL queries: the standard `Get<Entity>ByID` read (reused as the load-before-mutate step) plus one `Save<Entity>` upsert. The Go repo composes them — `Insert<Entity>` and `RetryUpdate<Entity>` both call `Save<Entity>`; `RetryUpdate` loads via `Get<Entity>ByID` first and enforces an optimistic-lock version check. Go-side naming and usage are in `go-code-style.md`. There is **no** `Get<Entity>ByIDForCmd` query in this pattern.
+The write path uses **three** queries, composed by the Go repo (`go-code-style.md` has the Go side):
+1. `Get<Entity>ByID` (`:one`) — read, reused as the load-before-mutate step.
+2. `Save<Entity>` (`:one`) — insert (used by `Insert<Entity>` for create).
+3. `Update<Entity>` (`:one`) — **version-guarded** update (used by `RetryUpdate<Entity>`).
+
+There is **no** `Get<Entity>ByIDForCmd` query in this pattern.
 
 **`Get<Entity>ByID` (`:one`)** — the same read query used by the read path; includes `AND deleted_at IS NULL`. Because of the soft-delete guard, soft-deleted rows cannot be loaded for mutation (no restore-via-update; add a dedicated query if a module needs restore):
 ```sql
@@ -108,24 +113,29 @@ WHERE id = $1
 LIMIT 1;
 ```
 
-**`Save<Entity>` (`:one`)** — `INSERT … ON CONFLICT (id) DO UPDATE` with **no `WHERE`** on the `DO UPDATE`, and `version = <table>.version + 1`. Writes the full entity (including `deleted_at`), so one query covers create, update, and soft-delete (set `deleted_at`):
+**`Save<Entity>` (`:one`)** — `INSERT … ON CONFLICT (id) DO UPDATE`, `version` left to the column `DEFAULT 0` on insert. Used only by `Insert<Entity>` (create); the `ON CONFLICT` branch is a safety net for the practically-impossible UUID-v7 id collision:
 ```sql
 -- name: SaveRole :one
 INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO UPDATE
-SET name          = EXCLUDED.name,
-    "group"       = EXCLUDED."group",
-    description   = EXCLUDED.description,
-    updated_at    = now(),
-    updated_by_id = EXCLUDED.updated_by_id,
-    version       = roles.version + 1,
-    deleted_at    = EXCLUDED.deleted_at
+SET name = EXCLUDED.name, "group" = EXCLUDED."group", description = EXCLUDED.description,
+    updated_at = now(), updated_by_id = EXCLUDED.updated_by_id, version = roles.version + 1, deleted_at = EXCLUDED.deleted_at
 RETURNING id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id;
 ```
 
-- No `WHERE` on the `DO UPDATE`, and no `version`-match guard there — the upsert is unconditional so it can serve both `Insert` and `RetryUpdate`. The optimistic-lock check is done in Go *after* the save: the repo compares the returned `version` against the loaded `version + 1` and returns `errs.NewConflictError` on mismatch (which `transaction.WithTx` retries). Unlike the plain **UPDATE** above (which carries `WHERE … AND deleted_at IS NULL`), the upsert has no such guard.
-- The upsert always INSERTs or UPDATEs, so `RETURNING` always yields a row.
+**`Update<Entity>` (`:one`)** — the optimistic-lock compare-and-swap. `WHERE id = $1 AND version = $expected`; `version = version + 1`. Covers update **and** soft-delete (set `deleted_at` via param). A stale expected version matches **zero rows** → `UPDATE … RETURNING :one` emits raw `pgx.ErrNoRows`, which the repo translates into `errs.NewConflictError` for retry:
+```sql
+-- name: UpdateRole :one
+UPDATE roles
+SET name = $2, "group" = $3, description = $4, updated_at = now(), updated_by_id = $5, deleted_at = $6, version = version + 1
+WHERE id = $1
+  AND version = $7
+RETURNING id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id;
+```
+
+- No `deleted_at IS NULL` guard on `Update<Entity>` — the `version` predicate is the concurrency guard, and the row was already confirmed live by the preceding `Get<Entity>ByID`. The soft-delete mutation sets `deleted_at` through `$6`.
+- The CAS is a true lost-update guard (not best-effort): a racing commit before ours fails our `WHERE version`; a racing commit after ours fails *its* `WHERE version`. `RETURNING` columns must match the SELECT so one mapper handles all three queries.
 
 ## Pagination
 

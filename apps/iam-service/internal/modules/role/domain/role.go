@@ -19,7 +19,10 @@ type Role struct {
 	Version     int32
 }
 
-func New(name, group, description string, version int32) Role {
+// New builds a fresh aggregate. Version is intentionally not set here — it is
+// DB-managed (DEFAULT 0 on insert, incremented by the version-guarded update)
+// and read back from the row.
+func New(name, group, description string) Role {
 	return Role{
 		ID:          uuid.Must(uuid.NewV7()).String(),
 		Name:        name,
@@ -28,6 +31,5 @@ func New(name, group, description string, version int32) Role {
 		CreatedAt:   time.Now().UTC(),
 		UpdatedAt:   time.Now().UTC(),
 		DeletedAt:   nil,
-		Version:     version,
 	}
 }

@@ -235,3 +235,81 @@ func (q *Queries) SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*S
 	)
 	return &i, err
 }
+
+const updateRole = `-- name: UpdateRole :one
+UPDATE roles
+SET name          = $2,
+    "group"       = $3,
+    description   = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    deleted_at    = $6,
+    version       = version + 1
+WHERE id = $1
+  AND version = $7
+RETURNING
+    id,
+    name,
+    "group",
+    description,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id
+`
+
+type UpdateRoleParams struct {
+	ID          string
+	Name        string
+	Group       string
+	Description *string
+	UpdatedByID *string
+	DeletedAt   *time.Time
+	Version     int32
+}
+
+type UpdateRoleRow struct {
+	ID          string
+	Name        string
+	Group       string
+	Description *string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
+}
+
+// Optimistic-lock compare-and-swap: only updates when the caller's expected
+// version still matches. A version mismatch updates zero rows (sqlc returns
+// nil), which the repo translates into a conflict error to retry.
+func (q *Queries) UpdateRole(ctx context.Context, db DBTX, arg UpdateRoleParams) (*UpdateRoleRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateRole")
+	defer span.End()
+	row := db.QueryRow(ctx, updateRole,
+		arg.ID,
+		arg.Name,
+		arg.Group,
+		arg.Description,
+		arg.UpdatedByID,
+		arg.DeletedAt,
+		arg.Version,
+	)
+	var i UpdateRoleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Group,
+		&i.Description,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+	)
+	return &i, err
+}

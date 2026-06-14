@@ -9,8 +9,11 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 	rolerepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository"
+	roledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository/db"
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 type RoleSuite struct {
@@ -31,7 +34,7 @@ func (s *RoleSuite) SetupTest() {
 	)
 	s.Require().NoError(err)
 	repo := rolerepo.NewPostgres(s.Pool)
-	s.cmd = NewCommand(s.Pool, repo)
+	s.cmd = NewCommand(repo)
 	s.qry = NewQuery(s.Pool)
 }
 
@@ -97,4 +100,36 @@ func (s *RoleSuite) TestUpdate_NotFound() {
 	_, err := s.cmd.Update(s.Ctx, domain.UpdateInput{ID: "nonexistent-role-id", Name: "x", Description: "y"})
 
 	s.True(errs.IsNotFoundError(err))
+}
+
+// TestUpdateRole_OptimisticLock exercises the version-guarded UpdateRole query
+// directly: a stale expected version matches zero rows (the conflict signal
+// RetryUpdateRole turns into a retryable ConflictError), and the current
+// version updates the row and bumps version by one.
+func (s *RoleSuite) TestUpdateRole_OptimisticLock() {
+	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "ol-role", Group: "g", Description: "d"})
+	s.Require().NoError(err)
+
+	q := roledb.New()
+	desc := "d"
+
+	// stale version → no row matched. UPDATE ... RETURNING surfaces this as
+	// ErrNoRows (not a nil row), which RetryUpdateRole maps to a ConflictError.
+	_, err = q.UpdateRole(s.Ctx, s.Tx, roledb.UpdateRoleParams{
+		ID: created.ID, Name: "x", Group: "g", Description: &desc,
+		UpdatedByID: val.PtrStr("actor-id"), Version: 999,
+	})
+	s.Require().ErrorIs(err, database.ErrNoRows)
+
+	// current version → updates and increments version
+	cur, err := q.GetRoleByID(s.Ctx, s.Tx, roledb.GetRoleByIDParams{ID: created.ID})
+	s.Require().NoError(err)
+	ok, err := q.UpdateRole(s.Ctx, s.Tx, roledb.UpdateRoleParams{
+		ID: created.ID, Name: "ol-role-renamed", Group: "g", Description: &desc,
+		UpdatedByID: val.PtrStr("actor-id"), Version: cur.Version,
+	})
+	s.Require().NoError(err)
+	s.Require().NotNil(ok)
+	s.Equal("ol-role-renamed", ok.Name)
+	s.Equal(cur.Version+1, ok.Version)
 }

@@ -10,7 +10,7 @@ func TestNew(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return role with generated ID and provided fields", func(t *testing.T) {
-		role := New("Admin", "SYSTEM", "System administrator", 1)
+		role := New("Admin", "SYSTEM", "System administrator")
 		assert.NotEmpty(t, role.ID)
 		assert.Equal(t, "Admin", role.Name)
 		assert.Equal(t, "SYSTEM", role.Group)
@@ -23,7 +23,7 @@ func TestToOutput(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return role output with all fields mapped", func(t *testing.T) {
-		role := New("Editor", "CONTENT", "Content editor", 1)
+		role := New("Editor", "CONTENT", "Content editor")
 		out := ToOutput(&role)
 		assert.Equal(t, role.ID, out.ID)
 		assert.Equal(t, "Editor", out.Name)

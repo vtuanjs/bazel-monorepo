@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
@@ -95,24 +96,26 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
 		}
 
 		txFromCtx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.SaveRole(txCtx, txFromCtx, roledb.SaveRoleParams{
+		updated, err := r.q.UpdateRole(txCtx, txFromCtx, roledb.UpdateRoleParams{
 			ID:          ro.ID,
 			Name:        ro.Name,
 			Group:       ro.Group,
 			Description: val.PtrStr(ro.Description),
-			CreatedByID: val.PtrStr(ro.CreatedByID),
 			UpdatedByID: val.PtrStr(ro.UpdatedByID),
 			DeletedAt:   ro.DeletedAt,
+			Version:     ro.Version,
 		})
 		if err != nil {
+			// UPDATE ... RETURNING yields no row when id+version don't match
+			// (sqlc emits raw ErrNoRows for non-SELECT :one), i.e. another
+			// transaction bumped the version first → retryable conflict.
+			if errors.Is(err, database.ErrNoRows) {
+				return errs.NewConflictError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
+			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil)
 			}
 			return err
-		}
-
-		if updated.Version != ro.Version+1 {
-			return errs.NewConflictError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
 		}
 
 		mapper := rowToDomain(updated.ID, updated.Name, updated.Group, updated.Description, updated.CreatedByID, updated.UpdatedByID, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt, updated.Version)

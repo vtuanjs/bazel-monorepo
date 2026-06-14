@@ -7,7 +7,7 @@ description: Write sqlc SQL queries for iam-service module repositories. Path: a
 
 Writes queries for a module's service DB under `apps/{app}/internal/modules/{module}/repository/queries/`.
 
-**Before writing any SQL, read `.claude/rules/sqlc-queries.md`** — it is the authoritative reference for annotations, the dynamic-filter (`-- :if`) styles, soft-delete, INSERT/UPDATE/RETURNING rules, command-path queries (`Get<Entity>ByID` read reused for writes + the `Save<Entity>` upsert), and pagination. This skill is only the workflow; do not duplicate those conventions.
+**Before writing any SQL, read `.claude/rules/sqlc-queries.md`** — it is the authoritative reference for annotations, the dynamic-filter (`-- :if`) styles, soft-delete, INSERT/UPDATE/RETURNING rules, command-path queries (`Get<Entity>ByID` read reused for writes, the `Save<Entity>` insert, and the version-guarded `Update<Entity>` CAS), and pagination. This skill is only the workflow; do not duplicate those conventions.
 
 If the module is not yet registered in `apps/{app}/sqlc.yaml`, run the **sqlc-setup** skill first.
 

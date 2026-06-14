@@ -71,12 +71,12 @@ func (s *svc) CreateItem(ctx context.Context, db database.DB, input CreateItemIn
   }
   ```
   > Method name in code is `RetryUpdateRole` (verb-then-entity); pick one convention per repo and match the existing module.
-  - **Create**: build the aggregate from input with `domain.New(..., 1)` (initial `version = 1`), set `CreatedByID`/`UpdatedByID` from `cserver.UserIDFromCtx(ctx)`, call `InsertRole`. No prior `Get`.
-  - **Update / delete**: never load-then-save in the usecase. Call `RetryUpdate<Entity>(ctx, id, mutateFn)`; the `mutateFn` closure receives the freshly-loaded aggregate and applies the change (set fields, or set `DeletedAt` for a soft delete). The repo does load → mutate → save → version-check inside one retried transaction.
+  - **Create**: build the aggregate from input with `domain.New(...)`, set `CreatedByID`/`UpdatedByID` from `cserver.UserIDFromCtx(ctx)`, call `InsertRole`. No prior `Get`. (`version` is DB-managed — `DEFAULT 0` on insert — so the value `New` sets isn't persisted; it's read back from the row.)
+  - **Update / delete**: never load-then-save in the usecase. Call `RetryUpdate<Entity>(ctx, id, mutateFn)`; the `mutateFn` closure receives the freshly-loaded aggregate and applies the change (set fields, or set `DeletedAt` for a soft delete). The repo does load → mutate → version-guarded update inside one retried transaction.
   ```go
   // create
   func (c *command) Create(ctx context.Context, in domain.CreateInput) (*domain.RoleOutput, error) {
-      r := domain.New(in.Name, in.Group, in.Description, 1)
+      r := domain.New(in.Name, in.Group, in.Description) // version is DB-managed
       actorID := cserver.UserIDFromCtx(ctx)
       r.CreatedByID, r.UpdatedByID = actorID, actorID
       saved, err := c.roles.InsertRole(ctx, &r)
@@ -113,7 +113,7 @@ func (s *svc) CreateItem(ctx context.Context, db database.DB, input CreateItemIn
 
 ### Repository write methods — `GetByID`, `Insert`, `RetryUpdate`
 
-The aggregate carries a `Version int32` field, and `domain.New` takes the initial version (`1`). Optimistic locking is enforced by comparing the post-save version against the loaded version + 1.
+The aggregate carries a `Version int32` field (DB-managed: `DEFAULT 0` on insert, `version + 1` per update). Optimistic locking is a true compare-and-swap: `RetryUpdate` loads the current version, then issues a version-guarded `UPDATE … WHERE id = $1 AND version = $expected` — a stale version matches zero rows and becomes a retryable conflict.
 
 **Repository implementation** (`repository/postgres.go`). The repo holds `database.DBPool` (not `database.DB`) because `RetryUpdate` opens its own transaction — only the pool has `Begin`:
 ```go
@@ -146,15 +146,19 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
         if err := mutateFn(ro); err != nil {
             return err // business rule failed — no retry
         }
-        updated, err := r.q.SaveRole(txCtx, transaction.TxFromCtx(txCtx), roledb.SaveRoleParams{ /* full entity from ro */ })
+        // Update<Entity> is the version-guarded UPDATE … WHERE id AND version.
+        updated, err := r.q.UpdateRole(txCtx, transaction.TxFromCtx(txCtx), roledb.UpdateRoleParams{ /* fields from ro */, Version: ro.Version })
         if err != nil { // ← branch on err FIRST
+            // UPDATE … RETURNING emits raw ErrNoRows on zero rows (the custom
+            // sqlc plugin only converts ErrNoRows→nil for plain SELECTs). Zero
+            // rows == version mismatch == another tx won → retryable conflict.
+            if errors.Is(err, database.ErrNoRows) {
+                return errs.NewConflictError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
+            }
             if database.IsUniqueViolation(err) {
                 return errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil)
             }
             return err
-        }
-        if updated.Version != ro.Version+1 { // another tx bumped version between load and save
-            return errs.NewConflictError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
         }
         mapper := rowToDomain(/* updated..., */ updated.Version)
         result = &mapper
@@ -169,16 +173,22 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
 
 Rules:
 - `Get<Entity>ByID` is the **same** read query as the read path (`deleted_at IS NULL` guard) and returns `errs.NewNotFoundError` (never `nil, nil`) when missing. It is used both standalone and as the load step inside `RetryUpdate`. There is **no** separate `Get…ForCmd` query — soft-deleted rows are not loadable for mutation, so restore-via-update is unsupported (add a dedicated query if a module needs restore).
-- `Insert<Entity>` calls the `Save<Entity>` upsert and translates `database.IsUniqueViolation(err)` → `errs.NewDuplicateError`.
-- **`RetryUpdate` control flow is the easy thing to get wrong**: branch on `err != nil` first (translate unique violation / return), THEN run the `updated.Version != ro.Version+1` conflict check and the mapping — both belong on the **success** path. Inverting them (`if err == nil { return nil }` first) dereferences a nil `updated` on error (panic) and returns `(nil, nil)` on success (result never set).
-- The conflict is detected by version comparison after the unconditional upsert (`version = <table>.version + 1`, no `WHERE` guard — shared with `Insert`). It catches a concurrent commit landing between the load and the save; it is a best-effort lost-update guard, not full serializability.
+- `Insert<Entity>` calls the `Save<Entity>` insert/upsert and translates `database.IsUniqueViolation(err)` → `errs.NewDuplicateError`.
+- `RetryUpdate` uses the dedicated **`Update<Entity>`** query (version-guarded CAS, `WHERE id AND version`), not `Save<Entity>`. **Important sqlc gotcha**: unlike a plain `SELECT :one` (which the plugin converts to `(nil, nil)` on no rows — so you never `errors.Is(err, ErrNoRows)` for reads), `UPDATE … RETURNING :one` returns **raw `pgx.ErrNoRows`** on zero rows. So `RetryUpdate` must `errors.Is(err, database.ErrNoRows)` (the re-export — never import pgx) and translate it to `errs.NewConflictError`.
+- **`RetryUpdate` control flow is the easy thing to get wrong**: branch on `err != nil` first — translate `ErrNoRows`→conflict, `IsUniqueViolation`→duplicate, else return — THEN map on the **success** path. Inverting it (`if err == nil { return nil }` first) returns `(nil, nil)` on success (result never set) and panics on a nil row on error.
+- The CAS guarantee is real: a concurrent commit before our update fails the `WHERE version` predicate (zero rows → conflict → retry); a concurrent commit after ours fails *its* predicate. No silent last-write-wins window.
 - `transaction.WithTx` retries `CodeConflictError` (plus 40001/40P01) up to 3× — see **Shared Go libs → transaction**.
 - The `.sql` shapes (`Get<Entity>ByID` read query, `Save<Entity>` upsert) live in `sqlc-queries.md` → **Command-path queries**.
 
 ## Constructors
 
-- **Usecase** `command`/`query` structs are unexported. `NewCommand`/`NewQuery` return the **concrete** `*command`/`*query` (tests in the same package instantiate them directly). Both `command` and `query` hold `db database.DB` plus a `getDB(ctx)` helper so they pick up a context-scoped tx — see **DB and transaction plumbing**.
+- **Usecase** `command`/`query` structs are unexported. `NewCommand`/`NewQuery` return the **concrete** `*command`/`*query` (tests in the same package instantiate them directly). The `query` always holds `db database.DB` + a `getDB(ctx)` helper so reads pick up a context-scoped tx. The `command` holds `db`/`getDB` **only if it opens its own transaction** (orchestrating writes across multiple repos); a single-aggregate command that delegates writes to the repo's `RetryUpdate` holds **only the repo** (the repo owns the tx) — see `role`'s command.
   ```go
+  // single-aggregate command (role) — no db: the repo owns transactions
+  type command struct{ roles domain.RoleRepository }
+  func NewCommand(roles domain.RoleRepository) *command { return &command{roles: roles} }
+
+  // multi-repo command — holds db + getDB to open its own WithTx
   type command struct{ db database.DB; repo domain.OrgRepository }
   func NewCommand(db database.DB, repo domain.OrgRepository) *command { return &command{db: db, repo: repo} }
   func (c *command) getDB(ctx context.Context) database.DB {

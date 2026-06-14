@@ -35,6 +35,32 @@ RETURNING
     created_by_id,
     updated_by_id;
 
+-- name: UpdateRole :one
+-- Optimistic-lock compare-and-swap: only updates when the caller's expected
+-- version still matches. A version mismatch updates zero rows (sqlc returns
+-- nil), which the repo translates into a conflict error to retry.
+UPDATE roles
+SET name          = $2,
+    "group"       = $3,
+    description   = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    deleted_at    = $6,
+    version       = version + 1
+WHERE id = $1
+  AND version = $7
+RETURNING
+    id,
+    name,
+    "group",
+    description,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id;
+
 -- name: ListRoles :many
 SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles

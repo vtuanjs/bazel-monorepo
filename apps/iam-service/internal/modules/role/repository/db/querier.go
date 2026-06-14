@@ -13,6 +13,10 @@ type Querier interface {
 	GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameParams) (*GetRoleByNameRow, error)
 	ListRoles(ctx context.Context, db DBTX) ([]ListRolesRow, error)
 	SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*SaveRoleRow, error)
+	// Optimistic-lock compare-and-swap: only updates when the caller's expected
+	// version still matches. A version mismatch updates zero rows (sqlc returns
+	// nil), which the repo translates into a conflict error to retry.
+	UpdateRole(ctx context.Context, db DBTX, arg UpdateRoleParams) (*UpdateRoleRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

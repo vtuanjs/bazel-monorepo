@@ -11,19 +11,14 @@ import (
 )
 
 type command struct {
-	db    database.DB
 	roles domain.RoleRepository
 }
 
-func NewCommand(db database.DB, roles domain.RoleRepository) *command {
-	return &command{db: db, roles: roles}
-}
-
-func (c *command) getDB(ctx context.Context) database.DB {
-	if tx := transaction.TxFromCtx(ctx); tx != nil {
-		return tx
-	}
-	return c.db
+// NewCommand takes only the repository: the role write path delegates
+// transaction handling to the repo (RetryUpdateRole), so the command holds
+// no db/getDB of its own.
+func NewCommand(roles domain.RoleRepository) *command {
+	return &command{roles: roles}
 }
 
 type query struct {

@@ -86,7 +86,7 @@ func main() {
 	authCmd := authusecase.NewCommand(pool, userPostgres, tokenPostgres, jwtCfg)
 	userCmd := userusecase.NewCommand(pool, userPostgres)
 	userQry := userusecase.NewQuery(pool)
-	roleCmd := roleusecase.NewCommand(pool, rolePostgres)
+	roleCmd := roleusecase.NewCommand(rolePostgres)
 	roleQry := roleusecase.NewQuery(pool)
 	orgCmd := orgusecase.NewCommand(pool, orgPostgres)
 	orgQry := orgusecase.NewQuery(pool)
