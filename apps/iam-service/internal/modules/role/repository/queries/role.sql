@@ -5,12 +5,6 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetRoleByIDForCmd :one
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
-FROM roles
-WHERE id = $1
-LIMIT 1;
-
 -- name: GetRoleByName :one
 SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles

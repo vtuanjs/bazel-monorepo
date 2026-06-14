@@ -78,7 +78,7 @@ type SearchUsersParams struct {
 
 ## Soft delete
 
-Never physical `DELETE`. Soft delete sets `deleted_at = now()`. Every read/mutate query includes `AND deleted_at IS NULL` — **except** the command-path aggregate I/O: `Get<Entity>ByIDForCmd` fetches by primary key only (no `deleted_at IS NULL`, no `FOR UPDATE`), and the `Save<Entity>` upsert's `DO UPDATE` carries no `WHERE` clause. There, soft-delete travels in the entity's `deleted_at` field rather than a SQL guard. See **Command-path queries** below.
+Never physical `DELETE`. Soft delete sets `deleted_at = now()`. Every read query includes `AND deleted_at IS NULL` — including `Get<Entity>ByID`, which the write path reuses to load before a mutation. The one exception is the `Save<Entity>` upsert: its `DO UPDATE` carries **no `WHERE`** clause, so soft-delete travels in the entity's `deleted_at` field rather than a SQL guard (a write-path mutation sets `deleted_at` on the loaded aggregate and re-saves). See **Command-path queries** below.
 
 ## INSERT / UPDATE / RETURNING
 
@@ -94,20 +94,21 @@ WHERE id = $1 AND deleted_at IS NULL
 RETURNING id, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id, name, logo_url;
 ```
 
-## Command-path queries (`Get<Entity>ByIDForCmd` + `Save<Entity>`)
+## Command-path queries (`Get<Entity>ByID` + `Save<Entity>`)
 
-Write-path aggregates use one load-before-mutate query plus one upsert. Both intentionally skip the `deleted_at IS NULL` guard (see **Soft delete**) — soft-delete travels in the entity's `deleted_at` field. Go-side naming and usage are in `go-code-style.md`.
+The write path needs just **two** SQL queries: the standard `Get<Entity>ByID` read (reused as the load-before-mutate step) plus one `Save<Entity>` upsert. The Go repo composes them — `Insert<Entity>` and `RetryUpdate<Entity>` both call `Save<Entity>`; `RetryUpdate` loads via `Get<Entity>ByID` first and enforces an optimistic-lock version check. Go-side naming and usage are in `go-code-style.md`. There is **no** `Get<Entity>ByIDForCmd` query in this pattern.
 
-**`Get<Entity>ByIDForCmd` (`:one`)** — load by primary key only; no `AND deleted_at IS NULL`, no `FOR UPDATE`. Loads the row regardless of soft-delete state, as a plain (non-locking) read:
+**`Get<Entity>ByID` (`:one`)** — the same read query used by the read path; includes `AND deleted_at IS NULL`. Because of the soft-delete guard, soft-deleted rows cannot be loaded for mutation (no restore-via-update; add a dedicated query if a module needs restore):
 ```sql
--- name: GetRoleByIDForCmd :one
+-- name: GetRoleByID :one
 SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE id = $1
+  AND deleted_at IS NULL
 LIMIT 1;
 ```
 
-**`Save<Entity>` (`:one`)** — `INSERT … ON CONFLICT (id) DO UPDATE` with **no `WHERE`** on the `DO UPDATE`. Writes the full entity (including `deleted_at`), so one query covers create, update, soft-delete (set `deleted_at`), and restore (clear `deleted_at`):
+**`Save<Entity>` (`:one`)** — `INSERT … ON CONFLICT (id) DO UPDATE` with **no `WHERE`** on the `DO UPDATE`, and `version = <table>.version + 1`. Writes the full entity (including `deleted_at`), so one query covers create, update, and soft-delete (set `deleted_at`):
 ```sql
 -- name: SaveRole :one
 INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
@@ -123,7 +124,7 @@ SET name          = EXCLUDED.name,
 RETURNING id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id;
 ```
 
-- No `WHERE` on the `DO UPDATE` — never `WHERE deleted_at IS NULL`. A guard would block updating or restoring a soft-deleted row, which the single-`Save` pattern must support; unlike a plain **UPDATE** (above), the upsert is unconditional.
+- No `WHERE` on the `DO UPDATE`, and no `version`-match guard there — the upsert is unconditional so it can serve both `Insert` and `RetryUpdate`. The optimistic-lock check is done in Go *after* the save: the repo compares the returned `version` against the loaded `version + 1` and returns `errs.NewConflictError` on mismatch (which `transaction.WithTx` retries). Unlike the plain **UPDATE** above (which carries `WHERE … AND deleted_at IS NULL`), the upsert has no such guard.
 - The upsert always INSERTs or UPDATEs, so `RETURNING` always yields a row.
 
 ## Pagination

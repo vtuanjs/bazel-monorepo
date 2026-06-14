@@ -7,7 +7,7 @@ description: Write sqlc SQL queries for iam-service module repositories. Path: a
 
 Writes queries for a module's service DB under `apps/{app}/internal/modules/{module}/repository/queries/`.
 
-**Before writing any SQL, read `.claude/rules/sqlc-queries.md`** — it is the authoritative reference for annotations, the dynamic-filter (`-- :if`) styles, soft-delete, INSERT/UPDATE/RETURNING rules, command-path queries (`Get<Entity>ByIDForCmd` + `Save<Entity>`), and pagination. This skill is only the workflow; do not duplicate those conventions.
+**Before writing any SQL, read `.claude/rules/sqlc-queries.md`** — it is the authoritative reference for annotations, the dynamic-filter (`-- :if`) styles, soft-delete, INSERT/UPDATE/RETURNING rules, command-path queries (`Get<Entity>ByID` read reused for writes + the `Save<Entity>` upsert), and pagination. This skill is only the workflow; do not duplicate those conventions.
 
 If the module is not yet registered in `apps/{app}/sqlc.yaml`, run the **sqlc-setup** skill first.
 
@@ -34,7 +34,8 @@ If the module is not yet registered in `apps/{app}/sqlc.yaml`, run the **sqlc-se
 
 Generated querier methods take the DB as the **2nd param** (after `ctx`). Use the shared `database` package types — **never** the per-module generated `<module>db.DBTX` alias (they are structurally identical; `database.DB` is the canonical name):
 
-- `database.DB` — minimal `Exec`/`Query`/`QueryRow` interface, satisfied by both `*database.DBPool` and a transaction. Use it for the repo field, `NewPostgres` param, `getDB` return, and the querier method's 2nd arg.
+- `database.DB` — minimal `Exec`/`Query`/`QueryRow` interface, satisfied by both `database.DBPool` and a transaction. Use it for the `getDB` return and the querier method's 2nd arg. (A write-path repo's field / `NewPostgres` param is `database.DBPool` — it needs `Begin`; see go-code-style.md.)
+- `database.DBPool` — `= *pgxpool.Pool` (the alias includes the pointer; write `database.DBPool`, not `*database.DBPool`).
 - `database.DBTX` — the full `pgx.Tx` (only real transactions satisfy it). Use it only where a true transaction value is needed (context-stored tx, test-suite `Tx` field).
 
 ```go

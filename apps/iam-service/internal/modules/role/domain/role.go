@@ -16,9 +16,10 @@ type Role struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	DeletedAt   *time.Time
+	Version     int32
 }
 
-func New(name, group, description string) Role {
+func New(name, group, description string, version int32) Role {
 	return Role{
 		ID:          uuid.Must(uuid.NewV7()).String(),
 		Name:        name,
@@ -27,5 +28,6 @@ func New(name, group, description string) Role {
 		CreatedAt:   time.Now().UTC(),
 		UpdatedAt:   time.Now().UTC(),
 		DeletedAt:   nil,
+		Version:     version,
 	}
 }

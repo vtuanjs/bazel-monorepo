@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -34,63 +33,19 @@ func TestCommand_Update(t *testing.T) {
 
 	in := roledomain.UpdateInput{ID: "r1", Name: "Editor", Description: "Editor role"}
 
-	t.Run("return error when role not found", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		// arrange
-		s.mockRoles.EXPECT().GetRoleByIDForCmd(ctx, in.ID).Return(nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil))
-		// act
-		out, err := s.sut.Update(ctx, in)
-		// assert
-		assert.True(t, errs.IsNotFoundError(err))
-		assert.Nil(t, out)
-	})
-
-	t.Run("return error when save fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		// arrange
-		s.mockRoles.EXPECT().GetRoleByIDForCmd(ctx, in.ID).Return(&roledomain.Role{ID: "r1", Name: "Old", Group: "INTERNAL", Description: "old"}, nil)
-		s.mockRoles.EXPECT().SaveRole(ctx, gomock.Any()).
-			Do(func(_ context.Context, r *roledomain.Role) {
-				assert.Equal(t, "Editor", r.Name)
-				assert.Equal(t, "Editor role", r.Description)
-				assert.Equal(t, "actor-1", r.UpdatedByID)
-			}).
-			Return(nil, errors.New("db error"))
-		// act
-		out, err := s.sut.Update(ctx, in)
-		// assert
-		assert.Error(t, err)
-		assert.Nil(t, out)
-	})
-
-	t.Run("return error when name already exists", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		// arrange
-		s.mockRoles.EXPECT().GetRoleByIDForCmd(ctx, in.ID).Return(&roledomain.Role{ID: "r1", Name: "Old"}, nil)
-		s.mockRoles.EXPECT().SaveRole(ctx, gomock.Any()).Return(nil, errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil))
-		// act
-		out, err := s.sut.Update(ctx, in)
-		// assert
-		assert.True(t, errs.IsDuplicateError(err))
-		assert.Nil(t, out)
-	})
-
 	t.Run("return role output when update succeeds", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		// arrange
-		s.mockRoles.EXPECT().GetRoleByIDForCmd(ctx, in.ID).Return(&roledomain.Role{ID: "r1", Name: "Old", Group: "INTERNAL", Description: "old"}, nil)
-		s.mockRoles.EXPECT().SaveRole(ctx, gomock.Any()).
-			Do(func(_ context.Context, r *roledomain.Role) {
-				assert.Equal(t, "r1", r.ID)
+		s.mockRoles.EXPECT().RetryUpdateRole(ctx, in.ID, gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutate func(*roledomain.Role) error) (*roledomain.Role, error) {
+				r := &roledomain.Role{ID: "r1", Name: "Old", Group: "INTERNAL", Description: "old"}
+				assert.NoError(t, mutate(r))
 				assert.Equal(t, "Editor", r.Name)
 				assert.Equal(t, "Editor role", r.Description)
 				assert.Equal(t, "actor-1", r.UpdatedByID)
-			}).
-			Return(&roledomain.Role{ID: "r1", Name: "Editor", Group: "INTERNAL", Description: "Editor role"}, nil)
+				return r, nil
+			})
 		// act
 		out, err := s.sut.Update(ctx, in)
 		// assert
@@ -98,5 +53,18 @@ func TestCommand_Update(t *testing.T) {
 		assert.NotNil(t, out)
 		assert.Equal(t, "r1", out.ID)
 		assert.Equal(t, "Editor", out.Name)
+	})
+
+	t.Run("return nil output and error when update fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		// arrange
+		s.mockRoles.EXPECT().RetryUpdateRole(ctx, in.ID, gomock.Any()).
+			Return(nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil))
+		// act
+		out, err := s.sut.Update(ctx, in)
+		// assert
+		assert.True(t, errs.IsNotFoundError(err))
+		assert.Nil(t, out)
 	})
 }

@@ -36,7 +36,7 @@ func TestCommand_Create(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		// arrange
-		s.mockRoles.EXPECT().SaveRole(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockRoles.EXPECT().InsertRole(ctx, gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.Create(ctx, in)
 		// assert
@@ -48,7 +48,7 @@ func TestCommand_Create(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		// arrange
-		s.mockRoles.EXPECT().SaveRole(ctx, gomock.Any()).Return(nil, errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil))
+		s.mockRoles.EXPECT().InsertRole(ctx, gomock.Any()).Return(nil, errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil))
 		// act
 		out, err := s.sut.Create(ctx, in)
 		// assert
@@ -61,7 +61,7 @@ func TestCommand_Create(t *testing.T) {
 		s := newSuite(ctrl)
 		// arrange
 		saved := &roledomain.Role{ID: "role-1", Name: "Admin", Group: "INTERNAL", Description: "Admin role"}
-		s.mockRoles.EXPECT().SaveRole(ctx, gomock.Any()).Return(saved, nil)
+		s.mockRoles.EXPECT().InsertRole(ctx, gomock.Any()).Return(saved, nil)
 		// act
 		out, err := s.sut.Create(ctx, in)
 		// assert

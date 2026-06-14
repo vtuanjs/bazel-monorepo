@@ -60,53 +60,6 @@ func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParam
 	return &i, err
 }
 
-const getRoleByIDForCmd = `-- name: GetRoleByIDForCmd :one
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
-FROM roles
-WHERE id = $1
-LIMIT 1
-`
-
-type GetRoleByIDForCmdParams struct {
-	ID string
-}
-
-type GetRoleByIDForCmdRow struct {
-	ID          string
-	Name        string
-	Group       string
-	Description *string
-	CreatedAt   time.Time
-	UpdatedAt   *time.Time
-	DeletedAt   *time.Time
-	Version     int32
-	CreatedByID *string
-	UpdatedByID *string
-}
-
-func (q *Queries) GetRoleByIDForCmd(ctx context.Context, db DBTX, arg GetRoleByIDForCmdParams) (*GetRoleByIDForCmdRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByIDForCmd")
-	defer span.End()
-	row := db.QueryRow(ctx, getRoleByIDForCmd, arg.ID)
-	var i GetRoleByIDForCmdRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Group,
-		&i.Description,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
 const getRoleByName = `-- name: GetRoleByName :one
 SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles

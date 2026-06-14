@@ -14,11 +14,11 @@ import (
 )
 
 type roleRepo struct {
-	db database.DB
+	db database.DBPool
 	q  roledb.Querier
 }
 
-func NewPostgres(db database.DB) domain.RoleRepository {
+func NewPostgres(db database.DBPool) domain.RoleRepository {
 	return &roleRepo{db: db, q: roledb.New()}
 }
 
@@ -29,7 +29,7 @@ func (r *roleRepo) getDB(ctx context.Context) database.DB {
 	return r.db
 }
 
-func rowToDomain(id, name, group string, description, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time) domain.Role {
+func rowToDomain(id, name, group string, description, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time, version int32) domain.Role {
 	var ua time.Time
 	if updatedAt != nil {
 		ua = *updatedAt
@@ -44,23 +44,24 @@ func rowToDomain(id, name, group string, description, createdByID, updatedByID *
 		CreatedAt:   createdAt,
 		UpdatedAt:   ua,
 		DeletedAt:   deletedAt,
+		Version:     version,
 	}
 }
 
-func (r *roleRepo) GetRoleByIDForCmd(ctx context.Context, id string) (*domain.Role, error) {
+func (r *roleRepo) GetRoleByID(ctx context.Context, id string) (*domain.Role, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.GetRoleByIDForCmd(ctx, db, roledb.GetRoleByIDForCmdParams{ID: id})
+	row, err := r.q.GetRoleByID(ctx, db, roledb.GetRoleByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
 		return nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil)
 	}
-	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt)
+	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	return &result, nil
 }
 
-func (r *roleRepo) SaveRole(ctx context.Context, ro *domain.Role) (*domain.Role, error) {
+func (r *roleRepo) InsertRole(ctx context.Context, ro *domain.Role) (*domain.Role, error) {
 	db := r.getDB(ctx)
 	row, err := r.q.SaveRole(ctx, db, roledb.SaveRoleParams{
 		ID:          ro.ID,
@@ -77,6 +78,49 @@ func (r *roleRepo) SaveRole(ctx context.Context, ro *domain.Role) (*domain.Role,
 		}
 		return nil, err
 	}
-	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt)
+	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	return &result, nil
+}
+
+func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func(*domain.Role) error) (*domain.Role, error) {
+	var result *domain.Role
+	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+		ro, err := r.GetRoleByID(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		if err := mutateFn(ro); err != nil {
+			return err // business rule failed, don't retry
+		}
+
+		txFromCtx := transaction.TxFromCtx(txCtx)
+		updated, err := r.q.SaveRole(txCtx, txFromCtx, roledb.SaveRoleParams{
+			ID:          ro.ID,
+			Name:        ro.Name,
+			Group:       ro.Group,
+			Description: val.PtrStr(ro.Description),
+			CreatedByID: val.PtrStr(ro.CreatedByID),
+			UpdatedByID: val.PtrStr(ro.UpdatedByID),
+			DeletedAt:   ro.DeletedAt,
+		})
+		if err != nil {
+			if database.IsUniqueViolation(err) {
+				return errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil)
+			}
+			return err
+		}
+
+		if updated.Version != ro.Version+1 {
+			return errs.NewConflictError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
+		}
+
+		mapper := rowToDomain(updated.ID, updated.Name, updated.Group, updated.Description, updated.CreatedByID, updated.UpdatedByID, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt, updated.Version)
+		result = &mapper
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }

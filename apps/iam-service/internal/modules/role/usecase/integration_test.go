@@ -65,3 +65,36 @@ func (s *RoleSuite) TestGetByID_NotFound() {
 
 	s.True(errs.IsNotFoundError(err))
 }
+
+func (s *RoleSuite) TestUpdate_Success() {
+	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "before-update", Group: "g", Description: "old"})
+	s.Require().NoError(err)
+
+	out, err := s.cmd.Update(s.Ctx, domain.UpdateInput{ID: created.ID, Name: "after-update", Description: "new"})
+
+	s.Require().NoError(err)
+	s.Require().NotNil(out)
+	s.Equal("after-update", out.Name)
+
+	got, err := s.qry.GetByID(s.Ctx, created.ID)
+	s.Require().NoError(err)
+	s.Equal("after-update", got.Name)
+	s.Equal("new", got.Description)
+}
+
+func (s *RoleSuite) TestDelete_Success() {
+	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "to-delete", Group: "g", Description: ""})
+	s.Require().NoError(err)
+
+	err = s.cmd.Delete(s.Ctx, created.ID)
+	s.Require().NoError(err)
+
+	_, err = s.qry.GetByID(s.Ctx, created.ID)
+	s.True(errs.IsNotFoundError(err))
+}
+
+func (s *RoleSuite) TestUpdate_NotFound() {
+	_, err := s.cmd.Update(s.Ctx, domain.UpdateInput{ID: "nonexistent-role-id", Name: "x", Description: "y"})
+
+	s.True(errs.IsNotFoundError(err))
+}

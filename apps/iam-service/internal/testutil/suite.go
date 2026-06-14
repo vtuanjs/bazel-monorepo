@@ -36,7 +36,7 @@ func loadEnv() {
 // first to initialize Tx and Ctx before wiring dependencies.
 type DBSuite struct {
 	suite.Suite
-	Pool   *database.DBPool
+	Pool   database.DBPool
 	Tx     database.DBTX
 	Ctx    context.Context
 	cancel context.CancelFunc

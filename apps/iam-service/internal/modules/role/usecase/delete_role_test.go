@@ -34,7 +34,7 @@ func TestCommand_Delete(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		// arrange
-		s.mockRoles.EXPECT().GetRoleByIDForCmd(ctx, "r1").Return(nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil))
+		s.mockRoles.EXPECT().RetryUpdateRole(ctx, "r1", gomock.Any()).Return(nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil))
 		// act
 		err := s.sut.Delete(ctx, "r1")
 		// assert
@@ -46,13 +46,13 @@ func TestCommand_Delete(t *testing.T) {
 		s := newSuite(ctrl)
 
 		// arrange
-		s.mockRoles.EXPECT().GetRoleByIDForCmd(ctx, "r1").Return(&roledomain.Role{ID: "r1"}, nil)
-		s.mockRoles.EXPECT().SaveRole(ctx, gomock.Any()).
-			Do(func(_ context.Context, r *roledomain.Role) {
-				assert.Equal(t, "r1", r.ID)
+		s.mockRoles.EXPECT().RetryUpdateRole(ctx, "r1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutate func(*roledomain.Role) error) (*roledomain.Role, error) {
+				r := &roledomain.Role{ID: "r1"}
+				assert.NoError(t, mutate(r))
 				assert.NotNil(t, r.DeletedAt)
-			}).
-			Return(nil, errors.New("db error"))
+				return nil, errors.New("db error")
+			})
 		// act
 		err := s.sut.Delete(ctx, "r1")
 		// assert
@@ -63,13 +63,14 @@ func TestCommand_Delete(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		// arrange
-		s.mockRoles.EXPECT().GetRoleByIDForCmd(ctx, "r1").Return(&roledomain.Role{ID: "r1"}, nil)
-		s.mockRoles.EXPECT().SaveRole(ctx, gomock.Any()).
-			Do(func(_ context.Context, r *roledomain.Role) {
+		s.mockRoles.EXPECT().RetryUpdateRole(ctx, "r1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutate func(*roledomain.Role) error) (*roledomain.Role, error) {
+				r := &roledomain.Role{ID: "r1"}
+				assert.NoError(t, mutate(r))
 				assert.Equal(t, "r1", r.ID)
 				assert.NotNil(t, r.DeletedAt)
-			}).
-			Return(&roledomain.Role{ID: "r1"}, nil)
+				return r, nil
+			})
 		// act
 		err := s.sut.Delete(ctx, "r1")
 		// assert

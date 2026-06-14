@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
 type txKey struct{}
@@ -31,10 +32,11 @@ func TxFromCtx(ctx context.Context) database.DBTX {
 
 // WithTx runs fn inside a transaction. If ctx already carries a transaction,
 // fn is called directly with that ctx (no new tx, no retry). Otherwise a new
-// transaction is started on pool, committed on success, and rolled back on error.
-// Serialization failures (40001) and deadlocks (40P01) are retried up to 3 times
-// with exponential backoff starting at 10ms.
-func WithTx(ctx context.Context, pool *database.DBPool, fn func(txCtx context.Context) error) error {
+// transaction is started on dbtx, committed on success, and rolled back on error.
+// Serialization failures (40001), deadlocks (40P01), and optimistic-lock
+// conflicts (errs CodeConflictError) are retried up to 3 times with exponential
+// backoff starting at 10ms.
+func WithTx(ctx context.Context, dbtx database.DBPool, fn func(txCtx context.Context) error) error {
 	if TxFromCtx(ctx) != nil {
 		return fn(ctx)
 	}
@@ -44,15 +46,15 @@ func WithTx(ctx context.Context, pool *database.DBPool, fn func(txCtx context.Co
 		if attempt > 0 {
 			time.Sleep(baseDelay * (1 << (attempt - 1)))
 		}
-		if err = runInTx(ctx, pool, fn); err == nil || !isRetryable(err) {
+		if err = runInTx(ctx, dbtx, fn); err == nil || (!isRetryable(err) && !errs.IsConflictError(err)) {
 			return err
 		}
 	}
 	return fmt.Errorf("transaction failed after %d attempts: %w", maxAttempts, err)
 }
 
-func runInTx(ctx context.Context, pool *database.DBPool, fn func(context.Context) error) (retErr error) {
-	tx, err := pool.Begin(ctx)
+func runInTx(ctx context.Context, dbtx database.DBPool, fn func(context.Context) error) (retErr error) {
+	tx, err := dbtx.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
 	}

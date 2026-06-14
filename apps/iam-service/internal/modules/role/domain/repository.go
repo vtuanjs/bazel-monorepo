@@ -4,6 +4,7 @@ package domain
 import "context"
 
 type RoleRepository interface {
-	GetRoleByIDForCmd(ctx context.Context, id string) (*Role, error)
-	SaveRole(ctx context.Context, r *Role) (*Role, error)
+	GetRoleByID(ctx context.Context, id string) (*Role, error)
+	InsertRole(ctx context.Context, r *Role) (*Role, error)
+	RetryUpdateRole(ctx context.Context, id string, mutateFn func(*Role) error) (*Role, error)
 }

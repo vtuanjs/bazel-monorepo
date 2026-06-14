@@ -41,32 +41,47 @@ func (m *MockRoleRepository) EXPECT() *MockRoleRepositoryMockRecorder {
 	return m.recorder
 }
 
-// GetRoleByIDForCmd mocks base method.
-func (m *MockRoleRepository) GetRoleByIDForCmd(ctx context.Context, id string) (*domain.Role, error) {
+// GetRoleByID mocks base method.
+func (m *MockRoleRepository) GetRoleByID(ctx context.Context, id string) (*domain.Role, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetRoleByIDForCmd", ctx, id)
+	ret := m.ctrl.Call(m, "GetRoleByID", ctx, id)
 	ret0, _ := ret[0].(*domain.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetRoleByIDForCmd indicates an expected call of GetRoleByIDForCmd.
-func (mr *MockRoleRepositoryMockRecorder) GetRoleByIDForCmd(ctx, id any) *gomock.Call {
+// GetRoleByID indicates an expected call of GetRoleByID.
+func (mr *MockRoleRepositoryMockRecorder) GetRoleByID(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRoleByIDForCmd", reflect.TypeOf((*MockRoleRepository)(nil).GetRoleByIDForCmd), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRoleByID", reflect.TypeOf((*MockRoleRepository)(nil).GetRoleByID), ctx, id)
 }
 
-// SaveRole mocks base method.
-func (m *MockRoleRepository) SaveRole(ctx context.Context, r *domain.Role) (*domain.Role, error) {
+// InsertRole mocks base method.
+func (m *MockRoleRepository) InsertRole(ctx context.Context, r *domain.Role) (*domain.Role, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SaveRole", ctx, r)
+	ret := m.ctrl.Call(m, "InsertRole", ctx, r)
 	ret0, _ := ret[0].(*domain.Role)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// SaveRole indicates an expected call of SaveRole.
-func (mr *MockRoleRepositoryMockRecorder) SaveRole(ctx, r any) *gomock.Call {
+// InsertRole indicates an expected call of InsertRole.
+func (mr *MockRoleRepositoryMockRecorder) InsertRole(ctx, r any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveRole", reflect.TypeOf((*MockRoleRepository)(nil).SaveRole), ctx, r)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertRole", reflect.TypeOf((*MockRoleRepository)(nil).InsertRole), ctx, r)
+}
+
+// RetryUpdateRole mocks base method.
+func (m *MockRoleRepository) RetryUpdateRole(ctx context.Context, id string, mutateFn func(*domain.Role) error) (*domain.Role, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RetryUpdateRole", ctx, id, mutateFn)
+	ret0, _ := ret[0].(*domain.Role)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RetryUpdateRole indicates an expected call of RetryUpdateRole.
+func (mr *MockRoleRepositoryMockRecorder) RetryUpdateRole(ctx, id, mutateFn any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RetryUpdateRole", reflect.TypeOf((*MockRoleRepository)(nil).RetryUpdateRole), ctx, id, mutateFn)
 }

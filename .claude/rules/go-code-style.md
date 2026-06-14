@@ -62,60 +62,118 @@ func (s *svc) CreateItem(ctx context.Context, db database.DB, input CreateItemIn
   Input DTOs must not expose `CreatedByID`/`UpdatedByID`/`DeletedByID` for the caller to set. In tests, inject via `cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, "")` and assert the actor field in mock expectations.
 - **Read path** — transport layer calls the sqlc `db/Querier` directly (transport → querier db), passing `transport.db` directly to query methods. Only route through a usecase when the read involves meaningful orchestration or business logic; in that case the usecase passes `query.db` directly. Never route simple reads through `repository/postgres.go`. Query methods return domain types via mappers in `usecase/mapper.go`.
 - **Write path** — always go through the `domain.<Module>Repository` interface; never call `db/Querier` directly for writes.
-- **Single write method per aggregate** — the repository and querier db exposes exactly one `Save<Entity>` method (upsert via `ON CONFLICT DO UPDATE`). There are no separate `Create<Entity>` / `Update<Entity>` write methods.
-  - **Create**: build the domain entity directly from the input, then call `Save<Entity>`. No prior `Get` needed.
-  - **Update / delete**: call `Get<Entity>ByIDForCmd` first to load the current state, apply mutations, then call `Save<Entity>` with the full entity.
+- **Write path is three methods per aggregate** (the `role` module is the reference implementation). The `domain.<Module>Repository` interface exposes exactly:
   ```go
-  // create
-  func (c *command) CreateOrgConfig(ctx context.Context, input domain.CreateOrgConfigInput) error {
-      cfg := domain.NewOrgConfig(input)
-      cfg.CreatedByID = cserver.UserIDFromCtx(ctx)
-      return c.repo.SaveOrgConfig(ctx, cfg)
-  }
-
-  // update
-  func (c *command) UpdateOrgConfig(ctx context.Context, input domain.UpdateOrgConfigInput) error {
-      cfg, err := c.repo.GetOrgConfigByIDForCmd(ctx, input.ID)
-      if err != nil { return err }
-      cfg.Value = input.Value
-      cfg.UpdatedByID = cserver.UserIDFromCtx(ctx)
-      return c.repo.SaveOrgConfig(ctx, *cfg)
+  type RoleRepository interface {
+      GetRoleByID(ctx context.Context, id string) (*Role, error)                                  // load by PK (deleted_at IS NULL); NotFound when missing
+      InsertRole(ctx context.Context, r *Role) (*Role, error)                                      // create
+      RetryRoleUpdate(ctx context.Context, id string, mutateFn func(*Role) error) (*Role, error)   // optimistic-lock read-modify-write
   }
   ```
+  > Method name in code is `RetryUpdateRole` (verb-then-entity); pick one convention per repo and match the existing module.
+  - **Create**: build the aggregate from input with `domain.New(..., 1)` (initial `version = 1`), set `CreatedByID`/`UpdatedByID` from `cserver.UserIDFromCtx(ctx)`, call `InsertRole`. No prior `Get`.
+  - **Update / delete**: never load-then-save in the usecase. Call `RetryUpdate<Entity>(ctx, id, mutateFn)`; the `mutateFn` closure receives the freshly-loaded aggregate and applies the change (set fields, or set `DeletedAt` for a soft delete). The repo does load → mutate → save → version-check inside one retried transaction.
+  ```go
+  // create
+  func (c *command) Create(ctx context.Context, in domain.CreateInput) (*domain.RoleOutput, error) {
+      r := domain.New(in.Name, in.Group, in.Description, 1)
+      actorID := cserver.UserIDFromCtx(ctx)
+      r.CreatedByID, r.UpdatedByID = actorID, actorID
+      saved, err := c.roles.InsertRole(ctx, &r)
+      if err != nil { return nil, err }
+      return domain.ToOutput(saved), nil
+  }
 
-### `Get<Entity>ByIDForCmd` — naming and implementation
+  // update — mutate inside the closure; guard err BEFORE ToOutput (ToOutput(nil) panics)
+  func (c *command) Update(ctx context.Context, in domain.UpdateInput) (*domain.RoleOutput, error) {
+      result, err := c.roles.RetryUpdateRole(ctx, in.ID, func(r *domain.Role) error {
+          r.Name = in.Name
+          r.Description = in.Description
+          r.UpdatedByID = cserver.UserIDFromCtx(ctx)
+          return nil
+      })
+      if err != nil { return nil, err }
+      return domain.ToOutput(result), nil
+  }
 
-The method that loads an entity before a mutation is always named `Get<Entity>ByIDForCmd` on the domain interface.
+  // delete — soft delete via the same closure
+  func (c *command) Delete(ctx context.Context, id string) error {
+      _, err := c.roles.RetryUpdateRole(ctx, id, func(r *domain.Role) error {
+          now := time.Now()
+          r.DeletedAt = &now
+          r.UpdatedByID = cserver.UserIDFromCtx(ctx)
+          return nil
+      })
+      return err
+  }
+  ```
+  - Business rules live in the `mutateFn` — returning an error from it aborts the transaction with no retry.
+  - **Always guard `if err != nil { return nil, err }` before `domain.ToOutput(result)`** — `ToOutput` dereferences its argument and panics on a nil aggregate (the not-found / conflict path returns `(nil, err)`).
+  - **Legacy modules** (`org_config`, `organization`, `user`, …) still use the older single-`Save<Entity>` + `Get<Entity>ByIDForCmd` pattern. Leave them as-is; use the three-method pattern above for new modules and when migrating.
 
-**Domain interface** (`domain/repository.go`):
+### Repository write methods — `GetByID`, `Insert`, `RetryUpdate`
+
+The aggregate carries a `Version int32` field, and `domain.New` takes the initial version (`1`). Optimistic locking is enforced by comparing the post-save version against the loaded version + 1.
+
+**Repository implementation** (`repository/postgres.go`). The repo holds `database.DBPool` (not `database.DB`) because `RetryUpdate` opens its own transaction — only the pool has `Begin`:
 ```go
-type RoleRepository interface {
-    GetRoleByIDForCmd(ctx context.Context, id string) (*Role, error)
-    SaveRole(ctx context.Context, r *Role) (*Role, error)
+type roleRepo struct {
+    db database.DBPool
+    q  roledb.Querier
 }
-```
+func NewPostgres(db database.DBPool) domain.RoleRepository { return &roleRepo{db: db, q: roledb.New()} }
 
-**Repository implementation** (`repository/postgres.go`):
-```go
-func (r *roleRepo) GetRoleByIDForCmd(ctx context.Context, id string) (*domain.Role, error) {
-    db := r.getDB(ctx)
-    row, err := r.q.GetRoleByIDForCmd(ctx, db, roledb.GetRoleByIDForCmdParams{ID: id})
+// GetRoleByID is the SAME read query as the read path (deleted_at IS NULL).
+func (r *roleRepo) GetRoleByID(ctx context.Context, id string) (*domain.Role, error) {
+    row, err := r.q.GetRoleByID(ctx, r.getDB(ctx), roledb.GetRoleByIDParams{ID: id})
     if err != nil {
         return nil, err
     }
     if row == nil { // sqlc :one returns (nil, nil) on no rows — never errors.Is(err, ErrNoRows)
         return nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil)
     }
-    result := rowToDomain(row)
+    result := rowToDomain(/* row..., */ row.Version)
     return &result, nil
+}
+
+func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func(*domain.Role) error) (*domain.Role, error) {
+    var result *domain.Role
+    err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+        ro, err := r.GetRoleByID(ctx, id) // current state + version
+        if err != nil {
+            return err
+        }
+        if err := mutateFn(ro); err != nil {
+            return err // business rule failed — no retry
+        }
+        updated, err := r.q.SaveRole(txCtx, transaction.TxFromCtx(txCtx), roledb.SaveRoleParams{ /* full entity from ro */ })
+        if err != nil { // ← branch on err FIRST
+            if database.IsUniqueViolation(err) {
+                return errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil)
+            }
+            return err
+        }
+        if updated.Version != ro.Version+1 { // another tx bumped version between load and save
+            return errs.NewConflictError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
+        }
+        mapper := rowToDomain(/* updated..., */ updated.Version)
+        result = &mapper
+        return nil
+    })
+    if err != nil {
+        return nil, err
+    }
+    return result, nil
 }
 ```
 
 Rules:
-- Domain method is always `Get<Entity>ByIDForCmd` (e.g. `GetRoleByIDForCmd`) — entity-prefixed to mirror the sqlc-generated querier method, so the name is identical across the querier, repo, and domain layers.
-- Return `errs.NewNotFoundError` (never `nil, nil`) when the row is missing.
-- Only call this from write-path (command) usecases; read-path callers query the DB directly.
-- The `.sql` query shape for `Get<Entity>ByIDForCmd` (by id only, no `deleted_at IS NULL`, no `FOR UPDATE`) and `Save<Entity>` (no `WHERE` on the upsert) lives in `sqlc-queries.md` → **Command-path queries**.
+- `Get<Entity>ByID` is the **same** read query as the read path (`deleted_at IS NULL` guard) and returns `errs.NewNotFoundError` (never `nil, nil`) when missing. It is used both standalone and as the load step inside `RetryUpdate`. There is **no** separate `Get…ForCmd` query — soft-deleted rows are not loadable for mutation, so restore-via-update is unsupported (add a dedicated query if a module needs restore).
+- `Insert<Entity>` calls the `Save<Entity>` upsert and translates `database.IsUniqueViolation(err)` → `errs.NewDuplicateError`.
+- **`RetryUpdate` control flow is the easy thing to get wrong**: branch on `err != nil` first (translate unique violation / return), THEN run the `updated.Version != ro.Version+1` conflict check and the mapping — both belong on the **success** path. Inverting them (`if err == nil { return nil }` first) dereferences a nil `updated` on error (panic) and returns `(nil, nil)` on success (result never set).
+- The conflict is detected by version comparison after the unconditional upsert (`version = <table>.version + 1`, no `WHERE` guard — shared with `Insert`). It catches a concurrent commit landing between the load and the save; it is a best-effort lost-update guard, not full serializability.
+- `transaction.WithTx` retries `CodeConflictError` (plus 40001/40P01) up to 3× — see **Shared Go libs → transaction**.
+- The `.sql` shapes (`Get<Entity>ByID` read query, `Save<Entity>` upsert) live in `sqlc-queries.md` → **Command-path queries**.
 
 ## Constructors
 
@@ -135,12 +193,13 @@ Rules:
       return q.db
   }
   ```
-- **Repository** `NewPostgres` accepts `database.DB` (satisfied by `*database.DBPool` and a transaction) and returns the **domain interface** `domain.<Module>Repository`, hiding the concrete struct:
+- **Repository** `NewPostgres` returns the **domain interface** `domain.<Module>Repository`, hiding the concrete struct. A write-path repo that implements `RetryUpdate` takes `database.DBPool` (it needs `Begin` for `WithTx`); a read-only/legacy repo may take the narrower `database.DB`:
   ```go
-  type orgRepo struct{ db database.DB; q orgdb.Querier }
-  func NewPostgres(db database.DB) domain.OrgRepository { return &orgRepo{db: db, q: orgdb.New()} }
+  // write-path repo (role pattern) — owns transaction boundaries
+  type roleRepo struct{ db database.DBPool; q roledb.Querier }
+  func NewPostgres(db database.DBPool) domain.RoleRepository { return &roleRepo{db: db, q: roledb.New()} }
   ```
-  Never instantiate with a bare `&orgRepo{}` — fields stay nil and panic.
+  `database.DBPool` satisfies `database.DB`, so `getDB(ctx) database.DB` and the querier calls still work unchanged. Never instantiate with a bare `&roleRepo{}` — fields stay nil and panic.
 
 ## Repository layer
 
@@ -178,15 +237,16 @@ Prefer these over rolling your own. Prefix: `github.com/vtuanjsorg/monorepo/libs
 | `buf/iam/v1` | Generated stubs | IAM proto bindings |
 
 - **errs**: all errors use `errs`. Codes: `CodeValidationError, CodeNotFoundError, CodeUnauthorizedError, CodeForbiddenError, CodeDuplicateError, CodeConflictError, CodeTimeoutError, CodeInternalError, CodeTransactionError, CodeCancelledError, CodeAbortedError, CodeRetryableError`. Test with `IsCode`/`IsKey`; never match message strings.
-- **transaction**: `WithTx` opens a tx, stores it via `SetTx`, runs the callback, commits/rolls back, retries serialization (`40001`) + deadlock (`40P01`) up to 3×.
+- **transaction**: `WithTx(ctx, dbtx database.DBPool, fn)` opens a tx, stores it via `SetTx`, runs the callback, commits/rolls back, and retries serialization (`40001`), deadlock (`40P01`), **and optimistic-lock conflicts (`errs.CodeConflictError`)** up to 3×. If ctx already carries a tx, `fn` runs in it directly (no new tx, no retry). The retry predicate is `err == nil || (!isRetryable(err) && !errs.IsConflictError(err))` → return; i.e. retry on retryable-PG-error **or** conflict (an `OR`, not an `AND`).
 - **cserver**: setters return a new ctx; getters return zero on miss (never panic).
 
 ## DB and transaction plumbing
 
-- **Never import pgx/pgxpool directly in app code.** Use `database` re-exports: `*database.DBPool` (not `*pgxpool.Pool`), `database.DBTX` (not `pgx.Tx`), `database.ErrNoRows` (not `pgx.ErrNoRows`). Only `libs/go/database` and `libs/go/transaction` import pgx.
-- **`database.DB` vs `database.DBTX`** — don't confuse them:
-  - `database.DB` is the minimal `Exec`/`Query`/`QueryRow` interface; both `*database.DBPool` and a transaction satisfy it. Use it for repo fields, `NewPostgres` params, and `getDB` returns. All querier methods take `db database.DB` as the 2nd param. (The sqlc-generated `<module>db.DBTX`, e.g. `orgdb.DBTX`, is structurally identical — always prefer the shared `database.DB` name, never the per-module alias.)
-  - `database.DBTX` embeds full `pgx.Tx`; only real transactions satisfy it (`*database.DBPool` does **not**). Use it only for context-stored tx and test-suite `Tx` fields.
+- **Never import pgx/pgxpool directly in app code.** Use `database` re-exports: `database.DBPool` (= `*pgxpool.Pool` — the alias already includes the pointer, so write `database.DBPool`, not `*database.DBPool`), `database.DBTX` (= `pgx.Tx`), `database.ErrNoRows` (not `pgx.ErrNoRows`). Only `libs/go/database` and `libs/go/transaction` import pgx.
+- **`database.DBPool` vs `database.DB` vs `database.DBTX`** — don't confuse them:
+  - `database.DBPool` (= `*pgxpool.Pool`) is the concrete pool. It has `Begin`, so a write-path repo that calls `transaction.WithTx` holds a `DBPool` field and takes it in `NewPostgres`.
+  - `database.DB` is the minimal `Exec`/`Query`/`QueryRow` interface; both `database.DBPool` and a transaction satisfy it. Use it for query-usecase fields, legacy repo fields, `getDB` returns, and the 2nd param of every querier method. (The sqlc-generated `<module>db.DBTX`, e.g. `orgdb.DBTX`, is structurally identical — always prefer the shared `database.DB` name, never the per-module alias.)
+  - `database.DBTX` (= `pgx.Tx`) is the full transaction; only real transactions satisfy it (`database.DBPool` does **not**). Use it only for the context-stored tx and test-suite `Tx` fields.
 - **`getDB` helper** — used in postgres repos, command usecases, **and query usecases** to pick up a context-scoped transaction:
   ```go
   func (r *orgRepo) getDB(ctx context.Context) database.DB {

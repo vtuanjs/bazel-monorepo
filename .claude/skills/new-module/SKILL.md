@@ -5,10 +5,10 @@ description: Scaffold a new Go module under apps/<domain>-service/internal/modul
 
 # New Module Scaffold
 
-Creates a new module in `apps/<domain>-service/internal/modules/<module>/` matching the `org_config` / `feature_flag` template.
+Creates a new module in `apps/<domain>-service/internal/modules/<module>/` matching the **`role`** template (the reference for the optimistic-lock write path; `org_config`/`feature_flag` are the older single-`Save` style — don't copy them for new modules).
 
 **Read first** — this skill is the workflow; conventions live in the rules:
-- `.claude/rules/go-code-style.md` — layer architecture, naming, `database.DB`/`DBTX`, command/query split, `Get<Entity>ByIDForCmd`+`Save<Entity>`, errs.
+- `.claude/rules/go-code-style.md` — layer architecture, naming, `database.DBPool`/`DB`/`DBTX`, command/query split, the three-method write path (`Get<Entity>ByID` + `Insert<Entity>` + `RetryUpdate<Entity>`), errs.
 - `.claude/rules/sqlc-queries.md` — query shapes (use the **sqlc-setup** + **sqlc-writer** skills for the SQL steps).
 - `.claude/rules/proto-style.md` — proto contracts (run `just proto` after edits).
 - `apps/<domain>-service/CLAUDE.md` — layer stack + module boundaries.
@@ -25,17 +25,22 @@ Package = the directory name (`domain`, `usecase`, `repository`, `transport`). M
 
 **domain/**
 - `dto.go` — input/result structs only: `<Op>Input`, `List<X>Result{ Items []<X>; Total int }`. No funcs/interfaces.
-- `<module>.go` — aggregate struct (`<Entity>`), nullable fields as `*T`, factory `New<Entity>(input, ...) <Entity>` returning a **value**.
-- `repository.go` — `//go:generate mockgen -source=$GOFILE -destination=./mock/$GOFILE -package=mock` on line 1, then `type <Module>Repository interface` with `Get<Entity>ByIDForCmd(ctx, id) (*<Entity>, error)` and `Save<Entity>(ctx, <Entity>) (*<Entity>, error)` (write path only; uses domain types, no pgx/db types).
+- `<module>.go` — aggregate struct (`<Entity>`) including a `Version int32` field, nullable fields as `*T`, factory `New<Entity>(..., version int32) <Entity>` returning a **value** (callers pass `1` on create).
+- `repository.go` — `//go:generate mockgen -source=$GOFILE -destination=./mock/$GOFILE -package=mock` on line 1, then `type <Module>Repository interface` with the three write-path methods (domain types only, no pgx/db types):
+  ```go
+  Get<Entity>ByID(ctx context.Context, id string) (*<Entity>, error)
+  Insert<Entity>(ctx context.Context, e *<Entity>) (*<Entity>, error)
+  RetryUpdate<Entity>(ctx context.Context, id string, mutateFn func(*<Entity>) error) (*<Entity>, error)
+  ```
 - `usecase.go` — same `//go:generate` directive, then `<Module>CommandPort` (writes) + `<Module>QueryPort` (reads); method names match the proto RPCs.
 
 **usecase/**
-- `abtraction.go` — unexported `command{ db *database.DBPool; repo domain.<Module>Repository }` + `NewCommand(db *database.DBPool, repo domain.<Module>Repository) *command`; unexported `query{ db database.DB; q <module>db.Querier }` + `NewQuery(db database.DB) *query` + `getDB(ctx) database.DB` helper. No interfaces in this file.
+- `abtraction.go` — unexported `command{ db database.DB; repo domain.<Module>Repository }` + `NewCommand(db database.DB, repo domain.<Module>Repository) *command`; unexported `query{ db database.DB; q <module>db.Querier }` + `NewQuery(db database.DB) *query` + `getDB(ctx) database.DB` helper. No interfaces in this file. (The command no longer opens transactions — the repo owns them via `RetryUpdate`.)
 - `mapper.go` — `<entity>From<Query>Row(row <module>db.<Query>Row) domain.<Entity>` converters (by value).
-- `<operation>.go` — one file per op. Commands hang off `*command` (load via `Get…ForCmd` → mutate → `Save…`; set `CreatedByID/UpdatedByID` from `cserver.UserIDFromCtx(ctx)`). Queries hang off `*query` (call `q.q.<Query>(ctx, q.getDB(ctx), …)` → map → return; missing row → `errs.NewNotFoundError`, never `nil,nil`).
+- `<operation>.go` — one file per op. Commands hang off `*command`: **create** → `domain.New(..., 1)` → set actor → `Insert<Entity>`; **update/delete** → `RetryUpdate<Entity>(ctx, id, func(e){ mutate; return nil })`, guarding `if err != nil { return nil, err }` before `ToOutput` (set actor from `cserver.UserIDFromCtx(ctx)` inside the closure). Queries hang off `*query` (call `q.q.<Query>(ctx, q.getDB(ctx), …)` → map → return; missing row → `errs.NewNotFoundError`, never `nil,nil`).
 
 **repository/**
-- `postgres.go` — unexported `<abbr>Repo{ db database.DB; q <module>db.Querier }`, `NewPostgres(db database.DB) domain.<Module>Repository`, `getDB(ctx) database.DB`, named mappers, interface methods. Translate unique violations via `database.IsUniqueViolation` → `errs.NewDuplicateError`.
+- `postgres.go` — unexported `<abbr>Repo{ db database.DBPool; q <module>db.Querier }` (DBPool, not DB — `RetryUpdate` needs `Begin`), `NewPostgres(db database.DBPool) domain.<Module>Repository`, `getDB(ctx) database.DB`, named mappers, the three interface methods. `RetryUpdate<Entity>` wraps `transaction.WithTx(ctx, r.db, …)`: load via `Get<Entity>ByID` → `mutateFn` → `Save<Entity>` → on `err != nil` translate (`database.IsUniqueViolation` → `errs.NewDuplicateError`) else version-check (`updated.Version != e.Version+1` → `errs.NewConflictError`) → map. Branch on `err != nil` first; the conflict-check + mapping are the success path (see go-code-style.md).
 - `queries/<module>.sql` — written via the **sqlc-writer** skill (one file per table).
 
 **transport/**
