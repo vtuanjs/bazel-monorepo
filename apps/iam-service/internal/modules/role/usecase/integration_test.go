@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/suite"
 
@@ -60,6 +61,26 @@ func (s *RoleSuite) TestCreate_Success() {
 	s.NotEmpty(out.ID)
 	s.Equal(in.Name, out.Name)
 	s.Equal(in.Group, out.Group)
+
+	// Verify the row was actually persisted — read columns straight from the
+	// table (via s.Tx) rather than through the query usecase under test. The
+	// write lives in the per-test tx (rolled back in teardown) and is never
+	// committed, so s.Pool (a separate connection) would not see it; s.Tx does.
+	var (
+		name        string
+		group       string
+		description *string
+		createdBy   *string
+	)
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT name, "group", description, created_by_id FROM roles WHERE id = $1`, out.ID,
+	).Scan(&name, &group, &description, &createdBy))
+	s.Equal(in.Name, name)
+	s.Equal(in.Group, group)
+	s.Require().NotNil(description)
+	s.Equal(in.Description, *description)
+	s.Require().NotNil(createdBy)
+	s.Equal("actor-id", *createdBy)
 }
 
 func (s *RoleSuite) TestCreate_DuplicateName() {
@@ -88,10 +109,24 @@ func (s *RoleSuite) TestUpdate_Success() {
 	s.Require().NotNil(out)
 	s.Equal("after-update", out.Name)
 
-	got, err := s.qry.GetByID(s.Ctx, created.ID)
-	s.Require().NoError(err)
-	s.Equal("after-update", got.Name)
-	s.Equal("new", got.Description)
+	// Verify the row was actually persisted — read columns straight from the
+	// table (via s.Tx) rather than through the query usecase under test. The
+	// update lives in the uncommitted per-test tx, so only s.Tx observes it.
+	var (
+		name        string
+		description *string
+		updatedBy   *string
+		version     int32
+	)
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT name, description, updated_by_id, version FROM roles WHERE id = $1`, created.ID,
+	).Scan(&name, &description, &updatedBy, &version))
+	s.Equal("after-update", name)
+	s.Require().NotNil(description)
+	s.Equal("new", *description)
+	s.Require().NotNil(updatedBy)
+	s.Equal("actor-id", *updatedBy)
+	s.Equal(int32(1), version)
 }
 
 func (s *RoleSuite) TestDelete_Success() {
@@ -101,8 +136,31 @@ func (s *RoleSuite) TestDelete_Success() {
 	err = s.cmd.Delete(s.Ctx, created.ID)
 	s.Require().NoError(err)
 
+	// Delete is a soft delete: the row stays but deleted_at is set, and the read
+	// path (deleted_at IS NULL) can no longer load it. Confirm both — the query
+	// usecase no longer finds it, and the soft-delete column is set on the row
+	// read straight from the table (via s.Tx, the only connection that sees the
+	// uncommitted write).
 	_, err = s.qry.GetByID(s.Ctx, created.ID)
 	s.True(errs.IsNotFoundError(err))
+
+	var deletedAt *time.Time
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT deleted_at FROM roles WHERE id = $1`, created.ID,
+	).Scan(&deletedAt))
+	s.NotNil(deletedAt)
+}
+
+// TestGetByID_ReturnsSeedRole reads a committed seed role through the query path.
+// Seed rows are committed before the per-test tx begins, so they're visible from
+// either connection — no inline insert needed (seed-over-inline for reads).
+func (s *RoleSuite) TestGetByID_ReturnsSeedRole() {
+	out, err := s.qry.GetByID(s.Ctx, "role-developer")
+
+	s.NoError(err)
+	s.Equal("role-developer", out.ID)
+	s.Equal("Developer", out.Name)
+	s.Equal("ENGINEERING", out.Group)
 }
 
 func (s *RoleSuite) TestUpdate_NotFound() {

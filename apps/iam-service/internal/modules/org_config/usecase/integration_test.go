@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/suite"
 
@@ -77,6 +78,22 @@ func (s *OrgConfigSuite) TestSetOrgConfig_Success() {
 	s.Equal(in.OrgID, out.OrgID)
 	s.Equal(in.Key, out.KeyName)
 	s.Equal(in.Value, out.Value)
+
+	// Verify the row was actually persisted — read columns straight from the
+	// org_configs table (via s.Tx) rather than through the query usecase under
+	// test. The write happens inside the per-test tx and is never committed, so
+	// s.Tx (the same connection) observes it while s.Pool would not.
+	var (
+		value     string
+		createdBy *string
+	)
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT value, created_by_id FROM org_configs WHERE org_id = $1 AND key_id = $2`,
+		s.orgID, "cfg-key-integ-1",
+	).Scan(&value, &createdBy))
+	s.Equal(in.Value, value)
+	s.Require().NotNil(createdBy)
+	s.Equal("actor-id", *createdBy)
 }
 
 func (s *OrgConfigSuite) TestSetOrgConfig_KeyNotFound() {
@@ -105,6 +122,19 @@ func (s *OrgConfigSuite) TestDeleteOrgConfig_Success() {
 	s.NotNil(out.DeletedAt)
 	s.Equal(s.configKey, out.KeyName)
 
+	// PRIMARY DB validation: DeleteOrgConfig is a soft delete (it sets deleted_at
+	// via RetryUpdateOrgConfig). Read deleted_at straight from the table via s.Tx
+	// — the uncommitted write is visible on the same connection — independent of
+	// the query usecase.
+	var deletedAt *time.Time
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT deleted_at FROM org_configs WHERE org_id = $1 AND key_id = $2`,
+		s.orgID, "cfg-key-integ-1",
+	).Scan(&deletedAt))
+	s.NotNil(deletedAt)
+
+	// Secondary check: the query path (which filters deleted_at IS NULL) no
+	// longer returns the soft-deleted row.
 	_, err = s.qry.GetOrgConfig(s.Ctx, s.orgID, s.configKey)
 	s.True(errs.IsNotFoundError(err))
 }
@@ -166,4 +196,17 @@ func (s *OrgConfigSuite) TestListOrgConfigs_ReturnsWrittenConfig() {
 	s.Require().Len(res.Items, 1)
 	s.Equal(s.configKey, res.Items[0].KeyName)
 	s.Equal("dark", res.Items[0].Value)
+}
+
+// TestGetOrgConfig_ReturnsSeedConfig is a pure read against committed seed data
+// (no inline write), demonstrating the seed-over-inline rule. Seed 001 links
+// org-alpha to cfg-max-members (MAX_MEMBERS_PER_ORG) with value "100"; that row
+// is committed before the per-test tx begins, so it is visible here.
+func (s *OrgConfigSuite) TestGetOrgConfig_ReturnsSeedConfig() {
+	out, err := s.qry.GetOrgConfig(s.Ctx, "org-alpha", "MAX_MEMBERS_PER_ORG")
+
+	s.NoError(err)
+	s.Equal("org-alpha", out.OrgID)
+	s.Equal("MAX_MEMBERS_PER_ORG", out.KeyName)
+	s.Equal("100", out.Value)
 }
