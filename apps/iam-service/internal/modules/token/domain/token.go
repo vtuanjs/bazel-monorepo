@@ -22,16 +22,21 @@ type Token struct {
 	ExpiresAt time.Time
 	RevokedAt *time.Time
 	CreatedAt time.Time
+	Version   int32
+	UpdatedAt time.Time
 }
 
 func New(userID string, jti string, kind Kind, expiresAt time.Time) Token {
+	now := time.Now().UTC()
 	return Token{
 		ID:        uuid.Must(uuid.NewV7()).String(),
 		UserID:    userID,
 		JTI:       jti,
 		Kind:      kind,
 		ExpiresAt: expiresAt,
-		CreatedAt: time.Now().UTC(),
+		CreatedAt: now,
+		Version:   1,
+		UpdatedAt: now,
 	}
 }
 
