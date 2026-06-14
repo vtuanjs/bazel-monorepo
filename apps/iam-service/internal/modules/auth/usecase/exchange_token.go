@@ -19,7 +19,7 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 	db := c.getDB(ctx)
 
 	org, err := c.orgq.GetOrganizationByCode(ctx, db, orgdb.GetOrganizationByCodeParams{Code: in.OrgCode})
-	if err != nil {
+	if err != nil || org == nil {
 		return nil, errs.NewNotFoundError("ORG_NOT_FOUND", "organization not found", nil)
 	}
 
@@ -27,12 +27,12 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 		UserID: userID,
 		OrgID:  org.ID,
 	})
-	if err != nil {
+	if err != nil || member == nil {
 		return nil, errs.NewForbiddenError("ORG_MEMBER_NOT_FOUND", "not a member of this organization", nil)
 	}
 
 	role, err := c.orgq.GetOrgRoleByID(ctx, db, orgdb.GetOrgRoleByIDParams{ID: member.RoleID})
-	if err != nil {
+	if err != nil || role == nil {
 		return nil, fmt.Errorf("get org role: %w", err)
 	}
 
