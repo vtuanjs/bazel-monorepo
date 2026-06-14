@@ -37,7 +37,7 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
-		s.mockRepo.EXPECT().SaveOrgMember(ctx, gomock.Any()).
+		s.mockRepo.EXPECT().InsertOrgMember(ctx, gomock.Any()).
 			Do(func(_ context.Context, m *domain.OrgMember) {
 				assert.Equal(t, "org-1", m.OrgID)
 				assert.Equal(t, "user-1", m.UserID)
@@ -58,7 +58,7 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
-		s.mockRepo.EXPECT().SaveOrgMember(ctx, gomock.Any()).Return(nil, errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil))
+		s.mockRepo.EXPECT().InsertOrgMember(ctx, gomock.Any()).Return(nil, errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil))
 		// act
 		out, err := s.sut.CreateOrgMember(ctx, in)
 		// assert
@@ -72,7 +72,7 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
 		expected := &domain.OrgMember{ID: "member-1", OrgID: "org-1", UserID: "user-1"}
-		s.mockRepo.EXPECT().SaveOrgMember(ctx, gomock.Any()).
+		s.mockRepo.EXPECT().InsertOrgMember(ctx, gomock.Any()).
 			Do(func(_ context.Context, m *domain.OrgMember) {
 				assert.Equal(t, "actor-1", *m.CreatedByID)
 			}).

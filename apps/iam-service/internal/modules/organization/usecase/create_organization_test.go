@@ -36,7 +36,7 @@ func TestCommand_CreateOrganization(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateOrganizationInput{Code: "ORG001", Name: "Org"}
-		s.mockRepo.EXPECT().SaveOrganization(ctx, gomock.Any()).
+		s.mockRepo.EXPECT().InsertOrganization(ctx, gomock.Any()).
 			Do(func(_ context.Context, org *domain.Organization) {
 				assert.Equal(t, "ORG001", org.Code)
 				assert.Equal(t, "Org", org.Name)
@@ -57,7 +57,7 @@ func TestCommand_CreateOrganization(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.CreateOrganizationInput{Code: "ORG001", Name: "Org"}
 		expected := &domain.Organization{ID: "org-1", Name: "Org"}
-		s.mockRepo.EXPECT().SaveOrganization(ctx, gomock.Any()).
+		s.mockRepo.EXPECT().InsertOrganization(ctx, gomock.Any()).
 			Do(func(_ context.Context, org *domain.Organization) {
 				assert.Equal(t, "ORG001", org.Code)
 				assert.Equal(t, "actor-1", *org.CreatedByID)

@@ -36,7 +36,7 @@ func TestCommand_UpdateOrganization(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.UpdateOrganizationInput{ID: "org-1", Name: "Updated"}
-		s.mockRepo.EXPECT().GetOrganizationByIDForCmd(ctx, "org-1").Return(nil, errors.New("not found"))
+		s.mockRepo.EXPECT().RetryUpdateOrganization(ctx, "org-1", gomock.Any()).Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.UpdateOrganization(ctx, in)
 		// assert
@@ -44,19 +44,19 @@ func TestCommand_UpdateOrganization(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.UpdateOrganizationInput{ID: "org-1", Name: "Updated"}
-		s.mockRepo.EXPECT().GetOrganizationByIDForCmd(ctx, "org-1").Return(&domain.Organization{ID: "org-1"}, nil)
-		s.mockRepo.EXPECT().SaveOrganization(ctx, gomock.Any()).
-			Do(func(_ context.Context, org *domain.Organization) {
-				assert.Equal(t, "org-1", org.ID)
+		s.mockRepo.EXPECT().RetryUpdateOrganization(ctx, "org-1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.Organization) error) (*domain.Organization, error) {
+				org := &domain.Organization{ID: "org-1"}
+				assert.NoError(t, mutateFn(org))
 				assert.Equal(t, "Updated", org.Name)
 				assert.Equal(t, "actor-1", *org.UpdatedByID)
-			}).
-			Return(nil, errors.New("db error"))
+				return nil, errors.New("db error")
+			})
 		// act
 		out, err := s.sut.UpdateOrganization(ctx, in)
 		// assert
@@ -70,8 +70,12 @@ func TestCommand_UpdateOrganization(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.UpdateOrganizationInput{ID: "org-1", Name: "Updated"}
 		expected := &domain.Organization{ID: "org-1", Name: "Updated"}
-		s.mockRepo.EXPECT().GetOrganizationByIDForCmd(ctx, "org-1").Return(&domain.Organization{ID: "org-1"}, nil)
-		s.mockRepo.EXPECT().SaveOrganization(ctx, gomock.Any()).Return(expected, nil)
+		s.mockRepo.EXPECT().RetryUpdateOrganization(ctx, "org-1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.Organization) error) (*domain.Organization, error) {
+				org := &domain.Organization{ID: "org-1"}
+				assert.NoError(t, mutateFn(org))
+				return expected, nil
+			})
 		// act
 		out, err := s.sut.UpdateOrganization(ctx, in)
 		// assert

@@ -36,7 +36,7 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateOrgRoleInput{Name: "Admin", Group: "ORG"}
-		s.mockRepo.EXPECT().SaveOrgRole(ctx, gomock.Any()).
+		s.mockRepo.EXPECT().InsertOrgRole(ctx, gomock.Any()).
 			Do(func(_ context.Context, role *domain.OrgRole) {
 				assert.Equal(t, "Admin", role.Name)
 				assert.Equal(t, "ORG", role.Group)
@@ -57,7 +57,7 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.CreateOrgRoleInput{Name: "Admin", Group: "ORG"}
 		expected := &domain.OrgRole{ID: "role-1", Name: "Admin", Group: "ORG"}
-		s.mockRepo.EXPECT().SaveOrgRole(ctx, gomock.Any()).
+		s.mockRepo.EXPECT().InsertOrgRole(ctx, gomock.Any()).
 			Do(func(_ context.Context, role *domain.OrgRole) {
 				assert.Equal(t, "actor-1", *role.CreatedByID)
 			}).

@@ -35,7 +35,7 @@ func TestCommand_DeleteOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrgRoleByIDForCmd(ctx, "role-1").Return(nil, errors.New("not found"))
+		s.mockRepo.EXPECT().RetryUpdateOrgRole(ctx, "role-1", gomock.Any()).Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.DeleteOrgRole(ctx, "org-1", "role-1")
 		// assert
@@ -43,19 +43,18 @@ func TestCommand_DeleteOrgRole(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		role := &domain.OrgRole{ID: "role-1"}
-		s.mockRepo.EXPECT().GetOrgRoleByIDForCmd(ctx, "role-1").Return(role, nil)
-		s.mockRepo.EXPECT().SaveOrgRole(ctx, gomock.Any()).
-			Do(func(_ context.Context, r *domain.OrgRole) {
-				assert.Equal(t, "role-1", r.ID)
-				assert.NotNil(t, r.DeletedAt)
-				assert.Equal(t, "user-1", *r.UpdatedByID)
-			}).
-			Return(nil, errors.New("db error"))
+		s.mockRepo.EXPECT().RetryUpdateOrgRole(ctx, "role-1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgRole) error) (*domain.OrgRole, error) {
+				role := &domain.OrgRole{ID: "role-1"}
+				assert.NoError(t, mutateFn(role))
+				assert.NotNil(t, role.DeletedAt)
+				assert.Equal(t, "user-1", *role.UpdatedByID)
+				return nil, errors.New("db error")
+			})
 		// act
 		out, err := s.sut.DeleteOrgRole(ctx, "org-1", "role-1")
 		// assert
@@ -67,10 +66,13 @@ func TestCommand_DeleteOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		role := &domain.OrgRole{ID: "role-1"}
 		expected := &domain.OrgRole{ID: "role-1"}
-		s.mockRepo.EXPECT().GetOrgRoleByIDForCmd(ctx, "role-1").Return(role, nil)
-		s.mockRepo.EXPECT().SaveOrgRole(ctx, gomock.Any()).Return(expected, nil)
+		s.mockRepo.EXPECT().RetryUpdateOrgRole(ctx, "role-1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgRole) error) (*domain.OrgRole, error) {
+				role := &domain.OrgRole{ID: "role-1"}
+				assert.NoError(t, mutateFn(role))
+				return expected, nil
+			})
 		// act
 		out, err := s.sut.DeleteOrgRole(ctx, "org-1", "role-1")
 		// assert

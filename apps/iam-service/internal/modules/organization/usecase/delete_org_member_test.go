@@ -35,7 +35,7 @@ func TestCommand_DeleteOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrgMemberByIDForCmd(ctx, "member-1").Return(nil, errors.New("not found"))
+		s.mockRepo.EXPECT().RetryUpdateOrgMember(ctx, "member-1", gomock.Any()).Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.DeleteOrgMember(ctx, "org-1", "member-1")
 		// assert
@@ -43,18 +43,18 @@ func TestCommand_DeleteOrgMember(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrgMemberByIDForCmd(ctx, "member-1").Return(&domain.OrgMember{ID: "member-1"}, nil)
-		s.mockRepo.EXPECT().SaveOrgMember(ctx, gomock.Any()).
-			Do(func(_ context.Context, m *domain.OrgMember) {
-				assert.Equal(t, "member-1", m.ID)
+		s.mockRepo.EXPECT().RetryUpdateOrgMember(ctx, "member-1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgMember) error) (*domain.OrgMember, error) {
+				m := &domain.OrgMember{ID: "member-1"}
+				assert.NoError(t, mutateFn(m))
 				assert.NotNil(t, m.DeletedAt)
 				assert.Equal(t, "user-1", *m.UpdatedByID)
-			}).
-			Return(nil, errors.New("db error"))
+				return nil, errors.New("db error")
+			})
 		// act
 		out, err := s.sut.DeleteOrgMember(ctx, "org-1", "member-1")
 		// assert
@@ -67,8 +67,12 @@ func TestCommand_DeleteOrgMember(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		expected := &domain.OrgMember{ID: "member-1"}
-		s.mockRepo.EXPECT().GetOrgMemberByIDForCmd(ctx, "member-1").Return(&domain.OrgMember{ID: "member-1"}, nil)
-		s.mockRepo.EXPECT().SaveOrgMember(ctx, gomock.Any()).Return(expected, nil)
+		s.mockRepo.EXPECT().RetryUpdateOrgMember(ctx, "member-1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgMember) error) (*domain.OrgMember, error) {
+				m := &domain.OrgMember{ID: "member-1"}
+				assert.NoError(t, mutateFn(m))
+				return expected, nil
+			})
 		// act
 		out, err := s.sut.DeleteOrgMember(ctx, "org-1", "member-1")
 		// assert
