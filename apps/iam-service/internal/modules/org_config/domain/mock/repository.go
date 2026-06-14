@@ -56,19 +56,49 @@ func (mr *MockOrgConfigRepositoryMockRecorder) GetConfigKeyByName(ctx, name any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigKeyByName", reflect.TypeOf((*MockOrgConfigRepository)(nil).GetConfigKeyByName), ctx, name)
 }
 
-// GetOrgConfigByKeyNameForCmd mocks base method.
-func (m *MockOrgConfigRepository) GetOrgConfigByKeyNameForCmd(ctx context.Context, orgID, keyName string) (*domain.OrgConfig, error) {
+// GetOrgConfigByID mocks base method.
+func (m *MockOrgConfigRepository) GetOrgConfigByID(ctx context.Context, id string) (*domain.OrgConfig, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOrgConfigByKeyNameForCmd", ctx, orgID, keyName)
+	ret := m.ctrl.Call(m, "GetOrgConfigByID", ctx, id)
 	ret0, _ := ret[0].(*domain.OrgConfig)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetOrgConfigByKeyNameForCmd indicates an expected call of GetOrgConfigByKeyNameForCmd.
-func (mr *MockOrgConfigRepositoryMockRecorder) GetOrgConfigByKeyNameForCmd(ctx, orgID, keyName any) *gomock.Call {
+// GetOrgConfigByID indicates an expected call of GetOrgConfigByID.
+func (mr *MockOrgConfigRepositoryMockRecorder) GetOrgConfigByID(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgConfigByKeyNameForCmd", reflect.TypeOf((*MockOrgConfigRepository)(nil).GetOrgConfigByKeyNameForCmd), ctx, orgID, keyName)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgConfigByID", reflect.TypeOf((*MockOrgConfigRepository)(nil).GetOrgConfigByID), ctx, id)
+}
+
+// GetOrgConfigByKeyName mocks base method.
+func (m *MockOrgConfigRepository) GetOrgConfigByKeyName(ctx context.Context, orgID, keyName string) (*domain.OrgConfig, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrgConfigByKeyName", ctx, orgID, keyName)
+	ret0, _ := ret[0].(*domain.OrgConfig)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgConfigByKeyName indicates an expected call of GetOrgConfigByKeyName.
+func (mr *MockOrgConfigRepositoryMockRecorder) GetOrgConfigByKeyName(ctx, orgID, keyName any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgConfigByKeyName", reflect.TypeOf((*MockOrgConfigRepository)(nil).GetOrgConfigByKeyName), ctx, orgID, keyName)
+}
+
+// RetryUpdateOrgConfig mocks base method.
+func (m *MockOrgConfigRepository) RetryUpdateOrgConfig(ctx context.Context, id string, mutateFn func(*domain.OrgConfig) error) (*domain.OrgConfig, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RetryUpdateOrgConfig", ctx, id, mutateFn)
+	ret0, _ := ret[0].(*domain.OrgConfig)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RetryUpdateOrgConfig indicates an expected call of RetryUpdateOrgConfig.
+func (mr *MockOrgConfigRepositoryMockRecorder) RetryUpdateOrgConfig(ctx, id, mutateFn any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RetryUpdateOrgConfig", reflect.TypeOf((*MockOrgConfigRepository)(nil).RetryUpdateOrgConfig), ctx, id, mutateFn)
 }
 
 // SaveOrgConfig mocks base method.

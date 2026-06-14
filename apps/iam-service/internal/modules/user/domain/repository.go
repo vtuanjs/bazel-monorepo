@@ -7,8 +7,9 @@ import (
 )
 
 type UserRepository interface {
-	GetUserByIDForCmd(ctx context.Context, id string) (*User, error)
-	SaveUser(ctx context.Context, u *User) (*User, error)
+	GetUserByID(ctx context.Context, id string) (*User, error)
+	InsertUser(ctx context.Context, u *User) (*User, error)
+	RetryUpdateUser(ctx context.Context, id string, mutateFn func(*User) error) (*User, error)
 	FindByEmail(ctx context.Context, email string) (*User, error)
 	SaveCode(ctx context.Context, code *UserCode) error
 	FindCode(ctx context.Context, code, kind string) (*UserCode, error)

@@ -5,12 +5,15 @@ import "context"
 
 type OrgRepository interface {
 	// Organizations
-	GetOrganizationByIDForCmd(ctx context.Context, id string) (*Organization, error)
-	SaveOrganization(ctx context.Context, org *Organization) (*Organization, error)
+	GetOrganizationByID(ctx context.Context, id string) (*Organization, error)
+	InsertOrganization(ctx context.Context, org *Organization) (*Organization, error)
+	RetryUpdateOrganization(ctx context.Context, id string, mutateFn func(*Organization) error) (*Organization, error)
 	// OrgRoles
-	GetOrgRoleByIDForCmd(ctx context.Context, id string) (*OrgRole, error)
-	SaveOrgRole(ctx context.Context, role *OrgRole) (*OrgRole, error)
+	GetOrgRoleByID(ctx context.Context, id string) (*OrgRole, error)
+	InsertOrgRole(ctx context.Context, role *OrgRole) (*OrgRole, error)
+	RetryUpdateOrgRole(ctx context.Context, id string, mutateFn func(*OrgRole) error) (*OrgRole, error)
 	// OrgMembers
-	GetOrgMemberByIDForCmd(ctx context.Context, id string) (*OrgMember, error)
-	SaveOrgMember(ctx context.Context, member *OrgMember) (*OrgMember, error)
+	GetOrgMemberByID(ctx context.Context, id string) (*OrgMember, error)
+	InsertOrgMember(ctx context.Context, member *OrgMember) (*OrgMember, error)
+	RetryUpdateOrgMember(ctx context.Context, id string, mutateFn func(*OrgMember) error) (*OrgMember, error)
 }

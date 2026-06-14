@@ -13,7 +13,7 @@ type Organization struct {
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
 	DeletedAt   *time.Time
-	Version     int
+	Version     int32
 	CreatedByID *string
 	UpdatedByID *string
 	Code        string
@@ -31,7 +31,7 @@ type OrgRole struct {
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
 	DeletedAt   *time.Time
-	Version     int
+	Version     int32
 	CreatedByID *string
 	UpdatedByID *string
 	Name        string
@@ -45,7 +45,7 @@ type OrgMember struct {
 	CreatedAt     time.Time
 	UpdatedAt     *time.Time
 	DeletedAt     *time.Time
-	Version       int
+	Version       int32
 	CreatedByID   *string
 	UpdatedByID   *string
 	OrgID         string

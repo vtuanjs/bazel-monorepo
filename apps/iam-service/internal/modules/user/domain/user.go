@@ -25,7 +25,7 @@ type User struct {
 	CreatedAt          time.Time
 	UpdatedAt          *time.Time
 	DeletedAt          *time.Time
-	Version            int
+	Version            int32
 	CreatedByID        string
 	UpdatedByID        string
 }

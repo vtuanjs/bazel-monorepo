@@ -23,7 +23,7 @@ type OrgConfig struct {
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
 	DeletedAt   *time.Time
-	Version     int
+	Version     int32
 	CreatedByID *string
 	UpdatedByID *string
 	OrgID       string
