@@ -14,7 +14,8 @@ VALUES
     ('charlie@vtuan.js',           crypt('123456', gen_salt('bf', 10)), 'Charlie Brown',     'USER',              true, false),
     ('diana@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Diana Prince',      'USER',              true, false),
     ('eve@vtuan.js',               crypt('123456', gen_salt('bf', 10)), 'Eve Adams',         'USER',              true, false),
-    ('frank@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Frank Castle',      'USER',              true, false)
+    ('frank@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Frank Castle',      'USER',              true, false),
+    ('inactive.user@vtuan.js',     crypt('123456', gen_salt('bf', 10)), 'Inactive User',     'USER',              false, false)
 ON CONFLICT (email) DO NOTHING;
 
 -- ============================================================

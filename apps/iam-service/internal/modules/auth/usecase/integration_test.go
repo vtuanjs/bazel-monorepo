@@ -6,14 +6,16 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/suite"
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
+	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	tokenrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository"
+	tokendb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository/db"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
-	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
@@ -44,37 +46,31 @@ func (s *AuthSuite) SetupTest() {
 	s.cmd = NewCommand(s.Pool, users, tokens, jwtCfg)
 }
 
-func (s *AuthSuite) seedUser(email, password string, activated bool) *userdomain.UserOutput {
-	hashed, err := sharedcrypto.Hash(password)
-	s.Require().NoError(err)
-	u := userdomain.New(email, hashed, "Test User", "Test", "User")
-	u.Activated = activated
-	repo := userrepo.NewPostgres(s.Pool)
-	saved, err := repo.InsertUser(s.Ctx, &u)
-	s.Require().NoError(err)
-	return userdomain.ToOutput(saved)
-}
+// ─── DirectLogin ─────────────────────────────────────────────────────────────
 
 func (s *AuthSuite) TestDirectLogin_Success() {
-	email, password := "active.user@integ.test", "Password123!"
-	s.seedUser(email, password, true)
-
 	out, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{
-		Username: email,
-		Password: password,
+		Username: "alice@vtuan.js",
+		Password: "123456",
 	})
 
 	s.NoError(err)
 	s.NotEmpty(out.Token)
 	s.NotEmpty(out.RefreshToken)
-	s.Equal(email, out.Email)
+	s.Equal("alice@vtuan.js", out.Email)
+
+	parsed, err := sharedjwt.ParseJTI(s.cmd.jwt.Secret, out.RefreshToken)
+	s.Require().NoError(err)
+	row, err := tokendb.New().GetTokenByJTI(s.Ctx, s.Tx, tokendb.GetTokenByJTIParams{Jti: parsed.JTI})
+	s.Require().NoError(err)
+	s.Require().NotNil(row)
+	s.Equal(string(tokendomain.KindRefresh), row.Kind)
+	s.Nil(row.RevokedAt)
 }
 
 func (s *AuthSuite) TestDirectLogin_InvalidCredentials() {
-	email := "no.such.user@integ.test"
-
 	_, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{
-		Username: email,
+		Username: "no.such.user@integ.test",
 		Password: "wrong",
 	})
 
@@ -82,24 +78,41 @@ func (s *AuthSuite) TestDirectLogin_InvalidCredentials() {
 }
 
 func (s *AuthSuite) TestDirectLogin_AccountNotActive() {
-	email, password := "inactive.user@integ.test", "Password123!"
-	s.seedUser(email, password, false)
-
 	_, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{
-		Username: email,
-		Password: password,
+		Username: "inactive.user@vtuan.js",
+		Password: "123456",
 	})
 
 	s.True(errs.IsForbiddenError(err))
 }
 
-func (s *AuthSuite) TestLogin_Success() {
-	email, password := "login.code.user@integ.test", "Password123!"
-	s.seedUser(email, password, true)
+func (s *AuthSuite) TestDirectLogin_WrongPassword() {
+	_, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{
+		Username: "alice@vtuan.js",
+		Password: "WrongPassword!",
+	})
 
+	s.True(errs.IsUnauthorizedError(err))
+}
+
+func (s *AuthSuite) TestDirectLogin_UserRoleIncludesOrgs() {
+	// alice@vtuan.js has role USER and is a member of org-alpha and org-epsilon (seed data)
+	out, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{
+		Username: "alice@vtuan.js",
+		Password: "123456",
+	})
+
+	s.NoError(err)
+	s.NotEmpty(out.Orgs)
+	s.Len(out.Orgs, 2)
+}
+
+// ─── Login (code generation) ─────────────────────────────────────────────────
+
+func (s *AuthSuite) TestLogin_Success() {
 	out, err := s.cmd.Login(s.Ctx, authdomain.LoginInput{
-		Username: email,
-		Password: password,
+		Username: "bob@vtuan.js",
+		Password: "123456",
 	})
 
 	s.NoError(err)
@@ -107,8 +120,243 @@ func (s *AuthSuite) TestLogin_Success() {
 	s.Positive(out.Expired)
 }
 
-func (s *AuthSuite) TestLogout_Success() {
+func (s *AuthSuite) TestLogin_InvalidCredentials() {
+	_, err := s.cmd.Login(s.Ctx, authdomain.LoginInput{
+		Username: "no.such.user@integ.test",
+		Password: "wrong",
+	})
+
+	s.True(errs.IsUnauthorizedError(err))
+}
+
+func (s *AuthSuite) TestLogin_AccountNotActive() {
+	_, err := s.cmd.Login(s.Ctx, authdomain.LoginInput{
+		Username: "inactive.user@vtuan.js",
+		Password: "123456",
+	})
+
+	s.True(errs.IsForbiddenError(err))
+}
+
+func (s *AuthSuite) TestLogin_WrongPassword() {
+	_, err := s.cmd.Login(s.Ctx, authdomain.LoginInput{
+		Username: "bob@vtuan.js",
+		Password: "WrongPassword!",
+	})
+
+	s.True(errs.IsUnauthorizedError(err))
+}
+
+// ─── LoginByCode ─────────────────────────────────────────────────────────────
+
+func (s *AuthSuite) TestLoginByCode_Success() {
+	loginOut, err := s.cmd.Login(s.Ctx, authdomain.LoginInput{Username: "charlie@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+
+	out, err := s.cmd.LoginByCode(s.Ctx, loginOut.Code)
+
+	s.NoError(err)
+	s.Equal("charlie@vtuan.js", out.Email)
+	s.NotEmpty(out.Token)
+	s.NotEmpty(out.RefreshToken)
+	s.Positive(out.Expired)
+	s.Positive(out.RefreshTokenExpired)
+
+	parsed, err := sharedjwt.ParseJTI(s.cmd.jwt.Secret, out.RefreshToken)
+	s.Require().NoError(err)
+	row, err := tokendb.New().GetTokenByJTI(s.Ctx, s.Tx, tokendb.GetTokenByJTIParams{Jti: parsed.JTI})
+	s.Require().NoError(err)
+	s.Require().NotNil(row)
+	s.Equal(string(tokendomain.KindRefresh), row.Kind)
+}
+
+func (s *AuthSuite) TestLoginByCode_IncludesOrgsForUserRole() {
+	// alice@vtuan.js has role USER and is a member of org-alpha and org-epsilon (seed data)
+	loginOut, err := s.cmd.Login(s.Ctx, authdomain.LoginInput{Username: "alice@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+
+	out, err := s.cmd.LoginByCode(s.Ctx, loginOut.Code)
+
+	s.NoError(err)
+	s.NotEmpty(out.Orgs)
+	s.Len(out.Orgs, 2)
+}
+
+func (s *AuthSuite) TestLoginByCode_CodeNotFound() {
+	_, err := s.cmd.LoginByCode(s.Ctx, "nonexistent-code-xyz")
+
+	s.True(errs.IsNotFoundError(err))
+}
+
+func (s *AuthSuite) TestLoginByCode_CodeAlreadyUsed() {
+	var userID string
+	s.Require().NoError(s.Pool.QueryRow(s.Ctx, `SELECT id FROM users WHERE email = $1`, "alice@vtuan.js").Scan(&userID))
+	userRepo := userrepo.NewPostgres(s.Pool)
+	uc := &userdomain.UserCode{
+		UserID:    userID,
+		Code:      "test-already-used-code",
+		Kind:      userdomain.CodeKindLoginCode,
+		ExpiresAt: time.Now().UTC().Add(5 * time.Minute),
+	}
+	s.Require().NoError(userRepo.SaveCode(s.Ctx, uc))
+	s.Require().NoError(userRepo.MarkCodeUsed(s.Ctx, uc.ID))
+
+	_, err := s.cmd.LoginByCode(s.Ctx, uc.Code)
+
+	s.True(errs.IsConflictError(err))
+}
+
+func (s *AuthSuite) TestLoginByCode_CodeExpired() {
+	var userID string
+	s.Require().NoError(s.Pool.QueryRow(s.Ctx, `SELECT id FROM users WHERE email = $1`, "alice@vtuan.js").Scan(&userID))
+	userRepo := userrepo.NewPostgres(s.Pool)
+	uc := &userdomain.UserCode{
+		UserID:    userID,
+		Code:      "test-expired-code",
+		Kind:      userdomain.CodeKindLoginCode,
+		ExpiresAt: time.Now().UTC().Add(-1 * time.Minute),
+	}
+	s.Require().NoError(userRepo.SaveCode(s.Ctx, uc))
+
+	_, err := s.cmd.LoginByCode(s.Ctx, uc.Code)
+
+	s.True(errs.IsNotFoundError(err))
+}
+
+// ─── GenerateToken (Refresh) ─────────────────────────────────────────────────
+
+func (s *AuthSuite) TestGenerateToken_Success() {
+	loginOut, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{Username: "diana@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+
+	out, err := s.cmd.GenerateToken(s.Ctx, loginOut.RefreshToken)
+
+	s.NoError(err)
+	s.NotEmpty(out.AccessToken)
+	s.NotEmpty(out.RefreshToken)
+
+	oldParsed, err := sharedjwt.ParseJTI(s.cmd.jwt.Secret, loginOut.RefreshToken)
+	s.Require().NoError(err)
+	newParsed, err := sharedjwt.ParseJTI(s.cmd.jwt.Secret, out.RefreshToken)
+	s.Require().NoError(err)
+
+	oldRow, err := tokendb.New().GetTokenByJTI(s.Ctx, s.Tx, tokendb.GetTokenByJTIParams{Jti: oldParsed.JTI})
+	s.Require().NoError(err)
+	s.Nil(oldRow)
+
+	newRow, err := tokendb.New().GetTokenByJTI(s.Ctx, s.Tx, tokendb.GetTokenByJTIParams{Jti: newParsed.JTI})
+	s.Require().NoError(err)
+	s.Require().NotNil(newRow)
+	s.Equal(string(tokendomain.KindRefresh), newRow.Kind)
+	s.Nil(newRow.RevokedAt)
+}
+
+func (s *AuthSuite) TestGenerateToken_InvalidToken() {
+	_, err := s.cmd.GenerateToken(s.Ctx, "not.a.valid.refresh.token")
+
+	s.True(errs.IsUnauthorizedError(err))
+}
+
+func (s *AuthSuite) TestGenerateToken_RevokedToken() {
+	loginOut, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{Username: "eve@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+	s.Require().NoError(s.cmd.Logout(s.Ctx, loginOut.RefreshToken))
+
+	_, err = s.cmd.GenerateToken(s.Ctx, loginOut.RefreshToken)
+
+	s.True(errs.IsUnauthorizedError(err))
+}
+
+func (s *AuthSuite) TestGenerateToken_WithOrgContext() {
+	// alice@vtuan.js is a member of org-alpha (code: ALPHA); ExchangeToken yields an org-scoped refresh token
+	loginOut, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{Username: "alice@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+	exchOut, err := s.cmd.ExchangeToken(s.Ctx, authdomain.ExchangeTokenInput{
+		AccessToken: loginOut.Token,
+		OrgCode:     "ALPHA",
+	})
+	s.Require().NoError(err)
+
+	out, err := s.cmd.GenerateToken(s.Ctx, exchOut.RefreshToken)
+
+	s.NoError(err)
+	s.NotEmpty(out.AccessToken)
+	s.NotEmpty(out.RefreshToken)
+	s.Positive(out.AccessTokenExpiresAt)
+}
+
+// ─── ExchangeToken ────────────────────────────────────────────────────────────
+
+func (s *AuthSuite) TestExchangeToken_Success() {
+	// alice@vtuan.js is a member of org-alpha (code: ALPHA) with role-developer (seed data)
+	loginOut, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{Username: "alice@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+
+	out, err := s.cmd.ExchangeToken(s.Ctx, authdomain.ExchangeTokenInput{
+		AccessToken: loginOut.Token,
+		OrgCode:     "ALPHA",
+	})
+
+	s.NoError(err)
+	s.NotEmpty(out.AccessToken)
+	s.NotEmpty(out.RefreshToken)
+	s.Positive(out.AccessTokenExpiresAt)
+	s.Positive(out.RefreshTokenExpiresAt)
+}
+
+func (s *AuthSuite) TestExchangeToken_InvalidAccessToken() {
+	_, err := s.cmd.ExchangeToken(s.Ctx, authdomain.ExchangeTokenInput{
+		AccessToken: "not.a.valid.jwt",
+		OrgCode:     "ALPHA",
+	})
+
+	s.True(errs.IsUnauthorizedError(err))
+}
+
+func (s *AuthSuite) TestExchangeToken_OrgNotFound() {
+	loginOut, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{Username: "alice@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+
+	_, err = s.cmd.ExchangeToken(s.Ctx, authdomain.ExchangeTokenInput{
+		AccessToken: loginOut.Token,
+		OrgCode:     "NONEXISTENT",
+	})
+
+	s.True(errs.IsNotFoundError(err))
+}
+
+func (s *AuthSuite) TestExchangeToken_NotAMember() {
+	// frank@vtuan.js is only a member of org-delta, not org-alpha (seed data)
+	loginOut, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{Username: "frank@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+
+	_, err = s.cmd.ExchangeToken(s.Ctx, authdomain.ExchangeTokenInput{
+		AccessToken: loginOut.Token,
+		OrgCode:     "ALPHA",
+	})
+
+	s.True(errs.IsForbiddenError(err))
+}
+
+// ─── Logout ───────────────────────────────────────────────────────────────────
+
+func (s *AuthSuite) TestLogout_NoErrorOnInvalidToken() {
 	err := s.cmd.Logout(s.Ctx, "invalid.token.string")
 
 	s.NoError(err)
+}
+
+func (s *AuthSuite) TestLogout_RevokesToken() {
+	loginOut, err := s.cmd.DirectLogin(s.Ctx, authdomain.LoginInput{Username: "frank@vtuan.js", Password: "123456"})
+	s.Require().NoError(err)
+
+	err = s.cmd.Logout(s.Ctx, loginOut.RefreshToken)
+
+	s.NoError(err)
+	parsed, err := sharedjwt.ParseJTI(s.cmd.jwt.Secret, loginOut.RefreshToken)
+	s.Require().NoError(err)
+	row, err := tokendb.New().GetTokenByJTI(s.Ctx, s.Tx, tokendb.GetTokenByJTIParams{Jti: parsed.JTI})
+	s.Require().NoError(err)
+	s.Require().NotNil(row)
+	s.NotNil(row.RevokedAt)
 }
