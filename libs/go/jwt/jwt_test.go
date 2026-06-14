@@ -64,7 +64,7 @@ func TestGenerateRefreshToken(t *testing.T) {
 	cfg, _ := NewConfig("test-secret", "15m", "168h")
 
 	t.Run("returns non-empty token and JTI", func(t *testing.T) {
-		tok, err := GenerateRefreshToken(cfg, "user-1")
+		tok, err := GenerateRefreshToken(cfg, AccessTokenInput{UserID: "user-1"})
 		assert.NoError(t, err)
 		assert.NotEmpty(t, tok.Token)
 		assert.NotEmpty(t, tok.JTI)
@@ -72,7 +72,7 @@ func TestGenerateRefreshToken(t *testing.T) {
 
 	t.Run("refresh token has longer TTL than access token", func(t *testing.T) {
 		access, _ := GenerateAccessToken(cfg, AccessTokenInput{UserID: "user-1"})
-		refresh, _ := GenerateRefreshToken(cfg, "user-1")
+		refresh, _ := GenerateRefreshToken(cfg, AccessTokenInput{UserID: "user-1"})
 		assert.True(t, refresh.ExpiresAt.After(access.ExpiresAt))
 	})
 }
@@ -102,11 +102,14 @@ func TestParseJTI(t *testing.T) {
 	})
 
 	t.Run("round-trip refresh token returns correct kind", func(t *testing.T) {
-		generated, _ := GenerateRefreshToken(cfg, "user-7")
+		generated, _ := GenerateRefreshToken(cfg, AccessTokenInput{UserID: "user-7", OrgID: "org-1", OrgCode: "acme", OrgRole: "MEMBER"})
 		parsed, err := ParseJTI(secret, generated.Token)
 		assert.NoError(t, err)
 		assert.Equal(t, "REFRESH", parsed.Kind)
 		assert.Equal(t, "user-7", parsed.UserID)
+		assert.Equal(t, "org-1", parsed.OrgID)
+		assert.Equal(t, "acme", parsed.OrgCode)
+		assert.Equal(t, "MEMBER", parsed.OrgRole)
 	})
 
 	t.Run("returns error for invalid token string", func(t *testing.T) {

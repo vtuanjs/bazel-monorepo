@@ -79,8 +79,8 @@ func GenerateAccessToken(cfg Config, input AccessTokenInput) (*GeneratedToken, e
 	return sign(cfg.Secret, cfg.AccessTTL, "ACCESS", input)
 }
 
-func GenerateRefreshToken(cfg Config, userID string) (*GeneratedToken, error) {
-	return sign(cfg.Secret, cfg.RefreshTTL, "REFRESH", AccessTokenInput{UserID: userID})
+func GenerateRefreshToken(cfg Config, input AccessTokenInput) (*GeneratedToken, error) {
+	return sign(cfg.Secret, cfg.RefreshTTL, "REFRESH", input)
 }
 
 func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
