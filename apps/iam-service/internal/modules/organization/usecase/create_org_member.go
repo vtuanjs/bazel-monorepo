@@ -11,5 +11,5 @@ func (c *command) CreateOrgMember(ctx context.Context, input domain.CreateOrgMem
 	member := domain.NewOrgMember(input)
 	actorID := cserver.UserIDFromCtx(ctx)
 	member.CreatedByID = &actorID
-	return c.repo.SaveOrgMember(ctx, &member)
+	return c.repo.InsertOrgMember(ctx, &member)
 }

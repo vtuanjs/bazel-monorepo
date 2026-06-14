@@ -9,16 +9,18 @@ import (
 )
 
 func (c *command) DeleteOrgRole(ctx context.Context, _, roleID string) (*domain.OrgRole, error) {
-	role, err := c.repo.GetOrgRoleByIDForCmd(ctx, roleID)
+	result, err := c.repo.RetryUpdateOrgRole(ctx, roleID, func(role *domain.OrgRole) error {
+		if err := role.ValidateDelete(); err != nil {
+			return err
+		}
+		now := time.Now().UTC()
+		role.DeletedAt = &now
+		actorID := cserver.UserIDFromCtx(ctx)
+		role.UpdatedByID = &actorID
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	if err := role.ValidateDelete(); err != nil {
-		return nil, err
-	}
-	now := time.Now().UTC()
-	role.DeletedAt = &now
-	actorID := cserver.UserIDFromCtx(ctx)
-	role.UpdatedByID = &actorID
-	return c.repo.SaveOrgRole(ctx, role)
+	return result, nil
 }

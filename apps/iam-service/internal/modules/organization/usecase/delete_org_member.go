@@ -9,13 +9,15 @@ import (
 )
 
 func (c *command) DeleteOrgMember(ctx context.Context, _, memberID string) (*domain.OrgMember, error) {
-	member, err := c.repo.GetOrgMemberByIDForCmd(ctx, memberID)
+	result, err := c.repo.RetryUpdateOrgMember(ctx, memberID, func(member *domain.OrgMember) error {
+		now := time.Now().UTC()
+		member.DeletedAt = &now
+		actorID := cserver.UserIDFromCtx(ctx)
+		member.UpdatedByID = &actorID
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now().UTC()
-	member.DeletedAt = &now
-	actorID := cserver.UserIDFromCtx(ctx)
-	member.UpdatedByID = &actorID
-	return c.repo.SaveOrgMember(ctx, member)
+	return result, nil
 }

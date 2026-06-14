@@ -11,5 +11,5 @@ func (c *command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleI
 	role := domain.NewOrgRole(input)
 	actorID := cserver.UserIDFromCtx(ctx)
 	role.CreatedByID = &actorID
-	return c.repo.SaveOrgRole(ctx, &role)
+	return c.repo.InsertOrgRole(ctx, &role)
 }

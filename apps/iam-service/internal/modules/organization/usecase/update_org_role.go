@@ -9,13 +9,15 @@ import (
 )
 
 func (c *command) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleInput) (*domain.OrgRole, error) {
-	role, err := c.repo.GetOrgRoleByIDForCmd(ctx, input.RoleID)
+	result, err := c.repo.RetryUpdateOrgRole(ctx, input.RoleID, func(role *domain.OrgRole) error {
+		role.Name = input.Name
+		role.Description = val.PtrStr(input.Description)
+		actorID := cserver.UserIDFromCtx(ctx)
+		role.UpdatedByID = &actorID
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	role.Name = input.Name
-	role.Description = val.PtrStr(input.Description)
-	actorID := cserver.UserIDFromCtx(ctx)
-	role.UpdatedByID = &actorID
-	return c.repo.SaveOrgRole(ctx, role)
+	return result, nil
 }

@@ -12,5 +12,5 @@ func (c *command) CreateOrganization(ctx context.Context, input domain.CreateOrg
 	actorID := cserver.UserIDFromCtx(ctx)
 	org.CreatedByID = &actorID
 	org.OwnerID = &actorID
-	return c.repo.SaveOrganization(ctx, &org)
+	return c.repo.InsertOrganization(ctx, &org)
 }

@@ -9,15 +9,17 @@ import (
 )
 
 func (c *command) UpdateOrganization(ctx context.Context, input domain.UpdateOrganizationInput) (*domain.Organization, error) {
-	org, err := c.repo.GetOrganizationByIDForCmd(ctx, input.ID)
+	result, err := c.repo.RetryUpdateOrganization(ctx, input.ID, func(org *domain.Organization) error {
+		org.Name = input.Name
+		org.LogoURL = val.PtrStr(input.LogoURL)
+		org.Address = val.PtrStr(input.Address)
+		org.Metadata = val.PtrStr(input.Metadata)
+		actorID := cserver.UserIDFromCtx(ctx)
+		org.UpdatedByID = &actorID
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	org.Name = input.Name
-	org.LogoURL = val.PtrStr(input.LogoURL)
-	org.Address = val.PtrStr(input.Address)
-	org.Metadata = val.PtrStr(input.Metadata)
-	actorID := cserver.UserIDFromCtx(ctx)
-	org.UpdatedByID = &actorID
-	return c.repo.SaveOrganization(ctx, org)
+	return result, nil
 }
