@@ -11,12 +11,15 @@ import (
 )
 
 func (c *command) DeleteOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
-	cfg, err := c.repo.GetOrgConfigByKeyNameForCmd(ctx, orgID, key)
+	cfg, err := c.repo.GetOrgConfigByKeyName(ctx, orgID, key)
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now().UTC()
-	cfg.DeletedAt = &now
-	cfg.UpdatedByID = val.PtrStr(cserver.UserIDFromCtx(ctx))
-	return c.repo.SaveOrgConfig(ctx, *cfg)
+	return c.repo.RetryUpdateOrgConfig(ctx, cfg.ID, func(c *domain.OrgConfig) error {
+		now := time.Now().UTC()
+		c.DeletedAt = &now
+		c.UpdatedByID = val.PtrStr(cserver.UserIDFromCtx(ctx))
+		c.KeyName = key
+		return nil
+	})
 }

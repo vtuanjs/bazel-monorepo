@@ -15,11 +15,11 @@ import (
 )
 
 type roleRepo struct {
-	db database.DBPool
+	db database.Pool
 	q  roledb.Querier
 }
 
-func NewPostgres(db database.DBPool) domain.RoleRepository {
+func NewPostgres(db database.Pool) domain.RoleRepository {
 	return &roleRepo{db: db, q: roledb.New()}
 }
 
