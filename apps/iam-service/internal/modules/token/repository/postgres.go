@@ -28,18 +28,17 @@ func (r *tokenRepo) getDB(ctx context.Context) database.DB {
 }
 
 func tokenToDomain(row tokendb.GetTokenByJTIRow) domain.Token {
-	t := domain.Token{
+	return domain.Token{
 		ID:        row.ID,
 		UserID:    row.UserID,
 		JTI:       row.Jti,
 		Kind:      domain.Kind(row.Kind),
 		ExpiresAt: row.ExpiresAt,
+		RevokedAt: row.RevokedAt,
 		CreatedAt: row.CreatedAt,
+		Version:   row.Version,
+		UpdatedAt: row.UpdatedAt,
 	}
-	if row.RevokedAt != nil {
-		t.RevokedAt = row.RevokedAt
-	}
-	return t
 }
 
 func (r *tokenRepo) SaveToken(ctx context.Context, t *domain.Token) error {
