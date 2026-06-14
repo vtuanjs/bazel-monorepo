@@ -15,6 +15,7 @@ go_library(
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
+        "//apps/iam-service/internal/constants",
         "//apps/iam-service/internal/modules/auth/domain",
         "//apps/iam-service/internal/modules/organization/repository/db",
         "//apps/iam-service/internal/modules/token/domain",
@@ -40,6 +41,7 @@ go_test(
     ],
     embed = [":usecase"],
     deps = [
+        "//apps/iam-service/internal/constants",
         "//apps/iam-service/internal/modules/auth/domain",
         "//apps/iam-service/internal/modules/organization/repository/db",
         "//apps/iam-service/internal/modules/organization/repository/mock",
@@ -50,6 +52,7 @@ go_test(
         "//libs/go/crypto",
         "//libs/go/errs",
         "//libs/go/jwt",
+        "//libs/go/val",
         "@com_github_golang_jwt_jwt_v5//:jwt",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",
