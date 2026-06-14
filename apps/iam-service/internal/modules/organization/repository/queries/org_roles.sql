@@ -15,22 +15,6 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetOrgRoleByIDForCmd :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    "group",
-    description
-FROM roles
-WHERE id = $1
-LIMIT 1;
-
 -- name: SaveOrgRole :one
 INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -41,6 +25,32 @@ SET name          = EXCLUDED.name,
     updated_by_id = EXCLUDED.updated_by_id,
     version       = roles.version + 1,
     deleted_at    = EXCLUDED.deleted_at
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    "group",
+    description;
+
+-- name: UpdateOrgRole :one
+-- Optimistic-lock compare-and-swap: only updates when the caller's expected
+-- version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+-- which the repo translates into a conflict error to retry.
+UPDATE roles
+SET name          = $2,
+    "group"       = $3,
+    description   = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    deleted_at    = $6,
+    version       = version + 1
+WHERE id = $1
+  AND version = $7
 RETURNING
     id,
     created_at,

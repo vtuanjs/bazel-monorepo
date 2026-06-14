@@ -2,8 +2,8 @@ package repository
 
 import (
 	"context"
+	"errors"
 
-	"github.com/google/uuid"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
@@ -13,11 +13,11 @@ import (
 )
 
 type orgRepo struct {
-	db database.DB
+	db database.Pool
 	q  orgdb.Querier
 }
 
-func NewPostgres(db database.DB) domain.OrgRepository {
+func NewPostgres(db database.Pool) domain.OrgRepository {
 	return &orgRepo{db: db, q: orgdb.New()}
 }
 
@@ -41,7 +41,7 @@ func orgToDomain(row orgdb.Organization) domain.Organization {
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   row.UpdatedAt,
 		DeletedAt:   row.DeletedAt,
-		Version:     int(row.Version),
+		Version:     row.Version,
 		CreatedByID: row.CreatedByID,
 		UpdatedByID: row.UpdatedByID,
 		Code:        row.Code,
@@ -54,6 +54,14 @@ func orgToDomain(row orgdb.Organization) domain.Organization {
 	}
 }
 
+func orgMetadataBytes(metadata *string) *[]byte {
+	if metadata != nil && len(*metadata) > 0 {
+		b := []byte(*metadata)
+		return &b
+	}
+	return nil
+}
+
 // ── OrgRole mapper ─────────────────────────────────────────────────
 
 func orgRoleToDomain(row orgdb.Role) domain.OrgRole {
@@ -62,7 +70,7 @@ func orgRoleToDomain(row orgdb.Role) domain.OrgRole {
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   row.UpdatedAt,
 		DeletedAt:   row.DeletedAt,
-		Version:     int(row.Version),
+		Version:     row.Version,
 		CreatedByID: row.CreatedByID,
 		UpdatedByID: row.UpdatedByID,
 		Name:        row.Name,
@@ -79,7 +87,7 @@ func orgMemberToDomain(row orgdb.OrgMember) domain.OrgMember {
 		CreatedAt:     row.CreatedAt,
 		UpdatedAt:     row.UpdatedAt,
 		DeletedAt:     row.DeletedAt,
-		Version:       int(row.Version),
+		Version:       row.Version,
 		CreatedByID:   row.CreatedByID,
 		UpdatedByID:   row.UpdatedByID,
 		OrgID:         row.OrgID,
@@ -93,9 +101,9 @@ func orgMemberToDomain(row orgdb.OrgMember) domain.OrgMember {
 
 // ── Organization CRUD ──────────────────────────────────────────────
 
-func (r *orgRepo) GetOrganizationByIDForCmd(ctx context.Context, id string) (*domain.Organization, error) {
+func (r *orgRepo) GetOrganizationByID(ctx context.Context, id string) (*domain.Organization, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.GetOrganizationByIDForCmd(ctx, db, orgdb.GetOrganizationByIDForCmdParams{ID: id})
+	row, err := r.q.GetOrganizationByID(ctx, db, orgdb.GetOrganizationByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -106,23 +114,15 @@ func (r *orgRepo) GetOrganizationByIDForCmd(ctx context.Context, id string) (*do
 	return &result, nil
 }
 
-func (r *orgRepo) SaveOrganization(ctx context.Context, org *domain.Organization) (*domain.Organization, error) {
+func (r *orgRepo) InsertOrganization(ctx context.Context, org *domain.Organization) (*domain.Organization, error) {
 	db := r.getDB(ctx)
-	if org.ID == "" {
-		org.ID = uuid.Must(uuid.NewV7()).String()
-	}
-	var metadata *[]byte
-	if org.Metadata != nil && len(*org.Metadata) > 0 {
-		b := []byte(*org.Metadata)
-		metadata = &b
-	}
 	row, err := r.q.SaveOrganization(ctx, db, orgdb.SaveOrganizationParams{
 		ID:          org.ID,
 		Code:        org.Code,
 		Name:        org.Name,
 		LogoUrl:     org.LogoURL,
 		Locked:      org.Locked,
-		Metadata:    metadata,
+		Metadata:    orgMetadataBytes(org.Metadata),
 		Address:     org.Address,
 		OwnerID:     org.OwnerID,
 		CreatedByID: org.CreatedByID,
@@ -139,11 +139,57 @@ func (r *orgRepo) SaveOrganization(ctx context.Context, org *domain.Organization
 	return &result, nil
 }
 
+func (r *orgRepo) RetryUpdateOrganization(ctx context.Context, id string, mutateFn func(*domain.Organization) error) (*domain.Organization, error) {
+	var result *domain.Organization
+	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+		org, err := r.GetOrganizationByID(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		if err := mutateFn(org); err != nil {
+			return err // business rule failed, don't retry
+		}
+
+		txFromCtx := transaction.TxFromCtx(txCtx)
+		updated, err := r.q.UpdateOrganization(txCtx, txFromCtx, orgdb.UpdateOrganizationParams{
+			ID:          org.ID,
+			Code:        org.Code,
+			Name:        org.Name,
+			LogoUrl:     org.LogoURL,
+			Locked:      org.Locked,
+			Metadata:    orgMetadataBytes(org.Metadata),
+			Address:     org.Address,
+			OwnerID:     org.OwnerID,
+			UpdatedByID: org.UpdatedByID,
+			DeletedAt:   org.DeletedAt,
+			Version:     org.Version,
+		})
+		if err != nil {
+			if errors.Is(err, database.ErrNoRows) {
+				return errs.NewConflictError("ORGANIZATION_UPDATE_CONFLICT", "organization was updated by another transaction, please retry", nil)
+			}
+			if database.IsUniqueViolation(err) {
+				return errs.NewDuplicateError("ORGANIZATION_CODE_ALREADY_EXISTS", "organization code already exists", nil)
+			}
+			return err
+		}
+
+		mapper := orgToDomain(*updated)
+		result = &mapper
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 // ── OrgRole CRUD ───────────────────────────────────────────────────
 
-func (r *orgRepo) GetOrgRoleByIDForCmd(ctx context.Context, id string) (*domain.OrgRole, error) {
+func (r *orgRepo) GetOrgRoleByID(ctx context.Context, id string) (*domain.OrgRole, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.GetOrgRoleByIDForCmd(ctx, db, orgdb.GetOrgRoleByIDForCmdParams{ID: id})
+	row, err := r.q.GetOrgRoleByID(ctx, db, orgdb.GetOrgRoleByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +200,7 @@ func (r *orgRepo) GetOrgRoleByIDForCmd(ctx context.Context, id string) (*domain.
 	return &result, nil
 }
 
-func (r *orgRepo) SaveOrgRole(ctx context.Context, role *domain.OrgRole) (*domain.OrgRole, error) {
+func (r *orgRepo) InsertOrgRole(ctx context.Context, role *domain.OrgRole) (*domain.OrgRole, error) {
 	db := r.getDB(ctx)
 	row, err := r.q.SaveOrgRole(ctx, db, orgdb.SaveOrgRoleParams{
 		ID:          role.ID,
@@ -175,11 +221,53 @@ func (r *orgRepo) SaveOrgRole(ctx context.Context, role *domain.OrgRole) (*domai
 	return &result, nil
 }
 
+func (r *orgRepo) RetryUpdateOrgRole(ctx context.Context, id string, mutateFn func(*domain.OrgRole) error) (*domain.OrgRole, error) {
+	var result *domain.OrgRole
+	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+		role, err := r.GetOrgRoleByID(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		if err := mutateFn(role); err != nil {
+			return err // business rule failed, don't retry
+		}
+
+		txFromCtx := transaction.TxFromCtx(txCtx)
+		updated, err := r.q.UpdateOrgRole(txCtx, txFromCtx, orgdb.UpdateOrgRoleParams{
+			ID:          role.ID,
+			Name:        role.Name,
+			Group:       role.Group,
+			Description: role.Description,
+			UpdatedByID: role.UpdatedByID,
+			DeletedAt:   role.DeletedAt,
+			Version:     role.Version,
+		})
+		if err != nil {
+			if errors.Is(err, database.ErrNoRows) {
+				return errs.NewConflictError("ORG_ROLE_UPDATE_CONFLICT", "org role was updated by another transaction, please retry", nil)
+			}
+			if database.IsUniqueViolation(err) {
+				return errs.NewDuplicateError("ORG_ROLE_NAME_ALREADY_EXISTS", "org role name already exists", nil)
+			}
+			return err
+		}
+
+		mapper := orgRoleToDomain(*updated)
+		result = &mapper
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 // ── OrgMember CRUD ─────────────────────────────────────────────────
 
-func (r *orgRepo) GetOrgMemberByIDForCmd(ctx context.Context, id string) (*domain.OrgMember, error) {
+func (r *orgRepo) GetOrgMemberByID(ctx context.Context, id string) (*domain.OrgMember, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.GetOrgMemberByIDForCmd(ctx, db, orgdb.GetOrgMemberByIDForCmdParams{ID: id})
+	row, err := r.q.GetOrgMemberByIDOnly(ctx, db, orgdb.GetOrgMemberByIDOnlyParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +278,7 @@ func (r *orgRepo) GetOrgMemberByIDForCmd(ctx context.Context, id string) (*domai
 	return &result, nil
 }
 
-func (r *orgRepo) SaveOrgMember(ctx context.Context, member *domain.OrgMember) (*domain.OrgMember, error) {
+func (r *orgRepo) InsertOrgMember(ctx context.Context, member *domain.OrgMember) (*domain.OrgMember, error) {
 	db := r.getDB(ctx)
 	row, err := r.q.SaveOrgMember(ctx, db, orgdb.SaveOrgMemberParams{
 		ID:            member.ID,
@@ -212,4 +300,47 @@ func (r *orgRepo) SaveOrgMember(ctx context.Context, member *domain.OrgMember) (
 	}
 	result := orgMemberToDomain(*row)
 	return &result, nil
+}
+
+func (r *orgRepo) RetryUpdateOrgMember(ctx context.Context, id string, mutateFn func(*domain.OrgMember) error) (*domain.OrgMember, error) {
+	var result *domain.OrgMember
+	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+		member, err := r.GetOrgMemberByID(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		if err := mutateFn(member); err != nil {
+			return err // business rule failed, don't retry
+		}
+
+		txFromCtx := transaction.TxFromCtx(txCtx)
+		updated, err := r.q.UpdateOrgMember(txCtx, txFromCtx, orgdb.UpdateOrgMemberParams{
+			ID:            member.ID,
+			RoleID:        member.RoleID,
+			Disabled:      member.Disabled,
+			JobTitle:      member.JobTitle,
+			IsMainContact: member.IsMainContact,
+			UpdatedByID:   member.UpdatedByID,
+			DeletedAt:     member.DeletedAt,
+			Version:       member.Version,
+		})
+		if err != nil {
+			if errors.Is(err, database.ErrNoRows) {
+				return errs.NewConflictError("ORG_MEMBER_UPDATE_CONFLICT", "org member was updated by another transaction, please retry", nil)
+			}
+			if database.IsUniqueViolation(err) {
+				return errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil)
+			}
+			return err
+		}
+
+		mapper := orgMemberToDomain(*updated)
+		result = &mapper
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }

@@ -19,26 +19,6 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetOrganizationByIDForCmd :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    code,
-    name,
-    logo_url,
-    locked,
-    metadata,
-    address,
-    owner_id
-FROM organizations
-WHERE id = $1
-LIMIT 1;
-
 -- name: SaveOrganization :one
 INSERT INTO organizations (id, code, name, logo_url, locked, metadata, address, owner_id, created_by_id, updated_by_id, deleted_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -52,6 +32,40 @@ SET name          = EXCLUDED.name,
     updated_by_id = EXCLUDED.updated_by_id,
     version       = organizations.version + 1,
     deleted_at    = EXCLUDED.deleted_at
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    code,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id;
+
+-- name: UpdateOrganization :one
+-- Optimistic-lock compare-and-swap: only updates when the caller's expected
+-- version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+-- which the repo translates into a conflict error to retry.
+UPDATE organizations
+SET code          = $2,
+    name          = $3,
+    logo_url      = $4,
+    locked        = $5,
+    metadata      = $6,
+    address       = $7,
+    owner_id      = $8,
+    updated_at    = now(),
+    updated_by_id = $9,
+    deleted_at    = $10,
+    version       = version + 1
+WHERE id = $1
+  AND version = $11
 RETURNING
     id,
     created_at,

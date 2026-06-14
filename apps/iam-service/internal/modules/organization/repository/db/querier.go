@@ -13,13 +13,11 @@ type Querier interface {
 	CountOrgRoles(ctx context.Context, db DBTX) (int64, error)
 	CountOrganizations(ctx context.Context, db DBTX) (int64, error)
 	GetOrgMemberByID(ctx context.Context, db DBTX, arg GetOrgMemberByIDParams) (*OrgMember, error)
-	GetOrgMemberByIDForCmd(ctx context.Context, db DBTX, arg GetOrgMemberByIDForCmdParams) (*OrgMember, error)
+	GetOrgMemberByIDOnly(ctx context.Context, db DBTX, arg GetOrgMemberByIDOnlyParams) (*OrgMember, error)
 	GetOrgMemberByUserAndOrg(ctx context.Context, db DBTX, arg GetOrgMemberByUserAndOrgParams) (*OrgMember, error)
 	GetOrgRoleByID(ctx context.Context, db DBTX, arg GetOrgRoleByIDParams) (*Role, error)
-	GetOrgRoleByIDForCmd(ctx context.Context, db DBTX, arg GetOrgRoleByIDForCmdParams) (*Role, error)
 	GetOrganizationByCode(ctx context.Context, db DBTX, arg GetOrganizationByCodeParams) (*Organization, error)
 	GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrganizationByIDParams) (*Organization, error)
-	GetOrganizationByIDForCmd(ctx context.Context, db DBTX, arg GetOrganizationByIDForCmdParams) (*Organization, error)
 	ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]OrgMember, error)
 	ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesParams) ([]Role, error)
 	ListOrganizations(ctx context.Context, db DBTX, arg ListOrganizationsParams) ([]Organization, error)
@@ -27,6 +25,18 @@ type Querier interface {
 	SaveOrgMember(ctx context.Context, db DBTX, arg SaveOrgMemberParams) (*OrgMember, error)
 	SaveOrgRole(ctx context.Context, db DBTX, arg SaveOrgRoleParams) (*Role, error)
 	SaveOrganization(ctx context.Context, db DBTX, arg SaveOrganizationParams) (*Organization, error)
+	// Optimistic-lock compare-and-swap: only updates when the caller's expected
+	// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+	// which the repo translates into a conflict error to retry.
+	UpdateOrgMember(ctx context.Context, db DBTX, arg UpdateOrgMemberParams) (*OrgMember, error)
+	// Optimistic-lock compare-and-swap: only updates when the caller's expected
+	// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+	// which the repo translates into a conflict error to retry.
+	UpdateOrgRole(ctx context.Context, db DBTX, arg UpdateOrgRoleParams) (*Role, error)
+	// Optimistic-lock compare-and-swap: only updates when the caller's expected
+	// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+	// which the repo translates into a conflict error to retry.
+	UpdateOrganization(ctx context.Context, db DBTX, arg UpdateOrganizationParams) (*Organization, error)
 }
 
 var _ Querier = (*Queries)(nil)

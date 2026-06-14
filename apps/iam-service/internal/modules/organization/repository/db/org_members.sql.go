@@ -85,7 +85,7 @@ func (q *Queries) GetOrgMemberByID(ctx context.Context, db DBTX, arg GetOrgMembe
 	return &i, err
 }
 
-const getOrgMemberByIDForCmd = `-- name: GetOrgMemberByIDForCmd :one
+const getOrgMemberByIDOnly = `-- name: GetOrgMemberByIDOnly :one
 SELECT
     id,
     created_at,
@@ -102,17 +102,18 @@ SELECT
     is_main_contact
 FROM org_members
 WHERE id = $1
+  AND deleted_at IS NULL
 LIMIT 1
 `
 
-type GetOrgMemberByIDForCmdParams struct {
+type GetOrgMemberByIDOnlyParams struct {
 	ID string
 }
 
-func (q *Queries) GetOrgMemberByIDForCmd(ctx context.Context, db DBTX, arg GetOrgMemberByIDForCmdParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByIDForCmd")
+func (q *Queries) GetOrgMemberByIDOnly(ctx context.Context, db DBTX, arg GetOrgMemberByIDOnlyParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByIDOnly")
 	defer span.End()
-	row := db.QueryRow(ctx, getOrgMemberByIDForCmd, arg.ID)
+	row := db.QueryRow(ctx, getOrgMemberByIDOnly, arg.ID)
 	var i OrgMember
 	err := row.Scan(
 		&i.ID,
@@ -307,6 +308,80 @@ func (q *Queries) SaveOrgMember(ctx context.Context, db DBTX, arg SaveOrgMemberP
 		arg.CreatedByID,
 		arg.UpdatedByID,
 		arg.DeletedAt,
+	)
+	var i OrgMember
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.UserID,
+		&i.RoleID,
+		&i.Disabled,
+		&i.JobTitle,
+		&i.IsMainContact,
+	)
+	return &i, err
+}
+
+const updateOrgMember = `-- name: UpdateOrgMember :one
+UPDATE org_members
+SET role_id         = $2,
+    disabled        = $3,
+    job_title       = $4,
+    is_main_contact = $5,
+    updated_at      = now(),
+    updated_by_id   = $6,
+    deleted_at      = $7,
+    version         = version + 1
+WHERE id = $1
+  AND version = $8
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact
+`
+
+type UpdateOrgMemberParams struct {
+	ID            string
+	RoleID        string
+	Disabled      bool
+	JobTitle      *string
+	IsMainContact *bool
+	UpdatedByID   *string
+	DeletedAt     *time.Time
+	Version       int32
+}
+
+// Optimistic-lock compare-and-swap: only updates when the caller's expected
+// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+// which the repo translates into a conflict error to retry.
+func (q *Queries) UpdateOrgMember(ctx context.Context, db DBTX, arg UpdateOrgMemberParams) (*OrgMember, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgMember")
+	defer span.End()
+	row := db.QueryRow(ctx, updateOrgMember,
+		arg.ID,
+		arg.RoleID,
+		arg.Disabled,
+		arg.JobTitle,
+		arg.IsMainContact,
+		arg.UpdatedByID,
+		arg.DeletedAt,
+		arg.Version,
 	)
 	var i OrgMember
 	err := row.Scan(

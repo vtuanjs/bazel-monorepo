@@ -73,50 +73,6 @@ func (q *Queries) GetOrgRoleByID(ctx context.Context, db DBTX, arg GetOrgRoleByI
 	return &i, err
 }
 
-const getOrgRoleByIDForCmd = `-- name: GetOrgRoleByIDForCmd :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    "group",
-    description
-FROM roles
-WHERE id = $1
-LIMIT 1
-`
-
-type GetOrgRoleByIDForCmdParams struct {
-	ID string
-}
-
-func (q *Queries) GetOrgRoleByIDForCmd(ctx context.Context, db DBTX, arg GetOrgRoleByIDForCmdParams) (*Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByIDForCmd")
-	defer span.End()
-	row := db.QueryRow(ctx, getOrgRoleByIDForCmd, arg.ID)
-	var i Role
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.Name,
-		&i.Group,
-		&i.Description,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
 const listOrgRoles = `-- name: ListOrgRoles :many
 SELECT
     id,
@@ -217,6 +173,71 @@ func (q *Queries) SaveOrgRole(ctx context.Context, db DBTX, arg SaveOrgRoleParam
 		arg.CreatedByID,
 		arg.UpdatedByID,
 		arg.DeletedAt,
+	)
+	var i Role
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Name,
+		&i.Group,
+		&i.Description,
+	)
+	return &i, err
+}
+
+const updateOrgRole = `-- name: UpdateOrgRole :one
+UPDATE roles
+SET name          = $2,
+    "group"       = $3,
+    description   = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    deleted_at    = $6,
+    version       = version + 1
+WHERE id = $1
+  AND version = $7
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    name,
+    "group",
+    description
+`
+
+type UpdateOrgRoleParams struct {
+	ID          string
+	Name        string
+	Group       string
+	Description *string
+	UpdatedByID *string
+	DeletedAt   *time.Time
+	Version     int32
+}
+
+// Optimistic-lock compare-and-swap: only updates when the caller's expected
+// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+// which the repo translates into a conflict error to retry.
+func (q *Queries) UpdateOrgRole(ctx context.Context, db DBTX, arg UpdateOrgRoleParams) (*Role, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgRole")
+	defer span.End()
+	row := db.QueryRow(ctx, updateOrgRole,
+		arg.ID,
+		arg.Name,
+		arg.Group,
+		arg.Description,
+		arg.UpdatedByID,
+		arg.DeletedAt,
+		arg.Version,
 	)
 	var i Role
 	err := row.Scan(

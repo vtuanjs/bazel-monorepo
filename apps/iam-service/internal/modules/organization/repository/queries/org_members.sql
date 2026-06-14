@@ -40,7 +40,7 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetOrgMemberByIDForCmd :one
+-- name: GetOrgMemberByIDOnly :one
 SELECT
     id,
     created_at,
@@ -57,6 +57,7 @@ SELECT
     is_main_contact
 FROM org_members
 WHERE id = $1
+  AND deleted_at IS NULL
 LIMIT 1;
 
 -- name: SaveOrgMember :one
@@ -71,6 +72,36 @@ SET role_id         = EXCLUDED.role_id,
     updated_by_id   = EXCLUDED.updated_by_id,
     version         = org_members.version + 1,
     deleted_at      = EXCLUDED.deleted_at
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    user_id,
+    role_id,
+    disabled,
+    job_title,
+    is_main_contact;
+
+-- name: UpdateOrgMember :one
+-- Optimistic-lock compare-and-swap: only updates when the caller's expected
+-- version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+-- which the repo translates into a conflict error to retry.
+UPDATE org_members
+SET role_id         = $2,
+    disabled        = $3,
+    job_title       = $4,
+    is_main_contact = $5,
+    updated_at      = now(),
+    updated_by_id   = $6,
+    deleted_at      = $7,
+    version         = version + 1
+WHERE id = $1
+  AND version = $8
 RETURNING
     id,
     created_at,

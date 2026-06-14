@@ -134,58 +134,6 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrgan
 	return &i, err
 }
 
-const getOrganizationByIDForCmd = `-- name: GetOrganizationByIDForCmd :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    code,
-    name,
-    logo_url,
-    locked,
-    metadata,
-    address,
-    owner_id
-FROM organizations
-WHERE id = $1
-LIMIT 1
-`
-
-type GetOrganizationByIDForCmdParams struct {
-	ID string
-}
-
-func (q *Queries) GetOrganizationByIDForCmd(ctx context.Context, db DBTX, arg GetOrganizationByIDForCmdParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByIDForCmd")
-	defer span.End()
-	row := db.QueryRow(ctx, getOrganizationByIDForCmd, arg.ID)
-	var i Organization
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.Code,
-		&i.Name,
-		&i.LogoUrl,
-		&i.Locked,
-		&i.Metadata,
-		&i.Address,
-		&i.OwnerID,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
 const listOrganizations = `-- name: ListOrganizations :many
 SELECT
     id,
@@ -375,6 +323,91 @@ func (q *Queries) SaveOrganization(ctx context.Context, db DBTX, arg SaveOrganiz
 		arg.CreatedByID,
 		arg.UpdatedByID,
 		arg.DeletedAt,
+	)
+	var i Organization
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.Code,
+		&i.Name,
+		&i.LogoUrl,
+		&i.Locked,
+		&i.Metadata,
+		&i.Address,
+		&i.OwnerID,
+	)
+	return &i, err
+}
+
+const updateOrganization = `-- name: UpdateOrganization :one
+UPDATE organizations
+SET code          = $2,
+    name          = $3,
+    logo_url      = $4,
+    locked        = $5,
+    metadata      = $6,
+    address       = $7,
+    owner_id      = $8,
+    updated_at    = now(),
+    updated_by_id = $9,
+    deleted_at    = $10,
+    version       = version + 1
+WHERE id = $1
+  AND version = $11
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    code,
+    name,
+    logo_url,
+    locked,
+    metadata,
+    address,
+    owner_id
+`
+
+type UpdateOrganizationParams struct {
+	ID          string
+	Code        string
+	Name        string
+	LogoUrl     *string
+	Locked      bool
+	Metadata    *[]byte
+	Address     *string
+	OwnerID     *string
+	UpdatedByID *string
+	DeletedAt   *time.Time
+	Version     int32
+}
+
+// Optimistic-lock compare-and-swap: only updates when the caller's expected
+// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+// which the repo translates into a conflict error to retry.
+func (q *Queries) UpdateOrganization(ctx context.Context, db DBTX, arg UpdateOrganizationParams) (*Organization, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrganization")
+	defer span.End()
+	row := db.QueryRow(ctx, updateOrganization,
+		arg.ID,
+		arg.Code,
+		arg.Name,
+		arg.LogoUrl,
+		arg.Locked,
+		arg.Metadata,
+		arg.Address,
+		arg.OwnerID,
+		arg.UpdatedByID,
+		arg.DeletedAt,
+		arg.Version,
 	)
 	var i Organization
 	err := row.Scan(
