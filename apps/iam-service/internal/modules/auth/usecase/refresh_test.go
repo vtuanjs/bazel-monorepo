@@ -95,7 +95,6 @@ func TestCommand_GenerateToken(t *testing.T) {
 		refreshToken := makeTokenWithKind(testJWTCfg.Secret, "u1", "jti-un", "REFRESH")
 		stored := &tokendomain.Token{ID: "tid", JTI: "jti-un", ExpiresAt: time.Now().Add(time.Hour)}
 		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-un").Return(stored, nil)
-		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil)
 		s.mockUsers.EXPECT().GetUserByID(ctx, "u1").Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.GenerateToken(ctx, refreshToken)
@@ -170,7 +169,6 @@ func TestCommand_GenerateToken(t *testing.T) {
 		stored := &tokendomain.Token{ID: "tid", JTI: orgRefresh.JTI, ExpiresAt: time.Now().Add(time.Hour)}
 		u := &userdomain.User{ID: "u1"}
 		s.mockTokens.EXPECT().GetTokenByJTI(ctx, orgRefresh.JTI).Return(stored, nil)
-		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil)
 		s.mockUsers.EXPECT().GetUserByID(ctx, "u1").Return(u, nil)
 		s.mockOrgq.EXPECT().GetOrgMemberByUserAndOrg(ctx, gomock.Any(), orgdb.GetOrgMemberByUserAndOrgParams{UserID: "u1", OrgID: "org-1"}).Return(nil, errors.New("not found"))
 		// act
