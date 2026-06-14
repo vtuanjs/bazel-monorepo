@@ -35,7 +35,7 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrgConfigByKeyNameForCmd(ctx, "org-1", "missing-key").Return(nil, errors.New("not found"))
+		s.mockRepo.EXPECT().GetOrgConfigByKeyName(ctx, "org-1", "missing-key").Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "missing-key")
 		// assert
@@ -43,13 +43,13 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		existing := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "feature-x"}
-		s.mockRepo.EXPECT().GetOrgConfigByKeyNameForCmd(ctx, "org-1", "feature-x").Return(existing, nil)
-		s.mockRepo.EXPECT().SaveOrgConfig(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockRepo.EXPECT().GetOrgConfigByKeyName(ctx, "org-1", "feature-x").Return(existing, nil)
+		s.mockRepo.EXPECT().RetryUpdateOrgConfig(ctx, "cfg-1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "feature-x")
 		// assert
@@ -62,18 +62,22 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		existing := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "feature-x"}
-		deleted := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "feature-x"}
-		s.mockRepo.EXPECT().GetOrgConfigByKeyNameForCmd(ctx, "org-1", "feature-x").Return(existing, nil)
-		s.mockRepo.EXPECT().SaveOrgConfig(ctx, gomock.Any()).
-			Do(func(_ context.Context, cfg domain.OrgConfig) {
+		s.mockRepo.EXPECT().GetOrgConfigByKeyName(ctx, "org-1", "feature-x").Return(existing, nil)
+		s.mockRepo.EXPECT().RetryUpdateOrgConfig(ctx, "cfg-1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgConfig) error) (*domain.OrgConfig, error) {
+				cfg := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "feature-x"}
+				err := mutateFn(cfg)
+				assert.NoError(t, err)
 				assert.NotNil(t, cfg.DeletedAt)
 				assert.Equal(t, "actor-1", *cfg.UpdatedByID)
-			}).
-			Return(deleted, nil)
+				assert.Equal(t, "feature-x", cfg.KeyName)
+				return cfg, nil
+			})
 		// act
 		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "feature-x")
 		// assert
 		assert.Nil(t, err)
-		assert.Equal(t, deleted, out)
+		assert.Equal(t, "cfg-1", out.ID)
+		assert.NotNil(t, out.DeletedAt)
 	})
 }
