@@ -8,6 +8,7 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
 func (c *command) RegisterUser(ctx context.Context, in domain.CreateInput) (*domain.UserOutput, error) {
@@ -17,21 +18,31 @@ func (c *command) RegisterUser(ctx context.Context, in domain.CreateInput) (*dom
 	}
 	u := domain.New(in.Email, hashed, in.Name, in.FirstName, in.LastName)
 	u.Salutation = in.Salutation
-	saved, err := c.users.SaveUser(ctx, &u)
-	if err != nil {
+	// Self-registration: there is no authenticated actor, so created_by_id /
+	// updated_by_id stay empty (persisted as NULL).
+
+	var saved *domain.User
+	if err = transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
+		var err error
+		saved, err = c.users.InsertUser(txCtx, &u)
+		if err != nil {
+			return err
+		}
+
+		b := make([]byte, 32)
+		_, _ = rand.Read(b)
+		code := base64.URLEncoding.EncodeToString(b)
+		expiresAt := time.Now().UTC().Add(24 * time.Hour)
+		_ = c.users.SaveCode(txCtx, &domain.UserCode{
+			UserID:    saved.ID,
+			Code:      code,
+			Kind:      domain.CodeKindEmailVerification,
+			ExpiresAt: expiresAt,
+		})
+		return nil
+	}); err != nil {
 		return nil, err
 	}
-
-	b := make([]byte, 32)
-	_, _ = rand.Read(b)
-	code := base64.URLEncoding.EncodeToString(b)
-	expiresAt := time.Now().UTC().Add(24 * time.Hour)
-	_ = c.users.SaveCode(ctx, &domain.UserCode{
-		UserID:    saved.ID,
-		Code:      code,
-		Kind:      domain.CodeKindEmailVerification,
-		ExpiresAt: expiresAt,
-	})
 
 	return domain.ToOutput(saved), nil
 }

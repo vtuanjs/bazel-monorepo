@@ -44,6 +44,7 @@ go_test(
         "//libs/go/crypto",
         "//libs/go/cserver",
         "//libs/go/errs",
+        "//libs/go/testutil",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",
     ],

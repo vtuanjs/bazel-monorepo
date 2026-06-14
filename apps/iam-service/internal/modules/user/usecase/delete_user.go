@@ -4,17 +4,16 @@ import (
 	"context"
 	"time"
 
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
 func (c *command) Delete(ctx context.Context, id string) error {
-	u, err := c.users.GetUserByIDForCmd(ctx, id)
-	if err != nil {
-		return err
-	}
-	now := time.Now().UTC()
-	u.DeletedAt = &now
-	u.UpdatedByID = cserver.UserIDFromCtx(ctx)
-	_, err = c.users.SaveUser(ctx, u)
+	_, err := c.users.RetryUpdateUser(ctx, id, func(u *domain.User) error {
+		now := time.Now().UTC()
+		u.DeletedAt = &now
+		u.UpdatedByID = cserver.UserIDFromCtx(ctx)
+		return nil
+	})
 	return err
 }

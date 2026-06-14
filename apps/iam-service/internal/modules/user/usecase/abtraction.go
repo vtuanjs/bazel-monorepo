@@ -11,11 +11,11 @@ import (
 )
 
 type command struct {
-	db    database.DB
+	db    database.Pool
 	users domain.UserRepository
 }
 
-func NewCommand(db database.DB, users domain.UserRepository) *command {
+func NewCommand(db database.Pool, users domain.UserRepository) *command {
 	return &command{db: db, users: users}
 }
 

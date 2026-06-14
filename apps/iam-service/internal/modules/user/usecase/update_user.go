@@ -10,6 +10,7 @@ import (
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
 func (c *command) VerifyEmail(ctx context.Context, code string) (*domain.UserOutput, error) {
@@ -20,18 +21,24 @@ func (c *command) VerifyEmail(ctx context.Context, code string) (*domain.UserOut
 	if uc.UsedAt != nil {
 		return nil, errs.NewConflictError("USER_CODE_ALREADY_USED", "code already used", nil)
 	}
-	if err := c.users.MarkCodeUsed(ctx, uc.ID); err != nil {
-		return nil, err
-	}
-	u, err := c.users.GetUserByIDForCmd(ctx, uc.UserID)
-	if err != nil {
-		return nil, err
-	}
-	if u.Activated {
-		return nil, errs.NewConflictError("USER_ACCOUNT_ALREADY_ACTIVE", "account is already active", nil)
-	}
-	u.Activated = true
-	saved, err := c.users.SaveUser(ctx, u)
+	var saved *domain.User
+	err = transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
+		if err := c.users.MarkCodeUsed(txCtx, uc.ID); err != nil {
+			return err
+		}
+		updated, err := c.users.RetryUpdateUser(txCtx, uc.UserID, func(u *domain.User) error {
+			if u.Activated {
+				return errs.NewConflictError("USER_ACCOUNT_ALREADY_ACTIVE", "account is already active", nil)
+			}
+			u.Activated = true
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		saved = updated
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -85,20 +92,26 @@ func (c *command) ResetPassword(ctx context.Context, code, newPassword string) (
 	if uc.UsedAt != nil {
 		return nil, errs.NewConflictError("USER_CODE_ALREADY_USED", "code already used", nil)
 	}
-	if err := c.users.MarkCodeUsed(ctx, uc.ID); err != nil {
-		return nil, err
-	}
-	u, err := c.users.GetUserByIDForCmd(ctx, uc.UserID)
-	if err != nil {
-		return nil, err
-	}
 	hashed, err := sharedcrypto.Hash(newPassword)
 	if err != nil {
 		return nil, err
 	}
-	u.Password = hashed
-	u.ChangePassRequired = false
-	saved, err := c.users.SaveUser(ctx, u)
+	var saved *domain.User
+	err = transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
+		if err := c.users.MarkCodeUsed(txCtx, uc.ID); err != nil {
+			return err
+		}
+		updated, err := c.users.RetryUpdateUser(txCtx, uc.UserID, func(u *domain.User) error {
+			u.Password = hashed
+			u.ChangePassRequired = false
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		saved = updated
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -107,65 +120,57 @@ func (c *command) ResetPassword(ctx context.Context, code, newPassword string) (
 
 func (c *command) ChangePassword(ctx context.Context, oldPassword, newPassword string) (*domain.UserOutput, error) {
 	userID := cserver.UserIDFromCtx(ctx)
-	u, err := c.users.GetUserByIDForCmd(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	if err := sharedcrypto.Verify(oldPassword, u.Password); err != nil {
-		return nil, errs.NewUnauthorizedError("USER_WRONG_PASSWORD", "current password is incorrect", nil)
-	}
 	hashed, err := sharedcrypto.Hash(newPassword)
 	if err != nil {
 		return nil, err
 	}
-	u.Password = hashed
-	u.ChangePassRequired = false
-	u.UpdatedByID = userID
-	saved, err := c.users.SaveUser(ctx, u)
+	result, err := c.users.RetryUpdateUser(ctx, userID, func(u *domain.User) error {
+		if err := sharedcrypto.Verify(oldPassword, u.Password); err != nil {
+			return errs.NewUnauthorizedError("USER_WRONG_PASSWORD", "current password is incorrect", nil)
+		}
+		u.Password = hashed
+		u.ChangePassRequired = false
+		u.UpdatedByID = userID
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	return domain.ToOutput(saved), nil
+	return domain.ToOutput(result), nil
 }
 
 func (c *command) ActivateUser(ctx context.Context, id string) (*domain.UserOutput, error) {
-	u, err := c.users.GetUserByIDForCmd(ctx, id)
+	result, err := c.users.RetryUpdateUser(ctx, id, func(u *domain.User) error {
+		u.Activated = true
+		u.UpdatedByID = cserver.UserIDFromCtx(ctx)
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	u.Activated = true
-	u.UpdatedByID = cserver.UserIDFromCtx(ctx)
-	saved, err := c.users.SaveUser(ctx, u)
-	if err != nil {
-		return nil, err
-	}
-	return domain.ToOutput(saved), nil
+	return domain.ToOutput(result), nil
 }
 
 func (c *command) BlockUser(ctx context.Context, id string) (*domain.UserOutput, error) {
-	u, err := c.users.GetUserByIDForCmd(ctx, id)
+	result, err := c.users.RetryUpdateUser(ctx, id, func(u *domain.User) error {
+		u.Locked = true
+		u.UpdatedByID = cserver.UserIDFromCtx(ctx)
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	u.Locked = true
-	u.UpdatedByID = cserver.UserIDFromCtx(ctx)
-	saved, err := c.users.SaveUser(ctx, u)
-	if err != nil {
-		return nil, err
-	}
-	return domain.ToOutput(saved), nil
+	return domain.ToOutput(result), nil
 }
 
 func (c *command) UnlockUser(ctx context.Context, id string) (*domain.UserOutput, error) {
-	u, err := c.users.GetUserByIDForCmd(ctx, id)
+	result, err := c.users.RetryUpdateUser(ctx, id, func(u *domain.User) error {
+		u.Locked = false
+		u.UpdatedByID = cserver.UserIDFromCtx(ctx)
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	u.Locked = false
-	u.UpdatedByID = cserver.UserIDFromCtx(ctx)
-	saved, err := c.users.SaveUser(ctx, u)
-	if err != nil {
-		return nil, err
-	}
-	return domain.ToOutput(saved), nil
+	return domain.ToOutput(result), nil
 }
