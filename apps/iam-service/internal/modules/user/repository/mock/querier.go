@@ -101,21 +101,6 @@ func (mr *MockQuerierMockRecorder) GetUserByID(ctx, arg1, arg any) *gomock.Call 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByID", reflect.TypeOf((*MockQuerier)(nil).GetUserByID), ctx, arg1, arg)
 }
 
-// GetUserByIDForCmd mocks base method.
-func (m *MockQuerier) GetUserByIDForCmd(ctx context.Context, arg1 db.DBTX, arg db.GetUserByIDForCmdParams) (*db.GetUserByIDForCmdRow, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetUserByIDForCmd", ctx, arg1, arg)
-	ret0, _ := ret[0].(*db.GetUserByIDForCmdRow)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetUserByIDForCmd indicates an expected call of GetUserByIDForCmd.
-func (mr *MockQuerierMockRecorder) GetUserByIDForCmd(ctx, arg1, arg any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserByIDForCmd", reflect.TypeOf((*MockQuerier)(nil).GetUserByIDForCmd), ctx, arg1, arg)
-}
-
 // InsertUserCode mocks base method.
 func (m *MockQuerier) InsertUserCode(ctx context.Context, arg1 db.DBTX, arg db.InsertUserCodeParams) error {
 	m.ctrl.T.Helper()
@@ -172,4 +157,19 @@ func (m *MockQuerier) SaveUser(ctx context.Context, arg1 db.DBTX, arg db.SaveUse
 func (mr *MockQuerierMockRecorder) SaveUser(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveUser", reflect.TypeOf((*MockQuerier)(nil).SaveUser), ctx, arg1, arg)
+}
+
+// UpdateUser mocks base method.
+func (m *MockQuerier) UpdateUser(ctx context.Context, arg1 db.DBTX, arg db.UpdateUserParams) (*db.UpdateUserRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateUser", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.UpdateUserRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateUser indicates an expected call of UpdateUser.
+func (mr *MockQuerierMockRecorder) UpdateUser(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateUser", reflect.TypeOf((*MockQuerier)(nil).UpdateUser), ctx, arg1, arg)
 }

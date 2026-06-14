@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,11 +16,11 @@ import (
 )
 
 type userRepo struct {
-	db database.DB
+	db database.Pool
 	q  userdb.Querier
 }
 
-func NewPostgres(db database.DB) domain.UserRepository {
+func NewPostgres(db database.Pool) domain.UserRepository {
 	return &userRepo{db: db, q: userdb.New()}
 }
 
@@ -69,7 +70,7 @@ func rowToDomain(
 		CreatedAt:          createdAt,
 		UpdatedAt:          updatedAt,
 		DeletedAt:          deletedAt,
-		Version:            int(version),
+		Version:            version,
 		CreatedByID:        val.DerefStr(createdByID, ""),
 		UpdatedByID:        val.DerefStr(updatedByID, ""),
 	}
@@ -87,9 +88,17 @@ func userCodeToDomain(row userdb.UserCode) domain.UserCode {
 	}
 }
 
-func (r *userRepo) GetUserByIDForCmd(ctx context.Context, id string) (*domain.User, error) {
+func toInternalRole(role *string) *userdb.InternalRole {
+	if role == nil {
+		return nil
+	}
+	v := userdb.InternalRole(*role)
+	return &v
+}
+
+func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.GetUserByIDForCmd(ctx, db, userdb.GetUserByIDForCmdParams{ID: id})
+	row, err := r.q.GetUserByID(ctx, db, userdb.GetUserByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -104,18 +113,13 @@ func (r *userRepo) GetUserByIDForCmd(ctx context.Context, id string) (*domain.Us
 	return &result, nil
 }
 
-func (r *userRepo) SaveUser(ctx context.Context, u *domain.User) (*domain.User, error) {
+func (r *userRepo) InsertUser(ctx context.Context, u *domain.User) (*domain.User, error) {
 	db := r.getDB(ctx)
-	var role *userdb.InternalRole
-	if u.Role != nil {
-		v := userdb.InternalRole(*u.Role)
-		role = &v
-	}
 	row, err := r.q.SaveUser(ctx, db, userdb.SaveUserParams{
 		ID:                 u.ID,
 		Email:              u.Email,
 		Password:           u.Password,
-		Role:               role,
+		Role:               toInternalRole(u.Role),
 		Name:               u.Name,
 		Salutation:         val.PtrStr(u.Salutation),
 		FirstName:          val.PtrStr(u.FirstName),
@@ -143,6 +147,66 @@ func (r *userRepo) SaveUser(ctx context.Context, u *domain.User) (*domain.User, 
 		row.RefID, row.RefDescription, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
 		row.Version, row.CreatedByID, row.UpdatedByID)
 	return &result, nil
+}
+
+func (r *userRepo) RetryUpdateUser(ctx context.Context, id string, mutateFn func(*domain.User) error) (*domain.User, error) {
+	var result *domain.User
+	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+		u, err := r.GetUserByID(ctx, id) // current state + version
+		if err != nil {
+			return err
+		}
+
+		if err := mutateFn(u); err != nil {
+			return err // business rule failed, don't retry
+		}
+
+		txFromCtx := transaction.TxFromCtx(txCtx)
+		updated, err := r.q.UpdateUser(txCtx, txFromCtx, userdb.UpdateUserParams{
+			ID:                 u.ID,
+			Email:              u.Email,
+			Password:           u.Password,
+			Role:               toInternalRole(u.Role),
+			Name:               u.Name,
+			Salutation:         val.PtrStr(u.Salutation),
+			FirstName:          val.PtrStr(u.FirstName),
+			LastName:           val.PtrStr(u.LastName),
+			AvatarUrl:          val.PtrStr(u.AvatarURL),
+			LastLogin:          u.LastLogin,
+			ChangePassRequired: u.ChangePassRequired,
+			Locked:             u.Locked,
+			Activated:          u.Activated,
+			RefID:              val.PtrStr(u.RefID),
+			RefDescription:     val.PtrStr(u.RefDescription),
+			DeletedAt:          u.DeletedAt,
+			UpdatedByID:        val.PtrStr(u.UpdatedByID),
+			Version:            u.Version,
+		})
+		if err != nil {
+			// UPDATE ... RETURNING yields no row when id+version don't match
+			// (sqlc emits raw ErrNoRows for non-SELECT :one), i.e. another
+			// transaction bumped the version first → retryable conflict.
+			if errors.Is(err, database.ErrNoRows) {
+				return errs.NewConflictError("USER_UPDATE_CONFLICT", "user was updated by another transaction, please retry", nil)
+			}
+			if database.IsUniqueViolation(err) {
+				return errs.NewDuplicateError("EMAIL_ALREADY_EXISTS", "email already registered", nil)
+			}
+			return err
+		}
+
+		mapper := rowToDomain(updated.ID, updated.Email, updated.Password, updated.Name, updated.Role,
+			updated.Salutation, updated.FirstName, updated.LastName, updated.AvatarUrl,
+			updated.LastLogin, updated.ChangePassRequired, updated.Locked, updated.Activated,
+			updated.RefID, updated.RefDescription, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt,
+			updated.Version, updated.CreatedByID, updated.UpdatedByID)
+		result = &mapper
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User, error) {

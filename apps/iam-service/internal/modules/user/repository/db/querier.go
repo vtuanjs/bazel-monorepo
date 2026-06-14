@@ -13,11 +13,16 @@ type Querier interface {
 	FindUserCode(ctx context.Context, db DBTX, arg FindUserCodeParams) (*UserCode, error)
 	GetUserByEmail(ctx context.Context, db DBTX, arg GetUserByEmailParams) (*GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, db DBTX, arg GetUserByIDParams) (*GetUserByIDRow, error)
-	GetUserByIDForCmd(ctx context.Context, db DBTX, arg GetUserByIDForCmdParams) (*GetUserByIDForCmdRow, error)
 	InsertUserCode(ctx context.Context, db DBTX, arg InsertUserCodeParams) error
 	ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error)
 	MarkUserCodeUsed(ctx context.Context, db DBTX, arg MarkUserCodeUsedParams) error
 	SaveUser(ctx context.Context, db DBTX, arg SaveUserParams) (*SaveUserRow, error)
+	// Optimistic-lock compare-and-swap: only updates when the caller's expected
+	// version still matches. A version mismatch updates zero rows (UPDATE ...
+	// RETURNING surfaces raw ErrNoRows), which the repo translates into a conflict
+	// error to retry. No deleted_at IS NULL guard: version is the guard and the
+	// soft-delete mutation travels through the deleted_at param.
+	UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams) (*UpdateUserRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

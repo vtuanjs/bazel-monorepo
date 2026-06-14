@@ -187,77 +187,6 @@ func (q *Queries) GetUserByID(ctx context.Context, db DBTX, arg GetUserByIDParam
 	return &i, err
 }
 
-const getUserByIDForCmd = `-- name: GetUserByIDForCmd :one
-SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
-       last_login, change_pass_required, locked, activated, ref_id, ref_description,
-       created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
-FROM users
-WHERE id = $1
-LIMIT 1
-`
-
-type GetUserByIDForCmdParams struct {
-	ID string
-}
-
-type GetUserByIDForCmdRow struct {
-	ID                 string
-	Email              string
-	Password           string
-	Role               *InternalRole
-	Name               string
-	Salutation         *string
-	FirstName          *string
-	LastName           *string
-	AvatarUrl          *string
-	LastLogin          *time.Time
-	ChangePassRequired bool
-	Locked             bool
-	Activated          bool
-	RefID              *string
-	RefDescription     *string
-	CreatedAt          time.Time
-	UpdatedAt          *time.Time
-	DeletedAt          *time.Time
-	Version            int32
-	CreatedByID        *string
-	UpdatedByID        *string
-}
-
-func (q *Queries) GetUserByIDForCmd(ctx context.Context, db DBTX, arg GetUserByIDForCmdParams) (*GetUserByIDForCmdRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByIDForCmd")
-	defer span.End()
-	row := db.QueryRow(ctx, getUserByIDForCmd, arg.ID)
-	var i GetUserByIDForCmdRow
-	err := row.Scan(
-		&i.ID,
-		&i.Email,
-		&i.Password,
-		&i.Role,
-		&i.Name,
-		&i.Salutation,
-		&i.FirstName,
-		&i.LastName,
-		&i.AvatarUrl,
-		&i.LastLogin,
-		&i.ChangePassRequired,
-		&i.Locked,
-		&i.Activated,
-		&i.RefID,
-		&i.RefDescription,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
 const listUsers = `-- name: ListUsers :many
 SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,
@@ -452,6 +381,133 @@ func (q *Queries) SaveUser(ctx context.Context, db DBTX, arg SaveUserParams) (*S
 		arg.DeletedAt,
 	)
 	var i SaveUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Role,
+		&i.Name,
+		&i.Salutation,
+		&i.FirstName,
+		&i.LastName,
+		&i.AvatarUrl,
+		&i.LastLogin,
+		&i.ChangePassRequired,
+		&i.Locked,
+		&i.Activated,
+		&i.RefID,
+		&i.RefDescription,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+	)
+	return &i, err
+}
+
+const updateUser = `-- name: UpdateUser :one
+UPDATE users
+SET email                = $1,
+    password             = $2,
+    role                 = $3,
+    name                 = $4,
+    salutation           = $5,
+    first_name           = $6,
+    last_name            = $7,
+    avatar_url           = $8,
+    last_login           = $9,
+    change_pass_required = $10,
+    locked               = $11,
+    activated            = $12,
+    ref_id               = $13,
+    ref_description      = $14,
+    deleted_at           = $15,
+    updated_at           = now(),
+    updated_by_id        = $16,
+    version              = version + 1
+WHERE id = $17
+  AND version = $18
+RETURNING id, email, password, role, name, salutation, first_name, last_name, avatar_url,
+          last_login, change_pass_required, locked, activated, ref_id, ref_description,
+          created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+`
+
+type UpdateUserParams struct {
+	Email              string
+	Password           string
+	Role               *InternalRole
+	Name               string
+	Salutation         *string
+	FirstName          *string
+	LastName           *string
+	AvatarUrl          *string
+	LastLogin          *time.Time
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	RefID              *string
+	RefDescription     *string
+	DeletedAt          *time.Time
+	UpdatedByID        *string
+	ID                 string
+	Version            int32
+}
+
+type UpdateUserRow struct {
+	ID                 string
+	Email              string
+	Password           string
+	Role               *InternalRole
+	Name               string
+	Salutation         *string
+	FirstName          *string
+	LastName           *string
+	AvatarUrl          *string
+	LastLogin          *time.Time
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	RefID              *string
+	RefDescription     *string
+	CreatedAt          time.Time
+	UpdatedAt          *time.Time
+	DeletedAt          *time.Time
+	Version            int32
+	CreatedByID        *string
+	UpdatedByID        *string
+}
+
+// Optimistic-lock compare-and-swap: only updates when the caller's expected
+// version still matches. A version mismatch updates zero rows (UPDATE ...
+// RETURNING surfaces raw ErrNoRows), which the repo translates into a conflict
+// error to retry. No deleted_at IS NULL guard: version is the guard and the
+// soft-delete mutation travels through the deleted_at param.
+func (q *Queries) UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams) (*UpdateUserRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateUser")
+	defer span.End()
+	row := db.QueryRow(ctx, updateUser,
+		arg.Email,
+		arg.Password,
+		arg.Role,
+		arg.Name,
+		arg.Salutation,
+		arg.FirstName,
+		arg.LastName,
+		arg.AvatarUrl,
+		arg.LastLogin,
+		arg.ChangePassRequired,
+		arg.Locked,
+		arg.Activated,
+		arg.RefID,
+		arg.RefDescription,
+		arg.DeletedAt,
+		arg.UpdatedByID,
+		arg.ID,
+		arg.Version,
+	)
+	var i UpdateUserRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
