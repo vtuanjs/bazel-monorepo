@@ -494,6 +494,7 @@ type DirectLoginResponse struct {
 	ChangePassRequired  bool                   `protobuf:"varint,7,opt,name=change_pass_required,json=changePassRequired,proto3" json:"change_pass_required,omitempty"`
 	RefreshToken        string                 `protobuf:"bytes,8,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	RefreshTokenExpired int64                  `protobuf:"varint,9,opt,name=refresh_token_expired,json=refreshTokenExpired,proto3" json:"refresh_token_expired,omitempty"` // Unix ms
+	Orgs                []*OrgInfo             `protobuf:"bytes,10,rep,name=orgs,proto3" json:"orgs,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -589,6 +590,13 @@ func (x *DirectLoginResponse) GetRefreshTokenExpired() int64 {
 		return x.RefreshTokenExpired
 	}
 	return 0
+}
+
+func (x *DirectLoginResponse) GetOrgs() []*OrgInfo {
+	if x != nil {
+		return x.Orgs
+	}
+	return nil
 }
 
 type GenerateTokenRequest struct {
@@ -941,7 +949,7 @@ const file_iam_v1_auth_proto_rawDesc = "" +
 	" \x01(\x03R\x13refreshTokenExpired\"L\n" +
 	"\x12DirectLoginRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"\x9e\x02\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"\xc3\x02\n" +
 	"\x13DirectLoginResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -951,7 +959,9 @@ const file_iam_v1_auth_proto_rawDesc = "" +
 	"\x04role\x18\x06 \x01(\tR\x04role\x120\n" +
 	"\x14change_pass_required\x18\a \x01(\bR\x12changePassRequired\x12#\n" +
 	"\rrefresh_token\x18\b \x01(\tR\frefreshToken\x122\n" +
-	"\x15refresh_token_expired\x18\t \x01(\x03R\x13refreshTokenExpired\";\n" +
+	"\x15refresh_token_expired\x18\t \x01(\x03R\x13refreshTokenExpired\x12#\n" +
+	"\x04orgs\x18\n" +
+	" \x03(\v2\x0f.iam.v1.OrgInfoR\x04orgs\";\n" +
 	"\x14GenerateTokenRequest\x12#\n" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"\xcf\x01\n" +
 	"\x15GenerateTokenResponse\x12!\n" +
@@ -1009,23 +1019,24 @@ var file_iam_v1_auth_proto_goTypes = []any{
 }
 var file_iam_v1_auth_proto_depIdxs = []int32{
 	4,  // 0: iam.v1.LoginByCodeResponse.orgs:type_name -> iam.v1.OrgInfo
-	1,  // 1: iam.v1.AuthService.Login:input_type -> iam.v1.LoginRequest
-	3,  // 2: iam.v1.AuthService.LoginByCode:input_type -> iam.v1.LoginByCodeRequest
-	6,  // 3: iam.v1.AuthService.DirectLogin:input_type -> iam.v1.DirectLoginRequest
-	8,  // 4: iam.v1.AuthService.GenerateToken:input_type -> iam.v1.GenerateTokenRequest
-	10, // 5: iam.v1.AuthService.ExchangeToken:input_type -> iam.v1.ExchangeTokenRequest
-	12, // 6: iam.v1.AuthService.Logout:input_type -> iam.v1.LogoutRequest
-	2,  // 7: iam.v1.AuthService.Login:output_type -> iam.v1.LoginResponse
-	5,  // 8: iam.v1.AuthService.LoginByCode:output_type -> iam.v1.LoginByCodeResponse
-	7,  // 9: iam.v1.AuthService.DirectLogin:output_type -> iam.v1.DirectLoginResponse
-	9,  // 10: iam.v1.AuthService.GenerateToken:output_type -> iam.v1.GenerateTokenResponse
-	11, // 11: iam.v1.AuthService.ExchangeToken:output_type -> iam.v1.ExchangeTokenResponse
-	13, // 12: iam.v1.AuthService.Logout:output_type -> iam.v1.LogoutResponse
-	7,  // [7:13] is the sub-list for method output_type
-	1,  // [1:7] is the sub-list for method input_type
-	1,  // [1:1] is the sub-list for extension type_name
-	1,  // [1:1] is the sub-list for extension extendee
-	0,  // [0:1] is the sub-list for field type_name
+	4,  // 1: iam.v1.DirectLoginResponse.orgs:type_name -> iam.v1.OrgInfo
+	1,  // 2: iam.v1.AuthService.Login:input_type -> iam.v1.LoginRequest
+	3,  // 3: iam.v1.AuthService.LoginByCode:input_type -> iam.v1.LoginByCodeRequest
+	6,  // 4: iam.v1.AuthService.DirectLogin:input_type -> iam.v1.DirectLoginRequest
+	8,  // 5: iam.v1.AuthService.GenerateToken:input_type -> iam.v1.GenerateTokenRequest
+	10, // 6: iam.v1.AuthService.ExchangeToken:input_type -> iam.v1.ExchangeTokenRequest
+	12, // 7: iam.v1.AuthService.Logout:input_type -> iam.v1.LogoutRequest
+	2,  // 8: iam.v1.AuthService.Login:output_type -> iam.v1.LoginResponse
+	5,  // 9: iam.v1.AuthService.LoginByCode:output_type -> iam.v1.LoginByCodeResponse
+	7,  // 10: iam.v1.AuthService.DirectLogin:output_type -> iam.v1.DirectLoginResponse
+	9,  // 11: iam.v1.AuthService.GenerateToken:output_type -> iam.v1.GenerateTokenResponse
+	11, // 12: iam.v1.AuthService.ExchangeToken:output_type -> iam.v1.ExchangeTokenResponse
+	13, // 13: iam.v1.AuthService.Logout:output_type -> iam.v1.LogoutResponse
+	8,  // [8:14] is the sub-list for method output_type
+	2,  // [2:8] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_auth_proto_init() }

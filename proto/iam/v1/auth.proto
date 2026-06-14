@@ -68,6 +68,7 @@ message DirectLoginResponse {
   bool   change_pass_required  = 7;
   string refresh_token         = 8;
   int64  refresh_token_expired = 9; // Unix ms
+  repeated OrgInfo orgs        = 10;
 }
 
 message GenerateTokenRequest {
