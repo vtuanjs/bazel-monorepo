@@ -1,4 +1,10 @@
 import { expect, mintToken, stubConnect, test } from "../fixtures";
+import {
+  mockLoginByCodeResponse,
+  mockLoginResponse,
+  mockListOrganizationsResponse,
+  mockListUsersResponse,
+} from "../mocks";
 
 /**
  * The real login journey with the backend stubbed:
@@ -10,17 +16,11 @@ import { expect, mintToken, stubConnect, test } from "../fixtures";
  * any flow that begins at the login screen.
  */
 test("logs in through the form and lands on the dashboard", async ({ page }) => {
-  // Login returns a one-time code the /token page exchanges for a session.
-  await stubConnect(page, "iam.v1.AuthService/Login", { code: "e2e-code" });
-  // Exchange returns the session token; a future-dated JWT passes the guard.
-  // Other fields are optional, so we keep the response minimal to avoid coupling
-  // to enum/shape details.
-  await stubConnect(page, "iam.v1.AuthService/LoginByCode", {
-    token: mintToken(),
-  });
-  // The dashboard immediately lists users + orgs; empty responses are fine.
-  await stubConnect(page, "iam.v1.UserService/ListUsers", {});
-  await stubConnect(page, "iam.v1.OrganizationService/ListOrganizations", {});
+  await stubConnect(page, "iam.v1.AuthService/Login", mockLoginResponse);
+  // mockLoginByCodeResponse accepts the minted JWT so the guard sees a valid token.
+  await stubConnect(page, "iam.v1.AuthService/LoginByCode", mockLoginByCodeResponse(mintToken()));
+  await stubConnect(page, "iam.v1.UserService/ListUsers", mockListUsersResponse);
+  await stubConnect(page, "iam.v1.OrganizationService/ListOrganizations", mockListOrganizationsResponse);
 
   await page.goto("/en/login");
   await page.locator('input[autocomplete="username"]').fill("admin");

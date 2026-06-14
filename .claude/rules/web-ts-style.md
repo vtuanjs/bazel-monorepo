@@ -1,5 +1,5 @@
 ---
-paths: ["**/*.ts", "**/*.tsx"]
+paths: ["**/*-web/**/*.ts", "**/*-web/**/*.tsx"]
 ---
 
 # TypeScript / React Style
@@ -69,3 +69,18 @@ queryClient.invalidateQueries({
 - **Errors**: handle ConnectRPC errors with `useConnectError()` (`@/lib/connect-error`) — it produces a clean message and handles auth redirects. Wire it as the mutation `onError`.
 - **Navigation**: import `Link`/`useRouter`/`usePathname`/`redirect` from `@/navigation` (locale-aware), **not** `next/navigation`.
 - **i18n**: next-intl with `[locale]` segment (`vi` default, no prefix; `en` prefixed). Use namespaced keys (`t("Users.RegisterSuccess")`).
+
+## Test hooks (`data-testid`)
+
+Add `data-testid` when implementing UI so browser specs have stable selectors. Required anchors:
+
+| Element | Example |
+|---|---|
+| Page root | `<div data-testid="users-page">` |
+| Table / list | `<Table data-testid="users-table" …>` |
+| Modal / drawer | `<Modal data-testid="register-user-modal" …>` |
+| Key action buttons | `<Button data-testid="register-user-btn">` |
+
+- Prefer `data-testid` over AntD-generated CSS classes — those change between versions.
+- Name with `kebab-case` matching the feature name so specs stay self-documenting.
+- For interactive elements already reachable via `getByRole` (plain `<button>`, `<input>`), `data-testid` is optional; add it only when the semantic role alone is ambiguous.

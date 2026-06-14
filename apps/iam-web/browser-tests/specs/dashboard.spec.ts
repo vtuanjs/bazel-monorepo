@@ -1,4 +1,5 @@
 import { expect, stubConnect, test } from "../fixtures";
+import { mockListOrganizationsResponse, mockListUsersResponse } from "../mocks";
 
 /**
  * Private-page test template: start already authenticated (`authedPage`), stub
@@ -10,8 +11,8 @@ import { expect, stubConnect, test } from "../fixtures";
 test("renders the dashboard for an authenticated session", async ({
   authedPage,
 }) => {
-  await stubConnect(authedPage, "iam.v1.UserService/ListUsers", {});
-  await stubConnect(authedPage, "iam.v1.OrganizationService/ListOrganizations", {});
+  await stubConnect(authedPage, "iam.v1.UserService/ListUsers", mockListUsersResponse);
+  await stubConnect(authedPage, "iam.v1.OrganizationService/ListOrganizations", mockListOrganizationsResponse);
 
   await authedPage.goto("/en/dashboard");
 

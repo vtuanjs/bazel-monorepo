@@ -1,11 +1,12 @@
 import { expect, stubConnect, test } from "../fixtures";
+import { mockListOrganizationsResponse } from "../mocks";
 
 test.describe("organizations", () => {
   test("renders the organizations list page", async ({ authedPage }) => {
     await stubConnect(
       authedPage,
       "iam.v1.OrganizationService/ListOrganizations",
-      {},
+      mockListOrganizationsResponse,
     );
 
     await authedPage.goto("/en/organizations");
@@ -18,7 +19,7 @@ test.describe("organizations", () => {
     await stubConnect(
       authedPage,
       "iam.v1.OrganizationService/ListOrganizations",
-      {},
+      mockListOrganizationsResponse,
     );
 
     await authedPage.goto("/en/organizations");

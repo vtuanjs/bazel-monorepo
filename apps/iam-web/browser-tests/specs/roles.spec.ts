@@ -1,8 +1,9 @@
 import { expect, stubConnect, test } from "../fixtures";
+import { mockListRolesResponse } from "../mocks";
 
 test.describe("roles", () => {
   test("renders the roles list page", async ({ authedPage }) => {
-    await stubConnect(authedPage, "iam.v1.RoleService/ListRoles", {});
+    await stubConnect(authedPage, "iam.v1.RoleService/ListRoles", mockListRolesResponse);
 
     await authedPage.goto("/en/roles");
 
@@ -11,7 +12,7 @@ test.describe("roles", () => {
   });
 
   test("opens the create-role modal", async ({ authedPage }) => {
-    await stubConnect(authedPage, "iam.v1.RoleService/ListRoles", {});
+    await stubConnect(authedPage, "iam.v1.RoleService/ListRoles", mockListRolesResponse);
 
     await authedPage.goto("/en/roles");
     await authedPage.getByTestId("roles-create-button").click();

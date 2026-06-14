@@ -3,7 +3,7 @@
 Guidance for Claude Code when working in this repository.
 
 > - **Test every change before shipping.** If no test covers the changed behavior, write one.
-> - **Before writing Go code** read `.claude/rules/go-code-style.md`; **Go tests** `.claude/rules/go-test-style.md`; **SQL** `.claude/rules/sqlc-queries.md`; **protos** `.claude/rules/proto-style.md`; **TS/React** `.claude/rules/ts-style.md`.
+> - **Before writing Go code** read `.claude/rules/go-code-style.md`; **Go tests** `.claude/rules/go-test-style.md`; **SQL** `.claude/rules/sqlc-queries.md`; **protos** `.claude/rules/proto-style.md`; **TS/React** `.claude/rules/web-ts-style.md`.
 > - **After editing any `.proto`, run `just proto`.**
 
 ## Commands

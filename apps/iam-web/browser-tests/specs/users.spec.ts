@@ -1,8 +1,9 @@
 import { expect, stubConnect, test } from "../fixtures";
+import { mockListUsersResponse } from "../mocks";
 
 test.describe("users", () => {
   test("renders the users list page", async ({ authedPage }) => {
-    await stubConnect(authedPage, "iam.v1.UserService/ListUsers", {});
+    await stubConnect(authedPage, "iam.v1.UserService/ListUsers", mockListUsersResponse);
 
     await authedPage.goto("/en/users");
 
@@ -11,7 +12,7 @@ test.describe("users", () => {
   });
 
   test("opens the register-user modal", async ({ authedPage }) => {
-    await stubConnect(authedPage, "iam.v1.UserService/ListUsers", {});
+    await stubConnect(authedPage, "iam.v1.UserService/ListUsers", mockListUsersResponse);
 
     await authedPage.goto("/en/users");
     await authedPage.getByTestId("users-register-button").click();

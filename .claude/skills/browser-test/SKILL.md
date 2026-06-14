@@ -57,20 +57,11 @@ Copy `apps/<domain>-web/e2e/specs/dashboard.spec.ts` (authenticated private page
 
 - Auth via the `authedPage` fixture; stub RPCs with
   `stubConnect(page, "<domain>.v1.<Service>/<Method>", { … })`.
-- Locale-agnostic selectors (`getByRole`, `autocomplete`, `type=submit`); use the
-  `/en` prefix for English. Default locale is `vi`.
-- Add `data-testid` to app elements when a stable hook is needed — prefer it over
-  AntD CSS classes.
+
+See `.claude/rules/browser-test.md` for mock typing, selector, locale, and "Don't" rules.
 
 ## Interactive exploration
 
 For open-ended "what does this page do?" debugging, use the **Playwright MCP**
 server (configured in `.mcp.json`) to drive the browser live and read the
 accessibility tree, then codify what you learn as a spec above.
-
-## Don't
-
-- Don't put e2e under Bazel or in `just check` (too slow; browsers aren't
-  hermetic). It runs via `just e2e` only.
-- Don't assert on translated text. Don't use `sleep` — rely on Playwright's
-  web-first auto-waiting assertions.
