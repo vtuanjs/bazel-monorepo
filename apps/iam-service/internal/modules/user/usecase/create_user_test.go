@@ -10,6 +10,7 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 	"go.uber.org/mock/gomock"
 )
 
@@ -24,7 +25,8 @@ func TestCommand_RegisterUser(t *testing.T) {
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		mockDB := testutil.NewMockDB()
+		return &testSuite{sut: &command{users: mu, db: mockDB}, mockUsers: mu}
 	}
 
 	t.Run("return error when save user fails", func(t *testing.T) {
@@ -32,7 +34,7 @@ func TestCommand_RegisterUser(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateInput{Email: "test@example.com", Password: "pass"}
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().InsertUser(gomock.Any(), gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.RegisterUser(ctx, in)
 		// assert
@@ -44,7 +46,7 @@ func TestCommand_RegisterUser(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.CreateInput{Email: "test@example.com", Password: "pass"}
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errs.NewDuplicateError("EMAIL_ALREADY_EXISTS", "email already registered", nil))
+		s.mockUsers.EXPECT().InsertUser(gomock.Any(), gomock.Any()).Return(nil, errs.NewDuplicateError("EMAIL_ALREADY_EXISTS", "email already registered", nil))
 		// act
 		_, err := s.sut.RegisterUser(ctx, in)
 		// assert
@@ -57,8 +59,8 @@ func TestCommand_RegisterUser(t *testing.T) {
 		s := newSuite(ctrl)
 		in := domain.CreateInput{Email: "test@example.com", Password: "pass", Name: "Test User"}
 		saved := &domain.User{ID: "u1", Email: "test@example.com", Name: "Test User"}
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(saved, nil)
-		s.mockUsers.EXPECT().SaveCode(ctx, gomock.Any()).Return(nil)
+		s.mockUsers.EXPECT().InsertUser(gomock.Any(), gomock.Any()).Return(saved, nil)
+		s.mockUsers.EXPECT().SaveCode(gomock.Any(), gomock.Any()).Return(nil)
 		// act
 		out, err := s.sut.RegisterUser(ctx, in)
 		// assert

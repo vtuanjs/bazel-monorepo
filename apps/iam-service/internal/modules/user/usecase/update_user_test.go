@@ -12,28 +12,43 @@ import (
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 	"go.uber.org/mock/gomock"
 )
 
+// mutateReturn invokes the captured mutateFn against the given user and returns
+// the mutated user, mirroring RetryUpdateUser's success path.
+func mutateReturn(u *domain.User) func(context.Context, string, func(*domain.User) error) (*domain.User, error) {
+	return func(_ context.Context, _ string, mutate func(*domain.User) error) (*domain.User, error) {
+		if err := mutate(u); err != nil {
+			return nil, err
+		}
+		return u, nil
+	}
+}
+
 func TestCommand_VerifyEmail(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	// Carry a stub tx so command.VerifyEmail's transaction.WithTx runs its
+	// callback inline (the command's db pool is nil in unit tests).
+	ctx := testutil.StubTxCtx(context.Background())
 
 	type testSuite struct {
 		sut       *command
 		mockUsers *mock_user_domain.MockUserRepository
+		mockDB    *testutil.MockDB
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		mockDB := testutil.NewMockDB()
+		return &testSuite{sut: &command{db: mockDB, users: mu}, mockUsers: mu, mockDB: mockDB}
 	}
 
 	t.Run("return error when code not found", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().FindCode(ctx, "bad-code", domain.CodeKindEmailVerification).Return(nil, errors.New("not found"))
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "bad-code", domain.CodeKindEmailVerification).Return(nil, errors.New("not found"))
 		// act
 		_, err := s.sut.VerifyEmail(ctx, "bad-code")
 		// assert
@@ -46,7 +61,7 @@ func TestCommand_VerifyEmail(t *testing.T) {
 		s := newSuite(ctrl)
 		now := time.Now()
 		uc := &domain.UserCode{ID: "c1", UserID: "u1", UsedAt: &now}
-		s.mockUsers.EXPECT().FindCode(ctx, "used-code", domain.CodeKindEmailVerification).Return(uc, nil)
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "used-code", domain.CodeKindEmailVerification).Return(uc, nil)
 		// act
 		_, err := s.sut.VerifyEmail(ctx, "used-code")
 		// assert
@@ -58,22 +73,8 @@ func TestCommand_VerifyEmail(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindEmailVerification).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(errors.New("db error"))
-		// act
-		_, err := s.sut.VerifyEmail(ctx, "code")
-		// assert
-		assert.Error(t, err)
-	})
-
-	t.Run("return error when user not found", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		// arrange
-		s := newSuite(ctrl)
-		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindEmailVerification).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(nil)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errors.New("not found"))
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindEmailVerification).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(errors.New("db error"))
 		// act
 		_, err := s.sut.VerifyEmail(ctx, "code")
 		// assert
@@ -85,26 +86,24 @@ func TestCommand_VerifyEmail(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		u := &domain.User{ID: "u1", Activated: true}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindEmailVerification).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(nil)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindEmailVerification).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Activated: true}))
 		// act
 		_, err := s.sut.VerifyEmail(ctx, "code")
 		// assert
 		assert.True(t, errs.IsConflictError(err))
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		u := &domain.User{ID: "u1", Activated: false}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindEmailVerification).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(nil)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindEmailVerification).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.VerifyEmail(ctx, "code")
 		// assert
@@ -116,18 +115,52 @@ func TestCommand_VerifyEmail(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		u := &domain.User{ID: "u1", Email: "user@test.com", Activated: false}
-		saved := &domain.User{ID: "u1", Email: "user@test.com", Activated: true}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindEmailVerification).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(nil)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(saved, nil)
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindEmailVerification).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Email: "user@test.com", Activated: false}))
 		// act
 		out, err := s.sut.VerifyEmail(ctx, "code")
 		// assert
 		assert.Nil(t, err)
 		assert.Equal(t, "u1", out.ID)
 		assert.True(t, out.Activated)
+	})
+
+	t.Run("begin and commit a transaction on db when ctx carries no transaction", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange — plain ctx (no tx) so WithTx must open one on the injected db
+		s := newSuite(ctrl)
+		noTxCtx := context.Background()
+		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindEmailVerification).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Activated: false}))
+		// act
+		_, err := s.sut.VerifyEmail(noTxCtx, "code")
+		// assert — transaction opened on db and committed
+		assert.Nil(t, err)
+		assert.Equal(t, 1, s.mockDB.BeginCount)
+		assert.Equal(t, 1, s.mockDB.Tx.CommitCount)
+		assert.Equal(t, 0, s.mockDB.Tx.RollbackCount)
+	})
+
+	t.Run("roll back the db transaction when marking code used fails and ctx carries no transaction", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange — plain ctx (no tx) so WithTx must open one on the injected db
+		s := newSuite(ctrl)
+		noTxCtx := context.Background()
+		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindEmailVerification).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(errors.New("db error"))
+		// act
+		_, err := s.sut.VerifyEmail(noTxCtx, "code")
+		// assert — transaction opened on db and rolled back
+		assert.Error(t, err)
+		assert.Equal(t, 1, s.mockDB.BeginCount)
+		assert.Equal(t, 1, s.mockDB.Tx.RollbackCount)
+		assert.Equal(t, 0, s.mockDB.Tx.CommitCount)
 	})
 }
 
@@ -149,7 +182,7 @@ func TestCommand_ResendVerification(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().FindByEmail(ctx, "unknown@test.com").Return(nil, errors.New("not found"))
+		s.mockUsers.EXPECT().FindByEmail(gomock.Any(), "unknown@test.com").Return(nil, errors.New("not found"))
 		// act
 		err := s.sut.ResendVerification(ctx, "unknown@test.com")
 		// assert
@@ -227,6 +260,9 @@ func TestCommand_ResetPassword(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	// Carry a stub tx so command.ResetPassword's transaction.WithTx runs its
+	// callback inline (the command's db pool is nil in unit tests).
+	ctx = testutil.StubTxCtx(ctx)
 
 	type testSuite struct {
 		sut       *command
@@ -266,38 +302,22 @@ func TestCommand_ResetPassword(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindPasswordReset).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(errors.New("db error"))
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindPasswordReset).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(errors.New("db error"))
 		// act
 		_, err := s.sut.ResetPassword(ctx, "code", "newpass")
 		// assert
 		assert.Error(t, err)
 	})
 
-	t.Run("return error when user not found", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindPasswordReset).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(nil)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errors.New("not found"))
-		// act
-		_, err := s.sut.ResetPassword(ctx, "code", "newpass")
-		// assert
-		assert.Error(t, err)
-	})
-
-	t.Run("return error when save fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		// arrange
-		s := newSuite(ctrl)
-		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		u := &domain.User{ID: "u1"}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindPasswordReset).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(nil)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindPasswordReset).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.ResetPassword(ctx, "code", "newpass")
 		// assert
@@ -309,12 +329,10 @@ func TestCommand_ResetPassword(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
-		u := &domain.User{ID: "u1", ChangePassRequired: true}
-		saved := &domain.User{ID: "u1", ChangePassRequired: false}
-		s.mockUsers.EXPECT().FindCode(ctx, "code", domain.CodeKindPasswordReset).Return(uc, nil)
-		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "c1").Return(nil)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(saved, nil)
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindPasswordReset).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", ChangePassRequired: true}))
 		// act
 		out, err := s.sut.ResetPassword(ctx, "code", "newpass")
 		// assert
@@ -345,32 +363,31 @@ func TestCommand_ChangePassword(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(authCtx, "u1").Return(nil, errors.New("not found"))
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
 		// act
 		_, err := s.sut.ChangePassword(authCtx, "old-password", "new-password")
 		// assert
-		assert.Error(t, err)
+		assert.True(t, errs.IsNotFoundError(err))
 	})
 
 	t.Run("return error when old password is wrong", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Password: hashedOldPassword}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(authCtx, "u1").Return(u, nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Password: hashedOldPassword}))
 		// act
 		_, err := s.sut.ChangePassword(authCtx, "wrong-old-password", "new-password")
 		// assert
 		assert.True(t, errs.IsUnauthorizedError(err))
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Password: hashedOldPassword}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(authCtx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(authCtx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.ChangePassword(authCtx, "old-password", "new-password")
 		// assert
@@ -381,10 +398,8 @@ func TestCommand_ChangePassword(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Password: hashedOldPassword, ChangePassRequired: true}
-		saved := &domain.User{ID: "u1", ChangePassRequired: false}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(authCtx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(authCtx, gomock.Any()).Return(saved, nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Password: hashedOldPassword, ChangePassRequired: true}))
 		// act
 		out, err := s.sut.ChangePassword(authCtx, "old-password", "new-password")
 		// assert
@@ -412,20 +427,19 @@ func TestCommand_ActivateUser(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
 		// act
 		_, err := s.sut.ActivateUser(ctx, "u1")
 		// assert
 		assert.True(t, errs.IsNotFoundError(err))
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Activated: false}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.ActivateUser(ctx, "u1")
 		// assert
@@ -436,10 +450,8 @@ func TestCommand_ActivateUser(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Activated: false}
-		saved := &domain.User{ID: "u1", Activated: true}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(saved, nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Activated: false}))
 		// act
 		out, err := s.sut.ActivateUser(ctx, "u1")
 		// assert
@@ -466,20 +478,19 @@ func TestCommand_BlockUser(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
 		// act
 		_, err := s.sut.BlockUser(ctx, "u1")
 		// assert
 		assert.True(t, errs.IsNotFoundError(err))
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Locked: false}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.BlockUser(ctx, "u1")
 		// assert
@@ -490,10 +501,8 @@ func TestCommand_BlockUser(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Locked: false}
-		saved := &domain.User{ID: "u1", Locked: true}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(saved, nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Locked: false}))
 		// act
 		out, err := s.sut.BlockUser(ctx, "u1")
 		// assert
@@ -520,20 +529,19 @@ func TestCommand_UnlockUser(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
 		// act
 		_, err := s.sut.UnlockUser(ctx, "u1")
 		// assert
 		assert.True(t, errs.IsNotFoundError(err))
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Locked: true}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.UnlockUser(ctx, "u1")
 		// assert
@@ -544,10 +552,8 @@ func TestCommand_UnlockUser(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1", Locked: true}
-		saved := &domain.User{ID: "u1", Locked: false}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(saved, nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
+			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Locked: true}))
 		// act
 		out, err := s.sut.UnlockUser(ctx, "u1")
 		// assert

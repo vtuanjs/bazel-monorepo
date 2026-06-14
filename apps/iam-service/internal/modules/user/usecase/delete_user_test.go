@@ -31,20 +31,19 @@ func TestCommand_Delete(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
+		s.mockUsers.EXPECT().RetryUpdateUser(ctx, "u1", gomock.Any()).
+			Return(nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil))
 		// act
 		err := s.sut.Delete(ctx, "u1")
 		// assert
 		assert.True(t, errs.IsNotFoundError(err))
 	})
 
-	t.Run("return error when save fails", func(t *testing.T) {
+	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1"}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().RetryUpdateUser(ctx, "u1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		err := s.sut.Delete(ctx, "u1")
 		// assert
@@ -55,9 +54,15 @@ func TestCommand_Delete(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		u := &domain.User{ID: "u1"}
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
-		s.mockUsers.EXPECT().SaveUser(ctx, gomock.Any()).Return(u, nil)
+		s.mockUsers.EXPECT().RetryUpdateUser(ctx, "u1", gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ string, mutate func(*domain.User) error) (*domain.User, error) {
+				u := &domain.User{ID: "u1"}
+				if err := mutate(u); err != nil {
+					return nil, err
+				}
+				assert.NotNil(t, u.DeletedAt)
+				return u, nil
+			})
 		// act
 		err := s.sut.Delete(ctx, "u1")
 		// assert
