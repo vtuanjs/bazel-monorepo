@@ -122,37 +122,9 @@ assert.Equal(t, 1, mockDB.Tx.CommitCount)   // RollbackCount == 1 on the error p
 
 Set `mockDB.BeginErr` / `mockDB.Tx.CommitErr` / `mockDB.Tx.RollbackErr` to drive the transaction-failure branches in the coverage checklist. Single-aggregate commands that delegate writes to the repo's `RetryUpdate` (the repo owns the tx) don't hold `db` at all — omit it.
 
-## Integration tests — seed data
+## Integration tests
 
-Integration tests run after `just migrate` + `just seed`. Seed rows are inserted **outside** the per-test transaction, so they are visible inside every test and survive the rollback.
-
-**Use seed data instead of inserting your own.** Reference seed IDs and emails directly — do not create rows inline unless the test is specifically exercising the creation path.
-
-Canonical seed identifiers (from `apps/iam-service/sql/seed/001_init.sql`):
-
-| Kind | Examples |
-|---|---|
-| Users | `alice@vtuan.js`, `bob@vtuan.js`, `internal.admin@vtuan.js` |
-| Roles | `role-org-admin`, `role-developer`, `role-org-viewer` |
-| Orgs | `org-alpha`, `org-beta`, `org-gamma` |
-
-```go
-// good — reference seed data
-func (s *UserSuite) TestGetByID_Found() {
-    out, err := s.qry.GetByID(s.Ctx, "alice@vtuan.js") // seed user
-    s.NoError(err)
-    s.Equal("Alice Johnson", out.Name)
-}
-
-// bad — inserts its own data for a read test
-func (s *UserSuite) TestGetByID_Found() {
-    _, _ = s.cmd.RegisterUser(s.Ctx, domain.CreateInput{Email: "alice@example.com", ...})
-    out, err := s.qry.GetByID(s.Ctx, ...)
-    ...
-}
-```
-
-Only insert data inline when the test exercises a **write path** (e.g. `TestRegisterUser_Success`, `TestRegisterUser_DuplicateEmail`) — those tests must own their input.
+See `integration_test.md` (fires on `**/integration_test.go`) for seed-data conventions.
 
 ## Coverage checklist (per function)
 

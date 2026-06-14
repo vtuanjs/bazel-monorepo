@@ -113,9 +113,9 @@ func (s *svc) CreateItem(ctx context.Context, db database.DB, input CreateItemIn
 
 ### Repository write methods — `GetByID`, `Insert`, `RetryUpdate`
 
-The aggregate carries a `Version int32` field (DB-managed: `DEFAULT 0` on insert, `version + 1` per update). Optimistic locking is a true compare-and-swap: `RetryUpdate` loads the current version, then issues a version-guarded `UPDATE … WHERE id = $1 AND version = $expected` — a stale version matches zero rows and becomes a retryable conflict.
+The aggregate carries a DB-managed `Version int32` (`DEFAULT 0` on insert, `version + 1` per update). `RetryUpdate` is a true compare-and-swap: load the current version, then `UPDATE … WHERE id = $1 AND version = $expected` — a stale version matches zero rows → retryable conflict (no last-write-wins window).
 
-**Repository implementation** (`repository/postgres.go`). The repo holds `database.Pool` (not `database.DB`) because `RetryUpdate` opens its own transaction — only the pool has `Begin`:
+The repo (`repository/postgres.go`) holds `database.Pool` (not `database.DB`) because `RetryUpdate` opens its own transaction — only the pool has `Begin`:
 ```go
 type roleRepo struct {
     db database.Pool
@@ -123,13 +123,12 @@ type roleRepo struct {
 }
 func NewPostgres(db database.Pool) domain.RoleRepository { return &roleRepo{db: db, q: roledb.New()} }
 
-// GetRoleByID is the SAME read query as the read path (deleted_at IS NULL).
 func (r *roleRepo) GetRoleByID(ctx context.Context, id string) (*domain.Role, error) {
     row, err := r.q.GetRoleByID(ctx, r.getDB(ctx), roledb.GetRoleByIDParams{ID: id})
     if err != nil {
         return nil, err
     }
-    if row == nil { // sqlc :one returns (nil, nil) on no rows — never errors.Is(err, ErrNoRows)
+    if row == nil { // SELECT :one returns (nil, nil) on no rows — never errors.Is(err, ErrNoRows)
         return nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil)
     }
     result := rowToDomain(/* row..., */ row.Version)
@@ -146,13 +145,9 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
         if err := mutateFn(ro); err != nil {
             return err // business rule failed — no retry
         }
-        // Update<Entity> is the version-guarded UPDATE … WHERE id AND version.
         updated, err := r.q.UpdateRole(txCtx, transaction.TxFromCtx(txCtx), roledb.UpdateRoleParams{ /* fields from ro */, Version: ro.Version })
-        if err != nil { // ← branch on err FIRST
-            // UPDATE … RETURNING emits raw ErrNoRows on zero rows (the custom
-            // sqlc plugin only converts ErrNoRows→nil for plain SELECTs). Zero
-            // rows == version mismatch == another tx won → retryable conflict.
-            if errors.Is(err, database.ErrNoRows) {
+        if err != nil { // ← branch on err FIRST, then map the success path
+            if errors.Is(err, database.ErrNoRows) { // zero rows == version mismatch == conflict
                 return errs.NewConflictError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
             }
             if database.IsUniqueViolation(err) {
@@ -172,13 +167,10 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
 ```
 
 Rules:
-- `Get<Entity>ByID` is the **same** read query as the read path (`deleted_at IS NULL` guard) and returns `errs.NewNotFoundError` (never `nil, nil`) when missing. It is used both standalone and as the load step inside `RetryUpdate`. There is **no** separate `Get…ForCmd` query — soft-deleted rows are not loadable for mutation, so restore-via-update is unsupported (add a dedicated query if a module needs restore).
-- `Insert<Entity>` calls the `Save<Entity>` insert/upsert and translates `database.IsUniqueViolation(err)` → `errs.NewDuplicateError`.
-- `RetryUpdate` uses the dedicated **`Update<Entity>`** query (version-guarded CAS, `WHERE id AND version`), not `Save<Entity>`. **Important sqlc gotcha**: unlike a plain `SELECT :one` (which the plugin converts to `(nil, nil)` on no rows — so you never `errors.Is(err, ErrNoRows)` for reads), `UPDATE … RETURNING :one` returns **raw `pgx.ErrNoRows`** on zero rows. So `RetryUpdate` must `errors.Is(err, database.ErrNoRows)` (the re-export — never import pgx) and translate it to `errs.NewConflictError`.
-- **`RetryUpdate` control flow is the easy thing to get wrong**: branch on `err != nil` first — translate `ErrNoRows`→conflict, `IsUniqueViolation`→duplicate, else return — THEN map on the **success** path. Inverting it (`if err == nil { return nil }` first) returns `(nil, nil)` on success (result never set) and panics on a nil row on error.
-- The CAS guarantee is real: a concurrent commit before our update fails the `WHERE version` predicate (zero rows → conflict → retry); a concurrent commit after ours fails *its* predicate. No silent last-write-wins window.
+- `Get<Entity>ByID` is the **same** read query as the read path (`deleted_at IS NULL`), returns `errs.NewNotFoundError` (never `nil, nil`) when missing, and is reused as the load step inside `RetryUpdate`. No separate `Get…ForCmd`; soft-deleted rows aren't loadable for mutation (add a dedicated query if a module needs restore).
+- `Insert<Entity>` calls `Save<Entity>` and maps `database.IsUniqueViolation` → `errs.NewDuplicateError`.
+- `RetryUpdate` uses the version-guarded `Update<Entity>`. **Branch on `err != nil` first** — `ErrNoRows`→conflict, `IsUniqueViolation`→duplicate, else return — THEN map the success path. Inverting it (`if err == nil` first) returns `(nil, nil)` on success and panics on error. (Why `UPDATE … RETURNING :one` emits raw `ErrNoRows` while `SELECT :one` does not, and the `Save`/`Update` SQL shapes: see `sqlc-queries.md` → **Command-path queries**.)
 - `transaction.WithTx` retries `CodeConflictError` (plus 40001/40P01) up to 3× — see **Shared Go libs → transaction**.
-- The `.sql` shapes (`Get<Entity>ByID` read query, `Save<Entity>` upsert) live in `sqlc-queries.md` → **Command-path queries**.
 
 ## Constructors
 
