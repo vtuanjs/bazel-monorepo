@@ -36,7 +36,7 @@ func TxFromCtx(ctx context.Context) database.DBTX {
 // Serialization failures (40001), deadlocks (40P01), and optimistic-lock
 // conflicts (errs CodeConflictError) are retried up to 3 times with exponential
 // backoff starting at 10ms.
-func WithTx(ctx context.Context, dbtx database.DBPool, fn func(txCtx context.Context) error) error {
+func WithTx(ctx context.Context, dbtx database.Pool, fn func(txCtx context.Context) error) error {
 	if TxFromCtx(ctx) != nil {
 		return fn(ctx)
 	}
@@ -53,7 +53,7 @@ func WithTx(ctx context.Context, dbtx database.DBPool, fn func(txCtx context.Con
 	return fmt.Errorf("transaction failed after %d attempts: %w", maxAttempts, err)
 }
 
-func runInTx(ctx context.Context, dbtx database.DBPool, fn func(context.Context) error) (retErr error) {
+func runInTx(ctx context.Context, dbtx database.Pool, fn func(context.Context) error) (retErr error) {
 	tx, err := dbtx.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
