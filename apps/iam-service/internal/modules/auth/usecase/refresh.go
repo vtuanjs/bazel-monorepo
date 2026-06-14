@@ -24,7 +24,7 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 	stored.Revoke()
 	_ = c.tokens.SaveToken(ctx, stored)
 
-	u, err := c.users.GetUserByIDForCmd(ctx, parsed.UserID)
+	u, err := c.users.GetUserByID(ctx, parsed.UserID)
 	if err != nil {
 		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}

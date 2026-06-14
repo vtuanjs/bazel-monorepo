@@ -24,7 +24,7 @@ func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.Log
 	}
 	_ = c.users.MarkCodeUsed(ctx, uc.ID)
 
-	u, err := c.users.GetUserByIDForCmd(ctx, uc.UserID)
+	u, err := c.users.GetUserByID(ctx, uc.UserID)
 	if err != nil {
 		return nil, err
 	}
