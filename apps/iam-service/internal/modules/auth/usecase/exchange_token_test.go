@@ -118,5 +118,10 @@ func TestCommand_ExchangeToken(t *testing.T) {
 		assert.NotEmpty(t, out.AccessToken)
 		assert.NotEmpty(t, out.RefreshToken)
 		assert.Greater(t, out.AccessTokenExpiresAt, time.Now().UnixMilli())
+		// verify refresh token carries org context but no role (re-fetched at next refresh)
+		parsedRefresh, _ := sharedjwt.ParseJTI(testJWTCfg.Secret, out.RefreshToken)
+		assert.Equal(t, "org-1", parsedRefresh.OrgID)
+		assert.Equal(t, "ORG1", parsedRefresh.OrgCode)
+		assert.Empty(t, parsedRefresh.OrgRole)
 	})
 }

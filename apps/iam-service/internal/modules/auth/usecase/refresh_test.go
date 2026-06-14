@@ -7,11 +7,14 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+	mock_org_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/mock"
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	mock_token_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain/mock"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 	"go.uber.org/mock/gomock"
 )
 
@@ -24,14 +27,17 @@ func TestCommand_GenerateToken(t *testing.T) {
 		sut        *command
 		mockUsers  *mock_user_domain.MockUserRepository
 		mockTokens *mock_token_domain.MockTokenRepository
+		mockOrgq   *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
+		mo := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:        &command{users: mu, tokens: mt, jwt: testJWTCfg},
+			sut:        &command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
 			mockUsers:  mu,
 			mockTokens: mt,
+			mockOrgq:   mo,
 		}
 	}
 
@@ -113,5 +119,63 @@ func TestCommand_GenerateToken(t *testing.T) {
 		assert.Nil(t, err)
 		assert.NotEmpty(t, out.AccessToken)
 		assert.NotEmpty(t, out.RefreshToken)
+	})
+
+	t.Run("return org-scoped token pair with current role when org refresh token is valid", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		orgRefresh, _ := sharedjwt.GenerateRefreshToken(testJWTCfg, sharedjwt.AccessTokenInput{
+			UserID:  "u1",
+			OrgID:   "org-1",
+			OrgCode: "ORG1",
+			OrgRole: "OLD_ROLE",
+		})
+		stored := &tokendomain.Token{ID: "tid", JTI: orgRefresh.JTI, ExpiresAt: time.Now().Add(time.Hour)}
+		u := &userdomain.User{ID: "u1"}
+		member := &orgdb.OrgMember{ID: "mem-1", UserID: "u1", OrgID: "org-1", RoleID: "role-1"}
+		role := &orgdb.Role{ID: "role-1", Name: "NEW_ROLE"}
+		s.mockTokens.EXPECT().GetTokenByJTI(ctx, orgRefresh.JTI).Return(stored, nil)
+		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil).AnyTimes()
+		s.mockUsers.EXPECT().GetUserByID(ctx, "u1").Return(u, nil)
+		s.mockOrgq.EXPECT().GetOrgMemberByUserAndOrg(ctx, gomock.Any(), orgdb.GetOrgMemberByUserAndOrgParams{UserID: "u1", OrgID: "org-1"}).Return(member, nil)
+		s.mockOrgq.EXPECT().GetOrgRoleByID(ctx, gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).Return(role, nil)
+		// act
+		out, err := s.sut.GenerateToken(ctx, orgRefresh.Token)
+		// assert
+		assert.Nil(t, err)
+		assert.NotEmpty(t, out.AccessToken)
+		// verify the new access token carries the updated role, not the stale one
+		parsed, _ := sharedjwt.ParseJTI(testJWTCfg.Secret, out.AccessToken)
+		assert.Equal(t, "org-1", parsed.OrgID)
+		assert.Equal(t, "ORG1", parsed.OrgCode)
+		assert.Equal(t, "NEW_ROLE", parsed.OrgRole)
+		// verify the refresh token carries org context but no role (re-fetched at next refresh)
+		parsedRefresh, _ := sharedjwt.ParseJTI(testJWTCfg.Secret, out.RefreshToken)
+		assert.Equal(t, "org-1", parsedRefresh.OrgID)
+		assert.Equal(t, "ORG1", parsedRefresh.OrgCode)
+		assert.Empty(t, parsedRefresh.OrgRole)
+	})
+
+	t.Run("return error when user is no longer a member of the org", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		orgRefresh, _ := sharedjwt.GenerateRefreshToken(testJWTCfg, sharedjwt.AccessTokenInput{
+			UserID:  "u1",
+			OrgID:   "org-1",
+			OrgCode: "ORG1",
+			OrgRole: "MEMBER",
+		})
+		stored := &tokendomain.Token{ID: "tid", JTI: orgRefresh.JTI, ExpiresAt: time.Now().Add(time.Hour)}
+		u := &userdomain.User{ID: "u1"}
+		s.mockTokens.EXPECT().GetTokenByJTI(ctx, orgRefresh.JTI).Return(stored, nil)
+		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil)
+		s.mockUsers.EXPECT().GetUserByID(ctx, "u1").Return(u, nil)
+		s.mockOrgq.EXPECT().GetOrgMemberByUserAndOrg(ctx, gomock.Any(), orgdb.GetOrgMemberByUserAndOrgParams{UserID: "u1", OrgID: "org-1"}).Return(nil, errors.New("not found"))
+		// act
+		_, err := s.sut.GenerateToken(ctx, orgRefresh.Token)
+		// assert
+		assert.True(t, errs.IsForbiddenError(err))
 	})
 }
