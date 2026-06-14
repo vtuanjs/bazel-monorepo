@@ -3,6 +3,8 @@
 package usecase
 
 import (
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -11,10 +13,10 @@ import (
 	tokenrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
-	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type AuthSuite struct {
@@ -24,6 +26,13 @@ type AuthSuite struct {
 
 func TestAuthSuite(t *testing.T) {
 	suite.Run(t, new(AuthSuite))
+}
+
+func (s *AuthSuite) SetupSuite() {
+	_, file, _, _ := runtime.Caller(0)
+	root := filepath.Join(filepath.Dir(file), "..", "..", "..", "..")
+	s.EnvFiles = []string{filepath.Join(root, ".env"), filepath.Join(root, ".env.local")}
+	s.DBSuite.SetupSuite()
 }
 
 func (s *AuthSuite) SetupTest() {
@@ -41,7 +50,7 @@ func (s *AuthSuite) seedUser(email, password string, activated bool) *userdomain
 	u := userdomain.New(email, hashed, "Test User", "Test", "User")
 	u.Activated = activated
 	repo := userrepo.NewPostgres(s.Pool)
-	saved, err := repo.SaveUser(s.Ctx, &u)
+	saved, err := repo.InsertUser(s.Ctx, &u)
 	s.Require().NoError(err)
 	return userdomain.ToOutput(saved)
 }

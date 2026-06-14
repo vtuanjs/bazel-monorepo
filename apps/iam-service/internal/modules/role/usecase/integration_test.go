@@ -3,6 +3,8 @@
 package usecase
 
 import (
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -10,9 +12,9 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 	rolerepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository"
 	roledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository/db"
-	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
@@ -24,6 +26,13 @@ type RoleSuite struct {
 
 func TestRoleSuite(t *testing.T) {
 	suite.Run(t, new(RoleSuite))
+}
+
+func (s *RoleSuite) SetupSuite() {
+	_, file, _, _ := runtime.Caller(0)
+	root := filepath.Join(filepath.Dir(file), "..", "..", "..", "..")
+	s.EnvFiles = []string{filepath.Join(root, ".env"), filepath.Join(root, ".env.local")}
+	s.DBSuite.SetupSuite()
 }
 
 func (s *RoleSuite) SetupTest() {

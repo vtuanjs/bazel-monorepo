@@ -90,7 +90,7 @@ func TestCommand_GenerateToken(t *testing.T) {
 		stored := &tokendomain.Token{ID: "tid", JTI: "jti-un", ExpiresAt: time.Now().Add(time.Hour)}
 		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-un").Return(stored, nil)
 		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil)
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(nil, errors.New("db error"))
+		s.mockUsers.EXPECT().GetUserByID(ctx, "u1").Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.GenerateToken(ctx, refreshToken)
 		// assert
@@ -106,7 +106,7 @@ func TestCommand_GenerateToken(t *testing.T) {
 		u := &userdomain.User{ID: "u1"}
 		s.mockTokens.EXPECT().GetTokenByJTI(ctx, "jti-ok").Return(stored, nil)
 		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil).AnyTimes()
-		s.mockUsers.EXPECT().GetUserByIDForCmd(ctx, "u1").Return(u, nil)
+		s.mockUsers.EXPECT().GetUserByID(ctx, "u1").Return(u, nil)
 		// act
 		out, err := s.sut.GenerateToken(ctx, refreshToken)
 		// assert

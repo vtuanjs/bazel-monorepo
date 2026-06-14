@@ -3,14 +3,16 @@
 package usecase
 
 import (
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	ffrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository"
-	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type FeatureFlagSuite struct {
@@ -22,6 +24,13 @@ type FeatureFlagSuite struct {
 
 func TestFeatureFlagSuite(t *testing.T) {
 	suite.Run(t, new(FeatureFlagSuite))
+}
+
+func (s *FeatureFlagSuite) SetupSuite() {
+	_, file, _, _ := runtime.Caller(0)
+	root := filepath.Join(filepath.Dir(file), "..", "..", "..", "..")
+	s.EnvFiles = []string{filepath.Join(root, ".env"), filepath.Join(root, ".env.local")}
+	s.DBSuite.SetupSuite()
 }
 
 func (s *FeatureFlagSuite) SetupTest() {

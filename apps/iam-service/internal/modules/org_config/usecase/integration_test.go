@@ -3,14 +3,18 @@
 package usecase
 
 import (
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	ocrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository"
-	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
+	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type OrgConfigSuite struct {
@@ -23,6 +27,13 @@ type OrgConfigSuite struct {
 
 func TestOrgConfigSuite(t *testing.T) {
 	suite.Run(t, new(OrgConfigSuite))
+}
+
+func (s *OrgConfigSuite) SetupSuite() {
+	_, file, _, _ := runtime.Caller(0)
+	root := filepath.Join(filepath.Dir(file), "..", "..", "..", "..")
+	s.EnvFiles = []string{filepath.Join(root, ".env"), filepath.Join(root, ".env.local")}
+	s.DBSuite.SetupSuite()
 }
 
 func (s *OrgConfigSuite) SetupTest() {
@@ -78,6 +89,63 @@ func (s *OrgConfigSuite) TestSetOrgConfig_KeyNotFound() {
 	_, err := s.cmd.SetOrgConfig(s.Ctx, in)
 
 	s.True(errs.IsNotFoundError(err))
+}
+
+func (s *OrgConfigSuite) TestDeleteOrgConfig_Success() {
+	_, err := s.cmd.SetOrgConfig(s.Ctx, domain.SetOrgConfigInput{
+		OrgID: s.orgID,
+		Key:   s.configKey,
+		Value: "dark",
+	})
+	s.Require().NoError(err)
+
+	out, err := s.cmd.DeleteOrgConfig(s.Ctx, s.orgID, s.configKey)
+	s.Require().NoError(err)
+	s.Require().NotNil(out)
+	s.NotNil(out.DeletedAt)
+	s.Equal(s.configKey, out.KeyName)
+
+	_, err = s.qry.GetOrgConfig(s.Ctx, s.orgID, s.configKey)
+	s.True(errs.IsNotFoundError(err))
+}
+
+func (s *OrgConfigSuite) TestDeleteOrgConfig_NotFound() {
+	_, err := s.cmd.DeleteOrgConfig(s.Ctx, s.orgID, "nonexistent-key")
+
+	s.True(errs.IsNotFoundError(err))
+}
+
+// TestUpdateOrgConfig_OptimisticLock exercises the version-guarded
+// UpdateOrgConfig query directly: a stale expected version matches zero rows
+// (the conflict signal RetryUpdateOrgConfig turns into a retryable
+// ConflictError), and the current version updates the row and bumps version.
+func (s *OrgConfigSuite) TestUpdateOrgConfig_OptimisticLock() {
+	created, err := s.cmd.SetOrgConfig(s.Ctx, domain.SetOrgConfigInput{
+		OrgID: s.orgID,
+		Key:   s.configKey,
+		Value: "dark",
+	})
+	s.Require().NoError(err)
+
+	q := ocdb.New()
+
+	// stale version → no row matched. UPDATE ... RETURNING surfaces this as
+	// ErrNoRows, which RetryUpdateOrgConfig maps to a ConflictError.
+	_, err = q.UpdateOrgConfig(s.Ctx, s.Tx, ocdb.UpdateOrgConfigParams{
+		ID: created.ID, Value: "x", Version: 999,
+	})
+	s.Require().ErrorIs(err, database.ErrNoRows)
+
+	// current version → updates and increments version
+	cur, err := q.GetOrgConfigByID(s.Ctx, s.Tx, ocdb.GetOrgConfigByIDParams{ID: created.ID})
+	s.Require().NoError(err)
+	ok, err := q.UpdateOrgConfig(s.Ctx, s.Tx, ocdb.UpdateOrgConfigParams{
+		ID: created.ID, Value: "light", Version: cur.Version,
+	})
+	s.Require().NoError(err)
+	s.Require().NotNil(ok)
+	s.Equal("light", ok.Value)
+	s.Equal(cur.Version+1, ok.Version)
 }
 
 func (s *OrgConfigSuite) TestListOrgConfigs_ReturnsWrittenConfig() {

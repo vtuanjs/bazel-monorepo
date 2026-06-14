@@ -3,14 +3,16 @@
 package usecase
 
 import (
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	orgrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository"
-	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type OrgSuite struct {
@@ -21,6 +23,13 @@ type OrgSuite struct {
 
 func TestOrgSuite(t *testing.T) {
 	suite.Run(t, new(OrgSuite))
+}
+
+func (s *OrgSuite) SetupSuite() {
+	_, file, _, _ := runtime.Caller(0)
+	root := filepath.Join(filepath.Dir(file), "..", "..", "..", "..")
+	s.EnvFiles = []string{filepath.Join(root, ".env"), filepath.Join(root, ".env.local")}
+	s.DBSuite.SetupSuite()
 }
 
 func (s *OrgSuite) SetupTest() {
