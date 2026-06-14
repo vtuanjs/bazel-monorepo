@@ -6,7 +6,6 @@ import (
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
-	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
@@ -37,29 +36,20 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 		return nil, fmt.Errorf("get org role: %w", err)
 	}
 
-	access, err := sharedjwt.GenerateAccessToken(c.jwt, sharedjwt.AccessTokenInput{
+	pair, err := c.issueTokenPairFromInput(ctx, sharedjwt.AccessTokenInput{
 		UserID:  userID,
 		OrgID:   org.ID,
 		OrgCode: org.Code,
 		OrgRole: role.Name,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("generate access token: %w", err)
+		return nil, err
 	}
-	refresh, err := sharedjwt.GenerateRefreshToken(c.jwt, userID)
-	if err != nil {
-		return nil, fmt.Errorf("generate refresh token: %w", err)
-	}
-
-	at := tokendomain.New(userID, access.JTI, tokendomain.KindAccess, access.ExpiresAt)
-	rt := tokendomain.New(userID, refresh.JTI, tokendomain.KindRefresh, refresh.ExpiresAt)
-	_ = c.tokens.SaveToken(ctx, &at)
-	_ = c.tokens.SaveToken(ctx, &rt)
 
 	return &authdomain.ExchangeTokenOutput{
-		AccessToken:           access.Token,
-		AccessTokenExpiresAt:  access.ExpiresAt.UnixMilli(),
-		RefreshToken:          refresh.Token,
-		RefreshTokenExpiresAt: refresh.ExpiresAt.UnixMilli(),
+		AccessToken:           pair.AccessToken,
+		AccessTokenExpiresAt:  pair.AccessExpiry.UnixMilli(),
+		RefreshToken:          pair.RefreshToken,
+		RefreshTokenExpiresAt: pair.RefreshExpiry.UnixMilli(),
 	}, nil
 }

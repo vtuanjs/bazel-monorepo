@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
@@ -33,16 +34,19 @@ func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.Log
 		return nil, err
 	}
 
-	db := c.getDB(ctx)
-	rows, _ := c.orgq.ListOrganizationsByUserID(ctx, db, orgdb.ListOrganizationsByUserIDParams{UserID: u.ID})
-	orgs := make([]authdomain.OrgSummary, 0, len(rows))
-	for _, r := range rows {
-		orgs = append(orgs, authdomain.OrgSummary{
-			ID:      r.ID,
-			Name:    r.Name,
-			Code:    r.Code,
-			LogoURL: val.DerefStr(r.LogoUrl, ""),
-		})
+	var orgs []authdomain.OrgSummary
+	if val.DerefStr(u.Role, "") == string(constants.RoleUser) {
+		db := c.getDB(ctx)
+		rows, _ := c.orgq.ListOrganizationsByUserID(ctx, db, orgdb.ListOrganizationsByUserIDParams{UserID: u.ID})
+		orgs = make([]authdomain.OrgSummary, 0, len(rows))
+		for _, r := range rows {
+			orgs = append(orgs, authdomain.OrgSummary{
+				ID:      r.ID,
+				Name:    r.Name,
+				Code:    r.Code,
+				LogoURL: val.DerefStr(r.LogoUrl, ""),
+			})
+		}
 	}
 
 	return &authdomain.LoginByCodeOutput{
