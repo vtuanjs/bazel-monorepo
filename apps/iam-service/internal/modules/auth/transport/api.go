@@ -75,6 +75,15 @@ func (h *Handler) DirectLogin(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
+	orgs := make([]*iamv1.OrgInfo, 0, len(out.Orgs))
+	for _, o := range out.Orgs {
+		orgs = append(orgs, &iamv1.OrgInfo{
+			Id:      o.ID,
+			Name:    o.Name,
+			Code:    o.Code,
+			LogoUrl: o.LogoURL,
+		})
+	}
 	return api.ResOK(&iamv1.DirectLoginResponse{
 		Id:                  out.ID,
 		Name:                out.Name,
@@ -85,6 +94,7 @@ func (h *Handler) DirectLogin(
 		ChangePassRequired:  out.ChangePassRequired,
 		RefreshToken:        out.RefreshToken,
 		RefreshTokenExpired: out.RefreshTokenExpired,
+		Orgs:                orgs,
 	})
 }
 
