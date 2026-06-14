@@ -49,34 +49,101 @@ var proceduleRules = map[string][]constants.Role{
 	// HealthService
 	iamv1connect.HealthServiceCheckProcedure: nil,
 	// OrganizationService
-	iamv1connect.OrganizationServiceCreateOrganizationProcedure: {constants.RoleAdmin},
-	iamv1connect.OrganizationServiceGetOrganizationProcedure:    {constants.RoleAdmin, constants.RoleViewer},
-	iamv1connect.OrganizationServiceListOrganizationsProcedure:  {constants.RoleAdmin, constants.RoleViewer},
-	iamv1connect.OrganizationServiceUpdateOrganizationProcedure: {constants.RoleAdmin},
-	iamv1connect.OrganizationServiceDeleteOrganizationProcedure: {constants.RoleAdmin},
-	iamv1connect.OrganizationServiceCreateOrgMemberProcedure:    {constants.RoleAdmin},
-	iamv1connect.OrganizationServiceGetOrgMemberProcedure:       {constants.RoleAdmin, constants.RoleViewer},
-	iamv1connect.OrganizationServiceListOrgMembersProcedure:     {constants.RoleAdmin, constants.RoleViewer},
-	iamv1connect.OrganizationServiceUpdateOrgMemberProcedure:    {constants.RoleAdmin},
-	iamv1connect.OrganizationServiceDeleteOrgMemberProcedure:    {constants.RoleAdmin},
-	iamv1connect.OrganizationServiceCreateOrgRoleProcedure:      {constants.RoleAdmin},
-	iamv1connect.OrganizationServiceGetOrgRoleProcedure:         {constants.RoleAdmin, constants.RoleViewer},
-	iamv1connect.OrganizationServiceListOrgRolesProcedure:       {constants.RoleAdmin, constants.RoleViewer},
-	iamv1connect.OrganizationServiceUpdateOrgRoleProcedure:      {constants.RoleAdmin},
-	iamv1connect.OrganizationServiceDeleteOrgRoleProcedure:      {constants.RoleAdmin},
+	iamv1connect.OrganizationServiceCreateOrganizationProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrganizationServiceGetOrganizationProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.OrganizationServiceListOrganizationsProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.OrganizationServiceUpdateOrganizationProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrganizationServiceDeleteOrganizationProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrganizationServiceCreateOrgMemberProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrganizationServiceGetOrgMemberProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.OrganizationServiceListOrgMembersProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.OrganizationServiceUpdateOrgMemberProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrganizationServiceDeleteOrgMemberProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrganizationServiceCreateOrgRoleProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrganizationServiceGetOrgRoleProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.OrganizationServiceListOrgRolesProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.OrganizationServiceUpdateOrgRoleProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrganizationServiceDeleteOrgRoleProcedure: {
+		constants.RoleAdmin,
+	},
 	// FeatureFlagService
-	iamv1connect.FeatureFlagServiceAddFeatureFlagOrgsProcedure:    {constants.RoleAdmin},
-	iamv1connect.FeatureFlagServiceRemoveFeatureFlagOrgsProcedure: {constants.RoleAdmin},
-	iamv1connect.FeatureFlagServiceUpdateFeatureFlagProcedure:     {constants.RoleAdmin},
-	iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure:        {constants.RoleAdmin, constants.SecretWeb, constants.SecretService},
-	iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure:      {constants.RoleAdmin, constants.SecretWeb, constants.SecretService},
-	iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure:      {constants.RoleAdmin, constants.SecretWeb, constants.SecretService},
+	iamv1connect.FeatureFlagServiceAddFeatureFlagOrgsProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.FeatureFlagServiceRemoveFeatureFlagOrgsProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.FeatureFlagServiceUpdateFeatureFlagProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.FeatureFlagServiceGetFeatureFlagProcedure: {
+		constants.RoleAdmin,
+		constants.SecretWeb,
+		constants.SecretService,
+	},
+	iamv1connect.FeatureFlagServiceListFeatureFlagsProcedure: {
+		constants.RoleAdmin,
+		constants.SecretWeb,
+		constants.SecretService,
+	},
+	iamv1connect.FeatureFlagServiceIsFeatureEnabledProcedure: {
+		constants.RoleAdmin,
+		constants.SecretWeb,
+		constants.SecretService,
+	},
 	// OrgConfigService
-	iamv1connect.OrgConfigServiceSetOrgConfigProcedure:      {constants.RoleAdmin},
-	iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure:   {constants.RoleAdmin},
-	iamv1connect.OrgConfigServiceGetOrgConfigProcedure:      {constants.SecretWeb, constants.SecretService},
-	iamv1connect.OrgConfigServiceListOrgConfigsProcedure:    {constants.SecretWeb, constants.SecretService},
-	iamv1connect.OrgConfigServiceListAllOrgConfigsProcedure: {constants.SecretWeb, constants.SecretService},
+	iamv1connect.OrgConfigServiceSetOrgConfigProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrgConfigServiceDeleteOrgConfigProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrgConfigServiceGetOrgConfigProcedure: {
+		constants.SecretWeb,
+		constants.SecretService,
+	},
+	iamv1connect.OrgConfigServiceListOrgConfigsProcedure: {
+		constants.SecretWeb,
+		constants.SecretService,
+	},
+	iamv1connect.OrgConfigServiceListAllOrgConfigsProcedure: {
+		constants.SecretWeb,
+		constants.SecretService,
+	},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that enforces
