@@ -133,6 +133,54 @@ func (q *Queries) GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfig
 	return &i, err
 }
 
+const getOrgConfigByID = `-- name: GetOrgConfigByID :one
+SELECT
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    key_id,
+    value
+FROM org_configs
+WHERE id = $1
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetOrgConfigByIDParams struct {
+	ID string
+}
+
+// Base-table read by PK (no JOIN, so KeyName is not selected). Reused as the
+// load-before-mutate step inside RetryUpdateOrgConfig; its column list matches
+// UpdateOrgConfig's RETURNING so one base-row mapper handles both.
+func (q *Queries) GetOrgConfigByID(ctx context.Context, db DBTX, arg GetOrgConfigByIDParams) (*OrgConfig, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgConfigByID")
+	defer span.End()
+	row := db.QueryRow(ctx, getOrgConfigByID, arg.ID)
+	var i OrgConfig
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.KeyID,
+		&i.Value,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
 const getOrgConfigByKeyID = `-- name: GetOrgConfigByKeyID :one
 SELECT
     oc.id,
@@ -254,52 +302,6 @@ func (q *Queries) GetOrgConfigByKeyName(ctx context.Context, db DBTX, arg GetOrg
 		&i.KeyID,
 		&i.Value,
 		&i.KeyName,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
-const getOrgConfigByKeyNameForCmd = `-- name: GetOrgConfigByKeyNameForCmd :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    org_id,
-    key_id,
-    value
-FROM org_configs
-WHERE org_id = $1
-  AND key_id = (SELECT id FROM config_keys WHERE name = $2 AND deleted_at IS NULL)
-LIMIT 1
-`
-
-type GetOrgConfigByKeyNameForCmdParams struct {
-	OrgID string
-	Name  string
-}
-
-func (q *Queries) GetOrgConfigByKeyNameForCmd(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameForCmdParams) (*OrgConfig, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgConfigByKeyNameForCmd")
-	defer span.End()
-	row := db.QueryRow(ctx, getOrgConfigByKeyNameForCmd, arg.OrgID, arg.Name)
-	var i OrgConfig
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.OrgID,
-		&i.KeyID,
-		&i.Value,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -468,6 +470,66 @@ func (q *Queries) SaveOrgConfig(ctx context.Context, db DBTX, arg SaveOrgConfigP
 		arg.CreatedByID,
 		arg.UpdatedByID,
 		arg.DeletedAt,
+	)
+	var i OrgConfig
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.OrgID,
+		&i.KeyID,
+		&i.Value,
+	)
+	return &i, err
+}
+
+const updateOrgConfig = `-- name: UpdateOrgConfig :one
+UPDATE org_configs
+SET value         = $2,
+    updated_at    = now(),
+    updated_by_id = $3,
+    deleted_at    = $4,
+    version       = version + 1
+WHERE id = $1
+  AND version = $5
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    key_id,
+    value
+`
+
+type UpdateOrgConfigParams struct {
+	ID          string
+	Value       string
+	UpdatedByID *string
+	DeletedAt   *time.Time
+	Version     int32
+}
+
+// Optimistic-lock compare-and-swap: only updates when the caller's expected
+// version still matches. A version mismatch updates zero rows, surfaced by
+// UPDATE ... RETURNING as raw ErrNoRows, which the repo maps into a retryable
+// conflict. RETURNING mirrors GetOrgConfigByID (base columns, no KeyName).
+func (q *Queries) UpdateOrgConfig(ctx context.Context, db DBTX, arg UpdateOrgConfigParams) (*OrgConfig, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgConfig")
+	defer span.End()
+	row := db.QueryRow(ctx, updateOrgConfig,
+		arg.ID,
+		arg.Value,
+		arg.UpdatedByID,
+		arg.DeletedAt,
+		arg.Version,
 	)
 	var i OrgConfig
 	err := row.Scan(

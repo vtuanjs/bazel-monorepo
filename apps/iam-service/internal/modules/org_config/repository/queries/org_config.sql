@@ -20,7 +20,10 @@ WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: GetOrgConfigByKeyNameForCmd :one
+-- name: GetOrgConfigByID :one
+-- Base-table read by PK (no JOIN, so KeyName is not selected). Reused as the
+-- load-before-mutate step inside RetryUpdateOrgConfig; its column list matches
+-- UpdateOrgConfig's RETURNING so one base-row mapper handles both.
 SELECT
     id,
     created_at,
@@ -33,9 +36,34 @@ SELECT
     key_id,
     value
 FROM org_configs
-WHERE org_id = $1
-  AND key_id = (SELECT id FROM config_keys WHERE name = $2 AND deleted_at IS NULL)
+WHERE id = $1
+  AND deleted_at IS NULL
 LIMIT 1;
+
+-- name: UpdateOrgConfig :one
+-- Optimistic-lock compare-and-swap: only updates when the caller's expected
+-- version still matches. A version mismatch updates zero rows, surfaced by
+-- UPDATE ... RETURNING as raw ErrNoRows, which the repo maps into a retryable
+-- conflict. RETURNING mirrors GetOrgConfigByID (base columns, no KeyName).
+UPDATE org_configs
+SET value         = $2,
+    updated_at    = now(),
+    updated_by_id = $3,
+    deleted_at    = $4,
+    version       = version + 1
+WHERE id = $1
+  AND version = $5
+RETURNING
+    id,
+    created_at,
+    updated_at,
+    deleted_at,
+    version,
+    created_by_id,
+    updated_by_id,
+    org_id,
+    key_id,
+    value;
 
 -- name: SaveOrgConfig :one
 INSERT INTO org_configs (org_id, key_id, value, created_by_id, updated_by_id, deleted_at)
