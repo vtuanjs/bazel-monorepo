@@ -5,8 +5,8 @@ service, authenticated with a shared **secret key**. Two flavors:
 
 | Flavor | Package | For | Behaviour |
 |---|---|---|---|
-| **Go** | `github.com/vtuanjsorg/monorepo/libs/go/iam-sdk` (pkg `iamsdk`) | backend services | Polls IAM on an interval, caches everything **in memory**, answers reads **locally** (no per-call network). |
-| **TS** | `@vtuanjsorg/iam-sdk` (`libs/ts/iam-sdk`) | the `iam-web` app | **Thin, server-side-only** client; one network call per read, scoped to a specific org. No cache. |
+| **Go** | `github.com/vtuanjsorg/monorepo/libs/gosdk/iam` (pkg `iamsdk`) | backend services | Polls IAM on an interval, caches everything **in memory**, answers reads **locally** (no per-call network). |
+| **TS** | `@vtuanjsorg/iam-sdk` (`libs/tssdk/iam`) | the `iam-web` app | **Thin, server-side-only** client; one network call per read, scoped to a specific org. No cache. |
 
 Both reuse the `iam.v1` proto contract over the Connect protocol. They can read **only**
 these endpoints (all gated by the secret key on the server):
@@ -207,7 +207,7 @@ Errors throw `IamError` (`.code` is the Connect error code, e.g. `"unauthenticat
 ### 3.5 Typecheck
 
 ```bash
-bazel build //libs/ts/iam-sdk:iam-sdk
+bazel build //libs/tssdk/iam:iam-sdk
 ```
 
 ---

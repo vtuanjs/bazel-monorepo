@@ -4,7 +4,7 @@ paths: ["**/*-web/**/*.ts", "**/*-web/**/*.tsx"]
 
 # TypeScript / React Style
 
-Frontend is `apps/<domain>-web` (Next.js 15 App Router, React 19) + shared libs `libs/ts/{ui,api-client,iam-sdk}`.
+Frontend is `apps/<domain>-web` (Next.js 15 App Router, React 19) + shared libs `libs/ts/{ui,api-client}` and `libs/tssdk/iam`.
 
 ## Build & checks — always via Bazel
 
