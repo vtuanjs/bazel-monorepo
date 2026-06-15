@@ -12,7 +12,7 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 	mock_role_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain/mock"
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 func TestRoleHandler_CreateRole(t *testing.T) {

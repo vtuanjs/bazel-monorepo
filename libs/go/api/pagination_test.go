@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
+	shared "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 )
 
 func TestPaginateRequest(t *testing.T) {

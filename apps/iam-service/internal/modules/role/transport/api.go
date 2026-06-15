@@ -9,8 +9,8 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
-	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
 
 type Handler struct {

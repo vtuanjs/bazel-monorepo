@@ -10,7 +10,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 // Handler implements iamv1.OrganizationServiceServer for the ConnectRPC mux.

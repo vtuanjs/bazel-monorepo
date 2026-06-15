@@ -14,12 +14,12 @@ go_library(
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/iam-sdk",
     visibility = ["//visibility:public"],
     deps = [
-        "//libs/go/buf/iam/v1:iam",
-        "//libs/go/buf/iam/v1/iamv1connect",
-        "//libs/go/buf/shared",
         "//libs/go/errs",
         "//libs/go/retry",
         "//libs/go/val",
+        "//libs/gobuf/iam/v1:iam",
+        "//libs/gobuf/iam/v1/iamv1connect",
+        "//libs/gobuf/shared/v1:shared",
         "@com_connectrpc_connect//:connect",
     ],
 )
@@ -33,9 +33,9 @@ go_test(
     ],
     embed = [":iam-sdk"],
     deps = [
-        "//libs/go/buf/iam/v1:iam",
-        "//libs/go/buf/iam/v1/iamv1connect",
-        "//libs/go/buf/shared",
+        "//libs/gobuf/iam/v1:iam",
+        "//libs/gobuf/iam/v1/iamv1connect",
+        "//libs/gobuf/shared/v1:shared",
         "@com_connectrpc_connect//:connect",
         "@com_github_stretchr_testify//assert",
         "@com_github_stretchr_testify//require",

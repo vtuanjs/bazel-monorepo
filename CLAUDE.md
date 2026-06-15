@@ -18,7 +18,7 @@ just check                    # gazelle + build + test all (run before pushing)
 
 # Codegen (after Go import changes or proto/sql edits)
 just generate                 # bazel run //:gazelle
-just proto                    # regenerate Go (libs/go/buf/) + TS (libs/ts/api-client/src/gen/) stubs — both committed
+just proto                    # regenerate Go (libs/gobuf/) + TS (libs/ts/api-client/src/gen/) stubs — both committed
 just sqlc <app>               # SQL → repository/db/  ·  just mock <app>  # interfaces → mock/
 
 # Local dev
@@ -47,7 +47,7 @@ deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 
 1. Apps never import other apps — cross-app calls go through proto-defined gRPC.
 2. TS ↔ Go cross-language imports forbidden; use `proto/` for contracts.
-3. Both Go (`libs/go/buf/`) and TS (`libs/ts/api-client/src/gen/`) proto stubs are committed.
+3. Both Go (`libs/gobuf/`) and TS (`libs/ts/api-client/src/gen/`) proto stubs are committed.
 4. `deployments/terraform/` is invisible to Bazel.
 5. Never edit a released proto version — use a new `v2/` directory for breaking changes.
 6. DB migrations follow expand-contract: add nullable columns before code references them.

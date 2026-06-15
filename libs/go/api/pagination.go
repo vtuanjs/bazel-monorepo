@@ -1,7 +1,7 @@
 package api
 
 import (
-	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
+	shared "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 )
 
 // PaginateRequest extracts skip, limit, and offset from a PaginationRequest.

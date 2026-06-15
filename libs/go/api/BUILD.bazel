@@ -9,8 +9,8 @@ go_library(
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/api",
     visibility = ["//visibility:public"],
     deps = [
-        "//libs/go/buf/shared",
         "//libs/go/errs",
+        "//libs/gobuf/shared/v1:shared",
         "@com_connectrpc_connect//:connect",
     ],
 )
@@ -23,8 +23,8 @@ go_test(
     ],
     embed = [":api"],
     deps = [
-        "//libs/go/buf/shared",
         "//libs/go/errs",
+        "//libs/gobuf/shared/v1:shared",
         "@com_connectrpc_connect//:connect",
         "@com_github_stretchr_testify//assert",
     ],

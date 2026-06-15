@@ -7,9 +7,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
-	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
 
 // featureFlagLister and orgConfigLister are the narrow seams the poller depends

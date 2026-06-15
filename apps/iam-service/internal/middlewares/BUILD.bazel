@@ -33,9 +33,9 @@ go_test(
     ],
     embed = [":middlewares"],
     deps = [
-        "//libs/go/buf/iam/v1:iam",
         "//libs/go/cserver",
         "//libs/go/jwt",
+        "//libs/gobuf/iam/v1:iam",
         "@com_connectrpc_connect//:connect",
         "@com_github_golang_jwt_jwt_v5//:jwt",
         "@com_github_stretchr_testify//assert",

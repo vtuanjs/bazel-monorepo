@@ -7,7 +7,7 @@
 package iamv1
 
 import (
-	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
+	v1 "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -920,9 +920,9 @@ func (x *UserFilter) GetLocked() bool {
 }
 
 type ListUsersRequest struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Filter        *UserFilter               `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
-	Pagination    *shared.PaginationRequest `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Filter        *UserFilter            `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -964,7 +964,7 @@ func (x *ListUsersRequest) GetFilter() *UserFilter {
 	return nil
 }
 
-func (x *ListUsersRequest) GetPagination() *shared.PaginationRequest {
+func (x *ListUsersRequest) GetPagination() *v1.PaginationRequest {
 	if x != nil {
 		return x.Pagination
 	}
@@ -972,9 +972,9 @@ func (x *ListUsersRequest) GetPagination() *shared.PaginationRequest {
 }
 
 type ListUsersResponse struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	Users         []*UserMessage             `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
-	Pagination    *shared.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Users         []*UserMessage         `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1016,7 +1016,7 @@ func (x *ListUsersResponse) GetUsers() []*UserMessage {
 	return nil
 }
 
-func (x *ListUsersResponse) GetPagination() *shared.PaginationResponse {
+func (x *ListUsersResponse) GetPagination() *v1.PaginationResponse {
 	if x != nil {
 		return x.Pagination
 	}
@@ -1487,7 +1487,7 @@ const file_iam_v1_user_proto_rawDesc = "" +
 	"\fActivateUser\x12\x1b.iam.v1.ActivateUserRequest\x1a\x1c.iam.v1.ActivateUserResponse\"\x00\x12B\n" +
 	"\tBlockUser\x12\x18.iam.v1.BlockUserRequest\x1a\x19.iam.v1.BlockUserResponse\"\x00\x12E\n" +
 	"\n" +
-	"UnlockUser\x12\x19.iam.v1.UnlockUserRequest\x1a\x1a.iam.v1.UnlockUserResponse\"\x00B9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"UnlockUser\x12\x19.iam.v1.UnlockUserRequest\x1a\x1a.iam.v1.UnlockUserResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_user_proto_rawDescOnce sync.Once
@@ -1530,8 +1530,8 @@ var file_iam_v1_user_proto_goTypes = []any{
 	(*UnlockUserRequest)(nil),          // 24: iam.v1.UnlockUserRequest
 	(*UnlockUserResponse)(nil),         // 25: iam.v1.UnlockUserResponse
 	(*timestamppb.Timestamp)(nil),      // 26: google.protobuf.Timestamp
-	(*shared.PaginationRequest)(nil),   // 27: shared.v1.PaginationRequest
-	(*shared.PaginationResponse)(nil),  // 28: shared.v1.PaginationResponse
+	(*v1.PaginationRequest)(nil),       // 27: shared.v1.PaginationRequest
+	(*v1.PaginationResponse)(nil),      // 28: shared.v1.PaginationResponse
 }
 var file_iam_v1_user_proto_depIdxs = []int32{
 	26, // 0: iam.v1.UserMessage.created_at:type_name -> google.protobuf.Timestamp

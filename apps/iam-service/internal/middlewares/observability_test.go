@@ -9,8 +9,8 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 func TestRequestID(t *testing.T) {

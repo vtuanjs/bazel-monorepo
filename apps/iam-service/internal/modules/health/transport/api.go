@@ -5,7 +5,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 type Handler struct{}

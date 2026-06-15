@@ -10,9 +10,9 @@ import (
 	"connectrpc.com/connect"
 	gojwt "github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	libjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 const testSecret = "test-secret-key"

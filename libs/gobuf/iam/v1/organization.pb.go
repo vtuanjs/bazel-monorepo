@@ -7,7 +7,7 @@
 package iamv1
 
 import (
-	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
+	v1 "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -864,8 +864,8 @@ func (x *GetOrganizationResponse) GetOrganization() *OrganizationMessage {
 }
 
 type ListOrganizationsRequest struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Pagination    *shared.PaginationRequest `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -900,7 +900,7 @@ func (*ListOrganizationsRequest) Descriptor() ([]byte, []int) {
 	return file_iam_v1_organization_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *ListOrganizationsRequest) GetPagination() *shared.PaginationRequest {
+func (x *ListOrganizationsRequest) GetPagination() *v1.PaginationRequest {
 	if x != nil {
 		return x.Pagination
 	}
@@ -908,9 +908,9 @@ func (x *ListOrganizationsRequest) GetPagination() *shared.PaginationRequest {
 }
 
 type ListOrganizationsResponse struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	Organizations []*OrganizationMessage     `protobuf:"bytes,1,rep,name=organizations,proto3" json:"organizations,omitempty"`
-	Pagination    *shared.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Organizations []*OrganizationMessage `protobuf:"bytes,1,rep,name=organizations,proto3" json:"organizations,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -952,7 +952,7 @@ func (x *ListOrganizationsResponse) GetOrganizations() []*OrganizationMessage {
 	return nil
 }
 
-func (x *ListOrganizationsResponse) GetPagination() *shared.PaginationResponse {
+func (x *ListOrganizationsResponse) GetPagination() *v1.PaginationResponse {
 	if x != nil {
 		return x.Pagination
 	}
@@ -1368,9 +1368,9 @@ func (x *GetOrgRoleResponse) GetRole() *OrgRoleMessage {
 }
 
 type ListOrgRolesRequest struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	OrgId         string                    `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	Pagination    *shared.PaginationRequest `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1412,7 +1412,7 @@ func (x *ListOrgRolesRequest) GetOrgId() string {
 	return ""
 }
 
-func (x *ListOrgRolesRequest) GetPagination() *shared.PaginationRequest {
+func (x *ListOrgRolesRequest) GetPagination() *v1.PaginationRequest {
 	if x != nil {
 		return x.Pagination
 	}
@@ -1420,9 +1420,9 @@ func (x *ListOrgRolesRequest) GetPagination() *shared.PaginationRequest {
 }
 
 type ListOrgRolesResponse struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	Roles         []*OrgRoleMessage          `protobuf:"bytes,1,rep,name=roles,proto3" json:"roles,omitempty"`
-	Pagination    *shared.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Roles         []*OrgRoleMessage      `protobuf:"bytes,1,rep,name=roles,proto3" json:"roles,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1464,7 +1464,7 @@ func (x *ListOrgRolesResponse) GetRoles() []*OrgRoleMessage {
 	return nil
 }
 
-func (x *ListOrgRolesResponse) GetPagination() *shared.PaginationResponse {
+func (x *ListOrgRolesResponse) GetPagination() *v1.PaginationResponse {
 	if x != nil {
 		return x.Pagination
 	}
@@ -1904,9 +1904,9 @@ func (x *GetOrgMemberResponse) GetMember() *OrgMemberMessage {
 }
 
 type ListOrgMembersRequest struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	OrgId         string                    `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	Pagination    *shared.PaginationRequest `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1948,7 +1948,7 @@ func (x *ListOrgMembersRequest) GetOrgId() string {
 	return ""
 }
 
-func (x *ListOrgMembersRequest) GetPagination() *shared.PaginationRequest {
+func (x *ListOrgMembersRequest) GetPagination() *v1.PaginationRequest {
 	if x != nil {
 		return x.Pagination
 	}
@@ -1956,9 +1956,9 @@ func (x *ListOrgMembersRequest) GetPagination() *shared.PaginationRequest {
 }
 
 type ListOrgMembersResponse struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	Members       []*OrgMemberMessage        `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
-	Pagination    *shared.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Members       []*OrgMemberMessage    `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2000,7 +2000,7 @@ func (x *ListOrgMembersResponse) GetMembers() []*OrgMemberMessage {
 	return nil
 }
 
-func (x *ListOrgMembersResponse) GetPagination() *shared.PaginationResponse {
+func (x *ListOrgMembersResponse) GetPagination() *v1.PaginationResponse {
 	if x != nil {
 		return x.Pagination
 	}
@@ -2180,7 +2180,7 @@ const file_iam_v1_organization_proto_rawDesc = "" +
 	"\x0fUpdateOrgMember\x12\x1e.iam.v1.UpdateOrgMemberRequest\x1a\x1f.iam.v1.UpdateOrgMemberResponse\"\x00\x12T\n" +
 	"\x0fDeleteOrgMember\x12\x1e.iam.v1.DeleteOrgMemberRequest\x1a\x1f.iam.v1.DeleteOrgMemberResponse\"\x00\x12K\n" +
 	"\fGetOrgMember\x12\x1b.iam.v1.GetOrgMemberRequest\x1a\x1c.iam.v1.GetOrgMemberResponse\"\x00\x12Q\n" +
-	"\x0eListOrgMembers\x12\x1d.iam.v1.ListOrgMembersRequest\x1a\x1e.iam.v1.ListOrgMembersResponse\"\x00B9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"\x0eListOrgMembers\x12\x1d.iam.v1.ListOrgMembersRequest\x1a\x1e.iam.v1.ListOrgMembersResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_organization_proto_rawDescOnce sync.Once
@@ -2231,8 +2231,8 @@ var file_iam_v1_organization_proto_goTypes = []any{
 	(*ListOrgMembersRequest)(nil),      // 32: iam.v1.ListOrgMembersRequest
 	(*ListOrgMembersResponse)(nil),     // 33: iam.v1.ListOrgMembersResponse
 	(*timestamppb.Timestamp)(nil),      // 34: google.protobuf.Timestamp
-	(*shared.PaginationRequest)(nil),   // 35: shared.v1.PaginationRequest
-	(*shared.PaginationResponse)(nil),  // 36: shared.v1.PaginationResponse
+	(*v1.PaginationRequest)(nil),       // 35: shared.v1.PaginationRequest
+	(*v1.PaginationResponse)(nil),      // 36: shared.v1.PaginationResponse
 }
 var file_iam_v1_organization_proto_depIdxs = []int32{
 	34, // 0: iam.v1.RoleMessage.created_at:type_name -> google.protobuf.Timestamp

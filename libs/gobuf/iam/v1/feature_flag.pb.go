@@ -7,7 +7,7 @@
 package iamv1
 
 import (
-	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
+	v1 "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -324,8 +324,8 @@ func (x *GetFeatureFlagResponse) GetFeatureFlag() *FeatureFlagMessage {
 }
 
 type ListFeatureFlagsRequest struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Pagination    *shared.PaginationRequest `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -360,7 +360,7 @@ func (*ListFeatureFlagsRequest) Descriptor() ([]byte, []int) {
 	return file_iam_v1_feature_flag_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *ListFeatureFlagsRequest) GetPagination() *shared.PaginationRequest {
+func (x *ListFeatureFlagsRequest) GetPagination() *v1.PaginationRequest {
 	if x != nil {
 		return x.Pagination
 	}
@@ -368,9 +368,9 @@ func (x *ListFeatureFlagsRequest) GetPagination() *shared.PaginationRequest {
 }
 
 type ListFeatureFlagsResponse struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	FeatureFlags  []*FeatureFlagMessage      `protobuf:"bytes,1,rep,name=feature_flags,json=featureFlags,proto3" json:"feature_flags,omitempty"`
-	Pagination    *shared.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FeatureFlags  []*FeatureFlagMessage  `protobuf:"bytes,1,rep,name=feature_flags,json=featureFlags,proto3" json:"feature_flags,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -412,7 +412,7 @@ func (x *ListFeatureFlagsResponse) GetFeatureFlags() []*FeatureFlagMessage {
 	return nil
 }
 
-func (x *ListFeatureFlagsResponse) GetPagination() *shared.PaginationResponse {
+func (x *ListFeatureFlagsResponse) GetPagination() *v1.PaginationResponse {
 	if x != nil {
 		return x.Pagination
 	}
@@ -764,7 +764,7 @@ const file_iam_v1_feature_flag_proto_rawDesc = "" +
 	"\x10ListFeatureFlags\x12\x1f.iam.v1.ListFeatureFlagsRequest\x1a .iam.v1.ListFeatureFlagsResponse\"\x00\x12]\n" +
 	"\x12AddFeatureFlagOrgs\x12!.iam.v1.AddFeatureFlagOrgsRequest\x1a\".iam.v1.AddFeatureFlagOrgsResponse\"\x00\x12f\n" +
 	"\x15RemoveFeatureFlagOrgs\x12$.iam.v1.RemoveFeatureFlagOrgsRequest\x1a%.iam.v1.RemoveFeatureFlagOrgsResponse\"\x00\x12W\n" +
-	"\x10IsFeatureEnabled\x12\x1f.iam.v1.IsFeatureEnabledRequest\x1a .iam.v1.IsFeatureEnabledResponse\"\x00B9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"\x10IsFeatureEnabled\x12\x1f.iam.v1.IsFeatureEnabledRequest\x1a .iam.v1.IsFeatureEnabledResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_feature_flag_proto_rawDescOnce sync.Once
@@ -794,8 +794,8 @@ var file_iam_v1_feature_flag_proto_goTypes = []any{
 	(*IsFeatureEnabledRequest)(nil),       // 11: iam.v1.IsFeatureEnabledRequest
 	(*IsFeatureEnabledResponse)(nil),      // 12: iam.v1.IsFeatureEnabledResponse
 	(*timestamppb.Timestamp)(nil),         // 13: google.protobuf.Timestamp
-	(*shared.PaginationRequest)(nil),      // 14: shared.v1.PaginationRequest
-	(*shared.PaginationResponse)(nil),     // 15: shared.v1.PaginationResponse
+	(*v1.PaginationRequest)(nil),          // 14: shared.v1.PaginationRequest
+	(*v1.PaginationResponse)(nil),         // 15: shared.v1.PaginationResponse
 }
 var file_iam_v1_feature_flag_proto_depIdxs = []int32{
 	13, // 0: iam.v1.FeatureFlagMessage.created_at:type_name -> google.protobuf.Timestamp

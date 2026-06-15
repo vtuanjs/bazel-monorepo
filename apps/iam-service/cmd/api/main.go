@@ -32,10 +32,10 @@ import (
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
 	usertransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/transport"
 	userusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase"
-	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
 
 func main() {

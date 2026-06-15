@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
-	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
-	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
+	shared "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 )
 
 // ── shared test helpers ─────────────────────────────────────────────

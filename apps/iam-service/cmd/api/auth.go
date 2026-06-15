@@ -10,9 +10,9 @@ import (
 	gojwt "github.com/golang-jwt/jwt/v5"
 
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
-	"github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1/iamv1connect"
 	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	libjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
 
 // proceduleRules declares every gRPC procedure and its required access level.

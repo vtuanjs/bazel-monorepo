@@ -6,9 +6,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
-	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
 	"github.com/vtuanjsorg/monorepo/libs/go/retry"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
+	shared "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 )
 
 // run is the background poll loop. On a failed poll it logs and keeps serving

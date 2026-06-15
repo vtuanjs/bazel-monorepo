@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package shared.v1;
 
-option go_package = "github.com/vtuanjsorg/monorepo/libs/go/buf/shared;shared";
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1;shared";
 
 message PaginationRequest {
   int32  skip   = 1;

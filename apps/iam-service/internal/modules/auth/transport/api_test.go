@@ -12,7 +12,7 @@ import (
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	mock_auth_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain/mock"
-	iamv1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 func TestAuthHandler_Login(t *testing.T) {

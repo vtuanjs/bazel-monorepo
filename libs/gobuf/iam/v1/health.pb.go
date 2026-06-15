@@ -119,7 +119,7 @@ const file_iam_v1_health_proto_rawDesc = "" +
 	"\rCheckResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\tR\x06status2G\n" +
 	"\rHealthService\x126\n" +
-	"\x05Check\x12\x14.iam.v1.CheckRequest\x1a\x15.iam.v1.CheckResponse\"\x00B9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"\x05Check\x12\x14.iam.v1.CheckRequest\x1a\x15.iam.v1.CheckResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_health_proto_rawDescOnce sync.Once

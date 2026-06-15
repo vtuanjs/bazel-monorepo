@@ -96,7 +96,7 @@ jobs:
           BUF_TOKEN: ${{ secrets.BUF_TOKEN }}
         run: |
           (cd proto && buf generate --template buf.gen.go.yaml)
-          git diff --exit-code libs/go/buf/
+          git diff --exit-code libs/gobuf/
       - name: Verify TS proto codegen is up-to-date
         env:
           BUF_TOKEN: ${{ secrets.BUF_TOKEN }}

@@ -8,7 +8,7 @@ import (
 	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
-	v1 "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1"
+	v1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 	http "net/http"
 	strings "strings"
 )

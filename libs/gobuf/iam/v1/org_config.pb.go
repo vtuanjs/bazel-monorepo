@@ -7,7 +7,7 @@
 package iamv1
 
 import (
-	shared "github.com/vtuanjsorg/monorepo/libs/go/buf/shared"
+	v1 "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -404,9 +404,9 @@ func (x *GetOrgConfigResponse) GetConfig() *OrgConfigMessage {
 }
 
 type ListOrgConfigsRequest struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	OrgId         string                    `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	Pagination    *shared.PaginationRequest `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -448,7 +448,7 @@ func (x *ListOrgConfigsRequest) GetOrgId() string {
 	return ""
 }
 
-func (x *ListOrgConfigsRequest) GetPagination() *shared.PaginationRequest {
+func (x *ListOrgConfigsRequest) GetPagination() *v1.PaginationRequest {
 	if x != nil {
 		return x.Pagination
 	}
@@ -456,9 +456,9 @@ func (x *ListOrgConfigsRequest) GetPagination() *shared.PaginationRequest {
 }
 
 type ListOrgConfigsResponse struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	Configs       []*OrgConfigMessage        `protobuf:"bytes,1,rep,name=configs,proto3" json:"configs,omitempty"`
-	Pagination    *shared.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Configs       []*OrgConfigMessage    `protobuf:"bytes,1,rep,name=configs,proto3" json:"configs,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -500,7 +500,7 @@ func (x *ListOrgConfigsResponse) GetConfigs() []*OrgConfigMessage {
 	return nil
 }
 
-func (x *ListOrgConfigsResponse) GetPagination() *shared.PaginationResponse {
+func (x *ListOrgConfigsResponse) GetPagination() *v1.PaginationResponse {
 	if x != nil {
 		return x.Pagination
 	}
@@ -570,8 +570,8 @@ func (x *OrgConfigEntry) GetValue() string {
 }
 
 type ListAllOrgConfigsRequest struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Pagination    *shared.PaginationRequest `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -606,7 +606,7 @@ func (*ListAllOrgConfigsRequest) Descriptor() ([]byte, []int) {
 	return file_iam_v1_org_config_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *ListAllOrgConfigsRequest) GetPagination() *shared.PaginationRequest {
+func (x *ListAllOrgConfigsRequest) GetPagination() *v1.PaginationRequest {
 	if x != nil {
 		return x.Pagination
 	}
@@ -614,9 +614,9 @@ func (x *ListAllOrgConfigsRequest) GetPagination() *shared.PaginationRequest {
 }
 
 type ListAllOrgConfigsResponse struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	Configs       []*OrgConfigEntry          `protobuf:"bytes,1,rep,name=configs,proto3" json:"configs,omitempty"`
-	Pagination    *shared.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Configs       []*OrgConfigEntry      `protobuf:"bytes,1,rep,name=configs,proto3" json:"configs,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -658,7 +658,7 @@ func (x *ListAllOrgConfigsResponse) GetConfigs() []*OrgConfigEntry {
 	return nil
 }
 
-func (x *ListAllOrgConfigsResponse) GetPagination() *shared.PaginationResponse {
+func (x *ListAllOrgConfigsResponse) GetPagination() *v1.PaginationResponse {
 	if x != nil {
 		return x.Pagination
 	}
@@ -723,7 +723,7 @@ const file_iam_v1_org_config_proto_rawDesc = "" +
 	"\x0fDeleteOrgConfig\x12\x1e.iam.v1.DeleteOrgConfigRequest\x1a\x1f.iam.v1.DeleteOrgConfigResponse\"\x00\x12K\n" +
 	"\fGetOrgConfig\x12\x1b.iam.v1.GetOrgConfigRequest\x1a\x1c.iam.v1.GetOrgConfigResponse\"\x00\x12Q\n" +
 	"\x0eListOrgConfigs\x12\x1d.iam.v1.ListOrgConfigsRequest\x1a\x1e.iam.v1.ListOrgConfigsResponse\"\x00\x12Z\n" +
-	"\x11ListAllOrgConfigs\x12 .iam.v1.ListAllOrgConfigsRequest\x1a!.iam.v1.ListAllOrgConfigsResponse\"\x00B9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"\x11ListAllOrgConfigs\x12 .iam.v1.ListAllOrgConfigsRequest\x1a!.iam.v1.ListAllOrgConfigsResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_org_config_proto_rawDescOnce sync.Once
@@ -752,8 +752,8 @@ var file_iam_v1_org_config_proto_goTypes = []any{
 	(*ListAllOrgConfigsRequest)(nil),  // 10: iam.v1.ListAllOrgConfigsRequest
 	(*ListAllOrgConfigsResponse)(nil), // 11: iam.v1.ListAllOrgConfigsResponse
 	(*timestamppb.Timestamp)(nil),     // 12: google.protobuf.Timestamp
-	(*shared.PaginationRequest)(nil),  // 13: shared.v1.PaginationRequest
-	(*shared.PaginationResponse)(nil), // 14: shared.v1.PaginationResponse
+	(*v1.PaginationRequest)(nil),      // 13: shared.v1.PaginationRequest
+	(*v1.PaginationResponse)(nil),     // 14: shared.v1.PaginationResponse
 }
 var file_iam_v1_org_config_proto_depIdxs = []int32{
 	12, // 0: iam.v1.OrgConfigMessage.created_at:type_name -> google.protobuf.Timestamp

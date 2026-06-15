@@ -12,10 +12,10 @@ go_library(
         "role.pb.go",
         "user.pb.go",
     ],
-    importpath = "github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1",
+    importpath = "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1",
     visibility = ["//visibility:public"],
     deps = [
-        "//libs/go/buf/shared",
+        "//libs/gobuf/shared/v1:shared",
         "@org_golang_google_protobuf//reflect/protoreflect",
         "@org_golang_google_protobuf//runtime/protoimpl",
         "@org_golang_google_protobuf//types/known/timestamppb",

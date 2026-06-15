@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: shared/pagination.proto
+// source: shared/v1/pagination.proto
 
 package shared
 
@@ -33,7 +33,7 @@ type PaginationRequest struct {
 
 func (x *PaginationRequest) Reset() {
 	*x = PaginationRequest{}
-	mi := &file_shared_pagination_proto_msgTypes[0]
+	mi := &file_shared_v1_pagination_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -45,7 +45,7 @@ func (x *PaginationRequest) String() string {
 func (*PaginationRequest) ProtoMessage() {}
 
 func (x *PaginationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_pagination_proto_msgTypes[0]
+	mi := &file_shared_v1_pagination_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -58,7 +58,7 @@ func (x *PaginationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaginationRequest.ProtoReflect.Descriptor instead.
 func (*PaginationRequest) Descriptor() ([]byte, []int) {
-	return file_shared_pagination_proto_rawDescGZIP(), []int{0}
+	return file_shared_v1_pagination_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *PaginationRequest) GetSkip() int32 {
@@ -101,7 +101,7 @@ type PaginationResponse struct {
 
 func (x *PaginationResponse) Reset() {
 	*x = PaginationResponse{}
-	mi := &file_shared_pagination_proto_msgTypes[1]
+	mi := &file_shared_v1_pagination_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -113,7 +113,7 @@ func (x *PaginationResponse) String() string {
 func (*PaginationResponse) ProtoMessage() {}
 
 func (x *PaginationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_pagination_proto_msgTypes[1]
+	mi := &file_shared_v1_pagination_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -126,7 +126,7 @@ func (x *PaginationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaginationResponse.ProtoReflect.Descriptor instead.
 func (*PaginationResponse) Descriptor() ([]byte, []int) {
-	return file_shared_pagination_proto_rawDescGZIP(), []int{1}
+	return file_shared_v1_pagination_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *PaginationResponse) GetTotal() int32 {
@@ -157,11 +157,11 @@ func (x *PaginationResponse) GetOffset() string {
 	return ""
 }
 
-var File_shared_pagination_proto protoreflect.FileDescriptor
+var File_shared_v1_pagination_proto protoreflect.FileDescriptor
 
-const file_shared_pagination_proto_rawDesc = "" +
+const file_shared_v1_pagination_proto_rawDesc = "" +
 	"\n" +
-	"\x17shared/pagination.proto\x12\tshared.v1\"i\n" +
+	"\x1ashared/v1/pagination.proto\x12\tshared.v1\"i\n" +
 	"\x11PaginationRequest\x12\x12\n" +
 	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x14\n" +
@@ -171,26 +171,26 @@ const file_shared_pagination_proto_rawDesc = "" +
 	"\x05total\x18\x01 \x01(\x05R\x05total\x12\x12\n" +
 	"\x04skip\x18\x02 \x01(\x05R\x04skip\x12\x14\n" +
 	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x04 \x01(\tR\x06offsetB:Z8github.com/vtuanjsorg/monorepo/libs/go/buf/shared;sharedb\x06proto3"
+	"\x06offset\x18\x04 \x01(\tR\x06offsetB<Z:github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1;sharedb\x06proto3"
 
 var (
-	file_shared_pagination_proto_rawDescOnce sync.Once
-	file_shared_pagination_proto_rawDescData []byte
+	file_shared_v1_pagination_proto_rawDescOnce sync.Once
+	file_shared_v1_pagination_proto_rawDescData []byte
 )
 
-func file_shared_pagination_proto_rawDescGZIP() []byte {
-	file_shared_pagination_proto_rawDescOnce.Do(func() {
-		file_shared_pagination_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_shared_pagination_proto_rawDesc), len(file_shared_pagination_proto_rawDesc)))
+func file_shared_v1_pagination_proto_rawDescGZIP() []byte {
+	file_shared_v1_pagination_proto_rawDescOnce.Do(func() {
+		file_shared_v1_pagination_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_shared_v1_pagination_proto_rawDesc), len(file_shared_v1_pagination_proto_rawDesc)))
 	})
-	return file_shared_pagination_proto_rawDescData
+	return file_shared_v1_pagination_proto_rawDescData
 }
 
-var file_shared_pagination_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
-var file_shared_pagination_proto_goTypes = []any{
+var file_shared_v1_pagination_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_shared_v1_pagination_proto_goTypes = []any{
 	(*PaginationRequest)(nil),  // 0: shared.v1.PaginationRequest
 	(*PaginationResponse)(nil), // 1: shared.v1.PaginationResponse
 }
-var file_shared_pagination_proto_depIdxs = []int32{
+var file_shared_v1_pagination_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
 	0, // [0:0] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
@@ -198,26 +198,26 @@ var file_shared_pagination_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_shared_pagination_proto_init() }
-func file_shared_pagination_proto_init() {
-	if File_shared_pagination_proto != nil {
+func init() { file_shared_v1_pagination_proto_init() }
+func file_shared_v1_pagination_proto_init() {
+	if File_shared_v1_pagination_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shared_pagination_proto_rawDesc), len(file_shared_pagination_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shared_v1_pagination_proto_rawDesc), len(file_shared_v1_pagination_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_shared_pagination_proto_goTypes,
-		DependencyIndexes: file_shared_pagination_proto_depIdxs,
-		MessageInfos:      file_shared_pagination_proto_msgTypes,
+		GoTypes:           file_shared_v1_pagination_proto_goTypes,
+		DependencyIndexes: file_shared_v1_pagination_proto_depIdxs,
+		MessageInfos:      file_shared_v1_pagination_proto_msgTypes,
 	}.Build()
-	File_shared_pagination_proto = out.File
-	file_shared_pagination_proto_goTypes = nil
-	file_shared_pagination_proto_depIdxs = nil
+	File_shared_v1_pagination_proto = out.File
+	file_shared_v1_pagination_proto_goTypes = nil
+	file_shared_v1_pagination_proto_depIdxs = nil
 }

@@ -391,7 +391,7 @@ const file_iam_v1_role_proto_rawDesc = "" +
 	"\tListRoles\x12\x18.iam.v1.ListRolesRequest\x1a\x19.iam.v1.ListRolesResponse\x12:\n" +
 	"\aGetRole\x12\x16.iam.v1.GetRoleRequest\x1a\x17.iam.v1.GetRoleResponse\x12C\n" +
 	"\n" +
-	"DeleteRole\x12\x19.iam.v1.DeleteRoleRequest\x1a\x1a.iam.v1.DeleteRoleResponseB9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"DeleteRole\x12\x19.iam.v1.DeleteRoleRequest\x1a\x1a.iam.v1.DeleteRoleResponseB8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_role_proto_rawDescOnce sync.Once

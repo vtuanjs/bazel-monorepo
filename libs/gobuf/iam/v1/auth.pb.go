@@ -986,7 +986,7 @@ const file_iam_v1_auth_proto_rawDesc = "" +
 	"\vDirectLogin\x12\x1a.iam.v1.DirectLoginRequest\x1a\x1b.iam.v1.DirectLoginResponse\"\x00\x12N\n" +
 	"\rGenerateToken\x12\x1c.iam.v1.GenerateTokenRequest\x1a\x1d.iam.v1.GenerateTokenResponse\"\x00\x12N\n" +
 	"\rExchangeToken\x12\x1c.iam.v1.ExchangeTokenRequest\x1a\x1d.iam.v1.ExchangeTokenResponse\"\x00\x129\n" +
-	"\x06Logout\x12\x15.iam.v1.LogoutRequest\x1a\x16.iam.v1.LogoutResponse\"\x00B9Z7github.com/vtuanjsorg/monorepo/libs/go/buf/iam/v1;iamv1b\x06proto3"
+	"\x06Logout\x12\x15.iam.v1.LogoutRequest\x1a\x16.iam.v1.LogoutResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_auth_proto_rawDescOnce sync.Once

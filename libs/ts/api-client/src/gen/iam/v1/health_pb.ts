@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file iam/v1/health.proto.
  */
 export const file_iam_v1_health: GenFile = /*@__PURE__*/
-  fileDesc("ChNpYW0vdjEvaGVhbHRoLnByb3RvEgZpYW0udjEiHAoMQ2hlY2tSZXF1ZXN0EgwKBHR5cGUYASABKAkiHwoNQ2hlY2tSZXNwb25zZRIOCgZzdGF0dXMYASABKAkyRwoNSGVhbHRoU2VydmljZRI2CgVDaGVjaxIULmlhbS52MS5DaGVja1JlcXVlc3QaFS5pYW0udjEuQ2hlY2tSZXNwb25zZSIAQjlaN2dpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvL2J1Zi9pYW0vdjE7aWFtdjFiBnByb3RvMw");
+  fileDesc("ChNpYW0vdjEvaGVhbHRoLnByb3RvEgZpYW0udjEiHAoMQ2hlY2tSZXF1ZXN0EgwKBHR5cGUYASABKAkiHwoNQ2hlY2tSZXNwb25zZRIOCgZzdGF0dXMYASABKAkyRwoNSGVhbHRoU2VydmljZRI2CgVDaGVjaxIULmlhbS52MS5DaGVja1JlcXVlc3QaFS5pYW0udjEuQ2hlY2tSZXNwb25zZSIAQjhaNmdpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvYnVmL2lhbS92MTtpYW12MWIGcHJvdG8z");
 
 /**
  * @generated from message iam.v1.CheckRequest
