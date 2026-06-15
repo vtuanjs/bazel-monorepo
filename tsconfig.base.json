@@ -16,7 +16,7 @@
     "composite": true,
     "incremental": true,
     "paths": {
-      "@vtuanjsorg/*": ["libs/ts/*/src", "libs/ts/*/src/index.ts"]
+      "@vtuanjsorg/*": ["libs/ts/*/src", "libs/ts/*/src/index.ts", "libs/tsbuf/src", "libs/tsbuf/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "dist", ".next"]

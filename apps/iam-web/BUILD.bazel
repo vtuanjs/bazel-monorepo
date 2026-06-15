@@ -26,8 +26,8 @@ vitest_bin.vitest_test(
         "vitest.config.ts",
         ":node_modules",
         "//:tsconfig_base_json",
-        "//libs/ts/api-client",
         "//libs/ts/ui",
+        "//libs/tsbuf",
     ],
 )
 
@@ -55,8 +55,8 @@ nextjs_standalone_build(
     ) + [
         ":node_modules",
         "//:tsconfig_base_json",
-        "//libs/ts/api-client",
         "//libs/ts/ui",
+        "//libs/tsbuf",
     ],
     config = "next.config.js",
     env = {

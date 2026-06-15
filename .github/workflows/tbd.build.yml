@@ -61,7 +61,7 @@ jobs:
       - name: Verify TS proto codegen is up-to-date
         run: |
           (cd proto && buf generate --template buf.gen.ts.yaml)
-          git diff --exit-code libs/ts/api-client/src/gen/
+          git diff --exit-code libs/tsbuf/src/gen/
 
   test-ts:
     needs: resolve

@@ -5,6 +5,7 @@ deploy/terraform/
 node_modules/
 apps/iam-web/node_modules
 libs/ts/api-client/node_modules
+libs/tsbuf/node_modules
 libs/ts/ui/node_modules
 libs/ts/iam-sdk/node_modules
 .next/

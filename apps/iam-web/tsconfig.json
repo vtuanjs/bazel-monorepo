@@ -20,7 +20,7 @@
     "noUncheckedIndexedAccess": false,
     "paths": {
       "@/*": ["./src/*"],
-      "@vtuanjsorg/api-client": ["../../libs/ts/api-client/src/index"],
+      "@vtuanjsorg/api-client": ["../../libs/tsbuf/src/index"],
       "@vtuanjsorg/*": ["../../libs/ts/*/src", "../../libs/ts/*/src/index.ts"]
     }
   },

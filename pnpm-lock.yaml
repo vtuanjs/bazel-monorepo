@@ -36,7 +36,7 @@ importers:
         version: 5.101.0(react@19.2.6)
       '@vtuanjsorg/api-client':
         specifier: workspace:*
-        version: link:../../libs/ts/api-client
+        version: link:../../libs/tsbuf
       '@vtuanjsorg/ui':
         specifier: workspace:*
         version: link:../../libs/ts/ui
@@ -139,6 +139,22 @@ importers:
       antd:
         specifier: ^5.27.0
         version: 5.29.3(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+
+  libs/tsbuf:
+    dependencies:
+      '@bufbuild/protobuf':
+        specifier: ^2.12.0
+        version: 2.12.0
+      '@connectrpc/connect':
+        specifier: ^2.1.1
+        version: 2.1.1(@bufbuild/protobuf@2.12.0)
+      '@connectrpc/connect-web':
+        specifier: ^2.1.1
+        version: 2.1.1(@bufbuild/protobuf@2.12.0)(@connectrpc/connect@2.1.1(@bufbuild/protobuf@2.12.0))
+    devDependencies:
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
 
 packages:
 
