@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "mock",
+    srcs = ["types.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/database/mock",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/database",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@org_uber_go_mock//gomock",
+    ],
+)

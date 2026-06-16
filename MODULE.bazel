@@ -37,6 +37,7 @@ use_repo(
     "com_github_jackc_pgx_v5",
     "com_github_joho_godotenv",
     "com_github_prometheus_client_golang",
+    "com_github_segmentio_kafka_go",
     "com_github_stretchr_testify",
     "io_opentelemetry_go_otel",
     "io_opentelemetry_go_otel_exporters_otlp_otlptrace_otlptracegrpc",

@@ -1,3 +1,4 @@
+//go:generate mockgen -source=types.go -destination=./mock/types.go -package=mock
 package database
 
 import (
@@ -7,10 +8,15 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// DBTX is the full transaction interface (pgx.Tx) with the sqlc exec methods
-// made explicit for visibility. Only actual transactions implement this — the
-// pool does not. Used to type-assert values stored in context by SetTx.
-type DBTX = pgx.Tx
+// DBTX is the minimal transaction interface: the DB query methods plus Commit
+// and Rollback. pgx.Tx satisfies it. Keeping it as a first-class interface
+// (rather than a type alias for pgx.Tx) lets mockgen generate MockDbtx for
+// unit tests that need to assert Commit/Rollback behaviour.
+type DBTX interface {
+	DB
+	Commit(ctx context.Context) error
+	Rollback(ctx context.Context) error
+}
 
 type DB interface {
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)

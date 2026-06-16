@@ -1,15 +1,24 @@
 package config
 
-import "os"
+import (
+	"os"
+	"strings"
+)
 
 type Config struct {
 	Server        ServerConfig
 	Database      DatabaseConfig
 	JWT           JWTConfig
+	Kafka         KafkaConfig
 	SecretWeb     string
 	SecretService string
 	OTLPEndpoint  string
 	MetricsPort   string
+}
+
+type KafkaConfig struct {
+	// Brokers is empty when Kafka is not configured; event publishing is disabled.
+	Brokers []string
 }
 
 type ServerConfig struct {
@@ -39,6 +48,9 @@ func Load() (*Config, error) {
 			AccessTTL:  getEnv("JWT_ACCESS_TTL", "15m"),
 			RefreshTTL: getEnv("JWT_REFRESH_TTL", "7d"),
 		},
+		Kafka: KafkaConfig{
+			Brokers: splitCSV(os.Getenv("KAFKA_BROKERS")),
+		},
 		SecretWeb:     os.Getenv("SECRET_WEB"),
 		SecretService: os.Getenv("SECRET_SERVICE"),
 		OTLPEndpoint:  os.Getenv("OTLP_ENDPOINT"),
@@ -51,4 +63,20 @@ func getEnv(key, def string) string {
 		return v
 	}
 	return def
+}
+
+// splitCSV parses a comma-separated list, trimming spaces and dropping empties.
+// An empty input yields a nil slice.
+func splitCSV(v string) []string {
+	if strings.TrimSpace(v) == "" {
+		return nil
+	}
+	parts := strings.Split(v, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }

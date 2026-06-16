@@ -4,6 +4,7 @@ go_library(
     name = "domain",
     srcs = [
         "dto.go",
+        "event.go",
         "repository.go",
         "usecase.go",
         "user.go",

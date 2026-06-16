@@ -3,6 +3,8 @@
 package usecase
 
 import (
+	"context"
+	"encoding/json"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -13,6 +15,7 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
@@ -20,6 +23,7 @@ type UserSuite struct {
 	testutil.DBSuite
 	cmd *command
 	qry *query
+	bus *testutil.InMemoryKafka // in-memory fake — no real broker needed in CI
 }
 
 func TestUserSuite(t *testing.T) {
@@ -47,7 +51,8 @@ func (s *UserSuite) SetupTest() {
 	s.Require().NoError(err)
 
 	repo := userrepo.NewPostgres(s.Pool)
-	s.cmd = NewCommand(s.Pool, repo)
+	s.bus = testutil.NewInMemoryKafka()
+	s.cmd = NewCommand(s.Pool, repo, s.bus)
 	s.qry = NewQuery(s.Pool)
 }
 
@@ -71,6 +76,23 @@ func (s *UserSuite) TestRegisterUser_Success() {
 		FirstName:  "John",
 		LastName:   "Doe",
 	}
+
+	// arrange — subscribe to the registration topic via the in-memory bus so we
+	// can observe the published event without a real broker.
+	received := make(chan domain.UserRegisteredEvent, 1)
+	subCtx, stop := context.WithCancel(s.Ctx)
+	defer stop()
+	go func() {
+		_ = s.bus.Subscribe(subCtx, kafka.SubscribeConfig{Topic: domain.TopicUserRegistered}, func(_ context.Context, m kafka.Message, _ kafka.NextFunc) error {
+			var ev domain.UserRegisteredEvent
+			if err := json.Unmarshal(m.Value, &ev); err != nil {
+				return err
+			}
+			received <- ev
+			return nil
+		})
+	}()
+	s.bus.WaitForSubscribers(domain.TopicUserRegistered, 1)
 
 	out, err := s.cmd.RegisterUser(s.Ctx, in)
 
@@ -110,6 +132,16 @@ func (s *UserSuite) TestRegisterUser_Success() {
 	s.True(changePassRequired)
 	// Self-registration has no authenticated actor — created_by_id stays NULL.
 	s.Nil(createdBy)
+
+	// The registration must have published a UserRegisteredEvent.
+	select {
+	case ev := <-received:
+		s.Equal(out.ID, ev.UserID)
+		s.Equal(in.Email, ev.Email)
+		s.Equal(in.Name, ev.Name)
+	case <-s.Ctx.Done():
+		s.FailNow("did not receive UserRegisteredEvent")
+	}
 }
 
 func (s *UserSuite) TestRegisterUser_DuplicateEmail() {

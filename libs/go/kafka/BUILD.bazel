@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "kafka",
+    srcs = [
+        "client.go",
+        "context.go",
+        "kafka.go",
+        "runner.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/kafka",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/cserver",
+        "@com_github_segmentio_kafka_go//:kafka-go",
+    ],
+)
+
+go_test(
+    name = "kafka_test",
+    srcs = [
+        "client_test.go",
+        "context_test.go",
+        "runner_test.go",
+    ],
+    embed = [":kafka"],
+    deps = [
+        "//libs/go/cserver",
+        "@com_github_segmentio_kafka_go//:kafka-go",
+        "@com_github_stretchr_testify//assert",
+    ],
+)

@@ -19,6 +19,9 @@ import (
 	featureflagtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/transport"
 	featureflaguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase"
 	healthtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/health/transport"
+	logrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/repository"
+	logtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/transport"
+	loguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/usecase"
 	orgconfigrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository"
 	orgconfigtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/transport"
 	orgconfiguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/usecase"
@@ -34,6 +37,7 @@ import (
 	userusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
+	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
@@ -74,6 +78,17 @@ func main() {
 		log.Fatalf("jwt: %v", err)
 	}
 
+	// Kafka is optional: when no brokers are configured all publishers and
+	// subscribers stay nil and Kafka-dependent paths are silently skipped.
+	var kafkaPublisher kafka.Publisher
+	var kafkaSubscriber kafka.Subscriber
+	if len(cfg.Kafka.Brokers) > 0 {
+		kafkaClient := kafka.New(kafka.Config{Brokers: cfg.Kafka.Brokers})
+		defer kafkaClient.Close()
+		kafkaPublisher = kafkaClient
+		kafkaSubscriber = kafkaClient
+	}
+
 	// ── Repositories ──────────────────────────────────────────────
 	userPostgres := userrepo.NewPostgres(pool)
 	rolePostgres := rolerepo.NewPostgres(pool)
@@ -84,7 +99,7 @@ func main() {
 
 	// ── Usecases ─────────────────────────────────────────────────
 	authCmd := authusecase.NewCommand(pool, userPostgres, tokenPostgres, jwtCfg)
-	userCmd := userusecase.NewCommand(pool, userPostgres)
+	userCmd := userusecase.NewCommand(pool, userPostgres, kafkaPublisher)
 	userQry := userusecase.NewQuery(pool)
 	roleCmd := roleusecase.NewCommand(rolePostgres)
 	roleQry := roleusecase.NewQuery(pool)
@@ -95,10 +110,24 @@ func main() {
 	orgConfigCmd := orgconfiguc.NewCommand(pool, orgConfigPostgres)
 	orgConfigQry := orgconfiguc.NewQuery(pool)
 
+	// ── Audit log consumer ────────────────────────────────────────
+	if kafkaSubscriber != nil {
+		logPostgres := logrepo.NewPostgres(pool)
+		logCmd := loguc.NewCommand(logPostgres)
+		logConsumer := logtransport.NewConsumer(logCmd, kafkaSubscriber)
+		go func() {
+			if err := logConsumer.Run(ctx); err != nil && ctx.Err() == nil {
+				slog.Error("audit consumer: exited", "err", err)
+			}
+		}()
+	}
+
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
 	// NewRPCLogger runs outermost so it captures auth-interceptor errors too.
+	// NewAuditLogger runs second so it also captures auth-interceptor errors.
 	opts := []connect.HandlerOption{
 		connect.WithInterceptors(middleware.NewRPCLogger()),
+		connect.WithInterceptors(middleware.NewAuditLogger(kafkaPublisher, "iam")),
 		buildAuthInterceptor(cfg.JWT.Secret, cfg.SecretWeb, cfg.SecretService),
 	}
 

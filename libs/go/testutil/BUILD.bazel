@@ -3,15 +3,14 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "testutil",
     srcs = [
-        "mockdb.go",
+        "kafka.go",
         "txstub.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/testutil",
     visibility = ["//visibility:public"],
     deps = [
         "//libs/go/database",
+        "//libs/go/kafka",
         "//libs/go/transaction",
-        "@com_github_jackc_pgx_v5//:pgx",
-        "@com_github_jackc_pgx_v5//pgconn",
     ],
 )

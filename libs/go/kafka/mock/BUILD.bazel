@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "mock",
+    srcs = ["kafka.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/kafka/mock",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/kafka",
+        "@org_uber_go_mock//gomock",
+    ],
+)

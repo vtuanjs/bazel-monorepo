@@ -7,7 +7,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
-// stubTx satisfies database.DBTX (= pgx.Tx) so transaction.WithTx finds a tx in
+// stubTx satisfies database.DBTX so transaction.WithTx finds a tx in
 // the context and runs its callback inline — no real pool/Begin is needed. The
 // embedded interface is nil and never invoked, because in usecase unit tests the
 // repository calls inside the callback are mocked at the interface level.

@@ -35,6 +35,33 @@ services:
     ports:
       - "4222:4222"
 
+  kafka:
+    image: apache/kafka:3.8.0
+    ports:
+      # Host listener — host-run tests/tools connect via localhost:9092.
+      - "9092:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      CLUSTER_ID: "5L6g3nShT-eMCtK--X86sw"
+      # PLAINTEXT (kafka:9092) for other containers; HOST (localhost:9092) for the host.
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,HOST://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
   iam:
     image: vtuanjsorg/iam:local
     profiles: ["iam", "team-iam", "full"]
@@ -43,12 +70,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
     env_file:
       - apps/iam-service/.env
       - path: apps/iam-service/.env.local
         required: false
     environment:
       DATABASE_URL: postgresql://postgres:dev@postgres:5432/iam?sslmode=disable
+      KAFKA_BROKERS: kafka:9092
 
   iam-web:
     image: vtuanjsorg/iam-web:local

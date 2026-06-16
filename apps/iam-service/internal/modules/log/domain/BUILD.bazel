@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "domain",
+    srcs = [
+        "audit_log.go",
+        "repository.go",
+        "usecase.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/domain",
+    visibility = ["//apps/iam-service:__subpackages__"],
+)

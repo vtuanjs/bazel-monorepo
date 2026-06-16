@@ -11,6 +11,7 @@ import (
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	mockdatabase "github.com/vtuanjsorg/monorepo/libs/go/database/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 	"go.uber.org/mock/gomock"
@@ -36,12 +37,14 @@ func TestCommand_VerifyEmail(t *testing.T) {
 	type testSuite struct {
 		sut       *command
 		mockUsers *mock_user_domain.MockUserRepository
-		mockDB    *testutil.MockDB
+		mockPool  *mockdatabase.MockPool
+		mockTx    *mockdatabase.MockDBTX
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		mockDB := testutil.NewMockDB()
-		return &testSuite{sut: &command{db: mockDB, users: mu}, mockUsers: mu, mockDB: mockDB}
+		mockPool := mockdatabase.NewMockPool(ctrl)
+		mockTx := mockdatabase.NewMockDBTX(ctrl)
+		return &testSuite{sut: &command{db: mockPool, users: mu}, mockUsers: mu, mockPool: mockPool, mockTx: mockTx}
 	}
 
 	t.Run("return error when code not found", func(t *testing.T) {
@@ -133,17 +136,16 @@ func TestCommand_VerifyEmail(t *testing.T) {
 		s := newSuite(ctrl)
 		noTxCtx := context.Background()
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
+		s.mockPool.EXPECT().Begin(gomock.Any()).Return(s.mockTx, nil)
+		s.mockTx.EXPECT().Commit(gomock.Any()).Return(nil)
 		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindEmailVerification).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(nil)
 		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
 			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Activated: false}))
 		// act
 		_, err := s.sut.VerifyEmail(noTxCtx, "code")
-		// assert — transaction opened on db and committed
+		// assert — ctrl.Finish() verifies Begin and Commit were each called exactly once
 		assert.Nil(t, err)
-		assert.Equal(t, 1, s.mockDB.BeginCount)
-		assert.Equal(t, 1, s.mockDB.Tx.CommitCount)
-		assert.Equal(t, 0, s.mockDB.Tx.RollbackCount)
 	})
 
 	t.Run("roll back the db transaction when marking code used fails and ctx carries no transaction", func(t *testing.T) {
@@ -152,15 +154,14 @@ func TestCommand_VerifyEmail(t *testing.T) {
 		s := newSuite(ctrl)
 		noTxCtx := context.Background()
 		uc := &domain.UserCode{ID: "c1", UserID: "u1"}
+		s.mockPool.EXPECT().Begin(gomock.Any()).Return(s.mockTx, nil)
+		s.mockTx.EXPECT().Rollback(gomock.Any()).Return(nil)
 		s.mockUsers.EXPECT().FindCode(gomock.Any(), "code", domain.CodeKindEmailVerification).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(gomock.Any(), "c1").Return(errors.New("db error"))
 		// act
 		_, err := s.sut.VerifyEmail(noTxCtx, "code")
-		// assert — transaction opened on db and rolled back
+		// assert — ctrl.Finish() verifies Begin and Rollback were each called exactly once
 		assert.Error(t, err)
-		assert.Equal(t, 1, s.mockDB.BeginCount)
-		assert.Equal(t, 1, s.mockDB.Tx.RollbackCount)
-		assert.Equal(t, 0, s.mockDB.Tx.CommitCount)
 	})
 }
 

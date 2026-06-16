@@ -76,6 +76,29 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: audit_logs; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.audit_logs (
+    id text NOT NULL,
+    trace_id text DEFAULT ''::text NOT NULL,
+    url text DEFAULT ''::text NOT NULL,
+    header jsonb DEFAULT '{}'::jsonb NOT NULL,
+    request jsonb DEFAULT '{}'::jsonb NOT NULL,
+    response jsonb DEFAULT '{}'::jsonb NOT NULL,
+    status text DEFAULT ''::text NOT NULL,
+    err text DEFAULT ''::text NOT NULL,
+    requested_at timestamp with time zone NOT NULL,
+    responded_at timestamp with time zone NOT NULL,
+    duration bigint DEFAULT 0 NOT NULL,
+    org_id text DEFAULT ''::text NOT NULL,
+    source text DEFAULT ''::text NOT NULL
+);
+
+
+ALTER TABLE public.audit_logs OWNER TO postgres;
+
+--
 -- Name: config_keys; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -361,6 +384,14 @@ CREATE TABLE public.users (
 ALTER TABLE public.users OWNER TO postgres;
 
 --
+-- Name: audit_logs audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.audit_logs
+    ADD CONSTRAINT audit_logs_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: config_keys config_keys_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -534,6 +565,27 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idx_audit_logs_org_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_audit_logs_org_id ON public.audit_logs USING btree (org_id);
+
+
+--
+-- Name: idx_audit_logs_requested_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_audit_logs_requested_at ON public.audit_logs USING btree (requested_at DESC);
+
+
+--
+-- Name: idx_audit_logs_trace_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_audit_logs_trace_id ON public.audit_logs USING btree (trace_id);
 
 
 --
