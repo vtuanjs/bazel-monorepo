@@ -7,7 +7,7 @@ import (
 	"time"
 
 	gojwt "github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
 type Config struct {
@@ -106,7 +106,7 @@ func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
 }
 
 func sign(secret []byte, duration time.Duration, kind string, input AccessTokenInput) (*GeneratedToken, error) {
-	jti := uuid.Must(uuid.NewV7()).String()
+	jti := idutil.Uuidv7()
 	exp := time.Now().UTC().Add(duration)
 	cl := Claims{
 		Kind:    kind,

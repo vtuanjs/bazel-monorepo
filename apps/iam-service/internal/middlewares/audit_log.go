@@ -3,17 +3,17 @@ package middleware
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"strings"
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/google/uuid"
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
 	logdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/domain"
 	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 )
 
 // sensitiveRequestHeaders are dropped before storing request metadata so that
@@ -29,7 +29,7 @@ var sensitiveRequestHeaders = map[string]struct{}{
 // AuditLogEvent to Kafka for every call. source identifies the originating
 // service (e.g. "iam"). Sensitive header keys and payload fields are redacted
 // before publishing. A nil publisher is a no-op.
-func NewAuditLogger(publisher kafka.Publisher, source string) connect.UnaryInterceptorFunc {
+func NewAuditLogger(publisher kafka.Publisher, source string, log logger.Logger) connect.UnaryInterceptorFunc {
 	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			requestedAt := time.Now().UTC()
@@ -41,7 +41,7 @@ func NewAuditLogger(publisher kafka.Publisher, source string) connect.UnaryInter
 			}
 
 			respondedAt := time.Now().UTC()
-			publishAuditLog(ctx, publisher, buildAuditEvent(ctx, req, res, err, requestedAt, respondedAt, source))
+			publishAuditLog(ctx, publisher, buildAuditEvent(ctx, req, res, err, requestedAt, respondedAt, source), log)
 
 			return res, err
 		}
@@ -69,7 +69,7 @@ func buildAuditEvent(
 	}
 
 	return logdomain.AuditLogEvent{
-		ID:          uuid.NewString(),
+		ID:          idutil.Uuidv7(),
 		TraceID:     cserver.RequestIDFromCtx(ctx),
 		URL:         req.Spec().Procedure,
 		Header:      safeHeaders(req.Header()),
@@ -111,27 +111,24 @@ func safeHeaders(h http.Header) json.RawMessage {
 	return raw
 }
 
-// marshalPayloadRaw delegates to marshalPayload (same package) and returns a
-// valid json.RawMessage, guaranteeing the result is storable as JSONB.
+func publishAuditLog(ctx context.Context, publisher kafka.Publisher, event logdomain.AuditLogEvent, log logger.Logger) {
+	payload, err := json.Marshal(event)
+	if err != nil {
+		log.Error(ctx, "audit interceptor: marshal event", err)
+		return
+	}
+	if err := publisher.Publish(ctx, kafka.PublishMessage{
+		Topic: constants.TopicAuditLog,
+		Value: payload,
+	}); err != nil {
+		log.Error(ctx, "audit interceptor: publish event", err)
+	}
+}
+
 func marshalPayloadRaw(msg any) json.RawMessage {
 	s := marshalPayload(msg)
 	if s == "<unmarshalable>" {
 		return json.RawMessage(`null`)
 	}
 	return json.RawMessage(s)
-}
-
-func publishAuditLog(ctx context.Context, publisher kafka.Publisher, event logdomain.AuditLogEvent) {
-	payload, err := json.Marshal(event)
-	if err != nil {
-		slog.Error("audit interceptor: marshal event", "err", err)
-		return
-	}
-	if err := publisher.Publish(ctx, kafka.Message{
-		Topic: constants.TopicAuditLog,
-		Key:   []byte(event.ID),
-		Value: payload,
-	}); err != nil {
-		slog.Error("audit interceptor: publish event", "err", err)
-	}
 }

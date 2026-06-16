@@ -42,7 +42,7 @@ func (m *MockPublisher) EXPECT() *MockPublisherMockRecorder {
 }
 
 // Publish mocks base method.
-func (m *MockPublisher) Publish(ctx context.Context, msgs ...kafka.Message) error {
+func (m *MockPublisher) Publish(ctx context.Context, msgs ...kafka.PublishMessage) error {
 	m.ctrl.T.Helper()
 	varargs := []any{ctx}
 	for _, a := range msgs {
@@ -151,7 +151,7 @@ func (mr *MockClientMockRecorder) Ping(ctx any) *gomock.Call {
 }
 
 // Publish mocks base method.
-func (m *MockClient) Publish(ctx context.Context, msgs ...kafka.Message) error {
+func (m *MockClient) Publish(ctx context.Context, msgs ...kafka.PublishMessage) error {
 	m.ctrl.T.Helper()
 	varargs := []any{ctx}
 	for _, a := range msgs {

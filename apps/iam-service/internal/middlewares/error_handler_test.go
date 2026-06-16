@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 )
 
 func TestErrorHandler(t *testing.T) {
@@ -13,7 +14,7 @@ func TestErrorHandler(t *testing.T) {
 
 	t.Run("pass through when no panic", func(t *testing.T) {
 		called := false
-		handler := ErrorHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler := NewErrorHandler(logger.Noop())(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			called = true
 			w.WriteHeader(http.StatusOK)
 		}))
@@ -24,7 +25,7 @@ func TestErrorHandler(t *testing.T) {
 	})
 
 	t.Run("recover from panic and return 500", func(t *testing.T) {
-		handler := ErrorHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler := NewErrorHandler(logger.Noop())(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			panic("something went wrong")
 		}))
 		rec := httptest.NewRecorder()

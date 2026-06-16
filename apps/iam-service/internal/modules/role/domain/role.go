@@ -3,7 +3,7 @@ package domain
 import (
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
 type Role struct {
@@ -24,7 +24,7 @@ type Role struct {
 // and read back from the row.
 func New(name, group, description string) Role {
 	return Role{
-		ID:          uuid.Must(uuid.NewV7()).String(),
+		ID:          idutil.Uuidv7(),
 		Name:        name,
 		Group:       group,
 		Description: description,

@@ -9,6 +9,7 @@ go_library(
         "//apps/iam-service/internal/constants",
         "//apps/iam-service/internal/modules/log/domain",
         "//libs/go/kafka",
+        "//libs/go/logger",
     ],
 )
 
@@ -22,6 +23,7 @@ go_test(
         "//apps/iam-service/internal/modules/log/domain/mock",
         "//libs/go/kafka",
         "//libs/go/kafka/mock",
+        "//libs/go/logger",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",
     ],

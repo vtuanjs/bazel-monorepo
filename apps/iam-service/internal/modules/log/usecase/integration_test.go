@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/suite"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/domain"
 	logrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/repository"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
@@ -46,8 +46,8 @@ func (s *LogSuite) SetupTest() {
 func (s *LogSuite) newLog() domain.AuditLog {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	return domain.AuditLog{
-		ID:          uuid.NewString(),
-		TraceID:     uuid.NewString(),
+		ID:          idutil.Uuidv7(),
+		TraceID:     idutil.Uuidv7(),
 		URL:         "/iam.v1.UserService/CreateUser",
 		Header:      json.RawMessage(`{"Content-Type":"application/json"}`),
 		Request:     json.RawMessage(`{"email":"test@example.com"}`),

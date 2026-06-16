@@ -12,8 +12,16 @@ import (
 	"time"
 )
 
-// Message is a single Kafka record in domain terms, decoupled from kafka-go.
-// Partition, Offset and Time are populated on consume and ignored on publish.
+// PublishMessage is the input for Publish — callers only provide Topic, Key, and Value.
+// Context headers are propagated automatically by the client.
+type PublishMessage struct {
+	Topic string
+	Key   string
+	Value []byte
+}
+
+// Message is a consumed Kafka record. Partition, Offset, Time, and Headers are
+// populated by the client on consume and not used on the publish path.
 type Message struct {
 	Topic     string
 	Key       []byte
@@ -52,7 +60,7 @@ type Publisher interface {
 	// Publish sends messages asynchronously: it returns once the records are
 	// enqueued in the writer, not when the broker acknowledges them. Delivery
 	// failures surface via the client's error logger, not this call's return.
-	Publish(ctx context.Context, msgs ...Message) error
+	Publish(ctx context.Context, msgs ...PublishMessage) error
 }
 
 // Subscriber reads messages from Kafka. Subscribe blocks until ctx is cancelled

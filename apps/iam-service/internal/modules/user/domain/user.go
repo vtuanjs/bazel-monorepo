@@ -3,7 +3,7 @@ package domain
 import (
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
 type User struct {
@@ -35,7 +35,7 @@ func (u *User) IsActive() bool { return u.Activated && !u.Locked && u.DeletedAt 
 func New(email, hashedPassword, name, firstName, lastName string) User {
 	now := time.Now().UTC()
 	return User{
-		ID:                 uuid.Must(uuid.NewV7()).String(),
+		ID:                 idutil.Uuidv7(),
 		Email:              email,
 		Password:           hashedPassword,
 		Name:               name,

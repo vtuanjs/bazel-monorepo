@@ -15,6 +15,7 @@ import (
 	mock_log_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/domain/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
 	kafkamock "github.com/vtuanjsorg/monorepo/libs/go/kafka/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 )
 
 // eventMsg marshals an event into a Kafka message for the audit topic.
@@ -61,7 +62,7 @@ func TestConsumer_handleBatch(t *testing.T) {
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockCmd := mock_log_domain.NewMockAuditLogCommandPort(ctrl)
 		return &testSuite{
-			sut:     NewConsumer(mockCmd, nil),
+			sut:     NewConsumer(mockCmd, nil, logger.Noop()),
 			mockCmd: mockCmd,
 		}
 	}
@@ -157,7 +158,7 @@ func TestConsumer_handleUserRegistered(t *testing.T) {
 	defer cancel()
 
 	// The command is never called by this handler, so a nil port is fine.
-	sut := NewConsumer(nil, nil)
+	sut := NewConsumer(nil, nil, logger.Noop())
 
 	t.Run("return nil when the event decodes", func(t *testing.T) {
 		// arrange
@@ -190,7 +191,7 @@ func TestConsumer_Run(t *testing.T) {
 		// arrange — both subscriptions end gracefully (nil), so each retry loop
 		// exits after one call and Run returns nil.
 		mockSub := kafkamock.NewMockSubscriber(ctrl)
-		sut := NewConsumer(mock_log_domain.NewMockAuditLogCommandPort(ctrl), mockSub)
+		sut := NewConsumer(mock_log_domain.NewMockAuditLogCommandPort(ctrl), mockSub, logger.Noop())
 		mockSub.EXPECT().Subscribe(gomock.Any(), kafka.SubscribeConfig{
 			Topic:   constants.TopicAuditLog,
 			GroupID: constants.GroupIDLogConsumer,

@@ -3,8 +3,8 @@ package domain
 import (
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
 type Kind string
@@ -29,7 +29,7 @@ type Token struct {
 func New(userID string, jti string, kind Kind, expiresAt time.Time) Token {
 	now := time.Now().UTC()
 	return Token{
-		ID:        uuid.Must(uuid.NewV7()).String(),
+		ID:        idutil.Uuidv7(),
 		UserID:    userID,
 		JTI:       jti,
 		Kind:      kind,

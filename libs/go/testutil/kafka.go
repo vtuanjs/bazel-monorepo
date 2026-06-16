@@ -24,13 +24,13 @@ import (
 //	    got <- m; return nil
 //	})
 //	k.WaitForSubscribers("t", 1)        // avoid racing the goroutine
-//	_ = k.Publish(ctx, kafka.Message{Topic: "t", Value: []byte("hi")})
+//	_ = k.Publish(ctx, kafka.PublishMessage{Topic: "t", Value: []byte("hi")})
 //	msg := <-got
 type InMemoryKafka struct {
 	mu        sync.Mutex
 	subs      map[string][]subscriber
 	added     chan struct{} // signalled whenever a subscriber registers
-	Published []kafka.Message
+	Published []kafka.PublishMessage
 }
 
 type subscriber struct {
@@ -50,16 +50,17 @@ func NewInMemoryKafka() *InMemoryKafka {
 func noNext() (kafka.Message, bool, error) { return kafka.Message{}, false, nil }
 
 // Publish records the messages and delivers each to all topic subscribers.
-func (k *InMemoryKafka) Publish(ctx context.Context, msgs ...kafka.Message) error {
+func (k *InMemoryKafka) Publish(ctx context.Context, msgs ...kafka.PublishMessage) error {
 	for _, m := range msgs {
 		k.mu.Lock()
 		k.Published = append(k.Published, m)
 		subs := append([]subscriber(nil), k.subs[m.Topic]...)
 		k.mu.Unlock()
 
+		delivered := kafka.Message{Topic: m.Topic, Key: []byte(m.Key), Value: m.Value}
 		for _, s := range subs {
 			if s.handler != nil {
-				_ = s.handler(ctx, m, noNext)
+				_ = s.handler(ctx, delivered, noNext)
 			}
 		}
 	}

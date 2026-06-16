@@ -3,12 +3,12 @@ package transport
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
 	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 )
 
 // batchSize caps how many records a single handler invocation accumulates
@@ -31,10 +31,11 @@ type userRegisteredEvent struct {
 type Consumer struct {
 	cmd        domain.AuditLogCommandPort
 	subscriber kafka.Subscriber
+	log        logger.Logger
 }
 
-func NewConsumer(cmd domain.AuditLogCommandPort, subscriber kafka.Subscriber) *Consumer {
-	return &Consumer{cmd: cmd, subscriber: subscriber}
+func NewConsumer(cmd domain.AuditLogCommandPort, subscriber kafka.Subscriber, log logger.Logger) *Consumer {
+	return &Consumer{cmd: cmd, subscriber: subscriber, log: log}
 }
 
 // Run declares the module's subscriptions and hands them to the kafka runner,
@@ -63,14 +64,14 @@ func (c *Consumer) Run(ctx context.Context) error {
 // handleUserRegistered processes one user-registered event. It does not batch
 // (ignores next) and returns nil so the offset is auto-acked; an undecodable
 // payload is skipped (and acked) to avoid a redelivery loop.
-func (c *Consumer) handleUserRegistered(_ context.Context, msg kafka.Message, _ kafka.NextFunc) error {
+func (c *Consumer) handleUserRegistered(ctx context.Context, msg kafka.Message, _ kafka.NextFunc) error {
 	var event userRegisteredEvent
 	if err := json.Unmarshal(msg.Value, &event); err != nil {
-		slog.Error("log consumer: unmarshal user registered failed", "err", err)
+		c.log.Error(ctx, "log consumer: unmarshal user registered failed", err)
 		return nil
 	}
 
-	slog.Info("User register processed first", "user_id", event.UserID, "email", event.Email)
+	c.log.Info(ctx, "user register processed", "user_id", event.UserID, "email", event.Email)
 	return nil
 }
 
@@ -82,7 +83,7 @@ func (c *Consumer) handleUserRegistered(_ context.Context, msg kafka.Message, _ 
 // uncommitted for redelivery.
 func (c *Consumer) handleBatch(ctx context.Context, msg kafka.Message, next kafka.NextFunc) error {
 	logs := make([]domain.AuditLog, 0, batchSize)
-	if log, ok := decode(msg); ok {
+	if log, ok := c.decode(ctx, msg); ok {
 		logs = append(logs, log)
 	}
 
@@ -94,7 +95,7 @@ func (c *Consumer) handleBatch(ctx context.Context, msg kafka.Message, next kafk
 		if !ok {
 			break // no more records buffered → flush what we have
 		}
-		if log, ok := decode(m); ok {
+		if log, ok := c.decode(ctx, m); ok {
 			logs = append(logs, log)
 		}
 	}
@@ -105,17 +106,17 @@ func (c *Consumer) handleBatch(ctx context.Context, msg kafka.Message, next kafk
 	if err := c.cmd.InsertAuditLog(ctx, logs); err != nil {
 		// Best-effort: stuck offsets cause more harm than occasional duplicates
 		// on restart, so ack anyway.
-		slog.Error("audit consumer: insert failed", "count", len(logs), "err", err)
+		c.log.Warn(ctx, "audit consumer: insert failed", "count", len(logs), "error", err.Error())
 	}
 	return nil
 }
 
 // decode parses a Kafka record into a domain.AuditLog. A malformed payload is
 // logged and skipped (ok=false) so it doesn't block the rest of the batch.
-func decode(msg kafka.Message) (domain.AuditLog, bool) {
+func (c *Consumer) decode(ctx context.Context, msg kafka.Message) (domain.AuditLog, bool) {
 	var event domain.AuditLogEvent
 	if err := json.Unmarshal(msg.Value, &event); err != nil {
-		slog.Error("audit consumer: unmarshal failed", "err", err)
+		c.log.Error(ctx, "audit consumer: unmarshal failed", err)
 		return domain.AuditLog{}, false
 	}
 	return event.ToAuditLog(), true

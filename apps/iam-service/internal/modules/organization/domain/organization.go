@@ -3,7 +3,7 @@ package domain
 import (
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
@@ -58,7 +58,7 @@ type OrgMember struct {
 
 func NewOrganization(input CreateOrganizationInput) Organization {
 	return Organization{
-		ID:        uuid.Must(uuid.NewV7()).String(),
+		ID:        idutil.Uuidv7(),
 		Code:      input.Code,
 		Name:      input.Name,
 		LogoURL:   val.PtrStr(input.LogoURL),
@@ -71,7 +71,7 @@ func NewOrganization(input CreateOrganizationInput) Organization {
 
 func NewOrgRole(input CreateOrgRoleInput) OrgRole {
 	return OrgRole{
-		ID:          uuid.Must(uuid.NewV7()).String(),
+		ID:          idutil.Uuidv7(),
 		Name:        input.Name,
 		Group:       input.Group,
 		Description: val.PtrStr(input.Description),
@@ -82,7 +82,7 @@ func NewOrgRole(input CreateOrgRoleInput) OrgRole {
 func NewOrgMember(input CreateOrgMemberInput) OrgMember {
 	isMainContact := input.IsMainContact
 	return OrgMember{
-		ID:            uuid.Must(uuid.NewV7()).String(),
+		ID:            idutil.Uuidv7(),
 		OrgID:         input.OrgID,
 		UserID:        input.UserID,
 		RoleID:        input.RoleID,

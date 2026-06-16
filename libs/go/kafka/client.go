@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"maps"
 	"sync"
 	"time"
 
@@ -87,22 +86,22 @@ func (c *client) Ping(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-func (c *client) Publish(ctx context.Context, msgs ...Message) error {
+func (c *client) Publish(ctx context.Context, msgs ...PublishMessage) error {
 	if len(msgs) == 0 {
 		return nil
 	}
 	ctxHeaders := ContextToHeaders(ctx)
 	out := make([]kgo.Message, len(msgs))
 	for i, m := range msgs {
-		merged := make(map[string]string, len(ctxHeaders)+len(m.Headers))
-		maps.Copy(merged, ctxHeaders)
-		// Message-level headers override context headers.
-		maps.Copy(merged, m.Headers)
+		var key []byte
+		if m.Key != "" {
+			key = []byte(m.Key)
+		}
 		out[i] = kgo.Message{
 			Topic:   m.Topic,
-			Key:     m.Key,
+			Key:     key,
 			Value:   m.Value,
-			Headers: toKafkaHeaders(merged),
+			Headers: toKafkaHeaders(ctxHeaders),
 		}
 	}
 	// Async writer: WriteMessages returns as soon as the batch is enqueued.

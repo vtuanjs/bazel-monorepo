@@ -10,9 +10,9 @@ go_library(
         "//apps/iam-service/internal/modules/user/repository/db",
         "//libs/go/database",
         "//libs/go/errs",
+        "//libs/go/idutil",
         "//libs/go/transaction",
         "//libs/go/val",
-        "@com_github_google_uuid//:uuid",
     ],
 )
 

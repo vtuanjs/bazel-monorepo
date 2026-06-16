@@ -3,13 +3,13 @@ package middleware
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"net/http"
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/google/uuid"
 	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -22,7 +22,7 @@ func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get(headerRequestID)
 		if id == "" {
-			id = uuid.NewString()
+			id = idutil.Uuidv7()
 		}
 		w.Header().Set(headerRequestID, id)
 		ctx := cserver.SetRequestID(r.Context(), id)
@@ -53,7 +53,7 @@ var sensitiveFields = map[string]struct{}{
 // payload (output) or the error code, tagged with the request ID and duration.
 // Sensitive payload fields (passwords, tokens, secrets) are redacted before
 // logging. Authorization headers are never logged.
-func NewRPCLogger() connect.UnaryInterceptorFunc {
+func NewRPCLogger(log logger.Logger) connect.UnaryInterceptorFunc {
 	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			start := time.Now()
@@ -64,8 +64,14 @@ func NewRPCLogger() connect.UnaryInterceptorFunc {
 			elapsed := time.Since(start)
 
 			if err != nil {
-				log.Printf("[rpc] %s %s input=%s code=%s error=%q %s",
-					reqID, procedure, marshalPayload(req.Any()), connect.CodeOf(err), err.Error(), elapsed)
+				log.Warn(ctx, "rpc",
+					"request_id", reqID,
+					"procedure", procedure,
+					"input", marshalPayload(req.Any()),
+					"code", connect.CodeOf(err).String(),
+					"error", err.Error(),
+					"duration_ms", elapsed.Milliseconds(),
+				)
 				return nil, err
 			}
 
@@ -73,8 +79,13 @@ func NewRPCLogger() connect.UnaryInterceptorFunc {
 			if res != nil {
 				out = res.Any()
 			}
-			log.Printf("[rpc] %s %s input=%s output=%s %s",
-				reqID, procedure, marshalPayload(req.Any()), marshalPayload(out), elapsed)
+			log.Info(ctx, "rpc",
+				"request_id", reqID,
+				"procedure", procedure,
+				"input", marshalPayloadTrim(req.Any()),
+				"output", marshalPayloadTrim(out),
+				"duration_ms", elapsed.Milliseconds(),
+			)
 			return res, nil
 		}
 	})
@@ -125,4 +136,21 @@ func redact(v map[string]any) {
 			}
 		}
 	}
+}
+
+const maxPayloadChars = 500
+
+// marshalPayloadRaw delegates to marshalPayload (same package) and returns a
+// valid json.RawMessage, guaranteeing the result is storable as JSONB.
+// Payloads longer than maxPayloadChars are truncated and wrapped in a JSON string.
+func marshalPayloadTrim(msg any) json.RawMessage {
+	s := marshalPayload(msg)
+	if s == "<unmarshalable>" {
+		return json.RawMessage(`null`)
+	}
+	if len(s) > maxPayloadChars {
+		truncated, _ := json.Marshal(s[:maxPayloadChars] + "...")
+		return json.RawMessage(truncated)
+	}
+	return json.RawMessage(s)
 }

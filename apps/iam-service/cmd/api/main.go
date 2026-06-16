@@ -2,10 +2,7 @@ package main
 
 import (
 	"context"
-	"log"
-	"log/slog"
 	"net/http"
-	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -39,14 +36,17 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
 
 func main() {
+	log := logger.New(logger.LevelInfo)
+
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("config: %v", err)
+		log.Fatal(context.Background(), "config", err)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
@@ -58,8 +58,7 @@ func main() {
 		MetricsPort:  cfg.MetricsPort,
 	})
 	if err != nil {
-		slog.Error("failed to init telemetry", "err", err)
-		os.Exit(1)
+		log.Fatal(ctx, "failed to init telemetry", err)
 	}
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -69,14 +68,14 @@ func main() {
 
 	pool, err := database.Connect(ctx, &database.Config{URL: cfg.Database.URL})
 	if err != nil {
-		log.Fatalf("database: %v", err)
+		log.Fatal(ctx, "database", err)
 	}
 	defer pool.Close()
 
 	// ── Infrastructure ────────────────────────────────────────────
 	jwtCfg, err := sharedjwt.NewConfig(cfg.JWT.Secret, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
 	if err != nil {
-		log.Fatalf("jwt: %v", err)
+		log.Fatal(ctx, "jwt", err)
 	}
 
 	// Kafka is optional: when no brokers are configured all publishers and
@@ -90,7 +89,7 @@ func main() {
 		pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		if err := kafkaClient.Ping(pingCtx); err != nil {
 			cancel()
-			log.Fatalf("kafka: connect %v: %v", cfg.Kafka.Brokers, err)
+			log.Fatal(ctx, "kafka: connect", err)
 		}
 		cancel()
 		defer kafkaClient.Close()
@@ -125,10 +124,10 @@ func main() {
 	if kafkaSubscriber != nil {
 		logPostgres := logrepo.NewPostgres(pool)
 		logCmd := loguc.NewCommand(logPostgres)
-		logConsumer := logtransport.NewConsumer(logCmd, kafkaSubscriber)
+		logConsumer := logtransport.NewConsumer(logCmd, kafkaSubscriber, log)
 		go func() {
 			if err := logConsumer.Run(ctx); err != nil && ctx.Err() == nil {
-				slog.Error("audit consumer: exited", "err", err)
+				log.Error(ctx, "audit consumer: exited", err)
 			}
 		}()
 	}
@@ -137,8 +136,8 @@ func main() {
 	// NewRPCLogger runs outermost so it captures auth-interceptor errors too.
 	// NewAuditLogger runs second so it also captures auth-interceptor errors.
 	opts := []connect.HandlerOption{
-		connect.WithInterceptors(middleware.NewRPCLogger()),
-		connect.WithInterceptors(middleware.NewAuditLogger(kafkaPublisher, "iam")),
+		connect.WithInterceptors(middleware.NewRPCLogger(log)),
+		connect.WithInterceptors(middleware.NewAuditLogger(kafkaPublisher, "iam", log)),
 		buildAuthInterceptor(cfg.JWT.Secret, cfg.SecretWeb, cfg.SecretService),
 	}
 
@@ -175,7 +174,7 @@ func main() {
 
 	handler := middleware.Chain(mux,
 		middleware.RequestID,
-		middleware.ErrorHandler,
+		middleware.NewErrorHandler(log),
 		middleware.SecureHeaders,
 		middleware.CORS("*"),
 		middleware.RateLimiter(4, 80),
@@ -192,9 +191,9 @@ func main() {
 	srv.Protocols.SetUnencryptedHTTP2(true)
 
 	go func() {
-		log.Printf("listening on %s", srv.Addr)
+		log.Info(ctx, "listening", "addr", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("server: %v", err)
+			log.Fatal(ctx, "server", err)
 		}
 	}()
 
@@ -203,5 +202,5 @@ func main() {
 	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutCtx)
-	log.Println("shutdown complete")
+	log.Info(ctx, "shutdown complete")
 }

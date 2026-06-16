@@ -2,14 +2,17 @@ package middleware
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
@@ -48,7 +51,7 @@ func TestNewRPCLogger(t *testing.T) {
 		next := connect.UnaryFunc(func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			return connect.NewResponse(&iamv1.LoginResponse{}), nil
 		})
-		wrapped := NewRPCLogger()(next)
+		wrapped := NewRPCLogger(logger.Noop())(next)
 		resp, err := wrapped(context.Background(), connect.NewRequest(&iamv1.LoginRequest{Password: "secret"}))
 		assert.Nil(t, err)
 		assert.NotNil(t, resp)
@@ -58,7 +61,7 @@ func TestNewRPCLogger(t *testing.T) {
 		next := connect.UnaryFunc(func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			return nil, connect.NewError(connect.CodeInternal, errors.New("boom"))
 		})
-		wrapped := NewRPCLogger()(next)
+		wrapped := NewRPCLogger(logger.Noop())(next)
 		resp, err := wrapped(context.Background(), connect.NewRequest(&iamv1.LoginRequest{}))
 		assert.Nil(t, resp)
 		var connectErr *connect.Error
@@ -80,6 +83,31 @@ func TestMarshalPayload(t *testing.T) {
 	t.Run("return null for non-proto value", func(t *testing.T) {
 		assert.Equal(t, "null", marshalPayload(nil))
 		assert.Equal(t, "null", marshalPayload("not a proto"))
+	})
+}
+
+func TestMarshalPayloadRawTrim(t *testing.T) {
+	t.Parallel()
+
+	t.Run("return null for unmarshalable input", func(t *testing.T) {
+		assert.Equal(t, "null", string(marshalPayloadTrim(nil)))
+	})
+
+	t.Run("return payload as-is when within 500 chars", func(t *testing.T) {
+		req := &iamv1.LoginRequest{Username: "alice", Password: "secret"}
+		raw := marshalPayloadTrim(req)
+		assert.Less(t, len(raw), maxPayloadChars)
+		assert.Contains(t, string(raw), "alice")
+	})
+
+	t.Run("truncate payload to 500 chars when too long", func(t *testing.T) {
+		long := &iamv1.LoginRequest{Username: string(make([]byte, 600))}
+		raw := marshalPayloadTrim(long)
+		// result is a JSON string: quoted + "..." suffix
+		var s string
+		assert.NoError(t, json.Unmarshal(raw, &s))
+		assert.LessOrEqual(t, len(s), maxPayloadChars+3) // +3 for "..."
+		assert.True(t, strings.HasSuffix(s, "..."))
 	})
 }
 

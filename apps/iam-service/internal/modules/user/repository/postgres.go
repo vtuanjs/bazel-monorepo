@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
@@ -228,7 +228,7 @@ func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User,
 
 func (r *userRepo) SaveCode(ctx context.Context, code *domain.UserCode) error {
 	if code.ID == "" {
-		code.ID = uuid.Must(uuid.NewV7()).String()
+		code.ID = idutil.Uuidv7()
 	}
 	return r.q.InsertUserCode(ctx, r.getDB(ctx), userdb.InsertUserCodeParams{
 		ID:        code.ID,
