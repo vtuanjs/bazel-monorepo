@@ -3,43 +3,43 @@
 -- ============================================================
 -- Users  (password: 123456)
 -- ============================================================
-INSERT INTO users (email, password, name, role, activated, change_pass_required)
+INSERT INTO users (email, password, name, role, activated, change_pass_required, created_at)
 VALUES
-    ('internal.admin@vtuan.js',    crypt('123456', gen_salt('bf', 10)), 'Internal Admin',    'INTERNAL_ADMIN',    true, false),
-    ('internal.viewer@vtuan.js',   crypt('123456', gen_salt('bf', 10)), 'Internal Viewer',   'INTERNAL_VIEWER',   true, false),
-    ('internal.operator@vtuan.js', crypt('123456', gen_salt('bf', 10)), 'Internal Operator', 'INTERNAL_OPERATOR', true, false),
-    ('user@vtuan.js',              crypt('123456', gen_salt('bf', 10)), 'Regular User',      'USER',              true, false),
-    ('alice@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Alice Johnson',     'USER',              true, false),
-    ('bob@vtuan.js',               crypt('123456', gen_salt('bf', 10)), 'Bob Smith',         'USER',              true, false),
-    ('charlie@vtuan.js',           crypt('123456', gen_salt('bf', 10)), 'Charlie Brown',     'USER',              true, false),
-    ('diana@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Diana Prince',      'USER',              true, false),
-    ('eve@vtuan.js',               crypt('123456', gen_salt('bf', 10)), 'Eve Adams',         'USER',              true, false),
-    ('frank@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Frank Castle',      'USER',              true, false),
-    ('inactive.user@vtuan.js',     crypt('123456', gen_salt('bf', 10)), 'Inactive User',     'USER',              false, false)
+    ('internal.admin@vtuan.js',    crypt('123456', gen_salt('bf', 10)), 'Internal Admin',    'INTERNAL_ADMIN',    true, false, now() + (random() * interval '500 milliseconds')),
+    ('internal.viewer@vtuan.js',   crypt('123456', gen_salt('bf', 10)), 'Internal Viewer',   'INTERNAL_VIEWER',   true, false, now() + (random() * interval '500 milliseconds')),
+    ('internal.operator@vtuan.js', crypt('123456', gen_salt('bf', 10)), 'Internal Operator', 'INTERNAL_OPERATOR', true, false, now() + (random() * interval '500 milliseconds')),
+    ('user@vtuan.js',              crypt('123456', gen_salt('bf', 10)), 'Regular User',      'USER',              true, false, now() + (random() * interval '500 milliseconds')),
+    ('alice@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Alice Johnson',     'USER',              true, false, now() + (random() * interval '500 milliseconds')),
+    ('bob@vtuan.js',               crypt('123456', gen_salt('bf', 10)), 'Bob Smith',         'USER',              true, false, now() + (random() * interval '500 milliseconds')),
+    ('charlie@vtuan.js',           crypt('123456', gen_salt('bf', 10)), 'Charlie Brown',     'USER',              true, false, now() + (random() * interval '500 milliseconds')),
+    ('diana@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Diana Prince',      'USER',              true, false, now() + (random() * interval '500 milliseconds')),
+    ('eve@vtuan.js',               crypt('123456', gen_salt('bf', 10)), 'Eve Adams',         'USER',              true, false, now() + (random() * interval '500 milliseconds')),
+    ('frank@vtuan.js',             crypt('123456', gen_salt('bf', 10)), 'Frank Castle',      'USER',              true, false, now() + (random() * interval '500 milliseconds')),
+    ('inactive.user@vtuan.js',     crypt('123456', gen_salt('bf', 10)), 'Inactive User',     'USER',              false, false, now() + (random() * interval '500 milliseconds'))
 ON CONFLICT (email) DO NOTHING;
 
 -- ============================================================
 -- Roles
 -- ============================================================
-INSERT INTO roles (id, name, "group", description)
+INSERT INTO roles (id, name, "group", description, created_at)
 VALUES
-    ('role-org-admin',       'Org Admin',       'ORGANIZATION', 'Full organization administration access'),
-    ('role-org-viewer',      'Org Viewer',      'ORGANIZATION', 'Read-only organization access'),
-    ('role-org-operator',    'Org Operator',    'ORGANIZATION', 'Organization operational access'),
-    ('role-manager',         'Manager',         'MANAGEMENT',   'Team manager with reporting access'),
-    ('role-developer',       'Developer',       'ENGINEERING',  'Software developer access'),
-    ('role-hr-manager',      'HR Manager',      'HR',           'Human resources manager'),
-    ('role-finance-manager', 'Finance Manager', 'FINANCE',      'Finance team manager'),
-    ('role-support-agent',   'Support Agent',   'SUPPORT',      'Customer support agent access'),
-    ('role-content-creator', 'Content Creator', 'CONTENT',      'Content creation and management'),
-    ('role-data-analyst',    'Data Analyst',    'ANALYTICS',    'Data analytics and reporting access')
+    ('role-org-admin',       'Org Admin',       'ORGANIZATION', 'Full organization administration access', now() + (random() * interval '500 milliseconds')),
+    ('role-org-viewer',      'Org Viewer',      'ORGANIZATION', 'Read-only organization access', now() + (random() * interval '500 milliseconds')),
+    ('role-org-operator',    'Org Operator',    'ORGANIZATION', 'Organization operational access', now() + (random() * interval '500 milliseconds')),
+    ('role-manager',         'Manager',         'MANAGEMENT',   'Team manager with reporting access', now() + (random() * interval '500 milliseconds')),
+    ('role-developer',       'Developer',       'ENGINEERING',  'Software developer access', now() + (random() * interval '500 milliseconds')),
+    ('role-hr-manager',      'HR Manager',      'HR',           'Human resources manager', now() + (random() * interval '500 milliseconds')),
+    ('role-finance-manager', 'Finance Manager', 'FINANCE',      'Finance team manager', now() + (random() * interval '500 milliseconds')),
+    ('role-support-agent',   'Support Agent',   'SUPPORT',      'Customer support agent access', now() + (random() * interval '500 milliseconds')),
+    ('role-content-creator', 'Content Creator', 'CONTENT',      'Content creation and management', now() + (random() * interval '500 milliseconds')),
+    ('role-data-analyst',    'Data Analyst',    'ANALYTICS',    'Data analytics and reporting access', now() + (random() * interval '500 milliseconds'))
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
 -- Organizations  (owner = internal.admin@vtuan.js)
 -- ============================================================
-INSERT INTO organizations (id, code, name, owner_id, created_by_id)
-SELECT o.id, o.code, o.name, admin.id, admin.id
+INSERT INTO organizations (id, code, name, owner_id, created_by_id, created_at)
+SELECT o.id, o.code, o.name, admin.id, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
     ('org-alpha',   'ALPHA',   'Alpha Corporation'),
     ('org-beta',    'BETA',    'Beta Technologies'),
@@ -58,8 +58,8 @@ ON CONFLICT DO NOTHING;
 -- ============================================================
 -- Org Members
 -- ============================================================
-INSERT INTO org_members (org_id, user_id, role_id, job_title, is_main_contact, created_by_id)
-SELECT m.org_id, u.id, m.role_id, m.job_title, m.is_main, admin.id
+INSERT INTO org_members (org_id, user_id, role_id, job_title, is_main_contact, created_by_id, created_at)
+SELECT m.org_id, u.id, m.role_id, m.job_title, m.is_main, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
     ('org-alpha',   'internal.admin@vtuan.js',    'role-org-admin',       'Administrator',     true),
     ('org-alpha',   'alice@vtuan.js',              'role-developer',       'Lead Developer',    false),
@@ -81,9 +81,10 @@ ON CONFLICT (user_id, org_id) DO NOTHING;
 -- ============================================================
 -- Feature Flags
 -- ============================================================
-INSERT INTO feature_flags (id, name, description, enabled, org_percentage, created_by_id)
-SELECT f.id, f.name, f.description, f.enabled, f.org_pct, admin.id
+INSERT INTO feature_flags (id, name, description, enabled, org_percentage, created_by_id, created_at)
+SELECT f.id, f.name, f.description, f.enabled, f.org_pct, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
+    -- Adds a random offset between 0 and 500 milliseconds to the current time
     ('ff-dark-mode',       'DARK_MODE',        'Dark Mode UI theme',                   true,  100),
     ('ff-new-dashboard',   'NEW_DASHBOARD',    'Redesigned dashboard layout',           true,   75),
     ('ff-advanced-search', 'ADVANCED_SEARCH',  'Advanced search with filters',          true,   50),
@@ -101,8 +102,8 @@ ON CONFLICT DO NOTHING;
 -- ============================================================
 -- Config Keys
 -- ============================================================
-INSERT INTO config_keys (id, name, description, value_type, created_by_id)
-SELECT k.id, k.name, k.description, k.value_type, admin.id
+INSERT INTO config_keys (id, name, description, value_type, created_by_id, created_at)
+SELECT k.id, k.name, k.description, k.value_type, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
     ('cfg-max-members',     'MAX_MEMBERS_PER_ORG',    'Maximum members per organization',          'integer'),
     ('cfg-session-timeout', 'SESSION_TIMEOUT_MINUTES','Session timeout in minutes',                'integer'),
@@ -121,8 +122,8 @@ ON CONFLICT DO NOTHING;
 -- ============================================================
 -- Feature Flag Orgs
 -- ============================================================
-INSERT INTO feature_flag_orgs (feature_flag_id, org_id, created_by_id)
-SELECT ff.id, o.id, admin.id
+INSERT INTO feature_flag_orgs (feature_flag_id, org_id, created_by_id, created_at)
+SELECT ff.id, o.id, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
     ('ff-dark-mode',       'org-alpha'),
     ('ff-dark-mode',       'org-beta'),
@@ -145,8 +146,8 @@ ON CONFLICT DO NOTHING;
 -- ============================================================
 -- Org Configs
 -- ============================================================
-INSERT INTO org_configs (org_id, key_id, value, created_by_id)
-SELECT o.id, k.id, cv.val, admin.id
+INSERT INTO org_configs (org_id, key_id, value, created_by_id, created_at)
+SELECT o.id, k.id, cv.val, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
     ('org-alpha',   'cfg-max-members',    '100'),
     ('org-alpha',   'cfg-session-timeout','30'),
@@ -175,4 +176,6 @@ DELETE FROM organizations      WHERE id LIKE 'org-%';
 DELETE FROM feature_flags      WHERE id LIKE 'ff-%';
 DELETE FROM config_keys        WHERE id LIKE 'cfg-%';
 DELETE FROM roles              WHERE id LIKE 'role-%';
+DELETE FROM user_codes;
+DELETE FROM tokens;
 DELETE FROM users              WHERE email LIKE '%@vtuan.js';
