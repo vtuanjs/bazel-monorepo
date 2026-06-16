@@ -10,6 +10,24 @@ deps:
 down:
     {{_dc}} --profile full down
 
+# ─── Outbox relay (Debezium / Kafka Connect) ──────────────────────────────────
+
+# Start the Debezium connect service (opt-in "outbox" profile).
+outbox-up:
+    {{_dc}} --profile outbox up -d connect
+
+# Register the IAM outbox connector against Kafka Connect (requires: just outbox-up).
+register-outbox-connector:
+    curl -sf -X POST -H 'Content-Type: application/json' \
+      --data @local/debezium/iam-outbox-connector.json \
+      http://localhost:8084/connectors | jq .
+
+outbox-connector-status:
+    curl -sf http://localhost:8084/connectors/iam-outbox-connector/status | jq .
+
+outbox-connector-delete:
+    curl -sf -X DELETE http://localhost:8084/connectors/iam-outbox-connector
+
 run: deps build-all
     just decrypt-env iam-service
     just decrypt-env web

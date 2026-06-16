@@ -69,6 +69,10 @@ event_store/
 - `processed_events`: idempotency + error tracking for consumed events (upsert keyed by event id).
 - Add new tables/columns to both `sql/migration/` (goose) **and** `sql/schema.sql` (sqlc's schema source), then `just sqlc iam-service`.
 
+**Outbox in use (write-path example).** `user/usecase/create_user.go: RegisterUser` calls `outbox.Insert(txCtx, transaction.TxFromCtx(txCtx), …)` **inside** the `WithTx` closure, so the `UserRegisteredEvent` row commits atomically with the user insert (no dual-write, no lost event). `AggregateType` = `domain.TopicUserRegistered` (= the Kafka topic; Debezium's EventRouter routes by it); `AggregateID` = user id (partition key). New write paths that must emit events atomically should follow this pattern instead of best-effort `Publisher.Publish`.
+
+**Relay (Debezium CDC).** Migration `011_debezium_outbox.sql` adds `debezium_heartbeat` (keeps the replication slot alive). The connector config is `local/debezium/iam-outbox-connector.json`; Postgres runs with `wal_level=logical` (see `local/docker-compose.yml`) and Debezium runs as the `connect` service (opt-in `outbox` compose profile). Bring it up and register it: `just outbox-up && just register-outbox-connector` (status: `just outbox-connector-status`). The connector creates its own publication (`publication.autocreate.mode=filtered`), so no `CREATE PUBLICATION` lives in `schema.sql`.
+
 ### Wiring (main.go)
 
 `main.go` wires everything manually (no DI framework):

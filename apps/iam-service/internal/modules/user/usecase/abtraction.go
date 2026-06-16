@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
-	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
+	"github.com/vtuanjsorg/monorepo/libs/go/outboxevent"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
@@ -12,20 +12,13 @@ import (
 )
 
 type command struct {
-	db        database.Pool
-	users     domain.UserRepository
-	publisher kafka.Publisher // optional; nil disables event publishing
+	db     database.Pool
+	users  domain.UserRepository
+	outbox outboxevent.OutboxEvents // transactional outbox; events commit with the business write
 }
 
-func NewCommand(db database.Pool, users domain.UserRepository, publisher kafka.Publisher) *command {
-	return &command{db: db, users: users, publisher: publisher}
-}
-
-func (c *command) getDB(ctx context.Context) database.DB {
-	if tx := transaction.TxFromCtx(ctx); tx != nil {
-		return tx
-	}
-	return c.db
+func NewCommand(db database.Pool, users domain.UserRepository, outbox outboxevent.OutboxEvents) *command {
+	return &command{db: db, users: users, outbox: outbox}
 }
 
 type query struct {

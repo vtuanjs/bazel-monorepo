@@ -49,6 +49,17 @@ func TestCORS(t *testing.T) {
 		assert.Equal(t, http.StatusNoContent, rec.Code)
 	})
 
+	t.Run("allow Connect protocol headers in preflight", func(t *testing.T) {
+		handler := CORS("*")(next)
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodOptions, "/", nil)
+		req.Header.Set("Origin", "https://example.com")
+		handler.ServeHTTP(rec, req)
+		allowed := rec.Header().Get("Access-Control-Allow-Headers")
+		assert.Contains(t, allowed, "Connect-Protocol-Version")
+		assert.Contains(t, allowed, "Connect-Timeout-Ms")
+	})
+
 	t.Run("pass through when no Origin header", func(t *testing.T) {
 		handler := CORS("*")(next)
 		rec := httptest.NewRecorder()

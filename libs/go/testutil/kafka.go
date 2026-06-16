@@ -73,6 +73,9 @@ func (k *InMemoryKafka) Subscribe(ctx context.Context, cfg kafka.SubscribeConfig
 	return nil
 }
 
+// Ping always succeeds for the fake — there is no broker to reach.
+func (k *InMemoryKafka) Ping(context.Context) error { return nil }
+
 // Close is a no-op for the fake.
 func (k *InMemoryKafka) Close() error { return nil }
 

@@ -62,6 +62,31 @@ func New(cfg Config) Client {
 	}
 }
 
+// Ping dials each configured broker in turn and reads cluster metadata,
+// returning nil as soon as one responds. It returns an error only when no
+// broker is reachable, so callers can fail fast at startup.
+func (c *client) Ping(ctx context.Context) error {
+	if len(c.brokers) == 0 {
+		return errors.New("kafka: no brokers configured")
+	}
+	var errs []error
+	for _, broker := range c.brokers {
+		conn, err := kgo.DialContext(ctx, "tcp", broker)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		_, err = conn.Brokers()
+		_ = conn.Close()
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		return nil
+	}
+	return errors.Join(errs...)
+}
+
 func (c *client) Publish(ctx context.Context, msgs ...Message) error {
 	if len(msgs) == 0 {
 		return nil

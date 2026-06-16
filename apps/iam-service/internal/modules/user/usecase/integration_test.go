@@ -3,7 +3,6 @@
 package usecase
 
 import (
-	"context"
 	"encoding/json"
 	"path/filepath"
 	"runtime"
@@ -12,10 +11,10 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	eventstore "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/event_store"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
-	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
@@ -23,7 +22,6 @@ type UserSuite struct {
 	testutil.DBSuite
 	cmd *command
 	qry *query
-	bus *testutil.InMemoryKafka // in-memory fake — no real broker needed in CI
 }
 
 func TestUserSuite(t *testing.T) {
@@ -51,8 +49,7 @@ func (s *UserSuite) SetupTest() {
 	s.Require().NoError(err)
 
 	repo := userrepo.NewPostgres(s.Pool)
-	s.bus = testutil.NewInMemoryKafka()
-	s.cmd = NewCommand(s.Pool, repo, s.bus)
+	s.cmd = NewCommand(s.Pool, repo, eventstore.NewOutboxEvents())
 	s.qry = NewQuery(s.Pool)
 }
 
@@ -76,23 +73,6 @@ func (s *UserSuite) TestRegisterUser_Success() {
 		FirstName:  "John",
 		LastName:   "Doe",
 	}
-
-	// arrange — subscribe to the registration topic via the in-memory bus so we
-	// can observe the published event without a real broker.
-	received := make(chan domain.UserRegisteredEvent, 1)
-	subCtx, stop := context.WithCancel(s.Ctx)
-	defer stop()
-	go func() {
-		_ = s.bus.Subscribe(subCtx, kafka.SubscribeConfig{Topic: domain.TopicUserRegistered}, func(_ context.Context, m kafka.Message, _ kafka.NextFunc) error {
-			var ev domain.UserRegisteredEvent
-			if err := json.Unmarshal(m.Value, &ev); err != nil {
-				return err
-			}
-			received <- ev
-			return nil
-		})
-	}()
-	s.bus.WaitForSubscribers(domain.TopicUserRegistered, 1)
 
 	out, err := s.cmd.RegisterUser(s.Ctx, in)
 
@@ -133,15 +113,30 @@ func (s *UserSuite) TestRegisterUser_Success() {
 	// Self-registration has no authenticated actor — created_by_id stays NULL.
 	s.Nil(createdBy)
 
-	// The registration must have published a UserRegisteredEvent.
-	select {
-	case ev := <-received:
-		s.Equal(out.ID, ev.UserID)
-		s.Equal(in.Email, ev.Email)
-		s.Equal(in.Name, ev.Name)
-	case <-s.Ctx.Done():
-		s.FailNow("did not receive UserRegisteredEvent")
-	}
+	// The registration must have written a UserRegisteredEvent to the outbox in
+	// the same transaction — read it back through s.Tx (the row is uncommitted,
+	// so only the per-test tx sees it). A relay (Debezium) ships it to Kafka.
+	var (
+		aggregateType string
+		aggregateID   *string
+		eventType     string
+		payload       []byte
+		headerUserID  string
+	)
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT aggregate_type, aggregate_id, event_type, payload, header_user_id
+		   FROM outbox_events WHERE aggregate_id = $1`, out.ID,
+	).Scan(&aggregateType, &aggregateID, &eventType, &payload, &headerUserID))
+	s.Equal(domain.TopicUserRegistered, aggregateType)
+	s.Require().NotNil(aggregateID)
+	s.Equal(out.ID, *aggregateID)
+	s.Equal("UserRegistered", eventType)
+
+	var ev domain.UserRegisteredEvent
+	s.Require().NoError(json.Unmarshal(payload, &ev))
+	s.Equal(out.ID, ev.UserID)
+	s.Equal(in.Email, ev.Email)
+	s.Equal(in.Name, ev.Name)
 }
 
 func (s *UserSuite) TestRegisterUser_DuplicateEmail() {

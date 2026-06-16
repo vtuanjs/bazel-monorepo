@@ -14,6 +14,7 @@ go_library(
         "//apps/iam-service/internal/middlewares",
         "//apps/iam-service/internal/modules/auth/transport",
         "//apps/iam-service/internal/modules/auth/usecase",
+        "//apps/iam-service/internal/modules/event_store",
         "//apps/iam-service/internal/modules/feature_flag/repository",
         "//apps/iam-service/internal/modules/feature_flag/transport",
         "//apps/iam-service/internal/modules/feature_flag/usecase",

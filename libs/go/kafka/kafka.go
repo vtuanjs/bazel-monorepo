@@ -69,6 +69,10 @@ type Subscriber interface {
 type Client interface {
 	Publisher
 	Subscriber
+	// Ping verifies broker connectivity by dialing a broker and reading
+	// cluster metadata. Unlike Publish (async, lazy), it round-trips to the
+	// broker, so callers can fail fast at startup when Kafka is unreachable.
+	Ping(ctx context.Context) error
 	// Close flushes the writer and closes every open reader.
 	Close() error
 }

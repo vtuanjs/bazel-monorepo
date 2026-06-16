@@ -5,7 +5,7 @@ services:
       - sh
       - -c
       - |
-        docker-entrypoint.sh postgres &
+        docker-entrypoint.sh postgres -c wal_level=logical -c max_replication_slots=4 -c max_wal_senders=4 -c max_slot_wal_keep_size=1GB &
         PG_PID=$$!
         until pg_isready -U postgres; do sleep 1; done
         for db in iam; do
@@ -61,6 +61,38 @@ services:
       interval: 5s
       timeout: 5s
       retries: 15
+
+  # Debezium / Kafka Connect — the outbox relay. Tails the Postgres WAL via a
+  # logical replication slot and ships outbox_events rows to Kafka. Opt-in via
+  # the "outbox" profile so the default `just deps` is unchanged; register the
+  # connector once it's up with `just register-outbox-connector`.
+  connect:
+    image: debezium/connect:2.7
+    profiles: ["outbox", "full"]
+    ports:
+      # Host 8084 → container 8083 (8083 on the host is taken by the iam service).
+      - "8084:8083"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: iam-connect
+      CONFIG_STORAGE_TOPIC: iam_connect_configs
+      OFFSET_STORAGE_TOPIC: iam_connect_offsets
+      STATUS_STORAGE_TOPIC: iam_connect_status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8083/connectors || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   iam:
     image: vtuanjsorg/iam:local

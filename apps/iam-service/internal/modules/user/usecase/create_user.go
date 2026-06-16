@@ -4,13 +4,11 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/json"
-	"log/slog"
 	"time"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
-	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
+	"github.com/vtuanjsorg/monorepo/libs/go/outboxevent"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
@@ -42,38 +40,26 @@ func (c *command) RegisterUser(ctx context.Context, in domain.CreateInput) (*dom
 			Kind:      domain.CodeKindEmailVerification,
 			ExpiresAt: expiresAt,
 		})
-		return nil
+
+		// Emit the UserRegisteredEvent through the transactional outbox: the
+		// event row commits atomically with the user insert, so the event is
+		// never lost or dual-written. A relay (Debezium) ships it to Kafka.
+		// AggregateType doubles as the Kafka topic (Debezium routes by it).
+		aggID := saved.ID
+		return c.outbox.Insert(txCtx, transaction.TxFromCtx(txCtx), outboxevent.OutboxEventInsert{
+			AggregateID:   &aggID, // partition key = user id → per-user ordering
+			AggregateType: domain.TopicUserRegistered,
+			EventType:     "UserRegistered",
+			Payload: domain.UserRegisteredEvent{
+				UserID:       saved.ID,
+				Email:        saved.Email,
+				Name:         saved.Name,
+				RegisteredAt: time.Now().UTC(),
+			},
+		})
 	}); err != nil {
 		return nil, err
 	}
 
-	c.publishRegistered(ctx, saved)
-
 	return domain.ToOutput(saved), nil
-}
-
-// publishRegistered emits a UserRegisteredEvent best-effort: registration has
-// already committed, so a publish failure is logged but never fails the call.
-// A nil publisher (e.g. Kafka not configured, or unit tests) is a no-op.
-func (c *command) publishRegistered(ctx context.Context, u *domain.User) {
-	if c.publisher == nil {
-		return
-	}
-	payload, err := json.Marshal(domain.UserRegisteredEvent{
-		UserID:       u.ID,
-		Email:        u.Email,
-		Name:         u.Name,
-		RegisteredAt: time.Now().UTC(),
-	})
-	if err != nil {
-		slog.Error("user: marshal registered event", "user_id", u.ID, "err", err)
-		return
-	}
-	if err := c.publisher.Publish(ctx, kafka.Message{
-		Topic: domain.TopicUserRegistered,
-		Key:   []byte(u.ID),
-		Value: payload,
-	}); err != nil {
-		slog.Error("user: publish registered event", "user_id", u.ID, "err", err)
-	}
 }

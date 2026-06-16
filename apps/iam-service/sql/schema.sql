@@ -99,49 +99,6 @@ CREATE TABLE public.audit_logs (
 ALTER TABLE public.audit_logs OWNER TO postgres;
 
 --
--- Name: outbox_events; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.outbox_events (
-    id text DEFAULT public.uuid_generate_v7() NOT NULL,
-    aggregate_id text,
-    aggregate_type text NOT NULL,
-    event_type text DEFAULT ''::text NOT NULL,
-    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
-    header_user_id text DEFAULT ''::text NOT NULL,
-    header_jti text DEFAULT ''::text NOT NULL,
-    header_roles text DEFAULT ''::text NOT NULL,
-    header_request_id text DEFAULT ''::text NOT NULL,
-    header_org_id text DEFAULT ''::text NOT NULL,
-    header_role text DEFAULT ''::text NOT NULL,
-    header_org_code text DEFAULT ''::text NOT NULL,
-    header_org_role text DEFAULT ''::text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
-);
-
-
-ALTER TABLE public.outbox_events OWNER TO postgres;
-
---
--- Name: processed_events; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.processed_events (
-    id text NOT NULL,
-    trace_id text DEFAULT ''::text NOT NULL,
-    topic text NOT NULL,
-    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
-    err text DEFAULT ''::text NOT NULL,
-    attempt_count integer DEFAULT 0 NOT NULL,
-    status text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
-);
-
-
-ALTER TABLE public.processed_events OWNER TO postgres;
-
---
 -- Name: config_keys; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -160,6 +117,18 @@ CREATE TABLE public.config_keys (
 
 
 ALTER TABLE public.config_keys OWNER TO postgres;
+
+--
+-- Name: debezium_heartbeat; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.debezium_heartbeat (
+    id integer NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.debezium_heartbeat OWNER TO postgres;
 
 --
 -- Name: feature_flag_orgs; Type: TABLE; Schema: public; Owner: postgres
@@ -322,6 +291,49 @@ CREATE TABLE public.organizations (
 ALTER TABLE public.organizations OWNER TO postgres;
 
 --
+-- Name: outbox_events; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.outbox_events (
+    id text DEFAULT public.uuid_generate_v7() NOT NULL,
+    aggregate_id text,
+    aggregate_type text NOT NULL,
+    event_type text DEFAULT ''::text NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    header_user_id text DEFAULT ''::text NOT NULL,
+    header_jti text DEFAULT ''::text NOT NULL,
+    header_roles text DEFAULT ''::text NOT NULL,
+    header_request_id text DEFAULT ''::text NOT NULL,
+    header_org_id text DEFAULT ''::text NOT NULL,
+    header_role text DEFAULT ''::text NOT NULL,
+    header_org_code text DEFAULT ''::text NOT NULL,
+    header_org_role text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.outbox_events OWNER TO postgres;
+
+--
+-- Name: processed_events; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.processed_events (
+    id text NOT NULL,
+    trace_id text DEFAULT ''::text NOT NULL,
+    topic text NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    err text DEFAULT ''::text NOT NULL,
+    attempt_count integer DEFAULT 0 NOT NULL,
+    status text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.processed_events OWNER TO postgres;
+
+--
 -- Name: refresh_tokens; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -451,6 +463,14 @@ ALTER TABLE ONLY public.config_keys
 
 
 --
+-- Name: debezium_heartbeat debezium_heartbeat_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.debezium_heartbeat
+    ADD CONSTRAINT debezium_heartbeat_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: feature_flag_orgs feature_flag_orgs_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -547,6 +567,22 @@ ALTER TABLE ONLY public.organizations
 
 
 --
+-- Name: outbox_events outbox_events_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.outbox_events
+    ADD CONSTRAINT outbox_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: processed_events processed_events_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.processed_events
+    ADD CONSTRAINT processed_events_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: refresh_tokens refresh_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -629,6 +665,13 @@ CREATE INDEX idx_audit_logs_requested_at ON public.audit_logs USING btree (reque
 --
 
 CREATE INDEX idx_audit_logs_trace_id ON public.audit_logs USING btree (trace_id);
+
+
+--
+-- Name: idx_outbox_events_created_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_outbox_events_created_at ON public.outbox_events USING btree (created_at);
 
 
 --

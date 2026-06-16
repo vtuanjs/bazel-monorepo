@@ -15,6 +15,7 @@ import (
 	middleware "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/middlewares"
 	authtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/transport"
 	authusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/usecase"
+	eventstore "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/event_store"
 	featureflagrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository"
 	featureflagtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/transport"
 	featureflaguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase"
@@ -84,6 +85,14 @@ func main() {
 	var kafkaSubscriber kafka.Subscriber
 	if len(cfg.Kafka.Brokers) > 0 {
 		kafkaClient := kafka.New(kafka.Config{Brokers: cfg.Kafka.Brokers})
+		// Fail fast: Publish is async/lazy and never reports a bad broker, so
+		// verify connectivity up front and panic if Kafka is unreachable.
+		pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		if err := kafkaClient.Ping(pingCtx); err != nil {
+			cancel()
+			log.Fatalf("kafka: connect %v: %v", cfg.Kafka.Brokers, err)
+		}
+		cancel()
 		defer kafkaClient.Close()
 		kafkaPublisher = kafkaClient
 		kafkaSubscriber = kafkaClient
@@ -98,8 +107,10 @@ func main() {
 	orgConfigPostgres := orgconfigrepo.NewPostgres(pool)
 
 	// ── Usecases ─────────────────────────────────────────────────
+	outboxEvents := eventstore.NewOutboxEvents()
+
 	authCmd := authusecase.NewCommand(pool, userPostgres, tokenPostgres, jwtCfg)
-	userCmd := userusecase.NewCommand(pool, userPostgres, kafkaPublisher)
+	userCmd := userusecase.NewCommand(pool, userPostgres, outboxEvents)
 	userQry := userusecase.NewQuery(pool)
 	roleCmd := roleusecase.NewCommand(rolePostgres)
 	roleQry := roleusecase.NewQuery(pool)
