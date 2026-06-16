@@ -19,33 +19,33 @@ func TestContextToHeaders(t *testing.T) {
 	t.Run("include all auth claims when set", func(t *testing.T) {
 		ctx := cserver.SetAuthClaims(context.Background(), "user-1", "jti-1", []string{"admin", "user"}, "admin")
 		got := ContextToHeaders(ctx)
-		assert.Equal(t, "user-1", got[headerUserID])
-		assert.Equal(t, "jti-1", got[headerJTI])
-		assert.Equal(t, "admin,user", got[headerRoles])
-		assert.Equal(t, "admin", got[headerRole])
+		assert.Equal(t, "user-1", got[HeaderUserID])
+		assert.Equal(t, "jti-1", got[HeaderJTI])
+		assert.Equal(t, "admin,user", got[HeaderRoles])
+		assert.Equal(t, "admin", got[HeaderRole])
 	})
 
 	t.Run("include request id when set", func(t *testing.T) {
 		ctx := cserver.SetRequestID(context.Background(), "req-123")
 		got := ContextToHeaders(ctx)
-		assert.Equal(t, "req-123", got[headerRequestID])
+		assert.Equal(t, "req-123", got[HeaderRequestID])
 	})
 
 	t.Run("include org context when set", func(t *testing.T) {
 		ctx := cserver.SetOrgContext(context.Background(), "org-1", "ORG_CODE", "MEMBER")
 		got := ContextToHeaders(ctx)
-		assert.Equal(t, "org-1", got[headerOrgID])
-		assert.Equal(t, "ORG_CODE", got[headerOrgCode])
-		assert.Equal(t, "MEMBER", got[headerOrgRole])
+		assert.Equal(t, "org-1", got[HeaderOrgID])
+		assert.Equal(t, "ORG_CODE", got[HeaderOrgCode])
+		assert.Equal(t, "MEMBER", got[HeaderOrgRole])
 	})
 
 	t.Run("omit empty values", func(t *testing.T) {
 		ctx := cserver.SetAuthClaims(context.Background(), "user-1", "", nil, "")
 		got := ContextToHeaders(ctx)
-		assert.Equal(t, "user-1", got[headerUserID])
-		assert.NotContains(t, got, headerJTI)
-		assert.NotContains(t, got, headerRoles)
-		assert.NotContains(t, got, headerRole)
+		assert.Equal(t, "user-1", got[HeaderUserID])
+		assert.NotContains(t, got, HeaderJTI)
+		assert.NotContains(t, got, HeaderRoles)
+		assert.NotContains(t, got, HeaderRole)
 	})
 }
 
@@ -62,10 +62,10 @@ func TestHeadersToContext(t *testing.T) {
 
 	t.Run("restore auth claims", func(t *testing.T) {
 		headers := map[string]string{
-			headerUserID: "user-1",
-			headerJTI:    "jti-1",
-			headerRoles:  "admin,user",
-			headerRole:   "admin",
+			HeaderUserID: "user-1",
+			HeaderJTI:    "jti-1",
+			HeaderRoles:  "admin,user",
+			HeaderRole:   "admin",
 		}
 		ctx := HeadersToContext(context.Background(), headers)
 		assert.Equal(t, "user-1", cserver.UserIDFromCtx(ctx))
@@ -75,15 +75,15 @@ func TestHeadersToContext(t *testing.T) {
 	})
 
 	t.Run("restore request id", func(t *testing.T) {
-		ctx := HeadersToContext(context.Background(), map[string]string{headerRequestID: "req-123"})
+		ctx := HeadersToContext(context.Background(), map[string]string{HeaderRequestID: "req-123"})
 		assert.Equal(t, "req-123", cserver.RequestIDFromCtx(ctx))
 	})
 
 	t.Run("restore org context", func(t *testing.T) {
 		headers := map[string]string{
-			headerOrgID:   "org-1",
-			headerOrgCode: "ORG_CODE",
-			headerOrgRole: "MEMBER",
+			HeaderOrgID:   "org-1",
+			HeaderOrgCode: "ORG_CODE",
+			HeaderOrgRole: "MEMBER",
 		}
 		ctx := HeadersToContext(context.Background(), headers)
 		assert.Equal(t, "org-1", cserver.OrgIDFromCtx(ctx))

@@ -99,6 +99,49 @@ CREATE TABLE public.audit_logs (
 ALTER TABLE public.audit_logs OWNER TO postgres;
 
 --
+-- Name: outbox_events; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.outbox_events (
+    id text DEFAULT public.uuid_generate_v7() NOT NULL,
+    aggregate_id text,
+    aggregate_type text NOT NULL,
+    event_type text DEFAULT ''::text NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    header_user_id text DEFAULT ''::text NOT NULL,
+    header_jti text DEFAULT ''::text NOT NULL,
+    header_roles text DEFAULT ''::text NOT NULL,
+    header_request_id text DEFAULT ''::text NOT NULL,
+    header_org_id text DEFAULT ''::text NOT NULL,
+    header_role text DEFAULT ''::text NOT NULL,
+    header_org_code text DEFAULT ''::text NOT NULL,
+    header_org_role text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.outbox_events OWNER TO postgres;
+
+--
+-- Name: processed_events; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.processed_events (
+    id text NOT NULL,
+    trace_id text DEFAULT ''::text NOT NULL,
+    topic text NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    err text DEFAULT ''::text NOT NULL,
+    attempt_count integer DEFAULT 0 NOT NULL,
+    status text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.processed_events OWNER TO postgres;
+
+--
 -- Name: config_keys; Type: TABLE; Schema: public; Owner: postgres
 --
 

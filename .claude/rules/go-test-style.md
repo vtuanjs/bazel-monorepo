@@ -46,81 +46,15 @@ One test file per usecase file (`create_user.go` → `create_user_test.go`). Nev
 
 ## Structure
 
-Sub-test-per-case with a `newSuite` factory defined **inline inside the test function**. Pass `*gomock.Controller` in so each sub-test owns its controller. `sut` holds the concrete unexported struct (`*command` / `*query`) — instantiate it directly (same package), setting only the fields this test needs:
+Sub-test-per-case with a `newSuite` factory defined **inline inside the test function**, taking `*gomock.Controller`. `sut` holds the concrete unexported struct (`*command` / `*query`) — instantiate it directly (same package), setting only the fields this test needs.
 
-```go
-func TestCommand_AssignRole(t *testing.T) {
-    t.Parallel()
-    ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-    defer cancel()
-
-    type testSuite struct {
-        sut       *command
-        mockUsers *mock_user_domain.MockUserRepository
-        mockRoles *mock_role_domain.MockRoleRepository
-    }
-    newSuite := func(ctrl *gomock.Controller) *testSuite {
-        mockUsers := mock_user_domain.NewMockUserRepository(ctrl)
-        mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
-        return &testSuite{
-            sut:       &command{users: mockUsers, roles: mockRoles}, // db omitted — this command doesn't call WithTx
-            mockUsers: mockUsers,
-            mockRoles: mockRoles,
-        }
-    }
-
-    t.Run("return error when user not found", func(t *testing.T) {
-        ctrl := gomock.NewController(t)
-        // arrange
-        s := newSuite(ctrl)
-        in := userdomain.AssignRoleInput{UserID: "u1", RoleID: "r1"}
-        s.mockUsers.EXPECT().FindByID(ctx, in.UserID).Return(nil, userdomain.ErrNotFound)
-        // act
-        _, err := s.sut.AssignRole(ctx, in)
-        // assert
-        assert.ErrorIs(t, err, userdomain.ErrNotFound)
-    })
-
-    t.Run("return user output when role assigned successfully", func(t *testing.T) {
-        ctrl := gomock.NewController(t)
-        // arrange
-        s := newSuite(ctrl)
-        in := userdomain.AssignRoleInput{UserID: "u1", RoleID: "r1"}
-        s.mockUsers.EXPECT().FindByID(ctx, in.UserID).Return(&userdomain.User{ID: "u1"}, nil)
-        s.mockRoles.EXPECT().RoleExistsByID(ctx, in.RoleID).Return(true, nil)
-        s.mockUsers.EXPECT().Update(ctx, gomock.Any()).Return(nil)
-        // act
-        out, err := s.sut.AssignRole(ctx, in)
-        // assert
-        assert.Nil(t, err)
-        assert.NotNil(t, out)
-    })
-}
-```
-
-Rules:
 - `t.Parallel()` at the top of every `TestXxx`; `context.WithTimeout` for the test context.
-- New `ctrl` + `newSuite(ctrl)` at the top of every `t.Run`.
-- `// arrange`, `// act`, `// assert` sections in each sub-test.
+- New `ctrl` + `newSuite(ctrl)` at the top of every `t.Run`; `// arrange`, `// act`, `// assert` sections in each.
 - Only the mock fields the usecase depends on go in `testSuite`.
-- For query unit tests mocking the `Querier`, pass `gomock.Any()` for the `db` arg (pool is nil):
-  `s.mockDB.EXPECT().GetOrganizationByID(ctx, gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).Return(row, nil)`
+- Query unit tests mocking the `Querier`: pass `gomock.Any()` for the `db` arg (pool is nil).
+- **Command that opens its own tx** (holds `db database.Pool`, calls `WithTx`): inject the fake pool from `libs/go/database/mock` (`mock.NewMockDB(ctrl)`, `NewMockDBTX(ctrl)`) — it records `Begin`/`Commit`/`Rollback` — else `WithTx`'s `Begin` on a nil `db` panics. Set its error fields to drive the commit/rollback-failure branches. Single-aggregate commands (repo owns the tx) don't hold `db` — omit it.
 
-### Commands that open their own transaction — `testutil.NewMockDB()`
-
-A multi-repo command holds a `db database.Pool` and calls `transaction.WithTx(ctx, c.db, …)`. In unit tests the ctx carries **no** tx, so `WithTx` calls `Begin` on the pool itself — leaving `db` nil panics. Inject `testutil.NewMockDB()`, a fake `database.Pool` that records `Begin`/`Commit`/`Rollback` (the repo calls inside the callback are still mocked at the interface level, so its `Exec`/`Query`/`QueryRow` panic if ever reached — a misuse signal):
-
-```go
-mockDB := testutil.NewMockDB()
-s := &testSuite{sut: &command{db: mockDB, users: mockUsers}, mockUsers: mockUsers}
-// act → WithTx begins a tx on mockDB, runs fn, commits (or rolls back on error)
-_, err := s.sut.RegisterUser(ctx, in)
-// assert the tx lifecycle
-assert.Equal(t, 1, mockDB.BeginCount)
-assert.Equal(t, 1, mockDB.Tx.CommitCount)   // RollbackCount == 1 on the error path
-```
-
-Set `mockDB.BeginErr` / `mockDB.Tx.CommitErr` / `mockDB.Tx.RollbackErr` to drive the transaction-failure branches in the coverage checklist. Single-aggregate commands that delegate writes to the repo's `RetryUpdate` (the repo owns the tx) don't hold `db` at all — omit it.
+Canonical: `role/usecase/*_test.go` (mocked-repo unit tests), `user/usecase/update_user_test.go` + `libs/go/database/mock/types.go` (the `MockDB`/`MockDBTX` tx pattern).
 
 ## Integration tests
 

@@ -77,3 +77,5 @@ mux.Handle(path, svc)
 6. Wire `main.go`.
 7. `bazel run //:gazelle` → `just mock <domain>-service` → `bazel build //apps/<domain>-service/...` → `bazel test //apps/<domain>-service/...`.
 8. Add unit tests per the `integration-test` skill / `go-test-style.md`.
+
+If the module also publishes or consumes Kafka events, add those with the **kafka-producer** / **kafka-consumer** skills after the module compiles.

@@ -51,6 +51,23 @@ repository/queries/*.sql  ← sqlc source queries (edit these, then regenerate)
 | `role` | active | CRUD; roles carry a `[]Permission` slice |
 | `token` | active | Stores/revokes JWTs; accessed only by `auth` usecase |
 | `organization` | scaffolded | Domain + repo exist; not wired into the HTTP mux yet |
+| `event_store` | active | Simple module — no domain/usecase/transport. Implements `libs/go/outboxevent` + `libs/go/errorevent` over `outbox_events` + `processed_events` |
+
+#### `event_store` (simple module)
+
+A flat, sqlc-backed module with **no** domain/usecase/transport layers. It just implements two shared-lib interfaces, taking the caller's `database.DBTX` per call (so events commit in the caller's transaction):
+
+```
+event_store/
+  outbox_event.go      ← NewOutboxEvents() implements libs/go/outboxevent.OutboxEvents (Insert)
+  processed_event.go   ← NewProcessingEvent() implements libs/go/errorevent.ProcessingEvent (Save)
+  queries/event_store.sql
+  db/                  ← sqlc-generated
+```
+
+- `outbox_events`: transactional outbox; Debezium ships rows to Kafka. The `header_*` columns mirror `libs/go/kafka.ContextToHeaders` one-to-one and are **separate columns, not jsonb** (Debezium's HeaderFrom SMT can't read jsonb keys). The Insert impl populates them via `kafka.ContextToHeaders(ctx)` keyed by the exported `kafka.Header*` constants; Debezium maps each column to its `x-*` header so a consumer rebuilds the context with `kafka.HeadersToContext`. Keep the column set and `kafka.ContextToHeaders` in sync.
+- `processed_events`: idempotency + error tracking for consumed events (upsert keyed by event id).
+- Add new tables/columns to both `sql/migration/` (goose) **and** `sql/schema.sql` (sqlc's schema source), then `just sqlc iam-service`.
 
 ### Wiring (main.go)
 

@@ -1,0 +1,13 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "mock",
+    srcs = ["enter.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/go/outboxevent/mock",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/database",
+        "//libs/go/outboxevent",
+        "@org_uber_go_mock//gomock",
+    ],
+)

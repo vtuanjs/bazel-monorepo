@@ -45,36 +45,9 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrgan
 | Top-level block | `-- :if @flag` then `AND EXISTS (` on the next line | If the guarded line opens a `(`, skip the **whole block** through the matching `)` |
 | Inline block | `AND EXISTS ( -- :if @flag` | Skip the **entire parenthesized block** through the matching `)` if `@flag` is nil/false |
 
-A flag-only param (`@has_orders` with no `col = @has_orders`) is a `bool`; `false` skips its block.
+A flag-only param (`@has_orders` with no `col = @has_orders`) is a `bool`; `false` skips its block. `ORDER BY` terms can be guarded too (e.g. `id ASC, -- :if @id_asc`).
 
-```sql
--- name: SearchUsers :many
-SELECT * FROM users
-WHERE
-  1 = 1
-  AND email = @email                       -- :if @email       (inline)
-  -- :if @phone                                                 (top-level: guards next line)
-  AND phone = @phone
-  AND EXISTS (                              -- :if @has_orders  (inline block: skips to matching ')')
-    SELECT 1 FROM orders
-    WHERE orders.user_id = users.id
-      AND orders.created_at >= @orders_since -- :if @orders_since
-  )
-ORDER BY id ASC;
-```
-
-Generates:
-
-```go
-type SearchUsersParams struct {
-    Email       *string    // nil → clause skipped
-    Phone       *string    // nil → clause skipped
-    OrdersSince *time.Time // nil → clause skipped
-    HasOrders   bool       // false → EXISTS block skipped
-}
-```
-
-`ORDER BY` terms can be guarded too (e.g. `id ASC, -- :if @id_asc`).
+Canonical: `user/repository/queries/user.sql` (`ListUsers`/`CountUsers` — real `-- :if` filters; both apply the same filters so the count matches the list).
 
 ## Soft delete
 
@@ -86,56 +59,16 @@ Never physical `DELETE`. Soft delete sets `deleted_at = now()`. Every read query
 - **UPDATE** must: set `updated_at = now()` + `updated_by_id = $n`; `version = version + 1` (optimistic lock); `AND deleted_at IS NULL`; `RETURNING` the same column list as the SELECT.
 - **RETURNING**: explicit column list, never `RETURNING *` — must match the SELECT so one mapper handles both.
 
-```sql
--- name: UpdateOrganization :one
-UPDATE organizations
-SET name = $2, logo_url = $3, updated_at = now(), updated_by_id = $4, version = version + 1
-WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id, name, logo_url;
-```
-
 ## Command-path queries (`Get<Entity>ByID` + `Save<Entity>` + `Update<Entity>`)
 
-The write path uses **three** queries, composed by the Go repo (`go-code-style.md` has the Go side):
-1. `Get<Entity>ByID` (`:one`) — read, reused as the load-before-mutate step.
-2. `Save<Entity>` (`:one`) — insert (used by `Insert<Entity>` for create).
-3. `Update<Entity>` (`:one`) — **version-guarded** update (used by `RetryUpdate<Entity>`).
+The write path uses **three** queries, composed by the Go repo (`go-code-style.md` → Write path):
+1. `Get<Entity>ByID` (`:one`) — read with `AND deleted_at IS NULL`, reused as the load-before-mutate step (soft-deleted rows aren't loadable for mutation).
+2. `Save<Entity>` (`:one`) — `INSERT … ON CONFLICT (id) DO UPDATE`, `version` left to the column `DEFAULT 0`. Used only by `Insert<Entity>` (create).
+3. `Update<Entity>` (`:one`) — version-guarded CAS: `WHERE id = $1 AND version = $expected`, `version = version + 1`, covers update **and** soft-delete (`deleted_at` via param). Zero rows → raw `pgx.ErrNoRows` → repo maps to `errs.NewConflictError`.
 
-There is **no** `Get<Entity>ByIDForCmd` query in this pattern.
+There is **no** `Get<Entity>ByIDForCmd` query. No `deleted_at IS NULL` guard on `Update<Entity>` — the `version` predicate is the concurrency guard. `RETURNING` columns must match the SELECT across all three so one mapper handles them.
 
-**`Get<Entity>ByID` (`:one`)** — the same read query used by the read path; includes `AND deleted_at IS NULL`. Because of the soft-delete guard, soft-deleted rows cannot be loaded for mutation (no restore-via-update; add a dedicated query if a module needs restore):
-```sql
--- name: GetRoleByID :one
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
-FROM roles
-WHERE id = $1
-  AND deleted_at IS NULL
-LIMIT 1;
-```
-
-**`Save<Entity>` (`:one`)** — `INSERT … ON CONFLICT (id) DO UPDATE`, `version` left to the column `DEFAULT 0` on insert. Used only by `Insert<Entity>` (create); the `ON CONFLICT` branch is a safety net for the practically-impossible UUID-v7 id collision:
-```sql
--- name: SaveRole :one
-INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-ON CONFLICT (id) DO UPDATE
-SET name = EXCLUDED.name, "group" = EXCLUDED."group", description = EXCLUDED.description,
-    updated_at = now(), updated_by_id = EXCLUDED.updated_by_id, version = roles.version + 1, deleted_at = EXCLUDED.deleted_at
-RETURNING id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id;
-```
-
-**`Update<Entity>` (`:one`)** — the optimistic-lock compare-and-swap. `WHERE id = $1 AND version = $expected`; `version = version + 1`. Covers update **and** soft-delete (set `deleted_at` via param). A stale expected version matches **zero rows** → `UPDATE … RETURNING :one` emits raw `pgx.ErrNoRows`, which the repo translates into `errs.NewConflictError` for retry:
-```sql
--- name: UpdateRole :one
-UPDATE roles
-SET name = $2, "group" = $3, description = $4, updated_at = now(), updated_by_id = $5, deleted_at = $6, version = version + 1
-WHERE id = $1
-  AND version = $7
-RETURNING id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id;
-```
-
-- No `deleted_at IS NULL` guard on `Update<Entity>` — the `version` predicate is the concurrency guard, and the row was already confirmed live by the preceding `Get<Entity>ByID`. The soft-delete mutation sets `deleted_at` through `$6`.
-- The CAS is a true lost-update guard (not best-effort): a racing commit before ours fails our `WHERE version`; a racing commit after ours fails *its* `WHERE version`. `RETURNING` columns must match the SELECT so one mapper handles all three queries.
+Canonical: `role/repository/queries/role.sql` (`GetRoleByID`/`SaveRole`/`UpdateRole`).
 
 ## Pagination
 

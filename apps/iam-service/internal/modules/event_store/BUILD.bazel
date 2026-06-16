@@ -1,0 +1,18 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "event_store",
+    srcs = [
+        "outbox_event.go",
+        "processed_event.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/event_store",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = [
+        "//apps/iam-service/internal/modules/event_store/db",
+        "//libs/go/database",
+        "//libs/go/errorevent",
+        "//libs/go/kafka",
+        "//libs/go/outboxevent",
+    ],
+)
