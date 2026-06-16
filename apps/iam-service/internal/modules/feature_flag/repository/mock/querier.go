@@ -56,6 +56,21 @@ func (mr *MockQuerierMockRecorder) CountFeatureFlags(ctx, arg1 any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountFeatureFlags", reflect.TypeOf((*MockQuerier)(nil).CountFeatureFlags), ctx, arg1)
 }
 
+// CountOrgs mocks base method.
+func (m *MockQuerier) CountOrgs(ctx context.Context, arg1 db.DBTX) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CountOrgs", ctx, arg1)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CountOrgs indicates an expected call of CountOrgs.
+func (mr *MockQuerierMockRecorder) CountOrgs(ctx, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountOrgs", reflect.TypeOf((*MockQuerier)(nil).CountOrgs), ctx, arg1)
+}
+
 // DeleteFeatureFlagOrg mocks base method.
 func (m *MockQuerier) DeleteFeatureFlagOrg(ctx context.Context, arg1 db.DBTX, arg db.DeleteFeatureFlagOrgParams) error {
 	m.ctrl.T.Helper()
@@ -98,21 +113,6 @@ func (m *MockQuerier) GetFeatureFlagByID(ctx context.Context, arg1 db.DBTX, arg 
 func (mr *MockQuerierMockRecorder) GetFeatureFlagByID(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFeatureFlagByID", reflect.TypeOf((*MockQuerier)(nil).GetFeatureFlagByID), ctx, arg1, arg)
-}
-
-// GetFeatureFlagByIDForCmd mocks base method.
-func (m *MockQuerier) GetFeatureFlagByIDForCmd(ctx context.Context, arg1 db.DBTX, arg db.GetFeatureFlagByIDForCmdParams) (*db.FeatureFlag, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetFeatureFlagByIDForCmd", ctx, arg1, arg)
-	ret0, _ := ret[0].(*db.FeatureFlag)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetFeatureFlagByIDForCmd indicates an expected call of GetFeatureFlagByIDForCmd.
-func (mr *MockQuerierMockRecorder) GetFeatureFlagByIDForCmd(ctx, arg1, arg any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFeatureFlagByIDForCmd", reflect.TypeOf((*MockQuerier)(nil).GetFeatureFlagByIDForCmd), ctx, arg1, arg)
 }
 
 // GetFeatureFlagByName mocks base method.
@@ -174,17 +174,32 @@ func (mr *MockQuerierMockRecorder) ListOrgsByFlagID(ctx, arg1, arg any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgsByFlagID", reflect.TypeOf((*MockQuerier)(nil).ListOrgsByFlagID), ctx, arg1, arg)
 }
 
-// SaveFeatureFlag mocks base method.
-func (m *MockQuerier) SaveFeatureFlag(ctx context.Context, arg1 db.DBTX, arg db.SaveFeatureFlagParams) (*db.FeatureFlag, error) {
+// ListOrgsForFeatureFlag mocks base method.
+func (m *MockQuerier) ListOrgsForFeatureFlag(ctx context.Context, arg1 db.DBTX, arg db.ListOrgsForFeatureFlagParams) ([]db.ListOrgsForFeatureFlagRow, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SaveFeatureFlag", ctx, arg1, arg)
+	ret := m.ctrl.Call(m, "ListOrgsForFeatureFlag", ctx, arg1, arg)
+	ret0, _ := ret[0].([]db.ListOrgsForFeatureFlagRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgsForFeatureFlag indicates an expected call of ListOrgsForFeatureFlag.
+func (mr *MockQuerierMockRecorder) ListOrgsForFeatureFlag(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgsForFeatureFlag", reflect.TypeOf((*MockQuerier)(nil).ListOrgsForFeatureFlag), ctx, arg1, arg)
+}
+
+// UpdateFeatureFlag mocks base method.
+func (m *MockQuerier) UpdateFeatureFlag(ctx context.Context, arg1 db.DBTX, arg db.UpdateFeatureFlagParams) (*db.FeatureFlag, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateFeatureFlag", ctx, arg1, arg)
 	ret0, _ := ret[0].(*db.FeatureFlag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// SaveFeatureFlag indicates an expected call of SaveFeatureFlag.
-func (mr *MockQuerierMockRecorder) SaveFeatureFlag(ctx, arg1, arg any) *gomock.Call {
+// UpdateFeatureFlag indicates an expected call of UpdateFeatureFlag.
+func (mr *MockQuerierMockRecorder) UpdateFeatureFlag(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveFeatureFlag", reflect.TypeOf((*MockQuerier)(nil).SaveFeatureFlag), ctx, arg1, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateFeatureFlag", reflect.TypeOf((*MockQuerier)(nil).UpdateFeatureFlag), ctx, arg1, arg)
 }

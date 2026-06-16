@@ -1,10 +1,13 @@
 package domain
 
 type UpdateFeatureFlagInput struct {
-	ID            string
-	Description   string
-	Enabled       bool
-	OrgPercentage int32
+	ID          string
+	Description string
+	Enabled     bool
+	Inverse     bool
+	// OrgIDs is the desired org membership. The usecase diffs it against the
+	// flag's current orgs and adds/removes rows so they match this list.
+	OrgIDs []string
 }
 
 type ListFeatureFlagsInput struct {
@@ -14,5 +17,16 @@ type ListFeatureFlagsInput struct {
 
 type ListFeatureFlagsResult struct {
 	Items []FeatureFlag
+	Total int
+}
+
+type ListOrgsInput struct {
+	FeatureFlagID string
+	Skip          int
+	Limit         int
+}
+
+type ListOrgsResult struct {
+	Items []OrgOption
 	Total int
 }

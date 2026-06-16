@@ -65,17 +65,6 @@ func TestQuery_IsFeatureEnabled(t *testing.T) {
 		assert.False(t, enabled)
 	})
 
-	t.Run("return true when org is in explicit allowlist", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		row := &ffdb.FeatureFlag{ID: "f1", Enabled: true}
-		s.mockQ.EXPECT().GetFeatureFlagByName(ctx, gomock.Any(), ffdb.GetFeatureFlagByNameParams{Name: "flag1"}).Return(row, nil)
-		s.mockQ.EXPECT().ExistsFeatureFlagOrg(ctx, gomock.Any(), ffdb.ExistsFeatureFlagOrgParams{FeatureFlagID: "f1", OrgID: "org1"}).Return(true, nil)
-		enabled, err := s.sut.IsFeatureEnabled(ctx, "flag1", "org1")
-		assert.Nil(t, err)
-		assert.True(t, enabled)
-	})
-
 	t.Run("return error when ExistsFeatureFlagOrg fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
@@ -87,25 +76,47 @@ func TestQuery_IsFeatureEnabled(t *testing.T) {
 		assert.False(t, enabled)
 	})
 
-	t.Run("return true when org percentage is 100", func(t *testing.T) {
+	t.Run("allowlist: return true when org is listed", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		row := &ffdb.FeatureFlag{ID: "f1", Enabled: true, OrgPercentage: 100}
+		row := &ffdb.FeatureFlag{ID: "f1", Enabled: true, Inverse: false}
 		s.mockQ.EXPECT().GetFeatureFlagByName(ctx, gomock.Any(), ffdb.GetFeatureFlagByNameParams{Name: "flag1"}).Return(row, nil)
-		s.mockQ.EXPECT().ExistsFeatureFlagOrg(ctx, gomock.Any(), ffdb.ExistsFeatureFlagOrgParams{FeatureFlagID: "f1", OrgID: "org1"}).Return(false, nil)
+		s.mockQ.EXPECT().ExistsFeatureFlagOrg(ctx, gomock.Any(), ffdb.ExistsFeatureFlagOrgParams{FeatureFlagID: "f1", OrgID: "org1"}).Return(true, nil)
 		enabled, err := s.sut.IsFeatureEnabled(ctx, "flag1", "org1")
 		assert.Nil(t, err)
 		assert.True(t, enabled)
 	})
 
-	t.Run("return false when not in allowlist and percentage is 0", func(t *testing.T) {
+	t.Run("allowlist: return false when org is not listed", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		row := &ffdb.FeatureFlag{ID: "f1", Enabled: true, OrgPercentage: 0}
+		row := &ffdb.FeatureFlag{ID: "f1", Enabled: true, Inverse: false}
 		s.mockQ.EXPECT().GetFeatureFlagByName(ctx, gomock.Any(), ffdb.GetFeatureFlagByNameParams{Name: "flag1"}).Return(row, nil)
 		s.mockQ.EXPECT().ExistsFeatureFlagOrg(ctx, gomock.Any(), ffdb.ExistsFeatureFlagOrgParams{FeatureFlagID: "f1", OrgID: "org1"}).Return(false, nil)
 		enabled, err := s.sut.IsFeatureEnabled(ctx, "flag1", "org1")
 		assert.Nil(t, err)
 		assert.False(t, enabled)
+	})
+
+	t.Run("denylist: return false when org is listed", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		row := &ffdb.FeatureFlag{ID: "f1", Enabled: true, Inverse: true}
+		s.mockQ.EXPECT().GetFeatureFlagByName(ctx, gomock.Any(), ffdb.GetFeatureFlagByNameParams{Name: "flag1"}).Return(row, nil)
+		s.mockQ.EXPECT().ExistsFeatureFlagOrg(ctx, gomock.Any(), ffdb.ExistsFeatureFlagOrgParams{FeatureFlagID: "f1", OrgID: "org1"}).Return(true, nil)
+		enabled, err := s.sut.IsFeatureEnabled(ctx, "flag1", "org1")
+		assert.Nil(t, err)
+		assert.False(t, enabled)
+	})
+
+	t.Run("denylist: return true when org is not listed", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		row := &ffdb.FeatureFlag{ID: "f1", Enabled: true, Inverse: true}
+		s.mockQ.EXPECT().GetFeatureFlagByName(ctx, gomock.Any(), ffdb.GetFeatureFlagByNameParams{Name: "flag1"}).Return(row, nil)
+		s.mockQ.EXPECT().ExistsFeatureFlagOrg(ctx, gomock.Any(), ffdb.ExistsFeatureFlagOrgParams{FeatureFlagID: "f1", OrgID: "org1"}).Return(false, nil)
+		enabled, err := s.sut.IsFeatureEnabled(ctx, "flag1", "org1")
+		assert.Nil(t, err)
+		assert.True(t, enabled)
 	})
 }

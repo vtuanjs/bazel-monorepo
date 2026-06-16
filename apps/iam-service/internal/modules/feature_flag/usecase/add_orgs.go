@@ -12,5 +12,5 @@ func (c *command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, 
 	if err := c.repo.AddOrgs(ctx, featureFlagID, orgIDs, createdByID); err != nil {
 		return nil, err
 	}
-	return c.repo.GetFeatureFlagByIDForCmd(ctx, featureFlagID)
+	return c.repo.GetFeatureFlagByID(ctx, featureFlagID)
 }

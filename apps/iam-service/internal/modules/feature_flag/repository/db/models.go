@@ -7,15 +7,15 @@ import (
 )
 
 type FeatureFlag struct {
-	ID            string
-	CreatedAt     time.Time
-	UpdatedAt     *time.Time
-	DeletedAt     *time.Time
-	Version       int32
-	CreatedByID   *string
-	UpdatedByID   *string
-	Name          string
-	Description   *string
-	Enabled       bool
-	OrgPercentage int16
+	ID          string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	DeletedAt   *time.Time
+	Version     int32
+	CreatedByID *string
+	UpdatedByID *string
+	Name        string
+	Description *string
+	Enabled     bool
+	Inverse     bool
 }

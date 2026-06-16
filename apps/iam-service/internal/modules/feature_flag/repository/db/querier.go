@@ -10,15 +10,21 @@ import (
 
 type Querier interface {
 	CountFeatureFlags(ctx context.Context, db DBTX) (int64, error)
+	CountOrgs(ctx context.Context, db DBTX) (int64, error)
 	DeleteFeatureFlagOrg(ctx context.Context, db DBTX, arg DeleteFeatureFlagOrgParams) error
 	ExistsFeatureFlagOrg(ctx context.Context, db DBTX, arg ExistsFeatureFlagOrgParams) (bool, error)
 	GetFeatureFlagByID(ctx context.Context, db DBTX, arg GetFeatureFlagByIDParams) (*FeatureFlag, error)
-	GetFeatureFlagByIDForCmd(ctx context.Context, db DBTX, arg GetFeatureFlagByIDForCmdParams) (*FeatureFlag, error)
 	GetFeatureFlagByName(ctx context.Context, db DBTX, arg GetFeatureFlagByNameParams) (*FeatureFlag, error)
 	InsertFeatureFlagOrg(ctx context.Context, db DBTX, arg InsertFeatureFlagOrgParams) error
 	ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeatureFlagsParams) ([]FeatureFlag, error)
 	ListOrgsByFlagID(ctx context.Context, db DBTX, arg ListOrgsByFlagIDParams) ([]string, error)
-	SaveFeatureFlag(ctx context.Context, db DBTX, arg SaveFeatureFlagParams) (*FeatureFlag, error)
+	// Paginated list of organizations for the flag-admin picker. `selected` marks
+	// orgs already linked to the given feature flag in feature_flag_orgs.
+	ListOrgsForFeatureFlag(ctx context.Context, db DBTX, arg ListOrgsForFeatureFlagParams) ([]ListOrgsForFeatureFlagRow, error)
+	// Optimistic-lock compare-and-swap: only updates when the caller's expected
+	// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+	// which the repo translates into a conflict error to retry.
+	UpdateFeatureFlag(ctx context.Context, db DBTX, arg UpdateFeatureFlagParams) (*FeatureFlag, error)
 }
 
 var _ Querier = (*Queries)(nil)

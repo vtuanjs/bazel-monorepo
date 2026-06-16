@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file iam/v1/feature_flag.proto.
  */
 export const file_iam_v1_feature_flag: GenFile = /*@__PURE__*/
-  fileDesc("ChlpYW0vdjEvZmVhdHVyZV9mbGFnLnByb3RvEgZpYW0udjEi3QEKEkZlYXR1cmVGbGFnTWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEg8KB2VuYWJsZWQYBCABKAgSFgoOb3JnX3BlcmNlbnRhZ2UYBSABKAUSDwoHb3JnX2lkcxgGIAMoCRIuCgpjcmVhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJkChhVcGRhdGVGZWF0dXJlRmxhZ1JlcXVlc3QSCgoCaWQYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSDwoHZW5hYmxlZBgDIAEoCBIWCg5vcmdfcGVyY2VudGFnZRgEIAEoBSJNChlVcGRhdGVGZWF0dXJlRmxhZ1Jlc3BvbnNlEjAKDGZlYXR1cmVfZmxhZxgBIAEoCzIaLmlhbS52MS5GZWF0dXJlRmxhZ01lc3NhZ2UiIwoVR2V0RmVhdHVyZUZsYWdSZXF1ZXN0EgoKAmlkGAEgASgJIkoKFkdldEZlYXR1cmVGbGFnUmVzcG9uc2USMAoMZmVhdHVyZV9mbGFnGAEgASgLMhouaWFtLnYxLkZlYXR1cmVGbGFnTWVzc2FnZSJLChdMaXN0RmVhdHVyZUZsYWdzUmVxdWVzdBIwCgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0IoABChhMaXN0RmVhdHVyZUZsYWdzUmVzcG9uc2USMQoNZmVhdHVyZV9mbGFncxgBIAMoCzIaLmlhbS52MS5GZWF0dXJlRmxhZ01lc3NhZ2USMQoKcGFnaW5hdGlvbhgCIAEoCzIdLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVzcG9uc2UiRQoZQWRkRmVhdHVyZUZsYWdPcmdzUmVxdWVzdBIXCg9mZWF0dXJlX2ZsYWdfaWQYASABKAkSDwoHb3JnX2lkcxgCIAMoCSJOChpBZGRGZWF0dXJlRmxhZ09yZ3NSZXNwb25zZRIwCgxmZWF0dXJlX2ZsYWcYASABKAsyGi5pYW0udjEuRmVhdHVyZUZsYWdNZXNzYWdlIkgKHFJlbW92ZUZlYXR1cmVGbGFnT3Jnc1JlcXVlc3QSFwoPZmVhdHVyZV9mbGFnX2lkGAEgASgJEg8KB29yZ19pZHMYAiADKAkiUQodUmVtb3ZlRmVhdHVyZUZsYWdPcmdzUmVzcG9uc2USMAoMZmVhdHVyZV9mbGFnGAEgASgLMhouaWFtLnYxLkZlYXR1cmVGbGFnTWVzc2FnZSI3ChdJc0ZlYXR1cmVFbmFibGVkUmVxdWVzdBIMCgRuYW1lGAEgASgJEg4KBm9yZ19pZBgCIAEoCSIrChhJc0ZlYXR1cmVFbmFibGVkUmVzcG9uc2USDwoHZW5hYmxlZBgBIAEoCDK8BAoSRmVhdHVyZUZsYWdTZXJ2aWNlEloKEVVwZGF0ZUZlYXR1cmVGbGFnEiAuaWFtLnYxLlVwZGF0ZUZlYXR1cmVGbGFnUmVxdWVzdBohLmlhbS52MS5VcGRhdGVGZWF0dXJlRmxhZ1Jlc3BvbnNlIgASUQoOR2V0RmVhdHVyZUZsYWcSHS5pYW0udjEuR2V0RmVhdHVyZUZsYWdSZXF1ZXN0Gh4uaWFtLnYxLkdldEZlYXR1cmVGbGFnUmVzcG9uc2UiABJXChBMaXN0RmVhdHVyZUZsYWdzEh8uaWFtLnYxLkxpc3RGZWF0dXJlRmxhZ3NSZXF1ZXN0GiAuaWFtLnYxLkxpc3RGZWF0dXJlRmxhZ3NSZXNwb25zZSIAEl0KEkFkZEZlYXR1cmVGbGFnT3JncxIhLmlhbS52MS5BZGRGZWF0dXJlRmxhZ09yZ3NSZXF1ZXN0GiIuaWFtLnYxLkFkZEZlYXR1cmVGbGFnT3Jnc1Jlc3BvbnNlIgASZgoVUmVtb3ZlRmVhdHVyZUZsYWdPcmdzEiQuaWFtLnYxLlJlbW92ZUZlYXR1cmVGbGFnT3Jnc1JlcXVlc3QaJS5pYW0udjEuUmVtb3ZlRmVhdHVyZUZsYWdPcmdzUmVzcG9uc2UiABJXChBJc0ZlYXR1cmVFbmFibGVkEh8uaWFtLnYxLklzRmVhdHVyZUVuYWJsZWRSZXF1ZXN0GiAuaWFtLnYxLklzRmVhdHVyZUVuYWJsZWRSZXNwb25zZSIAQjhaNmdpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvYnVmL2lhbS92MTtpYW12MWIGcHJvdG8z", [file_google_protobuf_timestamp, file_shared_v1_pagination]);
+  fileDesc("ChlpYW0vdjEvZmVhdHVyZV9mbGFnLnByb3RvEgZpYW0udjEi8gEKEkZlYXR1cmVGbGFnTWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEg8KB2VuYWJsZWQYBCABKAgSGgoOb3JnX3BlcmNlbnRhZ2UYBSABKAVCAhgBEg8KB29yZ19pZHMYBiADKAkSLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHaW52ZXJzZRgJIAEoCCKKAQoYVXBkYXRlRmVhdHVyZUZsYWdSZXF1ZXN0EgoKAmlkGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEg8KB2VuYWJsZWQYAyABKAgSGgoOb3JnX3BlcmNlbnRhZ2UYBCABKAVCAhgBEg8KB29yZ19pZHMYBSADKAkSDwoHaW52ZXJzZRgGIAEoCCJNChlVcGRhdGVGZWF0dXJlRmxhZ1Jlc3BvbnNlEjAKDGZlYXR1cmVfZmxhZxgBIAEoCzIaLmlhbS52MS5GZWF0dXJlRmxhZ01lc3NhZ2UicAoPTGlzdE9yZ3NSZXF1ZXN0EhcKD2ZlYXR1cmVfZmxhZ19pZBgBIAEoCRISCgpwZXJjZW50YWdlGAIgASgFEjAKCnBhZ2luYXRpb24YAyABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3QicQoQTGlzdE9yZ3NSZXNwb25zZRIqCgRvcmdzGAEgAygLMhwuaWFtLnYxLkZlYXR1cmVGbGFnT3JnT3B0aW9uEjEKCnBhZ2luYXRpb24YAiABKAsyHS5zaGFyZWQudjEuUGFnaW5hdGlvblJlc3BvbnNlIkIKFEZlYXR1cmVGbGFnT3JnT3B0aW9uEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIc2VsZWN0ZWQYAyABKAgiIwoVR2V0RmVhdHVyZUZsYWdSZXF1ZXN0EgoKAmlkGAEgASgJIkoKFkdldEZlYXR1cmVGbGFnUmVzcG9uc2USMAoMZmVhdHVyZV9mbGFnGAEgASgLMhouaWFtLnYxLkZlYXR1cmVGbGFnTWVzc2FnZSJLChdMaXN0RmVhdHVyZUZsYWdzUmVxdWVzdBIwCgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0IoABChhMaXN0RmVhdHVyZUZsYWdzUmVzcG9uc2USMQoNZmVhdHVyZV9mbGFncxgBIAMoCzIaLmlhbS52MS5GZWF0dXJlRmxhZ01lc3NhZ2USMQoKcGFnaW5hdGlvbhgCIAEoCzIdLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVzcG9uc2UiRQoZQWRkRmVhdHVyZUZsYWdPcmdzUmVxdWVzdBIXCg9mZWF0dXJlX2ZsYWdfaWQYASABKAkSDwoHb3JnX2lkcxgCIAMoCSJOChpBZGRGZWF0dXJlRmxhZ09yZ3NSZXNwb25zZRIwCgxmZWF0dXJlX2ZsYWcYASABKAsyGi5pYW0udjEuRmVhdHVyZUZsYWdNZXNzYWdlIkgKHFJlbW92ZUZlYXR1cmVGbGFnT3Jnc1JlcXVlc3QSFwoPZmVhdHVyZV9mbGFnX2lkGAEgASgJEg8KB29yZ19pZHMYAiADKAkiUQodUmVtb3ZlRmVhdHVyZUZsYWdPcmdzUmVzcG9uc2USMAoMZmVhdHVyZV9mbGFnGAEgASgLMhouaWFtLnYxLkZlYXR1cmVGbGFnTWVzc2FnZSI3ChdJc0ZlYXR1cmVFbmFibGVkUmVxdWVzdBIMCgRuYW1lGAEgASgJEg4KBm9yZ19pZBgCIAEoCSIrChhJc0ZlYXR1cmVFbmFibGVkUmVzcG9uc2USDwoHZW5hYmxlZBgBIAEoCDL9BAoSRmVhdHVyZUZsYWdTZXJ2aWNlEloKEVVwZGF0ZUZlYXR1cmVGbGFnEiAuaWFtLnYxLlVwZGF0ZUZlYXR1cmVGbGFnUmVxdWVzdBohLmlhbS52MS5VcGRhdGVGZWF0dXJlRmxhZ1Jlc3BvbnNlIgASUQoOR2V0RmVhdHVyZUZsYWcSHS5pYW0udjEuR2V0RmVhdHVyZUZsYWdSZXF1ZXN0Gh4uaWFtLnYxLkdldEZlYXR1cmVGbGFnUmVzcG9uc2UiABJXChBMaXN0RmVhdHVyZUZsYWdzEh8uaWFtLnYxLkxpc3RGZWF0dXJlRmxhZ3NSZXF1ZXN0GiAuaWFtLnYxLkxpc3RGZWF0dXJlRmxhZ3NSZXNwb25zZSIAEj8KCExpc3RPcmdzEhcuaWFtLnYxLkxpc3RPcmdzUmVxdWVzdBoYLmlhbS52MS5MaXN0T3Jnc1Jlc3BvbnNlIgASXQoSQWRkRmVhdHVyZUZsYWdPcmdzEiEuaWFtLnYxLkFkZEZlYXR1cmVGbGFnT3Jnc1JlcXVlc3QaIi5pYW0udjEuQWRkRmVhdHVyZUZsYWdPcmdzUmVzcG9uc2UiABJmChVSZW1vdmVGZWF0dXJlRmxhZ09yZ3MSJC5pYW0udjEuUmVtb3ZlRmVhdHVyZUZsYWdPcmdzUmVxdWVzdBolLmlhbS52MS5SZW1vdmVGZWF0dXJlRmxhZ09yZ3NSZXNwb25zZSIAElcKEElzRmVhdHVyZUVuYWJsZWQSHy5pYW0udjEuSXNGZWF0dXJlRW5hYmxlZFJlcXVlc3QaIC5pYW0udjEuSXNGZWF0dXJlRW5hYmxlZFJlc3BvbnNlIgBCOFo2Z2l0aHViLmNvbS92dHVhbmpzb3JnL21vbm9yZXBvL2xpYnMvZ29idWYvaWFtL3YxO2lhbXYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_shared_v1_pagination]);
 
 /**
  * @generated from message iam.v1.FeatureFlagMessage
@@ -41,7 +41,10 @@ export type FeatureFlagMessage = Message<"iam.v1.FeatureFlagMessage"> & {
   enabled: boolean;
 
   /**
-   * @generated from field: int32 org_percentage = 5;
+   * no longer evaluated; kept for wire compat
+   *
+   * @generated from field: int32 org_percentage = 5 [deprecated = true];
+   * @deprecated
    */
   orgPercentage: number;
 
@@ -59,6 +62,14 @@ export type FeatureFlagMessage = Message<"iam.v1.FeatureFlagMessage"> & {
    * @generated from field: google.protobuf.Timestamp updated_at = 8;
    */
   updatedAt?: Timestamp | undefined;
+
+  /**
+   * When true the org_ids list is a denylist (orgs in it are disabled and
+   * everyone else is enabled); when false it is an allowlist. Defaults to true.
+   *
+   * @generated from field: bool inverse = 9;
+   */
+  inverse: boolean;
 };
 
 /**
@@ -88,9 +99,25 @@ export type UpdateFeatureFlagRequest = Message<"iam.v1.UpdateFeatureFlagRequest"
   enabled: boolean;
 
   /**
-   * @generated from field: int32 org_percentage = 4;
+   * no longer evaluated; kept for wire compat
+   *
+   * @generated from field: int32 org_percentage = 4 [deprecated = true];
+   * @deprecated
    */
   orgPercentage: number;
+
+  /**
+   * Desired allow/deny org membership. The server diffs this against the
+   * current feature_flag_orgs and adds/removes rows so they match the list.
+   *
+   * @generated from field: repeated string org_ids = 5;
+   */
+  orgIds: string[];
+
+  /**
+   * @generated from field: bool inverse = 6;
+   */
+  inverse: boolean;
 };
 
 /**
@@ -118,6 +145,87 @@ export const UpdateFeatureFlagResponseSchema: GenMessage<UpdateFeatureFlagRespon
   messageDesc(file_iam_v1_feature_flag, 2);
 
 /**
+ * ListOrgs returns organizations (id + name) for the feature-flag admin UI to
+ * pick from, paginated for lazy loading. Each row carries `selected`: whether
+ * the org is currently in the flag's org list. `percentage` is accepted for
+ * forward compatibility but is not used server-side (client-side filtering).
+ *
+ * @generated from message iam.v1.ListOrgsRequest
+ */
+export type ListOrgsRequest = Message<"iam.v1.ListOrgsRequest"> & {
+  /**
+   * @generated from field: string feature_flag_id = 1;
+   */
+  featureFlagId: string;
+
+  /**
+   * @generated from field: int32 percentage = 2;
+   */
+  percentage: number;
+
+  /**
+   * @generated from field: shared.v1.PaginationRequest pagination = 3;
+   */
+  pagination?: PaginationRequest | undefined;
+};
+
+/**
+ * Describes the message iam.v1.ListOrgsRequest.
+ * Use `create(ListOrgsRequestSchema)` to create a new message.
+ */
+export const ListOrgsRequestSchema: GenMessage<ListOrgsRequest> = /*@__PURE__*/
+  messageDesc(file_iam_v1_feature_flag, 3);
+
+/**
+ * @generated from message iam.v1.ListOrgsResponse
+ */
+export type ListOrgsResponse = Message<"iam.v1.ListOrgsResponse"> & {
+  /**
+   * @generated from field: repeated iam.v1.FeatureFlagOrgOption orgs = 1;
+   */
+  orgs: FeatureFlagOrgOption[];
+
+  /**
+   * @generated from field: shared.v1.PaginationResponse pagination = 2;
+   */
+  pagination?: PaginationResponse | undefined;
+};
+
+/**
+ * Describes the message iam.v1.ListOrgsResponse.
+ * Use `create(ListOrgsResponseSchema)` to create a new message.
+ */
+export const ListOrgsResponseSchema: GenMessage<ListOrgsResponse> = /*@__PURE__*/
+  messageDesc(file_iam_v1_feature_flag, 4);
+
+/**
+ * @generated from message iam.v1.FeatureFlagOrgOption
+ */
+export type FeatureFlagOrgOption = Message<"iam.v1.FeatureFlagOrgOption"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: bool selected = 3;
+   */
+  selected: boolean;
+};
+
+/**
+ * Describes the message iam.v1.FeatureFlagOrgOption.
+ * Use `create(FeatureFlagOrgOptionSchema)` to create a new message.
+ */
+export const FeatureFlagOrgOptionSchema: GenMessage<FeatureFlagOrgOption> = /*@__PURE__*/
+  messageDesc(file_iam_v1_feature_flag, 5);
+
+/**
  * @generated from message iam.v1.GetFeatureFlagRequest
  */
 export type GetFeatureFlagRequest = Message<"iam.v1.GetFeatureFlagRequest"> & {
@@ -132,7 +240,7 @@ export type GetFeatureFlagRequest = Message<"iam.v1.GetFeatureFlagRequest"> & {
  * Use `create(GetFeatureFlagRequestSchema)` to create a new message.
  */
 export const GetFeatureFlagRequestSchema: GenMessage<GetFeatureFlagRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 3);
+  messageDesc(file_iam_v1_feature_flag, 6);
 
 /**
  * @generated from message iam.v1.GetFeatureFlagResponse
@@ -149,7 +257,7 @@ export type GetFeatureFlagResponse = Message<"iam.v1.GetFeatureFlagResponse"> & 
  * Use `create(GetFeatureFlagResponseSchema)` to create a new message.
  */
 export const GetFeatureFlagResponseSchema: GenMessage<GetFeatureFlagResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 4);
+  messageDesc(file_iam_v1_feature_flag, 7);
 
 /**
  * @generated from message iam.v1.ListFeatureFlagsRequest
@@ -166,7 +274,7 @@ export type ListFeatureFlagsRequest = Message<"iam.v1.ListFeatureFlagsRequest"> 
  * Use `create(ListFeatureFlagsRequestSchema)` to create a new message.
  */
 export const ListFeatureFlagsRequestSchema: GenMessage<ListFeatureFlagsRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 5);
+  messageDesc(file_iam_v1_feature_flag, 8);
 
 /**
  * @generated from message iam.v1.ListFeatureFlagsResponse
@@ -188,7 +296,7 @@ export type ListFeatureFlagsResponse = Message<"iam.v1.ListFeatureFlagsResponse"
  * Use `create(ListFeatureFlagsResponseSchema)` to create a new message.
  */
 export const ListFeatureFlagsResponseSchema: GenMessage<ListFeatureFlagsResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 6);
+  messageDesc(file_iam_v1_feature_flag, 9);
 
 /**
  * @generated from message iam.v1.AddFeatureFlagOrgsRequest
@@ -210,7 +318,7 @@ export type AddFeatureFlagOrgsRequest = Message<"iam.v1.AddFeatureFlagOrgsReques
  * Use `create(AddFeatureFlagOrgsRequestSchema)` to create a new message.
  */
 export const AddFeatureFlagOrgsRequestSchema: GenMessage<AddFeatureFlagOrgsRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 7);
+  messageDesc(file_iam_v1_feature_flag, 10);
 
 /**
  * @generated from message iam.v1.AddFeatureFlagOrgsResponse
@@ -227,7 +335,7 @@ export type AddFeatureFlagOrgsResponse = Message<"iam.v1.AddFeatureFlagOrgsRespo
  * Use `create(AddFeatureFlagOrgsResponseSchema)` to create a new message.
  */
 export const AddFeatureFlagOrgsResponseSchema: GenMessage<AddFeatureFlagOrgsResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 8);
+  messageDesc(file_iam_v1_feature_flag, 11);
 
 /**
  * @generated from message iam.v1.RemoveFeatureFlagOrgsRequest
@@ -249,7 +357,7 @@ export type RemoveFeatureFlagOrgsRequest = Message<"iam.v1.RemoveFeatureFlagOrgs
  * Use `create(RemoveFeatureFlagOrgsRequestSchema)` to create a new message.
  */
 export const RemoveFeatureFlagOrgsRequestSchema: GenMessage<RemoveFeatureFlagOrgsRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 9);
+  messageDesc(file_iam_v1_feature_flag, 12);
 
 /**
  * @generated from message iam.v1.RemoveFeatureFlagOrgsResponse
@@ -266,7 +374,7 @@ export type RemoveFeatureFlagOrgsResponse = Message<"iam.v1.RemoveFeatureFlagOrg
  * Use `create(RemoveFeatureFlagOrgsResponseSchema)` to create a new message.
  */
 export const RemoveFeatureFlagOrgsResponseSchema: GenMessage<RemoveFeatureFlagOrgsResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 10);
+  messageDesc(file_iam_v1_feature_flag, 13);
 
 /**
  * @generated from message iam.v1.IsFeatureEnabledRequest
@@ -288,7 +396,7 @@ export type IsFeatureEnabledRequest = Message<"iam.v1.IsFeatureEnabledRequest"> 
  * Use `create(IsFeatureEnabledRequestSchema)` to create a new message.
  */
 export const IsFeatureEnabledRequestSchema: GenMessage<IsFeatureEnabledRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 11);
+  messageDesc(file_iam_v1_feature_flag, 14);
 
 /**
  * @generated from message iam.v1.IsFeatureEnabledResponse
@@ -305,7 +413,7 @@ export type IsFeatureEnabledResponse = Message<"iam.v1.IsFeatureEnabledResponse"
  * Use `create(IsFeatureEnabledResponseSchema)` to create a new message.
  */
 export const IsFeatureEnabledResponseSchema: GenMessage<IsFeatureEnabledResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_feature_flag, 12);
+  messageDesc(file_iam_v1_feature_flag, 15);
 
 /**
  * @generated from service iam.v1.FeatureFlagService
@@ -334,6 +442,14 @@ export const FeatureFlagService: GenService<{
     methodKind: "unary";
     input: typeof ListFeatureFlagsRequestSchema;
     output: typeof ListFeatureFlagsResponseSchema;
+  },
+  /**
+   * @generated from rpc iam.v1.FeatureFlagService.ListOrgs
+   */
+  listOrgs: {
+    methodKind: "unary";
+    input: typeof ListOrgsRequestSchema;
+    output: typeof ListOrgsResponseSchema;
   },
   /**
    * @generated from rpc iam.v1.FeatureFlagService.AddFeatureFlagOrgs

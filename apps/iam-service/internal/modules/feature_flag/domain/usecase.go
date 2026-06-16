@@ -13,5 +13,6 @@ type FeatureFlagQueryPort interface {
 	GetFeatureFlag(ctx context.Context, id string) (*FeatureFlag, error)
 	GetFeatureFlagOrgIDs(ctx context.Context, featureFlagID string) ([]string, error)
 	ListFeatureFlags(ctx context.Context, input ListFeatureFlagsInput) (*ListFeatureFlagsResult, error)
+	ListOrgs(ctx context.Context, input ListOrgsInput) (*ListOrgsResult, error)
 	IsFeatureEnabled(ctx context.Context, name string, orgID string) (bool, error)
 }

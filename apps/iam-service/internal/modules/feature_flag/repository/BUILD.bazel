@@ -20,7 +20,6 @@ go_test(
     srcs = ["postgres_test.go"],
     embed = [":repository"],
     deps = [
-        "//apps/iam-service/internal/modules/feature_flag/domain",
         "//apps/iam-service/internal/modules/feature_flag/repository/db",
         "//apps/iam-service/internal/modules/feature_flag/repository/mock",
         "//libs/go/errs",

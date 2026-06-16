@@ -42,6 +42,9 @@ const (
 	// FeatureFlagServiceListFeatureFlagsProcedure is the fully-qualified name of the
 	// FeatureFlagService's ListFeatureFlags RPC.
 	FeatureFlagServiceListFeatureFlagsProcedure = "/iam.v1.FeatureFlagService/ListFeatureFlags"
+	// FeatureFlagServiceListOrgsProcedure is the fully-qualified name of the FeatureFlagService's
+	// ListOrgs RPC.
+	FeatureFlagServiceListOrgsProcedure = "/iam.v1.FeatureFlagService/ListOrgs"
 	// FeatureFlagServiceAddFeatureFlagOrgsProcedure is the fully-qualified name of the
 	// FeatureFlagService's AddFeatureFlagOrgs RPC.
 	FeatureFlagServiceAddFeatureFlagOrgsProcedure = "/iam.v1.FeatureFlagService/AddFeatureFlagOrgs"
@@ -59,6 +62,7 @@ var (
 	featureFlagServiceUpdateFeatureFlagMethodDescriptor     = featureFlagServiceServiceDescriptor.Methods().ByName("UpdateFeatureFlag")
 	featureFlagServiceGetFeatureFlagMethodDescriptor        = featureFlagServiceServiceDescriptor.Methods().ByName("GetFeatureFlag")
 	featureFlagServiceListFeatureFlagsMethodDescriptor      = featureFlagServiceServiceDescriptor.Methods().ByName("ListFeatureFlags")
+	featureFlagServiceListOrgsMethodDescriptor              = featureFlagServiceServiceDescriptor.Methods().ByName("ListOrgs")
 	featureFlagServiceAddFeatureFlagOrgsMethodDescriptor    = featureFlagServiceServiceDescriptor.Methods().ByName("AddFeatureFlagOrgs")
 	featureFlagServiceRemoveFeatureFlagOrgsMethodDescriptor = featureFlagServiceServiceDescriptor.Methods().ByName("RemoveFeatureFlagOrgs")
 	featureFlagServiceIsFeatureEnabledMethodDescriptor      = featureFlagServiceServiceDescriptor.Methods().ByName("IsFeatureEnabled")
@@ -69,6 +73,7 @@ type FeatureFlagServiceClient interface {
 	UpdateFeatureFlag(context.Context, *connect.Request[v1.UpdateFeatureFlagRequest]) (*connect.Response[v1.UpdateFeatureFlagResponse], error)
 	GetFeatureFlag(context.Context, *connect.Request[v1.GetFeatureFlagRequest]) (*connect.Response[v1.GetFeatureFlagResponse], error)
 	ListFeatureFlags(context.Context, *connect.Request[v1.ListFeatureFlagsRequest]) (*connect.Response[v1.ListFeatureFlagsResponse], error)
+	ListOrgs(context.Context, *connect.Request[v1.ListOrgsRequest]) (*connect.Response[v1.ListOrgsResponse], error)
 	AddFeatureFlagOrgs(context.Context, *connect.Request[v1.AddFeatureFlagOrgsRequest]) (*connect.Response[v1.AddFeatureFlagOrgsResponse], error)
 	RemoveFeatureFlagOrgs(context.Context, *connect.Request[v1.RemoveFeatureFlagOrgsRequest]) (*connect.Response[v1.RemoveFeatureFlagOrgsResponse], error)
 	IsFeatureEnabled(context.Context, *connect.Request[v1.IsFeatureEnabledRequest]) (*connect.Response[v1.IsFeatureEnabledResponse], error)
@@ -102,6 +107,12 @@ func NewFeatureFlagServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(featureFlagServiceListFeatureFlagsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
+		listOrgs: connect.NewClient[v1.ListOrgsRequest, v1.ListOrgsResponse](
+			httpClient,
+			baseURL+FeatureFlagServiceListOrgsProcedure,
+			connect.WithSchema(featureFlagServiceListOrgsMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
 		addFeatureFlagOrgs: connect.NewClient[v1.AddFeatureFlagOrgsRequest, v1.AddFeatureFlagOrgsResponse](
 			httpClient,
 			baseURL+FeatureFlagServiceAddFeatureFlagOrgsProcedure,
@@ -128,6 +139,7 @@ type featureFlagServiceClient struct {
 	updateFeatureFlag     *connect.Client[v1.UpdateFeatureFlagRequest, v1.UpdateFeatureFlagResponse]
 	getFeatureFlag        *connect.Client[v1.GetFeatureFlagRequest, v1.GetFeatureFlagResponse]
 	listFeatureFlags      *connect.Client[v1.ListFeatureFlagsRequest, v1.ListFeatureFlagsResponse]
+	listOrgs              *connect.Client[v1.ListOrgsRequest, v1.ListOrgsResponse]
 	addFeatureFlagOrgs    *connect.Client[v1.AddFeatureFlagOrgsRequest, v1.AddFeatureFlagOrgsResponse]
 	removeFeatureFlagOrgs *connect.Client[v1.RemoveFeatureFlagOrgsRequest, v1.RemoveFeatureFlagOrgsResponse]
 	isFeatureEnabled      *connect.Client[v1.IsFeatureEnabledRequest, v1.IsFeatureEnabledResponse]
@@ -146,6 +158,11 @@ func (c *featureFlagServiceClient) GetFeatureFlag(ctx context.Context, req *conn
 // ListFeatureFlags calls iam.v1.FeatureFlagService.ListFeatureFlags.
 func (c *featureFlagServiceClient) ListFeatureFlags(ctx context.Context, req *connect.Request[v1.ListFeatureFlagsRequest]) (*connect.Response[v1.ListFeatureFlagsResponse], error) {
 	return c.listFeatureFlags.CallUnary(ctx, req)
+}
+
+// ListOrgs calls iam.v1.FeatureFlagService.ListOrgs.
+func (c *featureFlagServiceClient) ListOrgs(ctx context.Context, req *connect.Request[v1.ListOrgsRequest]) (*connect.Response[v1.ListOrgsResponse], error) {
+	return c.listOrgs.CallUnary(ctx, req)
 }
 
 // AddFeatureFlagOrgs calls iam.v1.FeatureFlagService.AddFeatureFlagOrgs.
@@ -168,6 +185,7 @@ type FeatureFlagServiceHandler interface {
 	UpdateFeatureFlag(context.Context, *connect.Request[v1.UpdateFeatureFlagRequest]) (*connect.Response[v1.UpdateFeatureFlagResponse], error)
 	GetFeatureFlag(context.Context, *connect.Request[v1.GetFeatureFlagRequest]) (*connect.Response[v1.GetFeatureFlagResponse], error)
 	ListFeatureFlags(context.Context, *connect.Request[v1.ListFeatureFlagsRequest]) (*connect.Response[v1.ListFeatureFlagsResponse], error)
+	ListOrgs(context.Context, *connect.Request[v1.ListOrgsRequest]) (*connect.Response[v1.ListOrgsResponse], error)
 	AddFeatureFlagOrgs(context.Context, *connect.Request[v1.AddFeatureFlagOrgsRequest]) (*connect.Response[v1.AddFeatureFlagOrgsResponse], error)
 	RemoveFeatureFlagOrgs(context.Context, *connect.Request[v1.RemoveFeatureFlagOrgsRequest]) (*connect.Response[v1.RemoveFeatureFlagOrgsResponse], error)
 	IsFeatureEnabled(context.Context, *connect.Request[v1.IsFeatureEnabledRequest]) (*connect.Response[v1.IsFeatureEnabledResponse], error)
@@ -197,6 +215,12 @@ func NewFeatureFlagServiceHandler(svc FeatureFlagServiceHandler, opts ...connect
 		connect.WithSchema(featureFlagServiceListFeatureFlagsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
+	featureFlagServiceListOrgsHandler := connect.NewUnaryHandler(
+		FeatureFlagServiceListOrgsProcedure,
+		svc.ListOrgs,
+		connect.WithSchema(featureFlagServiceListOrgsMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
 	featureFlagServiceAddFeatureFlagOrgsHandler := connect.NewUnaryHandler(
 		FeatureFlagServiceAddFeatureFlagOrgsProcedure,
 		svc.AddFeatureFlagOrgs,
@@ -223,6 +247,8 @@ func NewFeatureFlagServiceHandler(svc FeatureFlagServiceHandler, opts ...connect
 			featureFlagServiceGetFeatureFlagHandler.ServeHTTP(w, r)
 		case FeatureFlagServiceListFeatureFlagsProcedure:
 			featureFlagServiceListFeatureFlagsHandler.ServeHTTP(w, r)
+		case FeatureFlagServiceListOrgsProcedure:
+			featureFlagServiceListOrgsHandler.ServeHTTP(w, r)
 		case FeatureFlagServiceAddFeatureFlagOrgsProcedure:
 			featureFlagServiceAddFeatureFlagOrgsHandler.ServeHTTP(w, r)
 		case FeatureFlagServiceRemoveFeatureFlagOrgsProcedure:
@@ -248,6 +274,10 @@ func (UnimplementedFeatureFlagServiceHandler) GetFeatureFlag(context.Context, *c
 
 func (UnimplementedFeatureFlagServiceHandler) ListFeatureFlags(context.Context, *connect.Request[v1.ListFeatureFlagsRequest]) (*connect.Response[v1.ListFeatureFlagsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.FeatureFlagService.ListFeatureFlags is not implemented"))
+}
+
+func (UnimplementedFeatureFlagServiceHandler) ListOrgs(context.Context, *connect.Request[v1.ListOrgsRequest]) (*connect.Response[v1.ListOrgsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.FeatureFlagService.ListOrgs is not implemented"))
 }
 
 func (UnimplementedFeatureFlagServiceHandler) AddFeatureFlagOrgs(context.Context, *connect.Request[v1.AddFeatureFlagOrgsRequest]) (*connect.Response[v1.AddFeatureFlagOrgsResponse], error) {

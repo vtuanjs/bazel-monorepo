@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
@@ -13,11 +14,11 @@ import (
 )
 
 type ffRepo struct {
-	db database.DB
+	db database.Pool
 	q  ffdb.Querier
 }
 
-func NewPostgres(db database.DB) domain.FeatureFlagRepository {
+func NewPostgres(db database.Pool) domain.FeatureFlagRepository {
 	return &ffRepo{db: db, q: ffdb.New()}
 }
 
@@ -32,25 +33,24 @@ func (r *ffRepo) getDB(ctx context.Context) database.DB {
 
 func featureFlagToDomain(row ffdb.FeatureFlag) domain.FeatureFlag {
 	return domain.FeatureFlag{
-		ID:            row.ID,
-		CreatedAt:     row.CreatedAt,
-		UpdatedAt:     row.UpdatedAt,
-		DeletedAt:     row.DeletedAt,
-		Version:       int(row.Version),
-		CreatedByID:   row.CreatedByID,
-		UpdatedByID:   row.UpdatedByID,
-		Name:          row.Name,
-		Description:   row.Description,
-		Enabled:       row.Enabled,
-		OrgPercentage: row.OrgPercentage,
+		ID:          row.ID,
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+		DeletedAt:   row.DeletedAt,
+		Version:     int(row.Version),
+		CreatedByID: row.CreatedByID,
+		UpdatedByID: row.UpdatedByID,
+		Name:        row.Name,
+		Description: row.Description,
+		Enabled:     row.Enabled,
+		Inverse:     row.Inverse,
 	}
 }
 
 // ── Repository implementation ──────────────────────────────────────
 
-func (r *ffRepo) GetFeatureFlagByIDForCmd(ctx context.Context, id string) (*domain.FeatureFlag, error) {
-	db := r.getDB(ctx)
-	row, err := r.q.GetFeatureFlagByIDForCmd(ctx, db, ffdb.GetFeatureFlagByIDForCmdParams{ID: id})
+func (r *ffRepo) GetFeatureFlagByID(ctx context.Context, id string) (*domain.FeatureFlag, error) {
+	row, err := r.q.GetFeatureFlagByID(ctx, r.getDB(ctx), ffdb.GetFeatureFlagByIDParams{ID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -61,23 +61,48 @@ func (r *ffRepo) GetFeatureFlagByIDForCmd(ctx context.Context, id string) (*doma
 	return &result, nil
 }
 
-func (r *ffRepo) SaveFeatureFlag(ctx context.Context, ff *domain.FeatureFlag) (*domain.FeatureFlag, error) {
-	db := r.getDB(ctx)
-	row, err := r.q.SaveFeatureFlag(ctx, db, ffdb.SaveFeatureFlagParams{
-		ID:            ff.ID,
-		Name:          ff.Name,
-		Description:   ff.Description,
-		Enabled:       ff.Enabled,
-		OrgPercentage: ff.OrgPercentage,
-		CreatedByID:   ff.CreatedByID,
-		UpdatedByID:   ff.UpdatedByID,
-		DeletedAt:     ff.DeletedAt,
+func (r *ffRepo) RetryUpdateFeatureFlag(ctx context.Context, id string, mutateFn func(*domain.FeatureFlag) error) (*domain.FeatureFlag, error) {
+	var result *domain.FeatureFlag
+	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+		ff, err := r.GetFeatureFlagByID(txCtx, id)
+		if err != nil {
+			return err
+		}
+
+		if err := mutateFn(ff); err != nil {
+			return err // business rule failed, don't retry
+		}
+
+		updated, err := r.q.UpdateFeatureFlag(txCtx, transaction.TxFromCtx(txCtx), ffdb.UpdateFeatureFlagParams{
+			ID:          ff.ID,
+			Description: ff.Description,
+			Enabled:     ff.Enabled,
+			Inverse:     ff.Inverse,
+			UpdatedByID: ff.UpdatedByID,
+			Version:     int32(ff.Version),
+		})
+		if err != nil {
+			// UPDATE ... RETURNING yields no row when id+version don't match
+			// (sqlc emits raw ErrNoRows for non-SELECT :one), i.e. another
+			// transaction bumped the version first → retryable conflict.
+			if errors.Is(err, database.ErrNoRows) {
+				return errs.NewConflictError("FEATURE_FLAG_UPDATE_CONFLICT", "feature flag was updated by another transaction, please retry", nil)
+			}
+			return err
+		}
+
+		mapped := featureFlagToDomain(*updated)
+		result = &mapped
+		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	result := featureFlagToDomain(*row)
-	return &result, nil
+	return result, nil
+}
+
+func (r *ffRepo) ListOrgIDs(ctx context.Context, featureFlagID string) ([]string, error) {
+	return r.q.ListOrgsByFlagID(ctx, r.getDB(ctx), ffdb.ListOrgsByFlagIDParams{FeatureFlagID: featureFlagID})
 }
 
 func (r *ffRepo) AddOrgs(ctx context.Context, featureFlagID string, orgIDs []string, createdByID string) error {

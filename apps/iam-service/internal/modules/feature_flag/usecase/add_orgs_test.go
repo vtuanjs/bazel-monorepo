@@ -44,13 +44,13 @@ func TestCommand_AddFeatureFlagOrgs(t *testing.T) {
 		assert.ErrorIs(t, err, repoErr)
 	})
 
-	t.Run("return error when GetFeatureFlagByIDForCmd fails after AddOrgs", func(t *testing.T) {
+	t.Run("return error when GetFeatureFlagByID fails after AddOrgs", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		repoErr := errors.New("db error")
 		s.mockRepo.EXPECT().AddOrgs(ctx, "f1", []string{"org1"}, "actor-1").Return(nil)
-		s.mockRepo.EXPECT().GetFeatureFlagByIDForCmd(ctx, "f1").Return(nil, repoErr)
+		s.mockRepo.EXPECT().GetFeatureFlagByID(ctx, "f1").Return(nil, repoErr)
 		// act
 		_, err := s.sut.AddFeatureFlagOrgs(ctx, "f1", []string{"org1"})
 		// assert
@@ -63,7 +63,7 @@ func TestCommand_AddFeatureFlagOrgs(t *testing.T) {
 		s := newSuite(ctrl)
 		flag := &domain.FeatureFlag{ID: "f1", Name: "my-flag"}
 		s.mockRepo.EXPECT().AddOrgs(ctx, "f1", []string{"org1"}, "actor-1").Return(nil)
-		s.mockRepo.EXPECT().GetFeatureFlagByIDForCmd(ctx, "f1").Return(flag, nil)
+		s.mockRepo.EXPECT().GetFeatureFlagByID(ctx, "f1").Return(flag, nil)
 		// act
 		out, err := s.sut.AddFeatureFlagOrgs(ctx, "f1", []string{"org1"})
 		// assert

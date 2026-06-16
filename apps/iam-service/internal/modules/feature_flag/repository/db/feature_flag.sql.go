@@ -6,7 +6,6 @@ package db
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -20,6 +19,22 @@ func (q *Queries) CountFeatureFlags(ctx context.Context, db DBTX) (int64, error)
 	ctx, span := tracing.StartTracing(ctx, "Queries.CountFeatureFlags")
 	defer span.End()
 	row := db.QueryRow(ctx, countFeatureFlags)
+	var count int64
+	err := row.Scan(&count)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return count, nil
+	}
+	return count, err
+}
+
+const countOrgs = `-- name: CountOrgs :one
+SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountOrgs(ctx context.Context, db DBTX) (int64, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgs")
+	defer span.End()
+	row := db.QueryRow(ctx, countOrgs)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -83,7 +98,7 @@ SELECT
     name,
     description,
     enabled,
-    org_percentage
+    inverse
 FROM feature_flags
 WHERE id = $1
   AND deleted_at IS NULL
@@ -110,53 +125,7 @@ func (q *Queries) GetFeatureFlagByID(ctx context.Context, db DBTX, arg GetFeatur
 		&i.Name,
 		&i.Description,
 		&i.Enabled,
-		&i.OrgPercentage,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &i, err
-}
-
-const getFeatureFlagByIDForCmd = `-- name: GetFeatureFlagByIDForCmd :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    description,
-    enabled,
-    org_percentage
-FROM feature_flags
-WHERE id = $1
-LIMIT 1
-`
-
-type GetFeatureFlagByIDForCmdParams struct {
-	ID string
-}
-
-func (q *Queries) GetFeatureFlagByIDForCmd(ctx context.Context, db DBTX, arg GetFeatureFlagByIDForCmdParams) (*FeatureFlag, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetFeatureFlagByIDForCmd")
-	defer span.End()
-	row := db.QueryRow(ctx, getFeatureFlagByIDForCmd, arg.ID)
-	var i FeatureFlag
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.Version,
-		&i.CreatedByID,
-		&i.UpdatedByID,
-		&i.Name,
-		&i.Description,
-		&i.Enabled,
-		&i.OrgPercentage,
+		&i.Inverse,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -176,7 +145,7 @@ SELECT
     name,
     description,
     enabled,
-    org_percentage
+    inverse
 FROM feature_flags
 WHERE name = $1
   AND deleted_at IS NULL
@@ -203,7 +172,7 @@ func (q *Queries) GetFeatureFlagByName(ctx context.Context, db DBTX, arg GetFeat
 		&i.Name,
 		&i.Description,
 		&i.Enabled,
-		&i.OrgPercentage,
+		&i.Inverse,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -242,7 +211,7 @@ SELECT
     name,
     description,
     enabled,
-    org_percentage
+    inverse
 FROM feature_flags
 WHERE deleted_at IS NULL
 ORDER BY created_at DESC
@@ -276,7 +245,7 @@ func (q *Queries) ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeature
 			&i.Name,
 			&i.Description,
 			&i.Enabled,
-			&i.OrgPercentage,
+			&i.Inverse,
 		); err != nil {
 			return nil, err
 		}
@@ -318,17 +287,66 @@ func (q *Queries) ListOrgsByFlagID(ctx context.Context, db DBTX, arg ListOrgsByF
 	return items, nil
 }
 
-const saveFeatureFlag = `-- name: SaveFeatureFlag :one
-INSERT INTO feature_flags (id, name, description, enabled, org_percentage, created_by_id, updated_by_id, deleted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-ON CONFLICT (id) DO UPDATE
-SET description    = EXCLUDED.description,
-    enabled        = EXCLUDED.enabled,
-    org_percentage = EXCLUDED.org_percentage,
-    updated_at     = now(),
-    updated_by_id  = EXCLUDED.updated_by_id,
-    version        = feature_flags.version + 1,
-    deleted_at     = EXCLUDED.deleted_at
+const listOrgsForFeatureFlag = `-- name: ListOrgsForFeatureFlag :many
+SELECT
+    o.id,
+    o.name,
+    (ffo.org_id IS NOT NULL)::boolean AS selected
+FROM organizations o
+LEFT JOIN feature_flag_orgs ffo
+       ON ffo.org_id = o.id
+      AND ffo.feature_flag_id = $1
+WHERE o.deleted_at IS NULL
+ORDER BY o.name
+LIMIT $2 OFFSET $3
+`
+
+type ListOrgsForFeatureFlagParams struct {
+	FeatureFlagID string
+	Limit         int32
+	Offset        int32
+}
+
+type ListOrgsForFeatureFlagRow struct {
+	ID       string
+	Name     string
+	Selected bool
+}
+
+// Paginated list of organizations for the flag-admin picker. `selected` marks
+// orgs already linked to the given feature flag in feature_flag_orgs.
+func (q *Queries) ListOrgsForFeatureFlag(ctx context.Context, db DBTX, arg ListOrgsForFeatureFlagParams) ([]ListOrgsForFeatureFlagRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgsForFeatureFlag")
+	defer span.End()
+	rows, err := db.Query(ctx, listOrgsForFeatureFlag, arg.FeatureFlagID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOrgsForFeatureFlagRow
+	for rows.Next() {
+		var i ListOrgsForFeatureFlagRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.Selected); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateFeatureFlag = `-- name: UpdateFeatureFlag :one
+UPDATE feature_flags
+SET description   = $2,
+    enabled       = $3,
+    inverse       = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    version       = version + 1
+WHERE id = $1
+  AND version = $6
 RETURNING
     id,
     created_at,
@@ -340,32 +358,31 @@ RETURNING
     name,
     description,
     enabled,
-    org_percentage
+    inverse
 `
 
-type SaveFeatureFlagParams struct {
-	ID            string
-	Name          string
-	Description   *string
-	Enabled       bool
-	OrgPercentage int16
-	CreatedByID   *string
-	UpdatedByID   *string
-	DeletedAt     *time.Time
+type UpdateFeatureFlagParams struct {
+	ID          string
+	Description *string
+	Enabled     bool
+	Inverse     bool
+	UpdatedByID *string
+	Version     int32
 }
 
-func (q *Queries) SaveFeatureFlag(ctx context.Context, db DBTX, arg SaveFeatureFlagParams) (*FeatureFlag, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SaveFeatureFlag")
+// Optimistic-lock compare-and-swap: only updates when the caller's expected
+// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+// which the repo translates into a conflict error to retry.
+func (q *Queries) UpdateFeatureFlag(ctx context.Context, db DBTX, arg UpdateFeatureFlagParams) (*FeatureFlag, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateFeatureFlag")
 	defer span.End()
-	row := db.QueryRow(ctx, saveFeatureFlag,
+	row := db.QueryRow(ctx, updateFeatureFlag,
 		arg.ID,
-		arg.Name,
 		arg.Description,
 		arg.Enabled,
-		arg.OrgPercentage,
-		arg.CreatedByID,
+		arg.Inverse,
 		arg.UpdatedByID,
-		arg.DeletedAt,
+		arg.Version,
 	)
 	var i FeatureFlag
 	err := row.Scan(
@@ -379,7 +396,7 @@ func (q *Queries) SaveFeatureFlag(ctx context.Context, db DBTX, arg SaveFeatureF
 		&i.Name,
 		&i.Description,
 		&i.Enabled,
-		&i.OrgPercentage,
+		&i.Inverse,
 	)
 	return &i, err
 }

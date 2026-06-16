@@ -197,6 +197,54 @@ func TestFFHandler_ListFeatureFlags(t *testing.T) {
 	})
 }
 
+func TestFFHandler_ListOrgs(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	type testSuite struct {
+		sut     *Handler
+		mockCmd *mock_ff_domain.MockFeatureFlagCommandPort
+		mockQry *mock_ff_domain.MockFeatureFlagQueryPort
+	}
+	newSuite := func(ctrl *gomock.Controller) *testSuite {
+		cmd := mock_ff_domain.NewMockFeatureFlagCommandPort(ctrl)
+		qry := mock_ff_domain.NewMockFeatureFlagQueryPort(ctrl)
+		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
+	}
+
+	t.Run("return error when ListOrgs fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		s.mockQry.EXPECT().ListOrgs(ctx, gomock.Any()).Return(nil, errors.New("db error"))
+		// act
+		resp, err := s.sut.ListOrgs(ctx, connect.NewRequest(&iamv1.ListOrgsRequest{FeatureFlagId: "ff-1"}))
+		// assert
+		assert.Nil(t, resp)
+		assert.Error(t, err)
+	})
+
+	t.Run("return orgs on success", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		result := &domain.ListOrgsResult{
+			Items: []domain.OrgOption{
+				{ID: "org-1", Name: "Alpha", Selected: true},
+				{ID: "org-2", Name: "Beta", Selected: false},
+			},
+			Total: 2,
+		}
+		s.mockQry.EXPECT().ListOrgs(ctx, gomock.Any()).Return(result, nil)
+		// act
+		resp, err := s.sut.ListOrgs(ctx, connect.NewRequest(&iamv1.ListOrgsRequest{FeatureFlagId: "ff-1"}))
+		// assert
+		assert.NoError(t, err)
+		assert.Len(t, resp.Msg.Orgs, 2)
+		assert.Equal(t, "org-1", resp.Msg.Orgs[0].Id)
+		assert.True(t, resp.Msg.Orgs[0].Selected)
+	})
+}
+
 func TestFFHandler_AddFeatureFlagOrgs(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)

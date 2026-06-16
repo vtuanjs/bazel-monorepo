@@ -169,3 +169,18 @@ func (mr *MockFeatureFlagQueryPortMockRecorder) ListFeatureFlags(ctx, input any)
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListFeatureFlags", reflect.TypeOf((*MockFeatureFlagQueryPort)(nil).ListFeatureFlags), ctx, input)
 }
+
+// ListOrgs mocks base method.
+func (m *MockFeatureFlagQueryPort) ListOrgs(ctx context.Context, input domain.ListOrgsInput) (*domain.ListOrgsResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgs", ctx, input)
+	ret0, _ := ret[0].(*domain.ListOrgsResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgs indicates an expected call of ListOrgs.
+func (mr *MockFeatureFlagQueryPortMockRecorder) ListOrgs(ctx, input any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgs", reflect.TypeOf((*MockFeatureFlagQueryPort)(nil).ListOrgs), ctx, input)
+}

@@ -160,8 +160,7 @@ CREATE TABLE public.feature_flags (
     name text NOT NULL,
     description text,
     enabled boolean DEFAULT false NOT NULL,
-    org_percentage smallint DEFAULT 0 NOT NULL,
-    CONSTRAINT feature_flags_org_percentage_check CHECK (((org_percentage >= 0) AND (org_percentage <= 100)))
+    inverse boolean DEFAULT true NOT NULL
 );
 
 

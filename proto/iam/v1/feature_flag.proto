@@ -12,28 +12,55 @@ message FeatureFlagMessage {
   string          name           = 2;
   string          description    = 3;
   bool            enabled        = 4;
-  int32           org_percentage = 5;
+  int32           org_percentage = 5 [deprecated = true];  // no longer evaluated; kept for wire compat
   repeated string org_ids        = 6;
   google.protobuf.Timestamp created_at     = 7;
   google.protobuf.Timestamp updated_at     = 8;
+  // When true the org_ids list is a denylist (orgs in it are disabled and
+  // everyone else is enabled); when false it is an allowlist. Defaults to true.
+  bool            inverse        = 9;
 }
 
 service FeatureFlagService {
   rpc UpdateFeatureFlag(UpdateFeatureFlagRequest)         returns (UpdateFeatureFlagResponse) {}
   rpc GetFeatureFlag(GetFeatureFlagRequest)               returns (GetFeatureFlagResponse) {}
   rpc ListFeatureFlags(ListFeatureFlagsRequest)           returns (ListFeatureFlagsResponse) {}
+  rpc ListOrgs(ListOrgsRequest)                           returns (ListOrgsResponse) {}
   rpc AddFeatureFlagOrgs(AddFeatureFlagOrgsRequest)       returns (AddFeatureFlagOrgsResponse) {}
   rpc RemoveFeatureFlagOrgs(RemoveFeatureFlagOrgsRequest) returns (RemoveFeatureFlagOrgsResponse) {}
   rpc IsFeatureEnabled(IsFeatureEnabledRequest)           returns (IsFeatureEnabledResponse) {}
 }
 
 message UpdateFeatureFlagRequest {
-  string id             = 1;
-  string description    = 2;
-  bool   enabled        = 3;
-  int32  org_percentage = 4;
+  string          id             = 1;
+  string          description    = 2;
+  bool            enabled        = 3;
+  int32           org_percentage = 4 [deprecated = true];  // no longer evaluated; kept for wire compat
+  // Desired allow/deny org membership. The server diffs this against the
+  // current feature_flag_orgs and adds/removes rows so they match the list.
+  repeated string org_ids        = 5;
+  bool            inverse        = 6;
 }
 message UpdateFeatureFlagResponse { FeatureFlagMessage feature_flag = 1; }
+
+// ListOrgs returns organizations (id + name) for the feature-flag admin UI to
+// pick from, paginated for lazy loading. Each row carries `selected`: whether
+// the org is currently in the flag's org list. `percentage` is accepted for
+// forward compatibility but is not used server-side (client-side filtering).
+message ListOrgsRequest {
+  string                      feature_flag_id = 1;
+  int32                       percentage      = 2;
+  shared.v1.PaginationRequest pagination      = 3;
+}
+message ListOrgsResponse {
+  repeated FeatureFlagOrgOption orgs       = 1;
+  shared.v1.PaginationResponse  pagination = 2;
+}
+message FeatureFlagOrgOption {
+  string id       = 1;
+  string name     = 2;
+  bool   selected = 3;
+}
 
 message GetFeatureFlagRequest { string id = 1; }
 message GetFeatureFlagResponse { FeatureFlagMessage feature_flag = 1; }

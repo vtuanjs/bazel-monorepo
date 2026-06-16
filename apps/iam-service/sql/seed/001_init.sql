@@ -81,21 +81,23 @@ ON CONFLICT (user_id, org_id) DO NOTHING;
 -- ============================================================
 -- Feature Flags
 -- ============================================================
-INSERT INTO feature_flags (id, name, description, enabled, org_percentage, created_by_id, created_at)
-SELECT f.id, f.name, f.description, f.enabled, f.org_pct, admin.id, now() + (random() * interval '500 milliseconds')
+-- `inverse=false` → org_ids is an allowlist (only listed orgs enabled);
+-- `inverse=true`  → org_ids is a denylist (listed orgs disabled, everyone else enabled).
+INSERT INTO feature_flags (id, name, description, enabled, inverse, created_by_id, created_at)
+SELECT f.id, f.name, f.description, f.enabled, f.inverse, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
     -- Adds a random offset between 0 and 500 milliseconds to the current time
-    ('ff-dark-mode',       'DARK_MODE',        'Dark Mode UI theme',                   true,  100),
-    ('ff-new-dashboard',   'NEW_DASHBOARD',    'Redesigned dashboard layout',           true,   75),
-    ('ff-advanced-search', 'ADVANCED_SEARCH',  'Advanced search with filters',          true,   50),
-    ('ff-two-factor-auth', 'TWO_FACTOR_AUTH',  'Two-factor authentication support',     true,  100),
-    ('ff-api-v2',          'API_V2',           'API version 2 endpoints',               false,   0),
-    ('ff-bulk-ops',        'BULK_OPERATIONS',  'Bulk create/update/delete operations',  false,  25),
-    ('ff-analytics',       'ANALYTICS',        'Advanced analytics dashboard',          true,   60),
-    ('ff-notifications',   'NOTIFICATIONS',    'Push notification support',             true,   80),
-    ('ff-export',          'EXPORT',           'Data export to CSV/Excel',              true,  100),
-    ('ff-audit-log',       'AUDIT_LOG',        'Detailed audit logging',                false,  10)
-) AS f(id, name, description, enabled, org_pct)
+    ('ff-dark-mode',       'DARK_MODE',        'Dark Mode UI theme',                   true,  false),
+    ('ff-new-dashboard',   'NEW_DASHBOARD',    'Redesigned dashboard layout',           true,  false),
+    ('ff-advanced-search', 'ADVANCED_SEARCH',  'Advanced search with filters',          true,  false),
+    ('ff-two-factor-auth', 'TWO_FACTOR_AUTH',  'Two-factor authentication support',     true,  false),
+    ('ff-api-v2',          'API_V2',           'API version 2 endpoints',               false, true),
+    ('ff-bulk-ops',        'BULK_OPERATIONS',  'Bulk create/update/delete operations',  false, true),
+    ('ff-analytics',       'ANALYTICS',        'Advanced analytics dashboard',          true,  true),
+    ('ff-notifications',   'NOTIFICATIONS',    'Push notification support',             true,  false),
+    ('ff-export',          'EXPORT',           'Data export to CSV/Excel',              true,  false),
+    ('ff-audit-log',       'AUDIT_LOG',        'Detailed audit logging',                false, true)
+) AS f(id, name, description, enabled, inverse)
 CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
 ON CONFLICT DO NOTHING;
 

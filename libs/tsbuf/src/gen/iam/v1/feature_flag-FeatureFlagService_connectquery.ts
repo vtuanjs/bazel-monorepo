@@ -20,6 +20,11 @@ export const getFeatureFlag = FeatureFlagService.method.getFeatureFlag;
 export const listFeatureFlags = FeatureFlagService.method.listFeatureFlags;
 
 /**
+ * @generated from rpc iam.v1.FeatureFlagService.ListOrgs
+ */
+export const listOrgs = FeatureFlagService.method.listOrgs;
+
+/**
  * @generated from rpc iam.v1.FeatureFlagService.AddFeatureFlagOrgs
  */
 export const addFeatureFlagOrgs = FeatureFlagService.method.addFeatureFlagOrgs;

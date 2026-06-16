@@ -11,19 +11,12 @@ import (
 )
 
 type command struct {
-	db   database.DB
+	db   database.Pool
 	repo domain.FeatureFlagRepository
 }
 
-func NewCommand(db database.DB, repo domain.FeatureFlagRepository) *command {
+func NewCommand(db database.Pool, repo domain.FeatureFlagRepository) *command {
 	return &command{db: db, repo: repo}
-}
-
-func (c *command) getDB(ctx context.Context) database.DB {
-	if tx := transaction.TxFromCtx(ctx); tx != nil {
-		return tx
-	}
-	return c.db
 }
 
 type query struct {

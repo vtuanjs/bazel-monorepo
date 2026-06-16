@@ -29,18 +29,26 @@ func NewHandler(cmd domain.FeatureFlagCommandPort, qry domain.FeatureFlagQueryPo
 
 func toFeatureFlagMsg(f *domain.FeatureFlag, orgIDs []string) *iamv1.FeatureFlagMessage {
 	msg := &iamv1.FeatureFlagMessage{
-		Id:            f.ID,
-		Name:          f.Name,
-		Enabled:       f.Enabled,
-		OrgPercentage: int32(f.OrgPercentage),
-		OrgIds:        orgIDs,
-		CreatedAt:     timestamppb.New(f.CreatedAt),
-		UpdatedAt:     val.TimeProto(f.UpdatedAt),
+		Id:        f.ID,
+		Name:      f.Name,
+		Enabled:   f.Enabled,
+		Inverse:   f.Inverse,
+		OrgIds:    orgIDs,
+		CreatedAt: timestamppb.New(f.CreatedAt),
+		UpdatedAt: val.TimeProto(f.UpdatedAt),
 	}
 	if f.Description != nil {
 		msg.Description = *f.Description
 	}
 	return msg
+}
+
+func toOrgOptionMsg(o domain.OrgOption) *iamv1.FeatureFlagOrgOption {
+	return &iamv1.FeatureFlagOrgOption{
+		Id:       o.ID,
+		Name:     o.Name,
+		Selected: o.Selected,
+	}
 }
 
 // ── RPCs ───────────────────────────────────────────────────────────
@@ -50,10 +58,11 @@ func (h *Handler) UpdateFeatureFlag(
 	req *connect.Request[iamv1.UpdateFeatureFlagRequest],
 ) (*connect.Response[iamv1.UpdateFeatureFlagResponse], error) {
 	flag, err := h.cmd.UpdateFeatureFlag(ctx, domain.UpdateFeatureFlagInput{
-		ID:            req.Msg.Id,
-		Description:   req.Msg.Description,
-		Enabled:       req.Msg.Enabled,
-		OrgPercentage: req.Msg.OrgPercentage,
+		ID:          req.Msg.Id,
+		Description: req.Msg.Description,
+		Enabled:     req.Msg.Enabled,
+		Inverse:     req.Msg.Inverse,
+		OrgIDs:      req.Msg.OrgIds,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -103,6 +112,29 @@ func (h *Handler) ListFeatureFlags(
 	return api.ResOK(&iamv1.ListFeatureFlagsResponse{
 		FeatureFlags: msgs,
 		Pagination:   api.PaginationResponse(result.Total, skip, limit, offset),
+	})
+}
+
+func (h *Handler) ListOrgs(
+	ctx context.Context,
+	req *connect.Request[iamv1.ListOrgsRequest],
+) (*connect.Response[iamv1.ListOrgsResponse], error) {
+	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	result, err := h.qry.ListOrgs(ctx, domain.ListOrgsInput{
+		FeatureFlagID: req.Msg.FeatureFlagId,
+		Skip:          skip,
+		Limit:         limit,
+	})
+	if err != nil {
+		return nil, api.NewRPCError(err)
+	}
+	orgs := make([]*iamv1.FeatureFlagOrgOption, len(result.Items))
+	for i := range result.Items {
+		orgs[i] = toOrgOptionMsg(result.Items[i])
+	}
+	return api.ResOK(&iamv1.ListOrgsResponse{
+		Orgs:       orgs,
+		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
 	})
 }
 

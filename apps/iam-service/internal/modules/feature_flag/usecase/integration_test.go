@@ -44,15 +44,15 @@ func (s *FeatureFlagSuite) SetupTest() {
 
 	s.flagID = "ff-integ-test-1"
 	_, err = s.Tx.Exec(s.Ctx,
-		`INSERT INTO feature_flags (id, name, enabled, org_percentage) VALUES ($1, $2, false, 0)`,
+		`INSERT INTO feature_flags (id, name, enabled, inverse) VALUES ($1, $2, false, false)`,
 		s.flagID, "integ-test-flag",
 	)
 	s.Require().NoError(err)
 
-	// A second flag (enabled=true, percentage=0, no orgs) used to exercise the
-	// IsFeatureEnabled default-false branch (enabled but no allowlist + percentage=0).
+	// A second flag (enabled=true, allowlist mode, no orgs) exercises the
+	// IsFeatureEnabled false branch (enabled allowlist with nothing listed).
 	_, err = s.Tx.Exec(s.Ctx,
-		`INSERT INTO feature_flags (id, name, enabled, org_percentage) VALUES ('ff-integ-test-2', 'integ-test-flag-enabled', true, 0)`,
+		`INSERT INTO feature_flags (id, name, enabled, inverse) VALUES ('ff-integ-test-2', 'integ-test-flag-enabled', true, false)`,
 	)
 	s.Require().NoError(err)
 
@@ -83,10 +83,11 @@ func (s *FeatureFlagSuite) orgIDsFor(ffID string) []string {
 
 func (s *FeatureFlagSuite) TestUpdateFeatureFlag_Success() {
 	in := domain.UpdateFeatureFlagInput{
-		ID:            s.flagID,
-		Description:   "updated description",
-		Enabled:       true,
-		OrgPercentage: 50,
+		ID:          s.flagID,
+		Description: "updated description",
+		Enabled:     true,
+		Inverse:     true,
+		OrgIDs:      []string{"org-alpha", "org-beta"},
 	}
 
 	out, err := s.cmd.UpdateFeatureFlag(s.Ctx, in)
@@ -94,25 +95,47 @@ func (s *FeatureFlagSuite) TestUpdateFeatureFlag_Success() {
 	s.NoError(err)
 	s.Equal(s.flagID, out.ID)
 	s.True(out.Enabled)
-	s.Equal(int16(50), out.OrgPercentage)
+	s.True(out.Inverse)
 
 	// Verify the row was actually persisted — read columns straight from the
 	// table (via s.Tx) rather than through the query usecase under test.
 	var (
 		enabled     bool
-		orgPct      int16
+		inverse     bool
 		description *string
 		updatedBy   *string
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT enabled, org_percentage, description, updated_by_id FROM feature_flags WHERE id = $1`, s.flagID,
-	).Scan(&enabled, &orgPct, &description, &updatedBy))
+		`SELECT enabled, inverse, description, updated_by_id FROM feature_flags WHERE id = $1`, s.flagID,
+	).Scan(&enabled, &inverse, &description, &updatedBy))
 	s.True(enabled)
-	s.Equal(int16(50), orgPct)
+	s.True(inverse)
 	s.Require().NotNil(description)
 	s.Equal("updated description", *description)
 	s.Require().NotNil(updatedBy)
 	s.Equal("actor-id", *updatedBy)
+
+	// The org list was synced to match input.OrgIDs.
+	s.ElementsMatch([]string{"org-alpha", "org-beta"}, s.orgIDsFor(s.flagID))
+}
+
+// TestUpdateFeatureFlag_SyncsOrgs verifies the org list is reconciled to exactly
+// the requested set across successive updates (adds new, removes dropped).
+func (s *FeatureFlagSuite) TestUpdateFeatureFlag_SyncsOrgs() {
+	_, err := s.cmd.UpdateFeatureFlag(s.Ctx, domain.UpdateFeatureFlagInput{
+		ID:     s.flagID,
+		OrgIDs: []string{"org-alpha", "org-beta"},
+	})
+	s.Require().NoError(err)
+	s.Require().ElementsMatch([]string{"org-alpha", "org-beta"}, s.orgIDsFor(s.flagID))
+
+	// Second update drops org-alpha and adds org-gamma.
+	_, err = s.cmd.UpdateFeatureFlag(s.Ctx, domain.UpdateFeatureFlagInput{
+		ID:     s.flagID,
+		OrgIDs: []string{"org-beta", "org-gamma"},
+	})
+	s.Require().NoError(err)
+	s.ElementsMatch([]string{"org-beta", "org-gamma"}, s.orgIDsFor(s.flagID))
 }
 
 func (s *FeatureFlagSuite) TestUpdateFeatureFlag_NotFound() {
@@ -131,10 +154,10 @@ func (s *FeatureFlagSuite) TestUpdateFeatureFlag_NotFound() {
 func (s *FeatureFlagSuite) TestGetFeatureFlag_ReturnsUpdatedFlag() {
 	// arrange — update the seeded flag through the command path (into the per-test tx)
 	_, err := s.cmd.UpdateFeatureFlag(s.Ctx, domain.UpdateFeatureFlagInput{
-		ID:            s.flagID,
-		Description:   "read-after-write",
-		Enabled:       true,
-		OrgPercentage: 25,
+		ID:          s.flagID,
+		Description: "read-after-write",
+		Enabled:     true,
+		Inverse:     true,
 	})
 	s.Require().NoError(err)
 
@@ -145,7 +168,7 @@ func (s *FeatureFlagSuite) TestGetFeatureFlag_ReturnsUpdatedFlag() {
 	s.NoError(err)
 	s.Equal(s.flagID, out.ID)
 	s.True(out.Enabled)
-	s.Equal(int16(25), out.OrgPercentage)
+	s.True(out.Inverse)
 }
 
 func (s *FeatureFlagSuite) TestGetFeatureFlag_NotFound() {
@@ -247,26 +270,40 @@ func (s *FeatureFlagSuite) TestIsFeatureEnabled_FlagDisabled() {
 	s.False(enabled)
 }
 
-func (s *FeatureFlagSuite) TestIsFeatureEnabled_OrgInAllowlist() {
-	// Seed: ff-dark-mode (enabled=true) has org-alpha in feature_flag_orgs.
+func (s *FeatureFlagSuite) TestIsFeatureEnabled_AllowlistOrgListed() {
+	// Seed: ff-dark-mode (enabled=true, inverse=false) has org-alpha listed → enabled.
 	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "DARK_MODE", "org-alpha")
 
 	s.NoError(err)
 	s.True(enabled)
 }
 
-func (s *FeatureFlagSuite) TestIsFeatureEnabled_PercentageRollout() {
-	// ff-dark-mode: enabled=true, org_percentage=100. org-gamma is not in the allowlist
-	// but a 100% rollout guarantees true for any org via the hash check.
+func (s *FeatureFlagSuite) TestIsFeatureEnabled_AllowlistOrgNotListed() {
+	// ff-dark-mode (inverse=false): org-gamma is not in the allowlist → disabled.
 	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "DARK_MODE", "org-gamma")
+
+	s.NoError(err)
+	s.False(enabled)
+}
+
+func (s *FeatureFlagSuite) TestIsFeatureEnabled_DenylistOrgListed() {
+	// Seed: ff-analytics (enabled=true, inverse=true) has org-delta listed → disabled.
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "ANALYTICS", "org-delta")
+
+	s.NoError(err)
+	s.False(enabled)
+}
+
+func (s *FeatureFlagSuite) TestIsFeatureEnabled_DenylistOrgNotListed() {
+	// ff-analytics (inverse=true): org-alpha is not denied → enabled.
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "ANALYTICS", "org-alpha")
 
 	s.NoError(err)
 	s.True(enabled)
 }
 
-func (s *FeatureFlagSuite) TestIsFeatureEnabled_DefaultFalseWhenPercentageZero() {
-	// ff-integ-test-2 (name: integ-test-flag-enabled): enabled=true, org_percentage=0, no allowlist orgs.
-	// Falls through all checks to the default false return.
+func (s *FeatureFlagSuite) TestIsFeatureEnabled_EmptyAllowlist() {
+	// ff-integ-test-2: enabled=true, inverse=false, no orgs listed → disabled.
 	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-test-flag-enabled", "org-alpha")
 
 	s.NoError(err)

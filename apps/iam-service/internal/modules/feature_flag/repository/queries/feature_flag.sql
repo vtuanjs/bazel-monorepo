@@ -10,27 +10,10 @@ SELECT
     name,
     description,
     enabled,
-    org_percentage
+    inverse
 FROM feature_flags
 WHERE id = $1
   AND deleted_at IS NULL
-LIMIT 1;
-
--- name: GetFeatureFlagByIDForCmd :one
-SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    name,
-    description,
-    enabled,
-    org_percentage
-FROM feature_flags
-WHERE id = $1
 LIMIT 1;
 
 -- name: GetFeatureFlagByName :one
@@ -45,23 +28,25 @@ SELECT
     name,
     description,
     enabled,
-    org_percentage
+    inverse
 FROM feature_flags
 WHERE name = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
--- name: SaveFeatureFlag :one
-INSERT INTO feature_flags (id, name, description, enabled, org_percentage, created_by_id, updated_by_id, deleted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-ON CONFLICT (id) DO UPDATE
-SET description    = EXCLUDED.description,
-    enabled        = EXCLUDED.enabled,
-    org_percentage = EXCLUDED.org_percentage,
-    updated_at     = now(),
-    updated_by_id  = EXCLUDED.updated_by_id,
-    version        = feature_flags.version + 1,
-    deleted_at     = EXCLUDED.deleted_at
+-- name: UpdateFeatureFlag :one
+-- Optimistic-lock compare-and-swap: only updates when the caller's expected
+-- version still matches. A version mismatch updates zero rows (raw ErrNoRows),
+-- which the repo translates into a conflict error to retry.
+UPDATE feature_flags
+SET description   = $2,
+    enabled       = $3,
+    inverse       = $4,
+    updated_at    = now(),
+    updated_by_id = $5,
+    version       = version + 1
+WHERE id = $1
+  AND version = $6
 RETURNING
     id,
     created_at,
@@ -73,7 +58,7 @@ RETURNING
     name,
     description,
     enabled,
-    org_percentage;
+    inverse;
 
 -- name: ListFeatureFlags :many
 SELECT
@@ -87,7 +72,7 @@ SELECT
     name,
     description,
     enabled,
-    org_percentage
+    inverse
 FROM feature_flags
 WHERE deleted_at IS NULL
 ORDER BY created_at DESC
@@ -115,3 +100,21 @@ SELECT EXISTS(
     WHERE feature_flag_id = $1
       AND org_id = $2
 );
+
+-- name: ListOrgsForFeatureFlag :many
+-- Paginated list of organizations for the flag-admin picker. `selected` marks
+-- orgs already linked to the given feature flag in feature_flag_orgs.
+SELECT
+    o.id,
+    o.name,
+    (ffo.org_id IS NOT NULL)::boolean AS selected
+FROM organizations o
+LEFT JOIN feature_flag_orgs ffo
+       ON ffo.org_id = o.id
+      AND ffo.feature_flag_id = $1
+WHERE o.deleted_at IS NULL
+ORDER BY o.name
+LIMIT $2 OFFSET $3;
+
+-- name: CountOrgs :one
+SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL;
