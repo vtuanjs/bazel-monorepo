@@ -6,9 +6,10 @@ import type { TableProps } from "antd";
 import type { ConfigKeyMessage } from "@vtuanjsorg/api-client";
 
 import { Link } from "@/navigation";
+import type { AppTranslations } from "@/lib/i18n-types";
 
 interface BuildColumnsArgs {
-  t(key: string): string;
+  t: AppTranslations;
 }
 
 export function buildConfigColumns({

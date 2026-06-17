@@ -8,10 +8,10 @@ import type { UserMessage } from "@vtuanjsorg/api-client";
 import { ConfirmButton, StatusTag } from "@vtuanjsorg/ui";
 
 import { formatTimestamp } from "@/utils/format";
+import type { AppTranslations } from "@/lib/i18n-types";
 
 interface BuildColumnsArgs {
-  // Method-signature form so a narrower-keyed next-intl translator is assignable.
-  t(key: string): string;
+  t: AppTranslations;
   actionPending: boolean;
   onActivate: (id: string) => void;
   onBlock: (id: string) => void;

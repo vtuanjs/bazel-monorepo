@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Form, Input, Modal, Switch, Typography } from "antd";
 import type { FeatureFlagMessage } from "@vtuanjsorg/api-client";
 
+import type { AppTranslations } from "@/lib/i18n-types";
 import { OrgPicker } from "./OrgPicker";
 
 export interface EditFlagFormValues {
@@ -19,8 +20,7 @@ interface EditFlagModalProps {
   confirmLoading: boolean;
   onSave: (values: EditFlagFormValues) => void;
   onCancel: () => void;
-  // Method-signature form so a narrower-keyed next-intl translator is assignable.
-  t(key: string): string;
+  t: AppTranslations;
 }
 
 export function EditFlagModal({

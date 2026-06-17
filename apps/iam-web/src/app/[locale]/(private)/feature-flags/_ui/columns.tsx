@@ -5,9 +5,10 @@ import { Button, Switch, Tag, Typography } from "antd";
 import type { TableProps } from "antd";
 import type { FeatureFlagMessage } from "@vtuanjsorg/api-client";
 
+import type { AppTranslations } from "@/lib/i18n-types";
+
 interface BuildColumnsArgs {
-  // Method-signature form so a narrower-keyed next-intl translator is assignable.
-  t(key: string): string;
+  t: AppTranslations;
   onEdit: (flag: FeatureFlagMessage) => void;
 }
 
