@@ -9,7 +9,6 @@ import {
   Skeleton,
   Space,
   Table,
-  Tag,
   Typography,
 } from "antd";
 import type { TableProps } from "antd";
@@ -108,9 +107,6 @@ export default function ConfigDetailPage({ params }: ConfigDetailPageProps) {
             </Descriptions.Item>
             <Descriptions.Item label={t("OrgConfigs.Description")}>
               {config.description || "-"}
-            </Descriptions.Item>
-            <Descriptions.Item label={t("OrgConfigs.ValueType")}>
-              <Tag>{config.valueType}</Tag>
             </Descriptions.Item>
             <Descriptions.Item label={t("OrgConfigs.TotalOrgs")}>
               {config.totalOrgConfigs}

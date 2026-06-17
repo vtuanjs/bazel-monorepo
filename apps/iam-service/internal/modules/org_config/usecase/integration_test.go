@@ -55,7 +55,7 @@ func (s *OrgConfigSuite) SetupTest() {
 
 	s.configKey = "integ-theme"
 	_, err = s.Tx.Exec(s.Ctx,
-		`INSERT INTO config_keys (id, name, value_type) VALUES ($1, $2, 'string')`,
+		`INSERT INTO config_keys (id, name) VALUES ($1, $2)`,
 		"cfg-key-integ-1", s.configKey,
 	)
 	s.Require().NoError(err)

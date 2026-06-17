@@ -40,7 +40,6 @@ type ConfigKeySummary struct {
 	ID              string
 	Name            string
 	Description     *string
-	ValueType       string
 	TotalOrgConfigs int32
 }
 

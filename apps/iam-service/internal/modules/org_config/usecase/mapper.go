@@ -50,7 +50,6 @@ func configKeySummaryFromListRow(row ocdb.ListConfigKeysRow) domain.ConfigKeySum
 		ID:              row.ID,
 		Name:            row.Name,
 		Description:     row.Description,
-		ValueType:       row.ValueType,
 		TotalOrgConfigs: row.TotalOrgConfigs,
 	}
 }
@@ -60,7 +59,6 @@ func configKeySummaryFromGetRow(row ocdb.GetConfigKeyByNameWithCountRow) domain.
 		ID:              row.ID,
 		Name:            row.Name,
 		Description:     row.Description,
-		ValueType:       row.ValueType,
 		TotalOrgConfigs: row.TotalOrgConfigs,
 	}
 }

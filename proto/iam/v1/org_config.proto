@@ -73,7 +73,7 @@ message ConfigKeyMessage {
   string id              = 1;
   string name            = 2;
   optional string description = 3;
-  string value_type      = 4;
+  string value_type      = 4 [deprecated = true];
   int32 total_org_configs = 5;
 }
 

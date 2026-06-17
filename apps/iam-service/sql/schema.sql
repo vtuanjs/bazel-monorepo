@@ -111,8 +111,7 @@ CREATE TABLE public.config_keys (
     created_by_id text,
     updated_by_id text,
     name text NOT NULL,
-    description text,
-    value_type text DEFAULT 'string'::text NOT NULL
+    description text
 );
 
 

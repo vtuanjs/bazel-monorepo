@@ -674,12 +674,13 @@ func (x *ListAllOrgConfigsResponse) GetPagination() *v1.PaginationResponse {
 }
 
 type ConfigKeyMessage struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Description     *string                `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	ValueType       string                 `protobuf:"bytes,4,opt,name=value_type,json=valueType,proto3" json:"value_type,omitempty"`
-	TotalOrgConfigs int32                  `protobuf:"varint,5,opt,name=total_org_configs,json=totalOrgConfigs,proto3" json:"total_org_configs,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description *string                `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/org_config.proto.
+	ValueType       string `protobuf:"bytes,4,opt,name=value_type,json=valueType,proto3" json:"value_type,omitempty"`
+	TotalOrgConfigs int32  `protobuf:"varint,5,opt,name=total_org_configs,json=totalOrgConfigs,proto3" json:"total_org_configs,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -735,6 +736,7 @@ func (x *ConfigKeyMessage) GetDescription() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/org_config.proto.
 func (x *ConfigKeyMessage) GetValueType() string {
 	if x != nil {
 		return x.ValueType
@@ -988,13 +990,13 @@ const file_iam_v1_org_config_proto_rawDesc = "" +
 	"\aconfigs\x18\x01 \x03(\v2\x16.iam.v1.OrgConfigEntryR\aconfigs\x12=\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
-	"pagination\"\xb8\x01\n" +
+	"pagination\"\xbc\x01\n" +
 	"\x10ConfigKeyMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
-	"\vdescription\x18\x03 \x01(\tH\x00R\vdescription\x88\x01\x01\x12\x1d\n" +
+	"\vdescription\x18\x03 \x01(\tH\x00R\vdescription\x88\x01\x01\x12!\n" +
 	"\n" +
-	"value_type\x18\x04 \x01(\tR\tvalueType\x12*\n" +
+	"value_type\x18\x04 \x01(\tB\x02\x18\x01R\tvalueType\x12*\n" +
 	"\x11total_org_configs\x18\x05 \x01(\x05R\x0ftotalOrgConfigsB\x0e\n" +
 	"\f_description\"R\n" +
 	"\x12ListConfigsRequest\x12<\n" +

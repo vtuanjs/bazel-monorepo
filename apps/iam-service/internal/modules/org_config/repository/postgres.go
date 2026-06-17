@@ -36,7 +36,6 @@ func toConfigKeyDomain(row ocdb.GetConfigKeyByNameRow) domain.ConfigKey {
 		ID:          row.ID,
 		Name:        row.Name,
 		Description: row.Description,
-		ValueType:   row.ValueType,
 	}
 }
 

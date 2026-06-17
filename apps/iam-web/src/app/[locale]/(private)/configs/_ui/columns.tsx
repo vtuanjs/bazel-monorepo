@@ -1,7 +1,7 @@
 "use client";
 
 import { EyeOutlined } from "@ant-design/icons";
-import { Button, Tag, Typography } from "antd";
+import { Button, Typography } from "antd";
 import type { TableProps } from "antd";
 import type { ConfigKeyMessage } from "@vtuanjsorg/api-client";
 
@@ -31,17 +31,9 @@ export function buildConfigColumns({
       ),
     },
     {
-      title: t("OrgConfigs.ValueType"),
-      dataIndex: "valueType",
-      key: "valueType",
-      width: 120,
-      render: (type: string) => <Tag>{type}</Tag>,
-    },
-    {
       title: t("OrgConfigs.TotalOrgs"),
       dataIndex: "totalOrgConfigs",
       key: "totalOrgConfigs",
-      width: 120,
       align: "center",
     },
     {

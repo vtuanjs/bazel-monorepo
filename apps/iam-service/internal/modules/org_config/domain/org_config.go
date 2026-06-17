@@ -15,7 +15,6 @@ type ConfigKey struct {
 	ID          string
 	Name        string
 	Description *string
-	ValueType   string
 }
 
 type OrgConfig struct {

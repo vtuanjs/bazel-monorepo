@@ -51,7 +51,7 @@ export default function FeatureFlagsPage() {
           current: page,
           pageSize,
           total,
-          showSizeChanger: false,
+          showSizeChanger: true,
           onChange: onPaginationChange,
         }}
       />

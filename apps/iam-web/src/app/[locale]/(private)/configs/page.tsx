@@ -44,7 +44,7 @@ export default function ConfigsPage() {
           current: page,
           pageSize,
           total,
-          showSizeChanger: false,
+          showSizeChanger: true,
           onChange: onPaginationChange,
         }}
       />

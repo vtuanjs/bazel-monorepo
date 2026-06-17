@@ -111,7 +111,6 @@ func toConfigKeyMsg(c *domain.ConfigKeySummary) *iamv1.ConfigKeyMessage {
 	msg := &iamv1.ConfigKeyMessage{
 		Id:              c.ID,
 		Name:            c.Name,
-		ValueType:       c.ValueType,
 		TotalOrgConfigs: c.TotalOrgConfigs,
 	}
 	if c.Description != nil {

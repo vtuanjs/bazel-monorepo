@@ -104,20 +104,20 @@ ON CONFLICT DO NOTHING;
 -- ============================================================
 -- Config Keys
 -- ============================================================
-INSERT INTO config_keys (id, name, description, value_type, created_by_id, created_at)
-SELECT k.id, k.name, k.description, k.value_type, admin.id, now() + (random() * interval '500 milliseconds')
+INSERT INTO config_keys (id, name, description, created_by_id, created_at)
+SELECT k.id, k.name, k.description, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
-    ('cfg-max-members',     'MAX_MEMBERS_PER_ORG',    'Maximum members per organization',          'integer'),
-    ('cfg-session-timeout', 'SESSION_TIMEOUT_MINUTES','Session timeout in minutes',                'integer'),
-    ('cfg-max-orgs',        'MAX_ORGS_PER_USER',      'Maximum organizations per user',            'integer'),
-    ('cfg-email-domains',   'ALLOWED_EMAIL_DOMAINS',  'Comma-separated allowed email domains',     'string'),
-    ('cfg-storage-limit',   'STORAGE_LIMIT_GB',       'Storage limit in gigabytes',                'integer'),
-    ('cfg-api-rate-limit',  'API_RATE_LIMIT',         'API rate limit per hour',                   'integer'),
-    ('cfg-max-roles',       'MAX_ROLES_PER_ORG',      'Maximum roles per organization',            'integer'),
-    ('cfg-password-expiry', 'PASSWORD_EXPIRY_DAYS',   'Password expiry in days (0 = never)',       'integer'),
-    ('cfg-login-attempts',  'MAX_LOGIN_ATTEMPTS',     'Maximum failed login attempts before lock', 'integer'),
-    ('cfg-mfa-required',    'MFA_REQUIRED',           'Require MFA for all org members',           'boolean')
-) AS k(id, name, description, value_type)
+    ('cfg-max-members',     'MAX_MEMBERS_PER_ORG',    'Maximum members per organization'),
+    ('cfg-session-timeout', 'SESSION_TIMEOUT_MINUTES','Session timeout in minutes'),
+    ('cfg-max-orgs',        'MAX_ORGS_PER_USER',      'Maximum organizations per user'),
+    ('cfg-email-domains',   'ALLOWED_EMAIL_DOMAINS',  'Comma-separated allowed email domains'),
+    ('cfg-storage-limit',   'STORAGE_LIMIT_GB',       'Storage limit in gigabytes'),
+    ('cfg-api-rate-limit',  'API_RATE_LIMIT',         'API rate limit per hour'),
+    ('cfg-max-roles',       'MAX_ROLES_PER_ORG',      'Maximum roles per organization'),
+    ('cfg-password-expiry', 'PASSWORD_EXPIRY_DAYS',   'Password expiry in days (0 = never)'),
+    ('cfg-login-attempts',  'MAX_LOGIN_ATTEMPTS',     'Maximum failed login attempts before lock'),
+    ('cfg-mfa-required',    'MFA_REQUIRED',           'Require MFA for all org members')
+) AS k(id, name, description)
 CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
 ON CONFLICT DO NOTHING;
 

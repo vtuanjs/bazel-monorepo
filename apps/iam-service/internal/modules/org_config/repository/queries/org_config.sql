@@ -2,8 +2,7 @@
 SELECT
     id,
     name,
-    description,
-    value_type
+    description
 FROM config_keys
 WHERE name = $1
   AND deleted_at IS NULL
@@ -13,8 +12,7 @@ LIMIT 1;
 SELECT
     id,
     name,
-    description,
-    value_type
+    description
 FROM config_keys
 WHERE id = $1
   AND deleted_at IS NULL
@@ -178,7 +176,6 @@ SELECT
     ck.id,
     ck.name,
     ck.description,
-    ck.value_type,
     COUNT(oc.id)::int AS total_org_configs
 FROM config_keys ck
 LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL
@@ -197,7 +194,6 @@ SELECT
     ck.id,
     ck.name,
     ck.description,
-    ck.value_type,
     COUNT(oc.id)::int AS total_org_configs
 FROM config_keys ck
 LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL

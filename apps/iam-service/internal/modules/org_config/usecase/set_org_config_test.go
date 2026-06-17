@@ -49,7 +49,7 @@ func TestCommand_SetOrgConfig(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.SetOrgConfigInput{OrgID: "org-1", Key: "feature-x", Value: "true"}
-		key := &domain.ConfigKey{ID: "key-1", Name: "feature-x", ValueType: "bool"}
+		key := &domain.ConfigKey{ID: "key-1", Name: "feature-x"}
 		s.mockRepo.EXPECT().GetConfigKeyByName(ctx, "feature-x").Return(key, nil)
 		s.mockRepo.EXPECT().SaveOrgConfig(ctx, gomock.Any()).Return(nil, errors.New("db error"))
 		// act
@@ -64,7 +64,7 @@ func TestCommand_SetOrgConfig(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		in := domain.SetOrgConfigInput{OrgID: "org-1", Key: "feature-x", Value: "true"}
-		key := &domain.ConfigKey{ID: "key-1", Name: "feature-x", ValueType: "bool"}
+		key := &domain.ConfigKey{ID: "key-1", Name: "feature-x"}
 		saved := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", KeyName: "feature-x", Value: "true"}
 		s.mockRepo.EXPECT().GetConfigKeyByName(ctx, "feature-x").Return(key, nil)
 		s.mockRepo.EXPECT().SaveOrgConfig(ctx, gomock.Any()).

@@ -82,8 +82,7 @@ const getConfigKeyByID = `-- name: GetConfigKeyByID :one
 SELECT
     id,
     name,
-    description,
-    value_type
+    description
 FROM config_keys
 WHERE id = $1
   AND deleted_at IS NULL
@@ -98,7 +97,6 @@ type GetConfigKeyByIDRow struct {
 	ID          string
 	Name        string
 	Description *string
-	ValueType   string
 }
 
 func (q *Queries) GetConfigKeyByID(ctx context.Context, db DBTX, arg GetConfigKeyByIDParams) (*GetConfigKeyByIDRow, error) {
@@ -106,12 +104,7 @@ func (q *Queries) GetConfigKeyByID(ctx context.Context, db DBTX, arg GetConfigKe
 	defer span.End()
 	row := db.QueryRow(ctx, getConfigKeyByID, arg.ID)
 	var i GetConfigKeyByIDRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Description,
-		&i.ValueType,
-	)
+	err := row.Scan(&i.ID, &i.Name, &i.Description)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -122,8 +115,7 @@ const getConfigKeyByName = `-- name: GetConfigKeyByName :one
 SELECT
     id,
     name,
-    description,
-    value_type
+    description
 FROM config_keys
 WHERE name = $1
   AND deleted_at IS NULL
@@ -138,7 +130,6 @@ type GetConfigKeyByNameRow struct {
 	ID          string
 	Name        string
 	Description *string
-	ValueType   string
 }
 
 func (q *Queries) GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error) {
@@ -146,12 +137,7 @@ func (q *Queries) GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfig
 	defer span.End()
 	row := db.QueryRow(ctx, getConfigKeyByName, arg.Name)
 	var i GetConfigKeyByNameRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Description,
-		&i.ValueType,
-	)
+	err := row.Scan(&i.ID, &i.Name, &i.Description)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -163,7 +149,6 @@ SELECT
     ck.id,
     ck.name,
     ck.description,
-    ck.value_type,
     COUNT(oc.id)::int AS total_org_configs
 FROM config_keys ck
 LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL
@@ -181,7 +166,6 @@ type GetConfigKeyByNameWithCountRow struct {
 	ID              string
 	Name            string
 	Description     *string
-	ValueType       string
 	TotalOrgConfigs int32
 }
 
@@ -194,7 +178,6 @@ func (q *Queries) GetConfigKeyByNameWithCount(ctx context.Context, db DBTX, arg 
 		&i.ID,
 		&i.Name,
 		&i.Description,
-		&i.ValueType,
 		&i.TotalOrgConfigs,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -429,7 +412,6 @@ SELECT
     ck.id,
     ck.name,
     ck.description,
-    ck.value_type,
     COUNT(oc.id)::int AS total_org_configs
 FROM config_keys ck
 LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL
@@ -448,7 +430,6 @@ type ListConfigKeysRow struct {
 	ID              string
 	Name            string
 	Description     *string
-	ValueType       string
 	TotalOrgConfigs int32
 }
 
@@ -467,7 +448,6 @@ func (q *Queries) ListConfigKeys(ctx context.Context, db DBTX, arg ListConfigKey
 			&i.ID,
 			&i.Name,
 			&i.Description,
-			&i.ValueType,
 			&i.TotalOrgConfigs,
 		); err != nil {
 			return nil, err

@@ -56,7 +56,7 @@ func TestOcRepo_GetConfigKeyByName(t *testing.T) {
 	t.Run("return config key on success", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		row := &ocdb.GetConfigKeyByNameRow{ID: "key-1", Name: "feature_x", ValueType: "boolean"}
+		row := &ocdb.GetConfigKeyByNameRow{ID: "key-1", Name: "feature_x"}
 		s.mockQ.EXPECT().GetConfigKeyByName(ctx, gomock.Any(), ocdb.GetConfigKeyByNameParams{Name: "feature_x"}).
 			Return(row, nil)
 		// act
@@ -65,7 +65,6 @@ func TestOcRepo_GetConfigKeyByName(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "key-1", out.ID)
 		assert.Equal(t, "feature_x", out.Name)
-		assert.Equal(t, "boolean", out.ValueType)
 	})
 }
 
