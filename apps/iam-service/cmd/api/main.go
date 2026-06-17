@@ -2,10 +2,10 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
 	"syscall"
 	"time"
 
@@ -44,14 +44,14 @@ import (
 )
 
 func main() {
-	logPersist, _ := strconv.ParseBool(os.Getenv("LOG_PERSISTENCE"))
-	log := logger.New(logger.LevelInfo, logPersist, os.Getenv("LOG_DIR"))
-	defer func() { _ = log.Sync() }()
-
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatal(context.Background(), "config", err)
+		slog.Error("config", "error", err)
+		os.Exit(1)
 	}
+
+	log := logger.New(logger.LevelInfo, cfg.Log.Persistence, cfg.Log.Dir)
+	defer func() { _ = log.Sync() }()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
