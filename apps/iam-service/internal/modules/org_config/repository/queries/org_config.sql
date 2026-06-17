@@ -141,16 +141,21 @@ SELECT
     ck.name AS key_name
 FROM org_configs oc
 JOIN config_keys ck ON ck.id = oc.key_id
-WHERE oc.org_id = $1
+WHERE 1 = 1
+  AND oc.org_id = @org_id -- :if @org_id
+  AND ck.name = @key_name -- :if @key_name
   AND oc.deleted_at IS NULL
 ORDER BY oc.created_at DESC
-LIMIT $2 OFFSET $3;
+LIMIT @lmt OFFSET @off;
 
 -- name: CountOrgConfigs :one
 SELECT COUNT(*)
-FROM org_configs
-WHERE org_id = $1
-  AND deleted_at IS NULL;
+FROM org_configs oc
+JOIN config_keys ck ON ck.id = oc.key_id
+WHERE 1 = 1
+  AND oc.org_id = @org_id -- :if @org_id
+  AND ck.name = @key_name -- :if @key_name
+  AND oc.deleted_at IS NULL;
 
 -- name: ListAllOrgConfigs :many
 SELECT
@@ -167,3 +172,36 @@ LIMIT $1 OFFSET $2;
 SELECT COUNT(*)
 FROM org_configs
 WHERE deleted_at IS NULL;
+
+-- name: ListConfigKeys :many
+SELECT
+    ck.id,
+    ck.name,
+    ck.description,
+    ck.value_type,
+    COUNT(oc.id)::int AS total_org_configs
+FROM config_keys ck
+LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL
+WHERE ck.deleted_at IS NULL
+GROUP BY ck.id
+ORDER BY ck.name ASC
+LIMIT $1 OFFSET $2;
+
+-- name: CountConfigKeys :one
+SELECT COUNT(*)
+FROM config_keys
+WHERE deleted_at IS NULL;
+
+-- name: GetConfigKeyByNameWithCount :one
+SELECT
+    ck.id,
+    ck.name,
+    ck.description,
+    ck.value_type,
+    COUNT(oc.id)::int AS total_org_configs
+FROM config_keys ck
+LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL
+WHERE ck.name = $1
+  AND ck.deleted_at IS NULL
+GROUP BY ck.id
+LIMIT 1;

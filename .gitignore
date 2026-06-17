@@ -52,3 +52,5 @@ secrets/**
 # Coverage
 coverage.out
 coverage.filtered.out
+
+.playwright-mcp

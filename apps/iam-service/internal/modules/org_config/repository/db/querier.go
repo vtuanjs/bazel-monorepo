@@ -10,9 +10,11 @@ import (
 
 type Querier interface {
 	CountAllOrgConfigs(ctx context.Context, db DBTX) (int64, error)
+	CountConfigKeys(ctx context.Context, db DBTX) (int64, error)
 	CountOrgConfigs(ctx context.Context, db DBTX, arg CountOrgConfigsParams) (int64, error)
 	GetConfigKeyByID(ctx context.Context, db DBTX, arg GetConfigKeyByIDParams) (*GetConfigKeyByIDRow, error)
 	GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error)
+	GetConfigKeyByNameWithCount(ctx context.Context, db DBTX, arg GetConfigKeyByNameWithCountParams) (*GetConfigKeyByNameWithCountRow, error)
 	// Base-table read by PK (no JOIN, so KeyName is not selected). Reused as the
 	// load-before-mutate step inside RetryUpdateOrgConfig; its column list matches
 	// UpdateOrgConfig's RETURNING so one base-row mapper handles both.
@@ -20,6 +22,7 @@ type Querier interface {
 	GetOrgConfigByKeyID(ctx context.Context, db DBTX, arg GetOrgConfigByKeyIDParams) (*GetOrgConfigByKeyIDRow, error)
 	GetOrgConfigByKeyName(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameParams) (*GetOrgConfigByKeyNameRow, error)
 	ListAllOrgConfigs(ctx context.Context, db DBTX, arg ListAllOrgConfigsParams) ([]ListAllOrgConfigsRow, error)
+	ListConfigKeys(ctx context.Context, db DBTX, arg ListConfigKeysParams) ([]ListConfigKeysRow, error)
 	ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfigsParams) ([]ListOrgConfigsRow, error)
 	SaveOrgConfig(ctx context.Context, db DBTX, arg SaveOrgConfigParams) (*OrgConfig, error)
 	// Optimistic-lock compare-and-swap: only updates when the caller's expected

@@ -13,14 +13,18 @@ func (q *query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsI
 		limit = 50
 	}
 	rows, err := q.q.ListOrgConfigs(ctx, q.getDB(ctx), ocdb.ListOrgConfigsParams{
-		OrgID:  input.OrgID,
-		Limit:  limit,
-		Offset: int32(input.Skip),
+		OrgID:   input.OrgID,
+		KeyName: input.Key,
+		Lmt:     limit,
+		Off:     int32(input.Skip),
 	})
 	if err != nil {
 		return nil, err
 	}
-	total, err := q.q.CountOrgConfigs(ctx, q.getDB(ctx), ocdb.CountOrgConfigsParams{OrgID: input.OrgID})
+	total, err := q.q.CountOrgConfigs(ctx, q.getDB(ctx), ocdb.CountOrgConfigsParams{
+		OrgID:   input.OrgID,
+		KeyName: input.Key,
+	})
 	if err != nil {
 		return nil, err
 	}

@@ -48,6 +48,12 @@ const (
 	// OrgConfigServiceListAllOrgConfigsProcedure is the fully-qualified name of the OrgConfigService's
 	// ListAllOrgConfigs RPC.
 	OrgConfigServiceListAllOrgConfigsProcedure = "/iam.v1.OrgConfigService/ListAllOrgConfigs"
+	// OrgConfigServiceListConfigsProcedure is the fully-qualified name of the OrgConfigService's
+	// ListConfigs RPC.
+	OrgConfigServiceListConfigsProcedure = "/iam.v1.OrgConfigService/ListConfigs"
+	// OrgConfigServiceGetConfigProcedure is the fully-qualified name of the OrgConfigService's
+	// GetConfig RPC.
+	OrgConfigServiceGetConfigProcedure = "/iam.v1.OrgConfigService/GetConfig"
 )
 
 // These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
@@ -58,6 +64,8 @@ var (
 	orgConfigServiceGetOrgConfigMethodDescriptor      = orgConfigServiceServiceDescriptor.Methods().ByName("GetOrgConfig")
 	orgConfigServiceListOrgConfigsMethodDescriptor    = orgConfigServiceServiceDescriptor.Methods().ByName("ListOrgConfigs")
 	orgConfigServiceListAllOrgConfigsMethodDescriptor = orgConfigServiceServiceDescriptor.Methods().ByName("ListAllOrgConfigs")
+	orgConfigServiceListConfigsMethodDescriptor       = orgConfigServiceServiceDescriptor.Methods().ByName("ListConfigs")
+	orgConfigServiceGetConfigMethodDescriptor         = orgConfigServiceServiceDescriptor.Methods().ByName("GetConfig")
 )
 
 // OrgConfigServiceClient is a client for the iam.v1.OrgConfigService service.
@@ -67,6 +75,8 @@ type OrgConfigServiceClient interface {
 	GetOrgConfig(context.Context, *connect.Request[v1.GetOrgConfigRequest]) (*connect.Response[v1.GetOrgConfigResponse], error)
 	ListOrgConfigs(context.Context, *connect.Request[v1.ListOrgConfigsRequest]) (*connect.Response[v1.ListOrgConfigsResponse], error)
 	ListAllOrgConfigs(context.Context, *connect.Request[v1.ListAllOrgConfigsRequest]) (*connect.Response[v1.ListAllOrgConfigsResponse], error)
+	ListConfigs(context.Context, *connect.Request[v1.ListConfigsRequest]) (*connect.Response[v1.ListConfigsResponse], error)
+	GetConfig(context.Context, *connect.Request[v1.GetConfigRequest]) (*connect.Response[v1.GetConfigResponse], error)
 }
 
 // NewOrgConfigServiceClient constructs a client for the iam.v1.OrgConfigService service. By
@@ -109,6 +119,18 @@ func NewOrgConfigServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(orgConfigServiceListAllOrgConfigsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
+		listConfigs: connect.NewClient[v1.ListConfigsRequest, v1.ListConfigsResponse](
+			httpClient,
+			baseURL+OrgConfigServiceListConfigsProcedure,
+			connect.WithSchema(orgConfigServiceListConfigsMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		getConfig: connect.NewClient[v1.GetConfigRequest, v1.GetConfigResponse](
+			httpClient,
+			baseURL+OrgConfigServiceGetConfigProcedure,
+			connect.WithSchema(orgConfigServiceGetConfigMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -119,6 +141,8 @@ type orgConfigServiceClient struct {
 	getOrgConfig      *connect.Client[v1.GetOrgConfigRequest, v1.GetOrgConfigResponse]
 	listOrgConfigs    *connect.Client[v1.ListOrgConfigsRequest, v1.ListOrgConfigsResponse]
 	listAllOrgConfigs *connect.Client[v1.ListAllOrgConfigsRequest, v1.ListAllOrgConfigsResponse]
+	listConfigs       *connect.Client[v1.ListConfigsRequest, v1.ListConfigsResponse]
+	getConfig         *connect.Client[v1.GetConfigRequest, v1.GetConfigResponse]
 }
 
 // SetOrgConfig calls iam.v1.OrgConfigService.SetOrgConfig.
@@ -146,6 +170,16 @@ func (c *orgConfigServiceClient) ListAllOrgConfigs(ctx context.Context, req *con
 	return c.listAllOrgConfigs.CallUnary(ctx, req)
 }
 
+// ListConfigs calls iam.v1.OrgConfigService.ListConfigs.
+func (c *orgConfigServiceClient) ListConfigs(ctx context.Context, req *connect.Request[v1.ListConfigsRequest]) (*connect.Response[v1.ListConfigsResponse], error) {
+	return c.listConfigs.CallUnary(ctx, req)
+}
+
+// GetConfig calls iam.v1.OrgConfigService.GetConfig.
+func (c *orgConfigServiceClient) GetConfig(ctx context.Context, req *connect.Request[v1.GetConfigRequest]) (*connect.Response[v1.GetConfigResponse], error) {
+	return c.getConfig.CallUnary(ctx, req)
+}
+
 // OrgConfigServiceHandler is an implementation of the iam.v1.OrgConfigService service.
 type OrgConfigServiceHandler interface {
 	SetOrgConfig(context.Context, *connect.Request[v1.SetOrgConfigRequest]) (*connect.Response[v1.SetOrgConfigResponse], error)
@@ -153,6 +187,8 @@ type OrgConfigServiceHandler interface {
 	GetOrgConfig(context.Context, *connect.Request[v1.GetOrgConfigRequest]) (*connect.Response[v1.GetOrgConfigResponse], error)
 	ListOrgConfigs(context.Context, *connect.Request[v1.ListOrgConfigsRequest]) (*connect.Response[v1.ListOrgConfigsResponse], error)
 	ListAllOrgConfigs(context.Context, *connect.Request[v1.ListAllOrgConfigsRequest]) (*connect.Response[v1.ListAllOrgConfigsResponse], error)
+	ListConfigs(context.Context, *connect.Request[v1.ListConfigsRequest]) (*connect.Response[v1.ListConfigsResponse], error)
+	GetConfig(context.Context, *connect.Request[v1.GetConfigRequest]) (*connect.Response[v1.GetConfigResponse], error)
 }
 
 // NewOrgConfigServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -191,6 +227,18 @@ func NewOrgConfigServiceHandler(svc OrgConfigServiceHandler, opts ...connect.Han
 		connect.WithSchema(orgConfigServiceListAllOrgConfigsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
+	orgConfigServiceListConfigsHandler := connect.NewUnaryHandler(
+		OrgConfigServiceListConfigsProcedure,
+		svc.ListConfigs,
+		connect.WithSchema(orgConfigServiceListConfigsMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	orgConfigServiceGetConfigHandler := connect.NewUnaryHandler(
+		OrgConfigServiceGetConfigProcedure,
+		svc.GetConfig,
+		connect.WithSchema(orgConfigServiceGetConfigMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/iam.v1.OrgConfigService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case OrgConfigServiceSetOrgConfigProcedure:
@@ -203,6 +251,10 @@ func NewOrgConfigServiceHandler(svc OrgConfigServiceHandler, opts ...connect.Han
 			orgConfigServiceListOrgConfigsHandler.ServeHTTP(w, r)
 		case OrgConfigServiceListAllOrgConfigsProcedure:
 			orgConfigServiceListAllOrgConfigsHandler.ServeHTTP(w, r)
+		case OrgConfigServiceListConfigsProcedure:
+			orgConfigServiceListConfigsHandler.ServeHTTP(w, r)
+		case OrgConfigServiceGetConfigProcedure:
+			orgConfigServiceGetConfigHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -230,4 +282,12 @@ func (UnimplementedOrgConfigServiceHandler) ListOrgConfigs(context.Context, *con
 
 func (UnimplementedOrgConfigServiceHandler) ListAllOrgConfigs(context.Context, *connect.Request[v1.ListAllOrgConfigsRequest]) (*connect.Response[v1.ListAllOrgConfigsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.OrgConfigService.ListAllOrgConfigs is not implemented"))
+}
+
+func (UnimplementedOrgConfigServiceHandler) ListConfigs(context.Context, *connect.Request[v1.ListConfigsRequest]) (*connect.Response[v1.ListConfigsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.OrgConfigService.ListConfigs is not implemented"))
+}
+
+func (UnimplementedOrgConfigServiceHandler) GetConfig(context.Context, *connect.Request[v1.GetConfigRequest]) (*connect.Response[v1.GetConfigResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.OrgConfigService.GetConfig is not implemented"))
 }

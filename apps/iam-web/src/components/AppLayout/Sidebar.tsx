@@ -42,7 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "users", href: "/users", labelKey: "Users", icon: <TeamOutlined /> },
   { key: "organizations", href: "/organizations", labelKey: "Organizations", icon: <ApartmentOutlined /> },
   { key: "feature-flags", href: "/feature-flags", labelKey: "FeatureFlags", icon: <FlagOutlined /> },
-  { key: "org-configs", href: "/org-configs", labelKey: "OrgConfigs", icon: <ApiOutlined /> },
+  { key: "configs", href: "/configs", labelKey: "OrgConfigs", icon: <ApiOutlined /> },
   {
     key: "master-data",
     labelKey: "MasterData",

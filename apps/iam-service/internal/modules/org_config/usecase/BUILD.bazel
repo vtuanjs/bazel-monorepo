@@ -5,8 +5,10 @@ go_library(
     srcs = [
         "abtraction.go",
         "delete_org_config.go",
+        "get_config.go",
         "get_org_config.go",
         "list_all_org_configs.go",
+        "list_configs.go",
         "list_org_configs.go",
         "mapper.go",
         "set_org_config.go",

@@ -150,6 +150,12 @@ var proceduleRules = map[string][]constants.Role{
 		constants.SecretWeb,
 		constants.SecretService,
 	},
+	iamv1connect.OrgConfigServiceListConfigsProcedure: {
+		constants.RoleAdmin,
+	},
+	iamv1connect.OrgConfigServiceGetConfigProcedure: {
+		constants.RoleAdmin,
+	},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that enforces

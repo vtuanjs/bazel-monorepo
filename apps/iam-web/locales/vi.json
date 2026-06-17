@@ -10,7 +10,7 @@
     "MasterData": "Dữ liệu chính",
     "Roles": "Vai trò",
     "FeatureFlags": "Cờ tính năng",
-    "OrgConfigs": "Cấu hình tổ chức"
+    "OrgConfigs": "Cấu hình"
   },
   "Common": {
     "Login": "Đăng nhập",
@@ -153,7 +153,15 @@
     "KeyRequired": "Vui lòng nhập khóa.",
     "SavedSuccess": "Lưu cấu hình thành công.",
     "DeleteConfirm": "Bạn có chắc muốn xóa cấu hình này không?",
-    "DeletedSuccess": "Xóa cấu hình thành công."
+    "DeletedSuccess": "Xóa cấu hình thành công.",
+    "Key": "Khóa",
+    "Name": "Tên",
+    "Description": "Mô tả",
+    "ValueType": "Kiểu giá trị",
+    "TotalOrgs": "Tổng tổ chức",
+    "CreatedAt": "Ngày tạo",
+    "UpdatedAt": "Ngày cập nhật",
+    "OrgsUsingKey": "Tổ chức sử dụng cấu hình này"
   },
   "Organizations": {
     "Title": "Tổ chức",

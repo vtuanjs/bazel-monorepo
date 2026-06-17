@@ -13,6 +13,8 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
+func ptr(s string) *string { return &s }
+
 func TestQuery_ListOrgConfigs(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -34,8 +36,8 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgConfigsInput{OrgID: "org-1", Limit: 10}
-		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: "org-1", Limit: 10, Offset: 0}).
+		in := domain.ListOrgConfigsInput{OrgID: ptr("org-1"), Limit: 10}
+		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: ptr("org-1"), Lmt: 10, Off: 0}).
 			Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.ListOrgConfigs(ctx, in)
@@ -48,10 +50,10 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgConfigsInput{OrgID: "org-1", Limit: 10}
-		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: "org-1", Limit: 10, Offset: 0}).
+		in := domain.ListOrgConfigsInput{OrgID: ptr("org-1"), Limit: 10}
+		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: ptr("org-1"), Lmt: 10, Off: 0}).
 			Return([]ocdb.ListOrgConfigsRow{}, nil)
-		s.mockDB.EXPECT().CountOrgConfigs(ctx, gomock.Any(), ocdb.CountOrgConfigsParams{OrgID: "org-1"}).
+		s.mockDB.EXPECT().CountOrgConfigs(ctx, gomock.Any(), ocdb.CountOrgConfigsParams{OrgID: ptr("org-1")}).
 			Return(int64(0), errors.New("db error"))
 		// act
 		out, err := s.sut.ListOrgConfigs(ctx, in)
@@ -64,10 +66,10 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgConfigsInput{OrgID: "org-1", Limit: 0}
-		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: "org-1", Limit: 50, Offset: 0}).
+		in := domain.ListOrgConfigsInput{OrgID: ptr("org-1"), Limit: 0}
+		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: ptr("org-1"), Lmt: 50, Off: 0}).
 			Return([]ocdb.ListOrgConfigsRow{}, nil)
-		s.mockDB.EXPECT().CountOrgConfigs(ctx, gomock.Any(), ocdb.CountOrgConfigsParams{OrgID: "org-1"}).
+		s.mockDB.EXPECT().CountOrgConfigs(ctx, gomock.Any(), ocdb.CountOrgConfigsParams{OrgID: ptr("org-1")}).
 			Return(int64(0), nil)
 		// act
 		out, err := s.sut.ListOrgConfigs(ctx, in)
@@ -81,14 +83,14 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgConfigsInput{OrgID: "org-1", Limit: 10, Skip: 5}
+		in := domain.ListOrgConfigsInput{OrgID: ptr("org-1"), Limit: 10, Skip: 5}
 		rows := []ocdb.ListOrgConfigsRow{
 			{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", KeyName: "feature-x", Value: "true"},
 			{ID: "cfg-2", OrgID: "org-1", KeyID: "key-2", KeyName: "feature-y", Value: "false"},
 		}
-		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: "org-1", Limit: 10, Offset: 5}).
+		s.mockDB.EXPECT().ListOrgConfigs(ctx, gomock.Any(), ocdb.ListOrgConfigsParams{OrgID: ptr("org-1"), Lmt: 10, Off: 5}).
 			Return(rows, nil)
-		s.mockDB.EXPECT().CountOrgConfigs(ctx, gomock.Any(), ocdb.CountOrgConfigsParams{OrgID: "org-1"}).
+		s.mockDB.EXPECT().CountOrgConfigs(ctx, gomock.Any(), ocdb.CountOrgConfigsParams{OrgID: ptr("org-1")}).
 			Return(int64(20), nil)
 		// act
 		out, err := s.sut.ListOrgConfigs(ctx, in)

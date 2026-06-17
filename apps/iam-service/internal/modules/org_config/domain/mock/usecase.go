@@ -95,6 +95,21 @@ func (m *MockOrgConfigQueryPort) EXPECT() *MockOrgConfigQueryPortMockRecorder {
 	return m.recorder
 }
 
+// GetConfig mocks base method.
+func (m *MockOrgConfigQueryPort) GetConfig(ctx context.Context, key string) (*domain.ConfigKeySummary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetConfig", ctx, key)
+	ret0, _ := ret[0].(*domain.ConfigKeySummary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetConfig indicates an expected call of GetConfig.
+func (mr *MockOrgConfigQueryPortMockRecorder) GetConfig(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfig", reflect.TypeOf((*MockOrgConfigQueryPort)(nil).GetConfig), ctx, key)
+}
+
 // GetOrgConfig mocks base method.
 func (m *MockOrgConfigQueryPort) GetOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
 	m.ctrl.T.Helper()
@@ -123,6 +138,21 @@ func (m *MockOrgConfigQueryPort) ListAllOrgConfigs(ctx context.Context, input do
 func (mr *MockOrgConfigQueryPortMockRecorder) ListAllOrgConfigs(ctx, input any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAllOrgConfigs", reflect.TypeOf((*MockOrgConfigQueryPort)(nil).ListAllOrgConfigs), ctx, input)
+}
+
+// ListConfigs mocks base method.
+func (m *MockOrgConfigQueryPort) ListConfigs(ctx context.Context, input domain.ListConfigsInput) (*domain.ListConfigsResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListConfigs", ctx, input)
+	ret0, _ := ret[0].(*domain.ListConfigsResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListConfigs indicates an expected call of ListConfigs.
+func (mr *MockOrgConfigQueryPortMockRecorder) ListConfigs(ctx, input any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListConfigs", reflect.TypeOf((*MockOrgConfigQueryPort)(nil).ListConfigs), ctx, input)
 }
 
 // ListOrgConfigs mocks base method.

@@ -188,7 +188,7 @@ func (s *OrgConfigSuite) TestListOrgConfigs_ReturnsWrittenConfig() {
 	s.Require().NoError(err)
 
 	// act — read it back through the query path (same tx)
-	res, err := s.qry.ListOrgConfigs(s.Ctx, domain.ListOrgConfigsInput{OrgID: s.orgID, Limit: 10})
+	res, err := s.qry.ListOrgConfigs(s.Ctx, domain.ListOrgConfigsInput{OrgID: &s.orgID, Limit: 10})
 
 	// assert — the query observes the command's uncommitted write
 	s.NoError(err)

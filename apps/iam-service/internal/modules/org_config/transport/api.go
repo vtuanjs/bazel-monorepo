@@ -90,6 +90,7 @@ func (h *Handler) ListOrgConfigs(
 	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListOrgConfigs(ctx, domain.ListOrgConfigsInput{
 		OrgID: req.Msg.OrgId,
+		Key:   req.Msg.Key,
 		Skip:  skip,
 		Limit: limit,
 	})
@@ -104,6 +105,52 @@ func (h *Handler) ListOrgConfigs(
 		Configs:    msgs,
 		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
 	})
+}
+
+func toConfigKeyMsg(c *domain.ConfigKeySummary) *iamv1.ConfigKeyMessage {
+	msg := &iamv1.ConfigKeyMessage{
+		Id:              c.ID,
+		Name:            c.Name,
+		ValueType:       c.ValueType,
+		TotalOrgConfigs: c.TotalOrgConfigs,
+	}
+	if c.Description != nil {
+		msg.Description = c.Description
+	}
+	return msg
+}
+
+func (h *Handler) ListConfigs(
+	ctx context.Context,
+	req *connect.Request[iamv1.ListConfigsRequest],
+) (*connect.Response[iamv1.ListConfigsResponse], error) {
+	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	result, err := h.qry.ListConfigs(ctx, domain.ListConfigsInput{
+		Skip:  skip,
+		Limit: limit,
+	})
+	if err != nil {
+		return nil, api.NewRPCError(err)
+	}
+	msgs := make([]*iamv1.ConfigKeyMessage, len(result.Items))
+	for i := range result.Items {
+		msgs[i] = toConfigKeyMsg(&result.Items[i])
+	}
+	return api.ResOK(&iamv1.ListConfigsResponse{
+		Configs:    msgs,
+		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
+	})
+}
+
+func (h *Handler) GetConfig(
+	ctx context.Context,
+	req *connect.Request[iamv1.GetConfigRequest],
+) (*connect.Response[iamv1.GetConfigResponse], error) {
+	cfg, err := h.qry.GetConfig(ctx, req.Msg.Key)
+	if err != nil {
+		return nil, api.NewRPCError(err)
+	}
+	return api.ResOK(&iamv1.GetConfigResponse{Config: toConfigKeyMsg(cfg)})
 }
 
 func (h *Handler) ListAllOrgConfigs(

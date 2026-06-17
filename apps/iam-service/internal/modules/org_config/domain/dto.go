@@ -7,7 +7,8 @@ type SetOrgConfigInput struct {
 }
 
 type ListOrgConfigsInput struct {
-	OrgID string
+	OrgID *string
+	Key   *string
 	Skip  int
 	Limit int
 }
@@ -32,5 +33,23 @@ type OrgConfigEntry struct {
 
 type ListAllOrgConfigsResult struct {
 	Items []OrgConfigEntry
+	Total int
+}
+
+type ConfigKeySummary struct {
+	ID              string
+	Name            string
+	Description     *string
+	ValueType       string
+	TotalOrgConfigs int32
+}
+
+type ListConfigsInput struct {
+	Skip  int
+	Limit int
+}
+
+type ListConfigsResult struct {
+	Items []ConfigKeySummary
 	Total int
 }

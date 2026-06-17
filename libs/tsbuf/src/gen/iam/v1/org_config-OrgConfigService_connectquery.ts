@@ -28,3 +28,13 @@ export const listOrgConfigs = OrgConfigService.method.listOrgConfigs;
  * @generated from rpc iam.v1.OrgConfigService.ListAllOrgConfigs
  */
 export const listAllOrgConfigs = OrgConfigService.method.listAllOrgConfigs;
+
+/**
+ * @generated from rpc iam.v1.OrgConfigService.ListConfigs
+ */
+export const listConfigs = OrgConfigService.method.listConfigs;
+
+/**
+ * @generated from rpc iam.v1.OrgConfigService.GetConfig
+ */
+export const getConfig = OrgConfigService.method.getConfig;

@@ -15,6 +15,8 @@ import (
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
+func strPtr(s string) *string { return &s }
+
 func TestOrgConfigHandler_SetOrgConfig(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -164,7 +166,7 @@ func TestOrgConfigHandler_ListOrgConfigs(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockQry.EXPECT().ListOrgConfigs(ctx, gomock.Any()).Return(nil, errors.New("db error"))
 		// act
-		resp, err := s.sut.ListOrgConfigs(ctx, connect.NewRequest(&iamv1.ListOrgConfigsRequest{OrgId: "org-1"}))
+		resp, err := s.sut.ListOrgConfigs(ctx, connect.NewRequest(&iamv1.ListOrgConfigsRequest{OrgId: strPtr("org-1")}))
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -183,7 +185,7 @@ func TestOrgConfigHandler_ListOrgConfigs(t *testing.T) {
 		}
 		s.mockQry.EXPECT().ListOrgConfigs(ctx, gomock.Any()).Return(result, nil)
 		// act
-		resp, err := s.sut.ListOrgConfigs(ctx, connect.NewRequest(&iamv1.ListOrgConfigsRequest{OrgId: "org-1"}))
+		resp, err := s.sut.ListOrgConfigs(ctx, connect.NewRequest(&iamv1.ListOrgConfigsRequest{OrgId: strPtr("org-1")}))
 		// assert
 		assert.NoError(t, err)
 		assert.Len(t, resp.Msg.Configs, 2)

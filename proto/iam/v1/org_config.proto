@@ -22,6 +22,8 @@ service OrgConfigService {
   rpc GetOrgConfig(GetOrgConfigRequest)       returns (GetOrgConfigResponse) {}
   rpc ListOrgConfigs(ListOrgConfigsRequest)   returns (ListOrgConfigsResponse) {}
   rpc ListAllOrgConfigs(ListAllOrgConfigsRequest) returns (ListAllOrgConfigsResponse) {}
+  rpc ListConfigs(ListConfigsRequest)         returns (ListConfigsResponse) {}
+  rpc GetConfig(GetConfigRequest)             returns (GetConfigResponse) {}
 }
 
 message SetOrgConfigRequest {
@@ -44,8 +46,9 @@ message GetOrgConfigRequest {
 message GetOrgConfigResponse { OrgConfigMessage config = 1; }
 
 message ListOrgConfigsRequest {
-  string            org_id     = 1;
+  optional string   org_id     = 1;
   shared.v1.PaginationRequest pagination = 2;
+  optional string   key        = 3;
 }
 message ListOrgConfigsResponse {
   repeated OrgConfigMessage configs    = 1;
@@ -65,3 +68,20 @@ message ListAllOrgConfigsResponse {
   repeated OrgConfigEntry      configs    = 1;
   shared.v1.PaginationResponse pagination = 2;
 }
+
+message ConfigKeyMessage {
+  string id              = 1;
+  string name            = 2;
+  optional string description = 3;
+  string value_type      = 4;
+  int32 total_org_configs = 5;
+}
+
+message ListConfigsRequest { shared.v1.PaginationRequest pagination = 1; }
+message ListConfigsResponse {
+  repeated ConfigKeyMessage    configs    = 1;
+  shared.v1.PaginationResponse pagination = 2;
+}
+
+message GetConfigRequest { string key = 1; }
+message GetConfigResponse { ConfigKeyMessage config = 1; }

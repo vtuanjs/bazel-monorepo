@@ -405,8 +405,9 @@ func (x *GetOrgConfigResponse) GetConfig() *OrgConfigMessage {
 
 type ListOrgConfigsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	OrgId         *string                `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3,oneof" json:"org_id,omitempty"`
 	Pagination    *v1.PaginationRequest  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	Key           *string                `protobuf:"bytes,3,opt,name=key,proto3,oneof" json:"key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -442,8 +443,8 @@ func (*ListOrgConfigsRequest) Descriptor() ([]byte, []int) {
 }
 
 func (x *ListOrgConfigsRequest) GetOrgId() string {
-	if x != nil {
-		return x.OrgId
+	if x != nil && x.OrgId != nil {
+		return *x.OrgId
 	}
 	return ""
 }
@@ -453,6 +454,13 @@ func (x *ListOrgConfigsRequest) GetPagination() *v1.PaginationRequest {
 		return x.Pagination
 	}
 	return nil
+}
+
+func (x *ListOrgConfigsRequest) GetKey() string {
+	if x != nil && x.Key != nil {
+		return *x.Key
+	}
+	return ""
 }
 
 type ListOrgConfigsResponse struct {
@@ -665,6 +673,266 @@ func (x *ListAllOrgConfigsResponse) GetPagination() *v1.PaginationResponse {
 	return nil
 }
 
+type ConfigKeyMessage struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description     *string                `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	ValueType       string                 `protobuf:"bytes,4,opt,name=value_type,json=valueType,proto3" json:"value_type,omitempty"`
+	TotalOrgConfigs int32                  `protobuf:"varint,5,opt,name=total_org_configs,json=totalOrgConfigs,proto3" json:"total_org_configs,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ConfigKeyMessage) Reset() {
+	*x = ConfigKeyMessage{}
+	mi := &file_iam_v1_org_config_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfigKeyMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfigKeyMessage) ProtoMessage() {}
+
+func (x *ConfigKeyMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_org_config_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfigKeyMessage.ProtoReflect.Descriptor instead.
+func (*ConfigKeyMessage) Descriptor() ([]byte, []int) {
+	return file_iam_v1_org_config_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ConfigKeyMessage) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ConfigKeyMessage) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ConfigKeyMessage) GetDescription() string {
+	if x != nil && x.Description != nil {
+		return *x.Description
+	}
+	return ""
+}
+
+func (x *ConfigKeyMessage) GetValueType() string {
+	if x != nil {
+		return x.ValueType
+	}
+	return ""
+}
+
+func (x *ConfigKeyMessage) GetTotalOrgConfigs() int32 {
+	if x != nil {
+		return x.TotalOrgConfigs
+	}
+	return 0
+}
+
+type ListConfigsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListConfigsRequest) Reset() {
+	*x = ListConfigsRequest{}
+	mi := &file_iam_v1_org_config_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListConfigsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListConfigsRequest) ProtoMessage() {}
+
+func (x *ListConfigsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_org_config_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListConfigsRequest.ProtoReflect.Descriptor instead.
+func (*ListConfigsRequest) Descriptor() ([]byte, []int) {
+	return file_iam_v1_org_config_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListConfigsRequest) GetPagination() *v1.PaginationRequest {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
+type ListConfigsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Configs       []*ConfigKeyMessage    `protobuf:"bytes,1,rep,name=configs,proto3" json:"configs,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListConfigsResponse) Reset() {
+	*x = ListConfigsResponse{}
+	mi := &file_iam_v1_org_config_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListConfigsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListConfigsResponse) ProtoMessage() {}
+
+func (x *ListConfigsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_org_config_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListConfigsResponse.ProtoReflect.Descriptor instead.
+func (*ListConfigsResponse) Descriptor() ([]byte, []int) {
+	return file_iam_v1_org_config_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListConfigsResponse) GetConfigs() []*ConfigKeyMessage {
+	if x != nil {
+		return x.Configs
+	}
+	return nil
+}
+
+func (x *ListConfigsResponse) GetPagination() *v1.PaginationResponse {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
+type GetConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetConfigRequest) Reset() {
+	*x = GetConfigRequest{}
+	mi := &file_iam_v1_org_config_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetConfigRequest) ProtoMessage() {}
+
+func (x *GetConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_org_config_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetConfigRequest.ProtoReflect.Descriptor instead.
+func (*GetConfigRequest) Descriptor() ([]byte, []int) {
+	return file_iam_v1_org_config_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetConfigRequest) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+type GetConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Config        *ConfigKeyMessage      `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetConfigResponse) Reset() {
+	*x = GetConfigResponse{}
+	mi := &file_iam_v1_org_config_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetConfigResponse) ProtoMessage() {}
+
+func (x *GetConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_org_config_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetConfigResponse.ProtoReflect.Descriptor instead.
+func (*GetConfigResponse) Descriptor() ([]byte, []int) {
+	return file_iam_v1_org_config_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetConfigResponse) GetConfig() *ConfigKeyMessage {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
 var File_iam_v1_org_config_proto protoreflect.FileDescriptor
 
 const file_iam_v1_org_config_proto_rawDesc = "" +
@@ -694,12 +962,15 @@ const file_iam_v1_org_config_proto_rawDesc = "" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\"H\n" +
 	"\x14GetOrgConfigResponse\x120\n" +
-	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.OrgConfigMessageR\x06config\"l\n" +
-	"\x15ListOrgConfigsRequest\x12\x15\n" +
-	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12<\n" +
+	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.OrgConfigMessageR\x06config\"\x9b\x01\n" +
+	"\x15ListOrgConfigsRequest\x12\x1a\n" +
+	"\x06org_id\x18\x01 \x01(\tH\x00R\x05orgId\x88\x01\x01\x12<\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1c.shared.v1.PaginationRequestR\n" +
-	"pagination\"\x8b\x01\n" +
+	"pagination\x12\x15\n" +
+	"\x03key\x18\x03 \x01(\tH\x01R\x03key\x88\x01\x01B\t\n" +
+	"\a_org_idB\x06\n" +
+	"\x04_key\"\x8b\x01\n" +
 	"\x16ListOrgConfigsResponse\x122\n" +
 	"\aconfigs\x18\x01 \x03(\v2\x18.iam.v1.OrgConfigMessageR\aconfigs\x12=\n" +
 	"\n" +
@@ -717,13 +988,36 @@ const file_iam_v1_org_config_proto_rawDesc = "" +
 	"\aconfigs\x18\x01 \x03(\v2\x16.iam.v1.OrgConfigEntryR\aconfigs\x12=\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
-	"pagination2\xb1\x03\n" +
+	"pagination\"\xb8\x01\n" +
+	"\x10ConfigKeyMessage\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
+	"\vdescription\x18\x03 \x01(\tH\x00R\vdescription\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"value_type\x18\x04 \x01(\tR\tvalueType\x12*\n" +
+	"\x11total_org_configs\x18\x05 \x01(\x05R\x0ftotalOrgConfigsB\x0e\n" +
+	"\f_description\"R\n" +
+	"\x12ListConfigsRequest\x12<\n" +
+	"\n" +
+	"pagination\x18\x01 \x01(\v2\x1c.shared.v1.PaginationRequestR\n" +
+	"pagination\"\x88\x01\n" +
+	"\x13ListConfigsResponse\x122\n" +
+	"\aconfigs\x18\x01 \x03(\v2\x18.iam.v1.ConfigKeyMessageR\aconfigs\x12=\n" +
+	"\n" +
+	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
+	"pagination\"$\n" +
+	"\x10GetConfigRequest\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\"E\n" +
+	"\x11GetConfigResponse\x120\n" +
+	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.ConfigKeyMessageR\x06config2\xbf\x04\n" +
 	"\x10OrgConfigService\x12K\n" +
 	"\fSetOrgConfig\x12\x1b.iam.v1.SetOrgConfigRequest\x1a\x1c.iam.v1.SetOrgConfigResponse\"\x00\x12T\n" +
 	"\x0fDeleteOrgConfig\x12\x1e.iam.v1.DeleteOrgConfigRequest\x1a\x1f.iam.v1.DeleteOrgConfigResponse\"\x00\x12K\n" +
 	"\fGetOrgConfig\x12\x1b.iam.v1.GetOrgConfigRequest\x1a\x1c.iam.v1.GetOrgConfigResponse\"\x00\x12Q\n" +
 	"\x0eListOrgConfigs\x12\x1d.iam.v1.ListOrgConfigsRequest\x1a\x1e.iam.v1.ListOrgConfigsResponse\"\x00\x12Z\n" +
-	"\x11ListAllOrgConfigs\x12 .iam.v1.ListAllOrgConfigsRequest\x1a!.iam.v1.ListAllOrgConfigsResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
+	"\x11ListAllOrgConfigs\x12 .iam.v1.ListAllOrgConfigsRequest\x1a!.iam.v1.ListAllOrgConfigsResponse\"\x00\x12H\n" +
+	"\vListConfigs\x12\x1a.iam.v1.ListConfigsRequest\x1a\x1b.iam.v1.ListConfigsResponse\"\x00\x12B\n" +
+	"\tGetConfig\x12\x18.iam.v1.GetConfigRequest\x1a\x19.iam.v1.GetConfigResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_org_config_proto_rawDescOnce sync.Once
@@ -737,7 +1031,7 @@ func file_iam_v1_org_config_proto_rawDescGZIP() []byte {
 	return file_iam_v1_org_config_proto_rawDescData
 }
 
-var file_iam_v1_org_config_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_iam_v1_org_config_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_iam_v1_org_config_proto_goTypes = []any{
 	(*OrgConfigMessage)(nil),          // 0: iam.v1.OrgConfigMessage
 	(*SetOrgConfigRequest)(nil),       // 1: iam.v1.SetOrgConfigRequest
@@ -751,37 +1045,50 @@ var file_iam_v1_org_config_proto_goTypes = []any{
 	(*OrgConfigEntry)(nil),            // 9: iam.v1.OrgConfigEntry
 	(*ListAllOrgConfigsRequest)(nil),  // 10: iam.v1.ListAllOrgConfigsRequest
 	(*ListAllOrgConfigsResponse)(nil), // 11: iam.v1.ListAllOrgConfigsResponse
-	(*timestamppb.Timestamp)(nil),     // 12: google.protobuf.Timestamp
-	(*v1.PaginationRequest)(nil),      // 13: shared.v1.PaginationRequest
-	(*v1.PaginationResponse)(nil),     // 14: shared.v1.PaginationResponse
+	(*ConfigKeyMessage)(nil),          // 12: iam.v1.ConfigKeyMessage
+	(*ListConfigsRequest)(nil),        // 13: iam.v1.ListConfigsRequest
+	(*ListConfigsResponse)(nil),       // 14: iam.v1.ListConfigsResponse
+	(*GetConfigRequest)(nil),          // 15: iam.v1.GetConfigRequest
+	(*GetConfigResponse)(nil),         // 16: iam.v1.GetConfigResponse
+	(*timestamppb.Timestamp)(nil),     // 17: google.protobuf.Timestamp
+	(*v1.PaginationRequest)(nil),      // 18: shared.v1.PaginationRequest
+	(*v1.PaginationResponse)(nil),     // 19: shared.v1.PaginationResponse
 }
 var file_iam_v1_org_config_proto_depIdxs = []int32{
-	12, // 0: iam.v1.OrgConfigMessage.created_at:type_name -> google.protobuf.Timestamp
-	12, // 1: iam.v1.OrgConfigMessage.updated_at:type_name -> google.protobuf.Timestamp
+	17, // 0: iam.v1.OrgConfigMessage.created_at:type_name -> google.protobuf.Timestamp
+	17, // 1: iam.v1.OrgConfigMessage.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: iam.v1.SetOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
 	0,  // 3: iam.v1.DeleteOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
 	0,  // 4: iam.v1.GetOrgConfigResponse.config:type_name -> iam.v1.OrgConfigMessage
-	13, // 5: iam.v1.ListOrgConfigsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	18, // 5: iam.v1.ListOrgConfigsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	0,  // 6: iam.v1.ListOrgConfigsResponse.configs:type_name -> iam.v1.OrgConfigMessage
-	14, // 7: iam.v1.ListOrgConfigsResponse.pagination:type_name -> shared.v1.PaginationResponse
-	13, // 8: iam.v1.ListAllOrgConfigsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	19, // 7: iam.v1.ListOrgConfigsResponse.pagination:type_name -> shared.v1.PaginationResponse
+	18, // 8: iam.v1.ListAllOrgConfigsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	9,  // 9: iam.v1.ListAllOrgConfigsResponse.configs:type_name -> iam.v1.OrgConfigEntry
-	14, // 10: iam.v1.ListAllOrgConfigsResponse.pagination:type_name -> shared.v1.PaginationResponse
-	1,  // 11: iam.v1.OrgConfigService.SetOrgConfig:input_type -> iam.v1.SetOrgConfigRequest
-	3,  // 12: iam.v1.OrgConfigService.DeleteOrgConfig:input_type -> iam.v1.DeleteOrgConfigRequest
-	5,  // 13: iam.v1.OrgConfigService.GetOrgConfig:input_type -> iam.v1.GetOrgConfigRequest
-	7,  // 14: iam.v1.OrgConfigService.ListOrgConfigs:input_type -> iam.v1.ListOrgConfigsRequest
-	10, // 15: iam.v1.OrgConfigService.ListAllOrgConfigs:input_type -> iam.v1.ListAllOrgConfigsRequest
-	2,  // 16: iam.v1.OrgConfigService.SetOrgConfig:output_type -> iam.v1.SetOrgConfigResponse
-	4,  // 17: iam.v1.OrgConfigService.DeleteOrgConfig:output_type -> iam.v1.DeleteOrgConfigResponse
-	6,  // 18: iam.v1.OrgConfigService.GetOrgConfig:output_type -> iam.v1.GetOrgConfigResponse
-	8,  // 19: iam.v1.OrgConfigService.ListOrgConfigs:output_type -> iam.v1.ListOrgConfigsResponse
-	11, // 20: iam.v1.OrgConfigService.ListAllOrgConfigs:output_type -> iam.v1.ListAllOrgConfigsResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	19, // 10: iam.v1.ListAllOrgConfigsResponse.pagination:type_name -> shared.v1.PaginationResponse
+	18, // 11: iam.v1.ListConfigsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	12, // 12: iam.v1.ListConfigsResponse.configs:type_name -> iam.v1.ConfigKeyMessage
+	19, // 13: iam.v1.ListConfigsResponse.pagination:type_name -> shared.v1.PaginationResponse
+	12, // 14: iam.v1.GetConfigResponse.config:type_name -> iam.v1.ConfigKeyMessage
+	1,  // 15: iam.v1.OrgConfigService.SetOrgConfig:input_type -> iam.v1.SetOrgConfigRequest
+	3,  // 16: iam.v1.OrgConfigService.DeleteOrgConfig:input_type -> iam.v1.DeleteOrgConfigRequest
+	5,  // 17: iam.v1.OrgConfigService.GetOrgConfig:input_type -> iam.v1.GetOrgConfigRequest
+	7,  // 18: iam.v1.OrgConfigService.ListOrgConfigs:input_type -> iam.v1.ListOrgConfigsRequest
+	10, // 19: iam.v1.OrgConfigService.ListAllOrgConfigs:input_type -> iam.v1.ListAllOrgConfigsRequest
+	13, // 20: iam.v1.OrgConfigService.ListConfigs:input_type -> iam.v1.ListConfigsRequest
+	15, // 21: iam.v1.OrgConfigService.GetConfig:input_type -> iam.v1.GetConfigRequest
+	2,  // 22: iam.v1.OrgConfigService.SetOrgConfig:output_type -> iam.v1.SetOrgConfigResponse
+	4,  // 23: iam.v1.OrgConfigService.DeleteOrgConfig:output_type -> iam.v1.DeleteOrgConfigResponse
+	6,  // 24: iam.v1.OrgConfigService.GetOrgConfig:output_type -> iam.v1.GetOrgConfigResponse
+	8,  // 25: iam.v1.OrgConfigService.ListOrgConfigs:output_type -> iam.v1.ListOrgConfigsResponse
+	11, // 26: iam.v1.OrgConfigService.ListAllOrgConfigs:output_type -> iam.v1.ListAllOrgConfigsResponse
+	14, // 27: iam.v1.OrgConfigService.ListConfigs:output_type -> iam.v1.ListConfigsResponse
+	16, // 28: iam.v1.OrgConfigService.GetConfig:output_type -> iam.v1.GetConfigResponse
+	22, // [22:29] is the sub-list for method output_type
+	15, // [15:22] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_org_config_proto_init() }
@@ -789,13 +1096,15 @@ func file_iam_v1_org_config_proto_init() {
 	if File_iam_v1_org_config_proto != nil {
 		return
 	}
+	file_iam_v1_org_config_proto_msgTypes[7].OneofWrappers = []any{}
+	file_iam_v1_org_config_proto_msgTypes[12].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_iam_v1_org_config_proto_rawDesc), len(file_iam_v1_org_config_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

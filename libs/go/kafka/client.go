@@ -29,6 +29,7 @@ type client struct {
 	brokers []string
 	logger  *slog.Logger
 	writer  *kgo.Writer
+	dialer  *kgo.Dialer
 
 	mu      sync.Mutex
 	readers map[*kgo.Reader]struct{}
@@ -42,11 +43,21 @@ func New(cfg Config) Client {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	dialer := &kgo.Dialer{
+		Timeout:   10 * time.Second,
+		DualStack: true,
+		KeepAlive: 30 * time.Second,
+	}
 	w := &kgo.Writer{
 		Addr:                   kgo.TCP(cfg.Brokers...),
 		Balancer:               &kgo.LeastBytes{},
 		Async:                  true,
 		AllowAutoTopicCreation: true,
+		Transport: &kgo.Transport{
+			DialTimeout: 10 * time.Second,
+			IdleTimeout: 5 * time.Minute,
+			MetadataTTL: 30 * time.Second,
+		},
 		Completion: func(msgs []kgo.Message, err error) {
 			if err != nil {
 				logger.Error("kafka: async delivery failed", "err", err, "count", len(msgs))
@@ -57,6 +68,7 @@ func New(cfg Config) Client {
 		brokers: cfg.Brokers,
 		logger:  logger,
 		writer:  w,
+		dialer:  dialer,
 		readers: make(map[*kgo.Reader]struct{}),
 	}
 }
@@ -147,9 +159,13 @@ func (c *client) Subscribe(ctx context.Context, cfg SubscribeConfig, h Handler) 
 // giving "commit after successful handle" semantics.
 func (c *client) consume(ctx context.Context, cfg SubscribeConfig, dispatch func(context.Context, *kgo.Reader, kgo.Message)) error {
 	r := kgo.NewReader(kgo.ReaderConfig{
-		Brokers: c.brokers,
-		Topic:   cfg.Topic,
-		GroupID: cfg.GroupID,
+		Brokers:           c.brokers,
+		Topic:             cfg.Topic,
+		GroupID:           cfg.GroupID,
+		Dialer:            c.dialer,
+		HeartbeatInterval: 3 * time.Second,
+		SessionTimeout:    30 * time.Second,
+		RebalanceTimeout:  30 * time.Second,
 	})
 	if err := c.register(r); err != nil {
 		_ = r.Close()

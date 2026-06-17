@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file iam/v1/org_config.proto.
  */
 export const file_iam_v1_org_config: GenFile = /*@__PURE__*/
-  fileDesc("ChdpYW0vdjEvb3JnX2NvbmZpZy5wcm90bxIGaWFtLnYxIqoBChBPcmdDb25maWdNZXNzYWdlEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRILCgNrZXkYAyABKAkSDQoFdmFsdWUYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQQoTU2V0T3JnQ29uZmlnUmVxdWVzdBIOCgZvcmdfaWQYASABKAkSCwoDa2V5GAIgASgJEg0KBXZhbHVlGAMgASgJIkAKFFNldE9yZ0NvbmZpZ1Jlc3BvbnNlEigKBmNvbmZpZxgBIAEoCzIYLmlhbS52MS5PcmdDb25maWdNZXNzYWdlIjUKFkRlbGV0ZU9yZ0NvbmZpZ1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEgsKA2tleRgCIAEoCSJDChdEZWxldGVPcmdDb25maWdSZXNwb25zZRIoCgZjb25maWcYASABKAsyGC5pYW0udjEuT3JnQ29uZmlnTWVzc2FnZSIyChNHZXRPcmdDb25maWdSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRILCgNrZXkYAiABKAkiQAoUR2V0T3JnQ29uZmlnUmVzcG9uc2USKAoGY29uZmlnGAEgASgLMhguaWFtLnYxLk9yZ0NvbmZpZ01lc3NhZ2UiWQoVTGlzdE9yZ0NvbmZpZ3NSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIwCgpwYWdpbmF0aW9uGAIgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0InYKFkxpc3RPcmdDb25maWdzUmVzcG9uc2USKQoHY29uZmlncxgBIAMoCzIYLmlhbS52MS5PcmdDb25maWdNZXNzYWdlEjEKCnBhZ2luYXRpb24YAiABKAsyHS5zaGFyZWQudjEuUGFnaW5hdGlvblJlc3BvbnNlIjwKDk9yZ0NvbmZpZ0VudHJ5Eg4KBm9yZ19pZBgBIAEoCRILCgNrZXkYAiABKAkSDQoFdmFsdWUYAyABKAkiTAoYTGlzdEFsbE9yZ0NvbmZpZ3NSZXF1ZXN0EjAKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3QidwoZTGlzdEFsbE9yZ0NvbmZpZ3NSZXNwb25zZRInCgdjb25maWdzGAEgAygLMhYuaWFtLnYxLk9yZ0NvbmZpZ0VudHJ5EjEKCnBhZ2luYXRpb24YAiABKAsyHS5zaGFyZWQudjEuUGFnaW5hdGlvblJlc3BvbnNlMrEDChBPcmdDb25maWdTZXJ2aWNlEksKDFNldE9yZ0NvbmZpZxIbLmlhbS52MS5TZXRPcmdDb25maWdSZXF1ZXN0GhwuaWFtLnYxLlNldE9yZ0NvbmZpZ1Jlc3BvbnNlIgASVAoPRGVsZXRlT3JnQ29uZmlnEh4uaWFtLnYxLkRlbGV0ZU9yZ0NvbmZpZ1JlcXVlc3QaHy5pYW0udjEuRGVsZXRlT3JnQ29uZmlnUmVzcG9uc2UiABJLCgxHZXRPcmdDb25maWcSGy5pYW0udjEuR2V0T3JnQ29uZmlnUmVxdWVzdBocLmlhbS52MS5HZXRPcmdDb25maWdSZXNwb25zZSIAElEKDkxpc3RPcmdDb25maWdzEh0uaWFtLnYxLkxpc3RPcmdDb25maWdzUmVxdWVzdBoeLmlhbS52MS5MaXN0T3JnQ29uZmlnc1Jlc3BvbnNlIgASWgoRTGlzdEFsbE9yZ0NvbmZpZ3MSIC5pYW0udjEuTGlzdEFsbE9yZ0NvbmZpZ3NSZXF1ZXN0GiEuaWFtLnYxLkxpc3RBbGxPcmdDb25maWdzUmVzcG9uc2UiAEI4WjZnaXRodWIuY29tL3Z0dWFuanNvcmcvbW9ub3JlcG8vbGlicy9nb2J1Zi9pYW0vdjE7aWFtdjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_shared_v1_pagination]);
+  fileDesc("ChdpYW0vdjEvb3JnX2NvbmZpZy5wcm90bxIGaWFtLnYxIqoBChBPcmdDb25maWdNZXNzYWdlEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRILCgNrZXkYAyABKAkSDQoFdmFsdWUYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQQoTU2V0T3JnQ29uZmlnUmVxdWVzdBIOCgZvcmdfaWQYASABKAkSCwoDa2V5GAIgASgJEg0KBXZhbHVlGAMgASgJIkAKFFNldE9yZ0NvbmZpZ1Jlc3BvbnNlEigKBmNvbmZpZxgBIAEoCzIYLmlhbS52MS5PcmdDb25maWdNZXNzYWdlIjUKFkRlbGV0ZU9yZ0NvbmZpZ1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEgsKA2tleRgCIAEoCSJDChdEZWxldGVPcmdDb25maWdSZXNwb25zZRIoCgZjb25maWcYASABKAsyGC5pYW0udjEuT3JnQ29uZmlnTWVzc2FnZSIyChNHZXRPcmdDb25maWdSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRILCgNrZXkYAiABKAkiQAoUR2V0T3JnQ29uZmlnUmVzcG9uc2USKAoGY29uZmlnGAEgASgLMhguaWFtLnYxLk9yZ0NvbmZpZ01lc3NhZ2UigwEKFUxpc3RPcmdDb25maWdzUmVxdWVzdBITCgZvcmdfaWQYASABKAlIAIgBARIwCgpwYWdpbmF0aW9uGAIgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0EhAKA2tleRgDIAEoCUgBiAEBQgkKB19vcmdfaWRCBgoEX2tleSJ2ChZMaXN0T3JnQ29uZmlnc1Jlc3BvbnNlEikKB2NvbmZpZ3MYASADKAsyGC5pYW0udjEuT3JnQ29uZmlnTWVzc2FnZRIxCgpwYWdpbmF0aW9uGAIgASgLMh0uc2hhcmVkLnYxLlBhZ2luYXRpb25SZXNwb25zZSI8Cg5PcmdDb25maWdFbnRyeRIOCgZvcmdfaWQYASABKAkSCwoDa2V5GAIgASgJEg0KBXZhbHVlGAMgASgJIkwKGExpc3RBbGxPcmdDb25maWdzUmVxdWVzdBIwCgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0IncKGUxpc3RBbGxPcmdDb25maWdzUmVzcG9uc2USJwoHY29uZmlncxgBIAMoCzIWLmlhbS52MS5PcmdDb25maWdFbnRyeRIxCgpwYWdpbmF0aW9uGAIgASgLMh0uc2hhcmVkLnYxLlBhZ2luYXRpb25SZXNwb25zZSKFAQoQQ29uZmlnS2V5TWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhgKC2Rlc2NyaXB0aW9uGAMgASgJSACIAQESEgoKdmFsdWVfdHlwZRgEIAEoCRIZChF0b3RhbF9vcmdfY29uZmlncxgFIAEoBUIOCgxfZGVzY3JpcHRpb24iRgoSTGlzdENvbmZpZ3NSZXF1ZXN0EjAKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3QicwoTTGlzdENvbmZpZ3NSZXNwb25zZRIpCgdjb25maWdzGAEgAygLMhguaWFtLnYxLkNvbmZpZ0tleU1lc3NhZ2USMQoKcGFnaW5hdGlvbhgCIAEoCzIdLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVzcG9uc2UiHwoQR2V0Q29uZmlnUmVxdWVzdBILCgNrZXkYASABKAkiPQoRR2V0Q29uZmlnUmVzcG9uc2USKAoGY29uZmlnGAEgASgLMhguaWFtLnYxLkNvbmZpZ0tleU1lc3NhZ2UyvwQKEE9yZ0NvbmZpZ1NlcnZpY2USSwoMU2V0T3JnQ29uZmlnEhsuaWFtLnYxLlNldE9yZ0NvbmZpZ1JlcXVlc3QaHC5pYW0udjEuU2V0T3JnQ29uZmlnUmVzcG9uc2UiABJUCg9EZWxldGVPcmdDb25maWcSHi5pYW0udjEuRGVsZXRlT3JnQ29uZmlnUmVxdWVzdBofLmlhbS52MS5EZWxldGVPcmdDb25maWdSZXNwb25zZSIAEksKDEdldE9yZ0NvbmZpZxIbLmlhbS52MS5HZXRPcmdDb25maWdSZXF1ZXN0GhwuaWFtLnYxLkdldE9yZ0NvbmZpZ1Jlc3BvbnNlIgASUQoOTGlzdE9yZ0NvbmZpZ3MSHS5pYW0udjEuTGlzdE9yZ0NvbmZpZ3NSZXF1ZXN0Gh4uaWFtLnYxLkxpc3RPcmdDb25maWdzUmVzcG9uc2UiABJaChFMaXN0QWxsT3JnQ29uZmlncxIgLmlhbS52MS5MaXN0QWxsT3JnQ29uZmlnc1JlcXVlc3QaIS5pYW0udjEuTGlzdEFsbE9yZ0NvbmZpZ3NSZXNwb25zZSIAEkgKC0xpc3RDb25maWdzEhouaWFtLnYxLkxpc3RDb25maWdzUmVxdWVzdBobLmlhbS52MS5MaXN0Q29uZmlnc1Jlc3BvbnNlIgASQgoJR2V0Q29uZmlnEhguaWFtLnYxLkdldENvbmZpZ1JlcXVlc3QaGS5pYW0udjEuR2V0Q29uZmlnUmVzcG9uc2UiAEI4WjZnaXRodWIuY29tL3Z0dWFuanNvcmcvbW9ub3JlcG8vbGlicy9nb2J1Zi9pYW0vdjE7aWFtdjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_shared_v1_pagination]);
 
 /**
  * @generated from message iam.v1.OrgConfigMessage
@@ -185,14 +185,19 @@ export const GetOrgConfigResponseSchema: GenMessage<GetOrgConfigResponse> = /*@_
  */
 export type ListOrgConfigsRequest = Message<"iam.v1.ListOrgConfigsRequest"> & {
   /**
-   * @generated from field: string org_id = 1;
+   * @generated from field: optional string org_id = 1;
    */
-  orgId: string;
+  orgId?: string | undefined;
 
   /**
    * @generated from field: shared.v1.PaginationRequest pagination = 2;
    */
   pagination?: PaginationRequest | undefined;
+
+  /**
+   * @generated from field: optional string key = 3;
+   */
+  key?: string | undefined;
 };
 
 /**
@@ -294,6 +299,116 @@ export const ListAllOrgConfigsResponseSchema: GenMessage<ListAllOrgConfigsRespon
   messageDesc(file_iam_v1_org_config, 11);
 
 /**
+ * @generated from message iam.v1.ConfigKeyMessage
+ */
+export type ConfigKeyMessage = Message<"iam.v1.ConfigKeyMessage"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: optional string description = 3;
+   */
+  description?: string | undefined;
+
+  /**
+   * @generated from field: string value_type = 4;
+   */
+  valueType: string;
+
+  /**
+   * @generated from field: int32 total_org_configs = 5;
+   */
+  totalOrgConfigs: number;
+};
+
+/**
+ * Describes the message iam.v1.ConfigKeyMessage.
+ * Use `create(ConfigKeyMessageSchema)` to create a new message.
+ */
+export const ConfigKeyMessageSchema: GenMessage<ConfigKeyMessage> = /*@__PURE__*/
+  messageDesc(file_iam_v1_org_config, 12);
+
+/**
+ * @generated from message iam.v1.ListConfigsRequest
+ */
+export type ListConfigsRequest = Message<"iam.v1.ListConfigsRequest"> & {
+  /**
+   * @generated from field: shared.v1.PaginationRequest pagination = 1;
+   */
+  pagination?: PaginationRequest | undefined;
+};
+
+/**
+ * Describes the message iam.v1.ListConfigsRequest.
+ * Use `create(ListConfigsRequestSchema)` to create a new message.
+ */
+export const ListConfigsRequestSchema: GenMessage<ListConfigsRequest> = /*@__PURE__*/
+  messageDesc(file_iam_v1_org_config, 13);
+
+/**
+ * @generated from message iam.v1.ListConfigsResponse
+ */
+export type ListConfigsResponse = Message<"iam.v1.ListConfigsResponse"> & {
+  /**
+   * @generated from field: repeated iam.v1.ConfigKeyMessage configs = 1;
+   */
+  configs: ConfigKeyMessage[];
+
+  /**
+   * @generated from field: shared.v1.PaginationResponse pagination = 2;
+   */
+  pagination?: PaginationResponse | undefined;
+};
+
+/**
+ * Describes the message iam.v1.ListConfigsResponse.
+ * Use `create(ListConfigsResponseSchema)` to create a new message.
+ */
+export const ListConfigsResponseSchema: GenMessage<ListConfigsResponse> = /*@__PURE__*/
+  messageDesc(file_iam_v1_org_config, 14);
+
+/**
+ * @generated from message iam.v1.GetConfigRequest
+ */
+export type GetConfigRequest = Message<"iam.v1.GetConfigRequest"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+};
+
+/**
+ * Describes the message iam.v1.GetConfigRequest.
+ * Use `create(GetConfigRequestSchema)` to create a new message.
+ */
+export const GetConfigRequestSchema: GenMessage<GetConfigRequest> = /*@__PURE__*/
+  messageDesc(file_iam_v1_org_config, 15);
+
+/**
+ * @generated from message iam.v1.GetConfigResponse
+ */
+export type GetConfigResponse = Message<"iam.v1.GetConfigResponse"> & {
+  /**
+   * @generated from field: iam.v1.ConfigKeyMessage config = 1;
+   */
+  config?: ConfigKeyMessage | undefined;
+};
+
+/**
+ * Describes the message iam.v1.GetConfigResponse.
+ * Use `create(GetConfigResponseSchema)` to create a new message.
+ */
+export const GetConfigResponseSchema: GenMessage<GetConfigResponse> = /*@__PURE__*/
+  messageDesc(file_iam_v1_org_config, 16);
+
+/**
  * @generated from service iam.v1.OrgConfigService
  */
 export const OrgConfigService: GenService<{
@@ -336,6 +451,22 @@ export const OrgConfigService: GenService<{
     methodKind: "unary";
     input: typeof ListAllOrgConfigsRequestSchema;
     output: typeof ListAllOrgConfigsResponseSchema;
+  },
+  /**
+   * @generated from rpc iam.v1.OrgConfigService.ListConfigs
+   */
+  listConfigs: {
+    methodKind: "unary";
+    input: typeof ListConfigsRequestSchema;
+    output: typeof ListConfigsResponseSchema;
+  },
+  /**
+   * @generated from rpc iam.v1.OrgConfigService.GetConfig
+   */
+  getConfig: {
+    methodKind: "unary";
+    input: typeof GetConfigRequestSchema;
+    output: typeof GetConfigResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_iam_v1_org_config, 0);
