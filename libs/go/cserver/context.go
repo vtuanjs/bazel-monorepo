@@ -7,19 +7,17 @@ type ctxKey int
 const (
 	ctxUserID ctxKey = iota
 	ctxJTI
-	ctxRoles
 	ctxRequestID
 	ctxOrgID
 	ctxRole
 	ctxOrgCode
-	ctxOrgRole
+	ctxOrgRoles
 )
 
 // SetAuthClaims stores JWT auth claims in the context.
-func SetAuthClaims(ctx context.Context, userID, jti string, roles []string, role string) context.Context {
+func SetAuthClaims(ctx context.Context, userID, jti, role string) context.Context {
 	ctx = context.WithValue(ctx, ctxUserID, userID)
 	ctx = context.WithValue(ctx, ctxJTI, jti)
-	ctx = context.WithValue(ctx, ctxRoles, roles)
 	ctx = context.WithValue(ctx, ctxRole, role)
 	return ctx
 }
@@ -33,12 +31,6 @@ func UserIDFromCtx(ctx context.Context) string {
 // JTIFromCtx retrieves the JWT ID (jti) from ctx.
 func JTIFromCtx(ctx context.Context) string {
 	v, _ := ctx.Value(ctxJTI).(string)
-	return v
-}
-
-// RolesFromCtx retrieves the user's roles from ctx.
-func RolesFromCtx(ctx context.Context) []string {
-	v, _ := ctx.Value(ctxRoles).([]string)
 	return v
 }
 
@@ -70,11 +62,11 @@ func RoleFromCtx(ctx context.Context) string {
 	return v
 }
 
-// SetOrgContext stores organization ID, code, and role in the context.
-func SetOrgContext(ctx context.Context, orgID, orgCode, orgRole string) context.Context {
+// SetOrgContext stores organization ID, code, and roles in the context.
+func SetOrgContext(ctx context.Context, orgID, orgCode string, orgRoles []string) context.Context {
 	ctx = context.WithValue(ctx, ctxOrgID, orgID)
 	ctx = context.WithValue(ctx, ctxOrgCode, orgCode)
-	ctx = context.WithValue(ctx, ctxOrgRole, orgRole)
+	ctx = context.WithValue(ctx, ctxOrgRoles, orgRoles)
 	return ctx
 }
 
@@ -84,8 +76,8 @@ func OrgCodeFromCtx(ctx context.Context) string {
 	return v
 }
 
-// OrgRoleFromCtx retrieves the org-scoped role from the context.
-func OrgRoleFromCtx(ctx context.Context) string {
-	v, _ := ctx.Value(ctxOrgRole).(string)
+// OrgRolesFromCtx retrieves the org-scoped roles from the context.
+func OrgRolesFromCtx(ctx context.Context) []string {
+	v, _ := ctx.Value(ctxOrgRoles).([]string)
 	return v
 }

@@ -316,16 +316,18 @@ func (x *OrgRoleMessage) GetUpdatedAt() *timestamppb.Timestamp {
 }
 
 type OrgMemberMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	OrgId         string                 `protobuf:"bytes,2,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	UserId        string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	OrgId  string                 `protobuf:"bytes,2,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	UserId string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/organization.proto.
 	RoleId        string                 `protobuf:"bytes,4,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
 	Disabled      bool                   `protobuf:"varint,5,opt,name=disabled,proto3" json:"disabled,omitempty"`
 	JobTitle      string                 `protobuf:"bytes,6,opt,name=job_title,json=jobTitle,proto3" json:"job_title,omitempty"`
 	IsMainContact bool                   `protobuf:"varint,7,opt,name=is_main_contact,json=isMainContact,proto3" json:"is_main_contact,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	RoleIds       []string               `protobuf:"bytes,10,rep,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -381,6 +383,7 @@ func (x *OrgMemberMessage) GetUserId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/organization.proto.
 func (x *OrgMemberMessage) GetRoleId() string {
 	if x != nil {
 		return x.RoleId
@@ -419,6 +422,13 @@ func (x *OrgMemberMessage) GetCreatedAt() *timestamppb.Timestamp {
 func (x *OrgMemberMessage) GetUpdatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *OrgMemberMessage) GetRoleIds() []string {
+	if x != nil {
+		return x.RoleIds
 	}
 	return nil
 }
@@ -1472,12 +1482,14 @@ func (x *ListOrgRolesResponse) GetPagination() *v1.PaginationResponse {
 }
 
 type CreateOrgMemberRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	RoleId        string                 `protobuf:"bytes,3,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
-	JobTitle      string                 `protobuf:"bytes,4,opt,name=job_title,json=jobTitle,proto3" json:"job_title,omitempty"`
-	IsMainContact bool                   `protobuf:"varint,5,opt,name=is_main_contact,json=isMainContact,proto3" json:"is_main_contact,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	OrgId  string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	UserId string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/organization.proto.
+	RoleId        string   `protobuf:"bytes,3,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	JobTitle      string   `protobuf:"bytes,4,opt,name=job_title,json=jobTitle,proto3" json:"job_title,omitempty"`
+	IsMainContact bool     `protobuf:"varint,5,opt,name=is_main_contact,json=isMainContact,proto3" json:"is_main_contact,omitempty"`
+	RoleIds       []string `protobuf:"bytes,6,rep,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1526,6 +1538,7 @@ func (x *CreateOrgMemberRequest) GetUserId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/organization.proto.
 func (x *CreateOrgMemberRequest) GetRoleId() string {
 	if x != nil {
 		return x.RoleId
@@ -1545,6 +1558,13 @@ func (x *CreateOrgMemberRequest) GetIsMainContact() bool {
 		return x.IsMainContact
 	}
 	return false
+}
+
+func (x *CreateOrgMemberRequest) GetRoleIds() []string {
+	if x != nil {
+		return x.RoleIds
+	}
+	return nil
 }
 
 type CreateOrgMemberResponse struct {
@@ -1592,12 +1612,14 @@ func (x *CreateOrgMemberResponse) GetMember() *OrgMemberMessage {
 }
 
 type UpdateOrgMemberRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	MemberId      string                 `protobuf:"bytes,2,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
-	RoleId        string                 `protobuf:"bytes,3,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
-	JobTitle      string                 `protobuf:"bytes,4,opt,name=job_title,json=jobTitle,proto3" json:"job_title,omitempty"`
-	IsMainContact bool                   `protobuf:"varint,5,opt,name=is_main_contact,json=isMainContact,proto3" json:"is_main_contact,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	OrgId    string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	MemberId string                 `protobuf:"bytes,2,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/organization.proto.
+	RoleId        string   `protobuf:"bytes,3,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	JobTitle      string   `protobuf:"bytes,4,opt,name=job_title,json=jobTitle,proto3" json:"job_title,omitempty"`
+	IsMainContact bool     `protobuf:"varint,5,opt,name=is_main_contact,json=isMainContact,proto3" json:"is_main_contact,omitempty"`
+	RoleIds       []string `protobuf:"bytes,6,rep,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1646,6 +1668,7 @@ func (x *UpdateOrgMemberRequest) GetMemberId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/organization.proto.
 func (x *UpdateOrgMemberRequest) GetRoleId() string {
 	if x != nil {
 		return x.RoleId
@@ -1665,6 +1688,13 @@ func (x *UpdateOrgMemberRequest) GetIsMainContact() bool {
 		return x.IsMainContact
 	}
 	return false
+}
+
+func (x *UpdateOrgMemberRequest) GetRoleIds() []string {
+	if x != nil {
+		return x.RoleIds
+	}
+	return nil
 }
 
 type UpdateOrgMemberResponse struct {
@@ -2044,19 +2074,21 @@ const file_iam_v1_organization_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xc2\x02\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xe1\x02\n" +
 	"\x10OrgMemberMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06org_id\x18\x02 \x01(\tR\x05orgId\x12\x17\n" +
-	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x17\n" +
-	"\arole_id\x18\x04 \x01(\tR\x06roleId\x12\x1a\n" +
+	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x1b\n" +
+	"\arole_id\x18\x04 \x01(\tB\x02\x18\x01R\x06roleId\x12\x1a\n" +
 	"\bdisabled\x18\x05 \x01(\bR\bdisabled\x12\x1b\n" +
 	"\tjob_title\x18\x06 \x01(\tR\bjobTitle\x12&\n" +
 	"\x0fis_main_contact\x18\a \x01(\bR\risMainContact\x129\n" +
 	"\n" +
 	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x87\x02\n" +
+	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x19\n" +
+	"\brole_ids\x18\n" +
+	" \x03(\tR\aroleIds\"\x87\x02\n" +
 	"\x19CreateOrganizationRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x19\n" +
@@ -2126,21 +2158,23 @@ const file_iam_v1_organization_proto_rawDesc = "" +
 	"\x05roles\x18\x01 \x03(\v2\x16.iam.v1.OrgRoleMessageR\x05roles\x12=\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
-	"pagination\"\xa6\x01\n" +
+	"pagination\"\xc5\x01\n" +
 	"\x16CreateOrgMemberRequest\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x17\n" +
-	"\arole_id\x18\x03 \x01(\tR\x06roleId\x12\x1b\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1b\n" +
+	"\arole_id\x18\x03 \x01(\tB\x02\x18\x01R\x06roleId\x12\x1b\n" +
 	"\tjob_title\x18\x04 \x01(\tR\bjobTitle\x12&\n" +
-	"\x0fis_main_contact\x18\x05 \x01(\bR\risMainContact\"K\n" +
+	"\x0fis_main_contact\x18\x05 \x01(\bR\risMainContact\x12\x19\n" +
+	"\brole_ids\x18\x06 \x03(\tR\aroleIds\"K\n" +
 	"\x17CreateOrgMemberResponse\x120\n" +
-	"\x06member\x18\x01 \x01(\v2\x18.iam.v1.OrgMemberMessageR\x06member\"\xaa\x01\n" +
+	"\x06member\x18\x01 \x01(\v2\x18.iam.v1.OrgMemberMessageR\x06member\"\xc9\x01\n" +
 	"\x16UpdateOrgMemberRequest\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x1b\n" +
-	"\tmember_id\x18\x02 \x01(\tR\bmemberId\x12\x17\n" +
-	"\arole_id\x18\x03 \x01(\tR\x06roleId\x12\x1b\n" +
+	"\tmember_id\x18\x02 \x01(\tR\bmemberId\x12\x1b\n" +
+	"\arole_id\x18\x03 \x01(\tB\x02\x18\x01R\x06roleId\x12\x1b\n" +
 	"\tjob_title\x18\x04 \x01(\tR\bjobTitle\x12&\n" +
-	"\x0fis_main_contact\x18\x05 \x01(\bR\risMainContact\"K\n" +
+	"\x0fis_main_contact\x18\x05 \x01(\bR\risMainContact\x12\x19\n" +
+	"\brole_ids\x18\x06 \x03(\tR\aroleIds\"K\n" +
 	"\x17UpdateOrgMemberResponse\x120\n" +
 	"\x06member\x18\x01 \x01(\v2\x18.iam.v1.OrgMemberMessageR\x06member\"L\n" +
 	"\x16DeleteOrgMemberRequest\x12\x15\n" +

@@ -38,12 +38,12 @@ func TestNewOrgMember(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return org member with generated ID and input fields", func(t *testing.T) {
-		in := CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1", JobTitle: "Engineer", IsMainContact: true}
+		in := CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, JobTitle: "Engineer", IsMainContact: true}
 		member := NewOrgMember(in)
 		assert.NotEmpty(t, member.ID)
 		assert.Equal(t, "org-1", member.OrgID)
 		assert.Equal(t, "user-1", member.UserID)
-		assert.Equal(t, "role-1", member.RoleID)
+		assert.Equal(t, []string{"role-1"}, member.RoleIDs)
 		assert.Equal(t, "Engineer", *member.JobTitle)
 		assert.True(t, *member.IsMainContact)
 		assert.False(t, member.Disabled)

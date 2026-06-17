@@ -17,7 +17,7 @@ func TestCommand_DeleteOrgRole(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	ctx = cserver.SetAuthClaims(ctx, "user-1", "jti", []string{}, "")
+	ctx = cserver.SetAuthClaims(ctx, "user-1", "jti", "")
 
 	type testSuite struct {
 		sut      *command

@@ -16,7 +16,6 @@ type OrgMember struct {
 	UpdatedByID   *string
 	OrgID         string
 	UserID        string
-	RoleID        string
 	Disabled      bool
 	JobTitle      *string
 	IsMainContact *bool

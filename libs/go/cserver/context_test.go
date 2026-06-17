@@ -10,7 +10,7 @@ import (
 func TestSetAuthClaims(t *testing.T) {
 	t.Parallel()
 
-	ctx := SetAuthClaims(context.Background(), "user-1", "jti-abc", []string{"admin", "user"}, "ADMIN")
+	ctx := SetAuthClaims(context.Background(), "user-1", "jti-abc", "ADMIN")
 
 	t.Run("UserIDFromCtx returns stored userID", func(t *testing.T) {
 		assert.Equal(t, "user-1", UserIDFromCtx(ctx))
@@ -20,12 +20,26 @@ func TestSetAuthClaims(t *testing.T) {
 		assert.Equal(t, "jti-abc", JTIFromCtx(ctx))
 	})
 
-	t.Run("RolesFromCtx returns stored roles", func(t *testing.T) {
-		assert.Equal(t, []string{"admin", "user"}, RolesFromCtx(ctx))
-	})
-
 	t.Run("RoleFromCtx returns stored role", func(t *testing.T) {
 		assert.Equal(t, "ADMIN", RoleFromCtx(ctx))
+	})
+}
+
+func TestSetOrgContext(t *testing.T) {
+	t.Parallel()
+
+	ctx := SetOrgContext(context.Background(), "org-1", "ORG_CODE", []string{"MEMBER", "BILLING"})
+
+	t.Run("OrgIDFromCtx returns stored org id", func(t *testing.T) {
+		assert.Equal(t, "org-1", OrgIDFromCtx(ctx))
+	})
+
+	t.Run("OrgCodeFromCtx returns stored org code", func(t *testing.T) {
+		assert.Equal(t, "ORG_CODE", OrgCodeFromCtx(ctx))
+	})
+
+	t.Run("OrgRolesFromCtx returns stored org roles", func(t *testing.T) {
+		assert.Equal(t, []string{"MEMBER", "BILLING"}, OrgRolesFromCtx(ctx))
 	})
 }
 
@@ -42,8 +56,8 @@ func TestGetters_EmptyContext(t *testing.T) {
 		assert.Empty(t, JTIFromCtx(bg))
 	})
 
-	t.Run("RolesFromCtx returns nil", func(t *testing.T) {
-		assert.Nil(t, RolesFromCtx(bg))
+	t.Run("OrgRolesFromCtx returns nil", func(t *testing.T) {
+		assert.Nil(t, OrgRolesFromCtx(bg))
 	})
 
 	t.Run("RequestIDFromCtx returns empty string", func(t *testing.T) {
@@ -87,7 +101,7 @@ func TestSetAuthClaims_OriginalContextUnchanged(t *testing.T) {
 	t.Parallel()
 
 	bg := context.Background()
-	_ = SetAuthClaims(bg, "user", "jti", nil, "")
+	_ = SetAuthClaims(bg, "user", "jti", "")
 
 	assert.Empty(t, UserIDFromCtx(bg))
 }

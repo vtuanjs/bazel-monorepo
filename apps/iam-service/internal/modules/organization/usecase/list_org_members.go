@@ -27,6 +27,11 @@ func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersI
 	out := make([]*domain.OrgMember, len(rows))
 	for i, r := range rows {
 		v := orgMemberToDomain(r)
+		roleIDs, err := q.querier.ListRoleIDsByMember(ctx, q.getDB(ctx), orgdb.ListRoleIDsByMemberParams{OrgMemberID: v.ID})
+		if err != nil {
+			return nil, 0, err
+		}
+		v.RoleIDs = roleIDs
 		out[i] = &v
 	}
 	return out, total, nil

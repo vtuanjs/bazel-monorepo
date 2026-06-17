@@ -10,13 +10,13 @@ import (
 	libjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
-func makeToken(key []byte, kind, userID, role, orgID, orgCode, orgRole string) string {
+func makeToken(key []byte, kind, userID, role, orgID, orgCode string, orgRoles []string) string {
 	cl := libjwt.Claims{
-		Kind:    kind,
-		Role:    role,
-		OrgID:   orgID,
-		OrgCode: orgCode,
-		OrgRole: orgRole,
+		Kind:     kind,
+		Role:     role,
+		OrgID:    orgID,
+		OrgCode:  orgCode,
+		OrgRoles: orgRoles,
 		RegisteredClaims: gojwt.RegisteredClaims{
 			Subject:   userID,
 			ID:        "jti-test",
@@ -50,21 +50,21 @@ func TestParseBearer(t *testing.T) {
 	})
 
 	t.Run("return error when token is signed with wrong key", func(t *testing.T) {
-		token := makeToken([]byte("other-secret"), "ACCESS", "u1", "", "", "", "")
+		token := makeToken([]byte("other-secret"), "ACCESS", "u1", "", "", "", nil)
 		cl, err := parseBearer(key, "Bearer "+token)
 		assert.Error(t, err)
 		assert.Nil(t, cl)
 	})
 
 	t.Run("return error when token kind is not ACCESS", func(t *testing.T) {
-		token := makeToken(key, "REFRESH", "u1", "", "", "", "")
+		token := makeToken(key, "REFRESH", "u1", "", "", "", nil)
 		cl, err := parseBearer(key, "Bearer "+token)
 		assert.Error(t, err)
 		assert.Nil(t, cl)
 	})
 
 	t.Run("return claims when valid ACCESS token", func(t *testing.T) {
-		token := makeToken(key, "ACCESS", "user-1", "INTERNAL_ADMIN", "org-1", "ORG001", "MEMBER")
+		token := makeToken(key, "ACCESS", "user-1", "INTERNAL_ADMIN", "org-1", "ORG001", []string{"MEMBER"})
 		cl, err := parseBearer(key, "Bearer "+token)
 		assert.Nil(t, err)
 		assert.Equal(t, "user-1", cl.Subject)
@@ -72,11 +72,11 @@ func TestParseBearer(t *testing.T) {
 		assert.Equal(t, "INTERNAL_ADMIN", cl.Role)
 		assert.Equal(t, "org-1", cl.OrgID)
 		assert.Equal(t, "ORG001", cl.OrgCode)
-		assert.Equal(t, "MEMBER", cl.OrgRole)
+		assert.Equal(t, []string{"MEMBER"}, cl.OrgRoles)
 	})
 
 	t.Run("return claims when bearer scheme is lowercase", func(t *testing.T) {
-		token := makeToken(key, "ACCESS", "user-2", "", "", "", "")
+		token := makeToken(key, "ACCESS", "user-2", "", "", "", nil)
 		cl, err := parseBearer(key, "bearer "+token)
 		assert.Nil(t, err)
 		assert.Equal(t, "user-2", cl.Subject)

@@ -10,6 +10,7 @@ go_library(
         "//apps/iam-service/internal/modules/organization/repository/db",
         "//libs/go/database",
         "//libs/go/errs",
+        "//libs/go/idutil",
         "//libs/go/transaction",
     ],
 )
@@ -22,7 +23,9 @@ go_test(
         "//apps/iam-service/internal/modules/organization/domain",
         "//apps/iam-service/internal/modules/organization/repository/db",
         "//apps/iam-service/internal/modules/organization/repository/mock",
+        "//libs/go/database/mock",
         "//libs/go/errs",
+        "//libs/go/transaction",
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",

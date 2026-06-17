@@ -10,7 +10,7 @@ import (
 
 func (c *command) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMemberInput) (*domain.OrgMember, error) {
 	result, err := c.repo.RetryUpdateOrgMember(ctx, input.MemberID, func(member *domain.OrgMember) error {
-		member.RoleID = input.RoleID
+		member.RoleIDs = input.RoleIDs
 		member.JobTitle = val.PtrStr(input.JobTitle)
 		isMainContact := input.IsMainContact
 		member.IsMainContact = &isMainContact

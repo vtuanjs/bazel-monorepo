@@ -168,7 +168,7 @@ func TestNewRequireRole(t *testing.T) {
 	})
 
 	t.Run("return permission denied when user does not have the required role", func(t *testing.T) {
-		ctx := cserver.SetAuthClaims(context.Background(), "u1", "jti", []string{"VIEWER"}, "VIEWER")
+		ctx := cserver.SetOrgContext(context.Background(), "", "", []string{"VIEWER"})
 		interceptor := NewRequireRole("ADMIN")
 		wrapped := interceptor(okNext)
 		req := connect.NewRequest(&iamv1.LoginRequest{})
@@ -179,7 +179,7 @@ func TestNewRequireRole(t *testing.T) {
 	})
 
 	t.Run("pass through when user has the required role", func(t *testing.T) {
-		ctx := cserver.SetAuthClaims(context.Background(), "u1", "jti", []string{"ADMIN"}, "ADMIN")
+		ctx := cserver.SetOrgContext(context.Background(), "", "", []string{"ADMIN"})
 		interceptor := NewRequireRole("ADMIN", "SUPER_ADMIN")
 		wrapped := interceptor(okNext)
 		req := connect.NewRequest(&iamv1.LoginRequest{})
@@ -206,7 +206,7 @@ func TestNewRequireInternal(t *testing.T) {
 	})
 
 	t.Run("pass through when role is set", func(t *testing.T) {
-		ctx := cserver.SetAuthClaims(context.Background(), "u1", "jti", []string{}, "ADMIN")
+		ctx := cserver.SetAuthClaims(context.Background(), "u1", "jti", "ADMIN")
 		interceptor := NewRequireInternal()
 		wrapped := interceptor(okNext)
 		req := connect.NewRequest(&iamv1.LoginRequest{})

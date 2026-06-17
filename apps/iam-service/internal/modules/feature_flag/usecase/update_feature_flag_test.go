@@ -29,7 +29,7 @@ func TestCommand_UpdateFeatureFlag(t *testing.T) {
 	t.Parallel()
 	// Carry a stub tx so the command's transaction.WithTx runs its callback
 	// inline (the command's db pool is nil in unit tests).
-	ctx := cserver.SetAuthClaims(testutil.StubTxCtx(context.Background()), "actor-1", "jti", []string{}, "")
+	ctx := cserver.SetAuthClaims(testutil.StubTxCtx(context.Background()), "actor-1", "jti", "")
 
 	type testSuite struct {
 		sut      *command

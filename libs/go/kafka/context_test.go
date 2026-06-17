@@ -17,11 +17,10 @@ func TestContextToHeaders(t *testing.T) {
 	})
 
 	t.Run("include all auth claims when set", func(t *testing.T) {
-		ctx := cserver.SetAuthClaims(context.Background(), "user-1", "jti-1", []string{"admin", "user"}, "admin")
+		ctx := cserver.SetAuthClaims(context.Background(), "user-1", "jti-1", "admin")
 		got := ContextToHeaders(ctx)
 		assert.Equal(t, "user-1", got[HeaderUserID])
 		assert.Equal(t, "jti-1", got[HeaderJTI])
-		assert.Equal(t, "admin,user", got[HeaderRoles])
 		assert.Equal(t, "admin", got[HeaderRole])
 	})
 
@@ -32,19 +31,18 @@ func TestContextToHeaders(t *testing.T) {
 	})
 
 	t.Run("include org context when set", func(t *testing.T) {
-		ctx := cserver.SetOrgContext(context.Background(), "org-1", "ORG_CODE", "MEMBER")
+		ctx := cserver.SetOrgContext(context.Background(), "org-1", "ORG_CODE", []string{"MEMBER", "BILLING"})
 		got := ContextToHeaders(ctx)
 		assert.Equal(t, "org-1", got[HeaderOrgID])
 		assert.Equal(t, "ORG_CODE", got[HeaderOrgCode])
-		assert.Equal(t, "MEMBER", got[HeaderOrgRole])
+		assert.Equal(t, "MEMBER,BILLING", got[HeaderOrgRoles])
 	})
 
 	t.Run("omit empty values", func(t *testing.T) {
-		ctx := cserver.SetAuthClaims(context.Background(), "user-1", "", nil, "")
+		ctx := cserver.SetAuthClaims(context.Background(), "user-1", "", "")
 		got := ContextToHeaders(ctx)
 		assert.Equal(t, "user-1", got[HeaderUserID])
 		assert.NotContains(t, got, HeaderJTI)
-		assert.NotContains(t, got, HeaderRoles)
 		assert.NotContains(t, got, HeaderRole)
 	})
 }
@@ -64,13 +62,11 @@ func TestHeadersToContext(t *testing.T) {
 		headers := map[string]string{
 			HeaderUserID: "user-1",
 			HeaderJTI:    "jti-1",
-			HeaderRoles:  "admin,user",
 			HeaderRole:   "admin",
 		}
 		ctx := HeadersToContext(context.Background(), headers)
 		assert.Equal(t, "user-1", cserver.UserIDFromCtx(ctx))
 		assert.Equal(t, "jti-1", cserver.JTIFromCtx(ctx))
-		assert.Equal(t, []string{"admin", "user"}, cserver.RolesFromCtx(ctx))
 		assert.Equal(t, "admin", cserver.RoleFromCtx(ctx))
 	})
 
@@ -81,14 +77,14 @@ func TestHeadersToContext(t *testing.T) {
 
 	t.Run("restore org context", func(t *testing.T) {
 		headers := map[string]string{
-			HeaderOrgID:   "org-1",
-			HeaderOrgCode: "ORG_CODE",
-			HeaderOrgRole: "MEMBER",
+			HeaderOrgID:    "org-1",
+			HeaderOrgCode:  "ORG_CODE",
+			HeaderOrgRoles: "MEMBER,BILLING",
 		}
 		ctx := HeadersToContext(context.Background(), headers)
 		assert.Equal(t, "org-1", cserver.OrgIDFromCtx(ctx))
 		assert.Equal(t, "ORG_CODE", cserver.OrgCodeFromCtx(ctx))
-		assert.Equal(t, "MEMBER", cserver.OrgRoleFromCtx(ctx))
+		assert.Equal(t, []string{"MEMBER", "BILLING"}, cserver.OrgRolesFromCtx(ctx))
 	})
 
 	t.Run("ignore unknown headers", func(t *testing.T) {
@@ -99,20 +95,19 @@ func TestHeadersToContext(t *testing.T) {
 
 	t.Run("round-trip preserves all values", func(t *testing.T) {
 		original := context.Background()
-		original = cserver.SetAuthClaims(original, "user-1", "jti-1", []string{"admin"}, "admin")
+		original = cserver.SetAuthClaims(original, "user-1", "jti-1", "admin")
 		original = cserver.SetRequestID(original, "req-1")
-		original = cserver.SetOrgContext(original, "org-1", "ORG_CODE", "MEMBER")
+		original = cserver.SetOrgContext(original, "org-1", "ORG_CODE", []string{"MEMBER", "BILLING"})
 
 		headers := ContextToHeaders(original)
 		restored := HeadersToContext(context.Background(), headers)
 
 		assert.Equal(t, cserver.UserIDFromCtx(original), cserver.UserIDFromCtx(restored))
 		assert.Equal(t, cserver.JTIFromCtx(original), cserver.JTIFromCtx(restored))
-		assert.Equal(t, cserver.RolesFromCtx(original), cserver.RolesFromCtx(restored))
 		assert.Equal(t, cserver.RoleFromCtx(original), cserver.RoleFromCtx(restored))
 		assert.Equal(t, cserver.RequestIDFromCtx(original), cserver.RequestIDFromCtx(restored))
 		assert.Equal(t, cserver.OrgIDFromCtx(original), cserver.OrgIDFromCtx(restored))
 		assert.Equal(t, cserver.OrgCodeFromCtx(original), cserver.OrgCodeFromCtx(restored))
-		assert.Equal(t, cserver.OrgRoleFromCtx(original), cserver.OrgRoleFromCtx(restored))
+		assert.Equal(t, cserver.OrgRolesFromCtx(original), cserver.OrgRolesFromCtx(restored))
 	})
 }

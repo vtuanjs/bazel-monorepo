@@ -45,11 +45,11 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 		if err != nil || member == nil {
 			return nil, errs.NewForbiddenError("ORG_MEMBER_NOT_FOUND", "not a member of this organization", nil)
 		}
-		role, err := c.orgq.GetOrgRoleByID(ctx, db, orgdb.GetOrgRoleByIDParams{ID: member.RoleID})
-		if err != nil || role == nil {
-			return nil, fmt.Errorf("get org role: %w", err)
+		roleNames, err := c.orgq.ListRoleNamesByMember(ctx, db, orgdb.ListRoleNamesByMemberParams{OrgMemberID: member.ID})
+		if err != nil {
+			return nil, fmt.Errorf("list org role names: %w", err)
 		}
-		tokenInput.OrgRole = role.Name
+		tokenInput.OrgRoles = roleNames
 	} else {
 		tokenInput.Role = val.DerefStr(u.Role, "")
 	}

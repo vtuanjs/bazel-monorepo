@@ -18,13 +18,17 @@ type Querier interface {
 	GetOrgRoleByID(ctx context.Context, db DBTX, arg GetOrgRoleByIDParams) (*Role, error)
 	GetOrganizationByCode(ctx context.Context, db DBTX, arg GetOrganizationByCodeParams) (*Organization, error)
 	GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrganizationByIDParams) (*Organization, error)
+	InsertOrgMemberRole(ctx context.Context, db DBTX, arg InsertOrgMemberRoleParams) error
 	ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]OrgMember, error)
 	ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesParams) ([]Role, error)
 	ListOrganizations(ctx context.Context, db DBTX, arg ListOrganizationsParams) ([]Organization, error)
 	ListOrganizationsByUserID(ctx context.Context, db DBTX, arg ListOrganizationsByUserIDParams) ([]Organization, error)
+	ListRoleIDsByMember(ctx context.Context, db DBTX, arg ListRoleIDsByMemberParams) ([]string, error)
+	ListRoleNamesByMember(ctx context.Context, db DBTX, arg ListRoleNamesByMemberParams) ([]string, error)
 	SaveOrgMember(ctx context.Context, db DBTX, arg SaveOrgMemberParams) (*OrgMember, error)
 	SaveOrgRole(ctx context.Context, db DBTX, arg SaveOrgRoleParams) (*Role, error)
 	SaveOrganization(ctx context.Context, db DBTX, arg SaveOrganizationParams) (*Organization, error)
+	SoftDeleteOrgMemberRolesByMember(ctx context.Context, db DBTX, arg SoftDeleteOrgMemberRolesByMemberParams) error
 	// Optimistic-lock compare-and-swap: only updates when the caller's expected
 	// version still matches. A version mismatch updates zero rows (raw ErrNoRows),
 	// which the repo translates into a conflict error to retry.

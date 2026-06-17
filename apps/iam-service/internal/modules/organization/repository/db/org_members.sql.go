@@ -43,7 +43,6 @@ SELECT
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -74,7 +73,6 @@ func (q *Queries) GetOrgMemberByID(ctx context.Context, db DBTX, arg GetOrgMembe
 		&i.UpdatedByID,
 		&i.OrgID,
 		&i.UserID,
-		&i.RoleID,
 		&i.Disabled,
 		&i.JobTitle,
 		&i.IsMainContact,
@@ -96,7 +94,6 @@ SELECT
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -125,7 +122,6 @@ func (q *Queries) GetOrgMemberByIDOnly(ctx context.Context, db DBTX, arg GetOrgM
 		&i.UpdatedByID,
 		&i.OrgID,
 		&i.UserID,
-		&i.RoleID,
 		&i.Disabled,
 		&i.JobTitle,
 		&i.IsMainContact,
@@ -147,7 +143,6 @@ SELECT
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -178,7 +173,6 @@ func (q *Queries) GetOrgMemberByUserAndOrg(ctx context.Context, db DBTX, arg Get
 		&i.UpdatedByID,
 		&i.OrgID,
 		&i.UserID,
-		&i.RoleID,
 		&i.Disabled,
 		&i.JobTitle,
 		&i.IsMainContact,
@@ -200,7 +194,6 @@ SELECT
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -238,7 +231,6 @@ func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMember
 			&i.UpdatedByID,
 			&i.OrgID,
 			&i.UserID,
-			&i.RoleID,
 			&i.Disabled,
 			&i.JobTitle,
 			&i.IsMainContact,
@@ -254,11 +246,10 @@ func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMember
 }
 
 const saveOrgMember = `-- name: SaveOrgMember :one
-INSERT INTO org_members (id, org_id, user_id, role_id, disabled, job_title, is_main_contact, created_by_id, updated_by_id, deleted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO org_members (id, org_id, user_id, disabled, job_title, is_main_contact, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (id) DO UPDATE
-SET role_id         = EXCLUDED.role_id,
-    job_title       = EXCLUDED.job_title,
+SET job_title       = EXCLUDED.job_title,
     is_main_contact = EXCLUDED.is_main_contact,
     disabled        = EXCLUDED.disabled,
     updated_at      = now(),
@@ -275,7 +266,6 @@ RETURNING
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -285,7 +275,6 @@ type SaveOrgMemberParams struct {
 	ID            string
 	OrgID         string
 	UserID        string
-	RoleID        string
 	Disabled      bool
 	JobTitle      *string
 	IsMainContact *bool
@@ -301,7 +290,6 @@ func (q *Queries) SaveOrgMember(ctx context.Context, db DBTX, arg SaveOrgMemberP
 		arg.ID,
 		arg.OrgID,
 		arg.UserID,
-		arg.RoleID,
 		arg.Disabled,
 		arg.JobTitle,
 		arg.IsMainContact,
@@ -320,7 +308,6 @@ func (q *Queries) SaveOrgMember(ctx context.Context, db DBTX, arg SaveOrgMemberP
 		&i.UpdatedByID,
 		&i.OrgID,
 		&i.UserID,
-		&i.RoleID,
 		&i.Disabled,
 		&i.JobTitle,
 		&i.IsMainContact,
@@ -330,16 +317,15 @@ func (q *Queries) SaveOrgMember(ctx context.Context, db DBTX, arg SaveOrgMemberP
 
 const updateOrgMember = `-- name: UpdateOrgMember :one
 UPDATE org_members
-SET role_id         = $2,
-    disabled        = $3,
-    job_title       = $4,
-    is_main_contact = $5,
+SET disabled        = $2,
+    job_title       = $3,
+    is_main_contact = $4,
     updated_at      = now(),
-    updated_by_id   = $6,
-    deleted_at      = $7,
+    updated_by_id   = $5,
+    deleted_at      = $6,
     version         = version + 1
 WHERE id = $1
-  AND version = $8
+  AND version = $7
 RETURNING
     id,
     created_at,
@@ -350,7 +336,6 @@ RETURNING
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -358,7 +343,6 @@ RETURNING
 
 type UpdateOrgMemberParams struct {
 	ID            string
-	RoleID        string
 	Disabled      bool
 	JobTitle      *string
 	IsMainContact *bool
@@ -375,7 +359,6 @@ func (q *Queries) UpdateOrgMember(ctx context.Context, db DBTX, arg UpdateOrgMem
 	defer span.End()
 	row := db.QueryRow(ctx, updateOrgMember,
 		arg.ID,
-		arg.RoleID,
 		arg.Disabled,
 		arg.JobTitle,
 		arg.IsMainContact,
@@ -394,7 +377,6 @@ func (q *Queries) UpdateOrgMember(ctx context.Context, db DBTX, arg UpdateOrgMem
 		&i.UpdatedByID,
 		&i.OrgID,
 		&i.UserID,
-		&i.RoleID,
 		&i.Disabled,
 		&i.JobTitle,
 		&i.IsMainContact,

@@ -349,7 +349,7 @@ func TestCommand_ChangePassword(t *testing.T) {
 	defer cancel()
 
 	hashedOldPassword, _ := sharedcrypto.Hash("old-password")
-	authCtx := cserver.SetAuthClaims(ctx, "u1", "jti", []string{}, "")
+	authCtx := cserver.SetAuthClaims(ctx, "u1", "jti", "")
 
 	type testSuite struct {
 		sut       *command

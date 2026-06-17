@@ -58,8 +58,8 @@ ON CONFLICT DO NOTHING;
 -- ============================================================
 -- Org Members
 -- ============================================================
-INSERT INTO org_members (org_id, user_id, role_id, job_title, is_main_contact, created_by_id, created_at)
-SELECT m.org_id, u.id, m.role_id, m.job_title, m.is_main, admin.id, now() + (random() * interval '500 milliseconds')
+INSERT INTO org_members (org_id, user_id, job_title, is_main_contact, created_by_id, created_at)
+SELECT m.org_id, u.id, m.job_title, m.is_main, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
     ('org-alpha',   'internal.admin@vtuan.js',    'role-org-admin',       'Administrator',     true),
     ('org-alpha',   'alice@vtuan.js',              'role-developer',       'Lead Developer',    false),
@@ -77,6 +77,28 @@ FROM (VALUES
 JOIN users u ON u.email = m.email
 CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
 ON CONFLICT (user_id, org_id) DO NOTHING;
+
+-- Assign each member their seeded role via the org_member_roles junction.
+INSERT INTO org_member_roles (org_member_id, role_id, created_by_id)
+SELECT om.id, m.role_id, admin.id
+FROM (VALUES
+    ('org-alpha',   'internal.admin@vtuan.js',    'role-org-admin'),
+    ('org-alpha',   'alice@vtuan.js',              'role-developer'),
+    ('org-alpha',   'bob@vtuan.js',                'role-developer'),
+    ('org-beta',    'internal.admin@vtuan.js',     'role-org-admin'),
+    ('org-beta',    'charlie@vtuan.js',             'role-manager'),
+    ('org-beta',    'diana@vtuan.js',               'role-hr-manager'),
+    ('org-gamma',   'internal.operator@vtuan.js',  'role-org-operator'),
+    ('org-gamma',   'eve@vtuan.js',                'role-support-agent'),
+    ('org-delta',   'internal.viewer@vtuan.js',    'role-org-viewer'),
+    ('org-delta',   'frank@vtuan.js',               'role-finance-manager'),
+    ('org-epsilon', 'user@vtuan.js',               'role-developer'),
+    ('org-epsilon', 'alice@vtuan.js',              'role-data-analyst')
+) AS m(org_id, email, role_id)
+JOIN users u ON u.email = m.email
+JOIN org_members om ON om.org_id = m.org_id AND om.user_id = u.id
+CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
+ON CONFLICT DO NOTHING;
 
 -- ============================================================
 -- Feature Flags
@@ -173,7 +195,8 @@ ON CONFLICT (org_id, key_id) DO NOTHING;
 
 DELETE FROM org_configs        WHERE org_id IN (SELECT id FROM organizations WHERE id LIKE 'org-%');
 DELETE FROM feature_flag_orgs  WHERE feature_flag_id LIKE 'ff-%';
-DELETE FROM org_members        WHERE role_id LIKE 'role-%';
+DELETE FROM org_member_roles   WHERE role_id LIKE 'role-%';
+DELETE FROM org_members        WHERE org_id LIKE 'org-%';
 DELETE FROM organizations      WHERE id LIKE 'org-%';
 DELETE FROM feature_flags      WHERE id LIKE 'ff-%';
 DELETE FROM config_keys        WHERE id LIKE 'cfg-%';

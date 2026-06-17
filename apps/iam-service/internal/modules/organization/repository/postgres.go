@@ -6,6 +6,7 @@ import (
 
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
@@ -92,7 +93,6 @@ func orgMemberToDomain(row orgdb.OrgMember) domain.OrgMember {
 		UpdatedByID:   row.UpdatedByID,
 		OrgID:         row.OrgID,
 		UserID:        row.UserID,
-		RoleID:        row.RoleID,
 		Disabled:      row.Disabled,
 		JobTitle:      row.JobTitle,
 		IsMainContact: row.IsMainContact,
@@ -275,31 +275,83 @@ func (r *orgRepo) GetOrgMemberByID(ctx context.Context, id string) (*domain.OrgM
 		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
 	result := orgMemberToDomain(*row)
+	roleIDs, err := r.q.ListRoleIDsByMember(ctx, db, orgdb.ListRoleIDsByMemberParams{OrgMemberID: result.ID})
+	if err != nil {
+		return nil, err
+	}
+	result.RoleIDs = roleIDs
 	return &result, nil
 }
 
 func (r *orgRepo) InsertOrgMember(ctx context.Context, member *domain.OrgMember) (*domain.OrgMember, error) {
-	db := r.getDB(ctx)
-	row, err := r.q.SaveOrgMember(ctx, db, orgdb.SaveOrgMemberParams{
-		ID:            member.ID,
-		OrgID:         member.OrgID,
-		UserID:        member.UserID,
-		RoleID:        member.RoleID,
-		Disabled:      member.Disabled,
-		JobTitle:      member.JobTitle,
-		IsMainContact: member.IsMainContact,
-		CreatedByID:   member.CreatedByID,
-		UpdatedByID:   member.UpdatedByID,
-		DeletedAt:     member.DeletedAt,
+	var result *domain.OrgMember
+	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+		tx := transaction.TxFromCtx(txCtx)
+		row, err := r.q.SaveOrgMember(txCtx, tx, orgdb.SaveOrgMemberParams{
+			ID:            member.ID,
+			OrgID:         member.OrgID,
+			UserID:        member.UserID,
+			Disabled:      member.Disabled,
+			JobTitle:      member.JobTitle,
+			IsMainContact: member.IsMainContact,
+			CreatedByID:   member.CreatedByID,
+			UpdatedByID:   member.UpdatedByID,
+			DeletedAt:     member.DeletedAt,
+		})
+		if err != nil {
+			if database.IsUniqueViolation(err) {
+				return errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil)
+			}
+			return err
+		}
+		if err := r.replaceMemberRoles(txCtx, tx, member); err != nil {
+			return err
+		}
+		m := orgMemberToDomain(*row)
+		m.RoleIDs = member.RoleIDs
+		result = &m
+		return nil
 	})
 	if err != nil {
-		if database.IsUniqueViolation(err) {
-			return nil, errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil)
-		}
 		return nil, err
 	}
-	result := orgMemberToDomain(*row)
-	return &result, nil
+	return result, nil
+}
+
+// replaceMemberRoles soft-deletes a member's active role assignments and inserts
+// the set in member.RoleIDs, so the junction reflects exactly the desired roles.
+// Caller must run it inside the same transaction as the org_members write.
+func (r *orgRepo) replaceMemberRoles(ctx context.Context, tx database.DBTX, member *domain.OrgMember) error {
+	actor := member.UpdatedByID
+	if actor == nil {
+		actor = member.CreatedByID
+	}
+	if err := r.q.SoftDeleteOrgMemberRolesByMember(ctx, tx, orgdb.SoftDeleteOrgMemberRolesByMemberParams{
+		OrgMemberID: member.ID,
+		UpdatedByID: actor,
+	}); err != nil {
+		return err
+	}
+	seen := make(map[string]struct{}, len(member.RoleIDs))
+	for _, roleID := range member.RoleIDs {
+		if _, ok := seen[roleID]; ok {
+			continue
+		}
+		seen[roleID] = struct{}{}
+		if err := r.q.InsertOrgMemberRole(ctx, tx, orgdb.InsertOrgMemberRoleParams{
+			ID:          idutil.Uuidv7(),
+			OrgMemberID: member.ID,
+			RoleID:      roleID,
+			CreatedByID: actor,
+			UpdatedByID: actor,
+		}); err != nil {
+			if database.IsUniqueViolation(err) {
+				return errs.NewDuplicateError("ORG_MEMBER_ROLE_ALREADY_EXISTS", "role already assigned to member", nil)
+			}
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *orgRepo) RetryUpdateOrgMember(ctx context.Context, id string, mutateFn func(*domain.OrgMember) error) (*domain.OrgMember, error) {
@@ -317,7 +369,6 @@ func (r *orgRepo) RetryUpdateOrgMember(ctx context.Context, id string, mutateFn 
 		txFromCtx := transaction.TxFromCtx(txCtx)
 		updated, err := r.q.UpdateOrgMember(txCtx, txFromCtx, orgdb.UpdateOrgMemberParams{
 			ID:            member.ID,
-			RoleID:        member.RoleID,
 			Disabled:      member.Disabled,
 			JobTitle:      member.JobTitle,
 			IsMainContact: member.IsMainContact,
@@ -335,7 +386,21 @@ func (r *orgRepo) RetryUpdateOrgMember(ctx context.Context, id string, mutateFn 
 			return err
 		}
 
+		// On soft delete, cascade-remove the member's role assignments; otherwise
+		// replace them with the desired set the mutation left on member.RoleIDs.
+		if member.DeletedAt != nil {
+			if err := r.q.SoftDeleteOrgMemberRolesByMember(txCtx, txFromCtx, orgdb.SoftDeleteOrgMemberRolesByMemberParams{
+				OrgMemberID: member.ID,
+				UpdatedByID: member.UpdatedByID,
+			}); err != nil {
+				return err
+			}
+		} else if err := r.replaceMemberRoles(txCtx, txFromCtx, member); err != nil {
+			return err
+		}
+
 		mapper := orgMemberToDomain(*updated)
+		mapper.RoleIDs = member.RoleIDs
 		result = &mapper
 		return nil
 	})

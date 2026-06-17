@@ -18,7 +18,7 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, "")
+	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
 		sut      *command
@@ -36,12 +36,12 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
+		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}}
 		s.mockRepo.EXPECT().InsertOrgMember(ctx, gomock.Any()).
 			Do(func(_ context.Context, m *domain.OrgMember) {
 				assert.Equal(t, "org-1", m.OrgID)
 				assert.Equal(t, "user-1", m.UserID)
-				assert.Equal(t, "role-1", m.RoleID)
+				assert.Equal(t, []string{"role-1"}, m.RoleIDs)
 				assert.Equal(t, "actor-1", *m.CreatedByID)
 				assert.NotEmpty(t, m.ID)
 			}).
@@ -57,7 +57,7 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
+		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}}
 		s.mockRepo.EXPECT().InsertOrgMember(ctx, gomock.Any()).Return(nil, errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil))
 		// act
 		out, err := s.sut.CreateOrgMember(ctx, in)
@@ -70,7 +70,7 @@ func TestCommand_CreateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleID: "role-1"}
+		in := domain.CreateOrgMemberInput{OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}}
 		expected := &domain.OrgMember{ID: "member-1", OrgID: "org-1", UserID: "user-1"}
 		s.mockRepo.EXPECT().InsertOrgMember(ctx, gomock.Any()).
 			Do(func(_ context.Context, m *domain.OrgMember) {

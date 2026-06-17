@@ -45,7 +45,7 @@ func (s *DBSuite) SetupSuite() {
 
 func (s *DBSuite) SetupTest() {
 	s.Ctx, s.cancel = context.WithTimeout(context.Background(), 15*time.Second)
-	s.Ctx = cserver.SetAuthClaims(s.Ctx, "actor-id", "jti", []string{"admin"}, "admin")
+	s.Ctx = cserver.SetAuthClaims(s.Ctx, "actor-id", "jti", "admin")
 
 	tx, err := s.Pool.Begin(s.Ctx)
 	s.Require().NoError(err)

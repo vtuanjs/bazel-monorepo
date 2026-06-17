@@ -17,7 +17,7 @@ func TestCommand_UpdateOrgMember(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", []string{}, "")
+	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
 		sut      *command
@@ -35,7 +35,7 @@ func TestCommand_UpdateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleID: "role-2"}
+		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleIDs: []string{"role-2"}}
 		s.mockRepo.EXPECT().RetryUpdateOrgMember(ctx, "member-1", gomock.Any()).Return(nil, errors.New("not found"))
 		// act
 		out, err := s.sut.UpdateOrgMember(ctx, in)
@@ -48,12 +48,12 @@ func TestCommand_UpdateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleID: "role-2"}
+		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleIDs: []string{"role-2"}}
 		s.mockRepo.EXPECT().RetryUpdateOrgMember(ctx, "member-1", gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgMember) error) (*domain.OrgMember, error) {
 				m := &domain.OrgMember{ID: "member-1"}
 				assert.NoError(t, mutateFn(m))
-				assert.Equal(t, "role-2", m.RoleID)
+				assert.Equal(t, []string{"role-2"}, m.RoleIDs)
 				assert.Equal(t, "actor-1", *m.UpdatedByID)
 				return nil, errors.New("db error")
 			})
@@ -68,8 +68,8 @@ func TestCommand_UpdateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleID: "role-2"}
-		expected := &domain.OrgMember{ID: "member-1", RoleID: "role-2"}
+		in := domain.UpdateOrgMemberInput{MemberID: "member-1", RoleIDs: []string{"role-2"}}
+		expected := &domain.OrgMember{ID: "member-1", RoleIDs: []string{"role-2"}}
 		s.mockRepo.EXPECT().RetryUpdateOrgMember(ctx, "member-1", gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgMember) error) (*domain.OrgMember, error) {
 				m := &domain.OrgMember{ID: "member-1"}

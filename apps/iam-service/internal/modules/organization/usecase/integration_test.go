@@ -411,7 +411,7 @@ func (s *OrgSuite) TestCreateOrgMember_Success() {
 	in := domain.CreateOrgMemberInput{
 		OrgID:         "org-kappa",
 		UserID:        charlieID,
-		RoleID:        "role-developer",
+		RoleIDs:       []string{"role-developer"},
 		JobTitle:      "Integration Engineer",
 		IsMainContact: true,
 	}
@@ -422,23 +422,22 @@ func (s *OrgSuite) TestCreateOrgMember_Success() {
 	s.NotEmpty(out.ID)
 	s.Equal("org-kappa", out.OrgID)
 	s.Equal(charlieID, out.UserID)
+	s.Equal([]string{"role-developer"}, out.RoleIDs)
 
 	// Verify the persisted membership row.
 	var (
 		orgID         string
 		userID        string
-		roleID        string
 		jobTitle      *string
 		isMainContact *bool
 		disabled      bool
 		createdBy     *string
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT org_id, user_id, role_id, job_title, is_main_contact, disabled, created_by_id FROM org_members WHERE id = $1`, out.ID,
-	).Scan(&orgID, &userID, &roleID, &jobTitle, &isMainContact, &disabled, &createdBy))
+		`SELECT org_id, user_id, job_title, is_main_contact, disabled, created_by_id FROM org_members WHERE id = $1`, out.ID,
+	).Scan(&orgID, &userID, &jobTitle, &isMainContact, &disabled, &createdBy))
 	s.Equal("org-kappa", orgID)
 	s.Equal(charlieID, userID)
-	s.Equal("role-developer", roleID)
 	s.Require().NotNil(jobTitle)
 	s.Equal("Integration Engineer", *jobTitle)
 	s.Require().NotNil(isMainContact)
@@ -446,6 +445,13 @@ func (s *OrgSuite) TestCreateOrgMember_Success() {
 	s.False(disabled)
 	s.Require().NotNil(createdBy)
 	s.Equal("actor-id", *createdBy)
+
+	// Verify the role assignment landed in the junction table.
+	var roleID string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT role_id FROM org_member_roles WHERE org_member_id = $1 AND deleted_at IS NULL`, out.ID,
+	).Scan(&roleID))
+	s.Equal("role-developer", roleID)
 }
 
 func (s *OrgSuite) TestCreateOrgMember_DuplicateUserInOrg() {
@@ -454,9 +460,9 @@ func (s *OrgSuite) TestCreateOrgMember_DuplicateUserInOrg() {
 	aliceID := s.userIDByEmail("alice@vtuan.js")
 
 	_, err := s.cmd.CreateOrgMember(s.Ctx, domain.CreateOrgMemberInput{
-		OrgID:  "org-alpha",
-		UserID: aliceID,
-		RoleID: "role-developer",
+		OrgID:   "org-alpha",
+		UserID:  aliceID,
+		RoleIDs: []string{"role-developer"},
 	})
 
 	s.True(errs.IsDuplicateError(err))
@@ -469,16 +475,22 @@ func (s *OrgSuite) TestUpdateOrgMember_Success() {
 	const memberID = "member-update-target"
 	frankID := s.userIDByEmail("frank@vtuan.js")
 	_, err := s.Tx.Exec(s.Ctx,
-		`INSERT INTO org_members (id, org_id, user_id, role_id, disabled, job_title, is_main_contact, created_by_id)
-		 VALUES ($1, 'org-kappa', $2, 'role-developer', false, 'Junior', false, 'actor-id')`,
+		`INSERT INTO org_members (id, org_id, user_id, disabled, job_title, is_main_contact, created_by_id)
+		 VALUES ($1, 'org-kappa', $2, false, 'Junior', false, 'actor-id')`,
 		memberID, frankID,
+	)
+	s.Require().NoError(err)
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO org_member_roles (id, org_member_id, role_id, created_by_id)
+		 VALUES ('omr-update-target', $1, 'role-developer', 'actor-id')`,
+		memberID,
 	)
 	s.Require().NoError(err)
 
 	in := domain.UpdateOrgMemberInput{
 		OrgID:         "org-kappa",
 		MemberID:      memberID,
-		RoleID:        "role-manager",
+		RoleIDs:       []string{"role-manager"},
 		JobTitle:      "Senior",
 		IsMainContact: true,
 	}
@@ -487,31 +499,43 @@ func (s *OrgSuite) TestUpdateOrgMember_Success() {
 
 	s.NoError(err)
 	s.Equal(memberID, out.ID)
-	s.Equal("role-manager", out.RoleID)
+	s.Equal([]string{"role-manager"}, out.RoleIDs)
 
 	var (
-		roleID        string
 		jobTitle      *string
 		isMainContact *bool
 		updatedBy     *string
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT role_id, job_title, is_main_contact, updated_by_id FROM org_members WHERE id = $1`, memberID,
-	).Scan(&roleID, &jobTitle, &isMainContact, &updatedBy))
-	s.Equal("role-manager", roleID)
+		`SELECT job_title, is_main_contact, updated_by_id FROM org_members WHERE id = $1`, memberID,
+	).Scan(&jobTitle, &isMainContact, &updatedBy))
 	s.Require().NotNil(jobTitle)
 	s.Equal("Senior", *jobTitle)
 	s.Require().NotNil(isMainContact)
 	s.True(*isMainContact)
 	s.Require().NotNil(updatedBy)
 	s.Equal("actor-id", *updatedBy)
+
+	// The junction now reflects exactly the new role set: role-manager active,
+	// role-developer soft-deleted.
+	var activeRole string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT role_id FROM org_member_roles WHERE org_member_id = $1 AND deleted_at IS NULL`, memberID,
+	).Scan(&activeRole))
+	s.Equal("role-manager", activeRole)
+
+	var developerDeletedAt *time.Time
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT deleted_at FROM org_member_roles WHERE org_member_id = $1 AND role_id = 'role-developer'`, memberID,
+	).Scan(&developerDeletedAt))
+	s.Require().NotNil(developerDeletedAt)
 }
 
 func (s *OrgSuite) TestUpdateOrgMember_NotFound() {
 	_, err := s.cmd.UpdateOrgMember(s.Ctx, domain.UpdateOrgMemberInput{
 		OrgID:    "org-kappa",
 		MemberID: "nonexistent-member-id",
-		RoleID:   "role-developer",
+		RoleIDs:  []string{"role-developer"},
 	})
 
 	s.True(errs.IsNotFoundError(err))
@@ -523,8 +547,8 @@ func (s *OrgSuite) TestDeleteOrgMember_Success() {
 	const memberID = "member-delete-target"
 	eveID := s.userIDByEmail("eve@vtuan.js")
 	_, err := s.Tx.Exec(s.Ctx,
-		`INSERT INTO org_members (id, org_id, user_id, role_id, disabled, created_by_id)
-		 VALUES ($1, 'org-kappa', $2, 'role-developer', false, 'actor-id')`,
+		`INSERT INTO org_members (id, org_id, user_id, disabled, created_by_id)
+		 VALUES ($1, 'org-kappa', $2, false, 'actor-id')`,
 		memberID, eveID,
 	)
 	s.Require().NoError(err)

@@ -9,7 +9,6 @@ SELECT
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -30,7 +29,6 @@ SELECT
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -51,7 +49,6 @@ SELECT
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact
@@ -61,11 +58,10 @@ WHERE id = $1
 LIMIT 1;
 
 -- name: SaveOrgMember :one
-INSERT INTO org_members (id, org_id, user_id, role_id, disabled, job_title, is_main_contact, created_by_id, updated_by_id, deleted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO org_members (id, org_id, user_id, disabled, job_title, is_main_contact, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (id) DO UPDATE
-SET role_id         = EXCLUDED.role_id,
-    job_title       = EXCLUDED.job_title,
+SET job_title       = EXCLUDED.job_title,
     is_main_contact = EXCLUDED.is_main_contact,
     disabled        = EXCLUDED.disabled,
     updated_at      = now(),
@@ -82,7 +78,6 @@ RETURNING
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact;
@@ -92,16 +87,15 @@ RETURNING
 -- version still matches. A version mismatch updates zero rows (raw ErrNoRows),
 -- which the repo translates into a conflict error to retry.
 UPDATE org_members
-SET role_id         = $2,
-    disabled        = $3,
-    job_title       = $4,
-    is_main_contact = $5,
+SET disabled        = $2,
+    job_title       = $3,
+    is_main_contact = $4,
     updated_at      = now(),
-    updated_by_id   = $6,
-    deleted_at      = $7,
+    updated_by_id   = $5,
+    deleted_at      = $6,
     version         = version + 1
 WHERE id = $1
-  AND version = $8
+  AND version = $7
 RETURNING
     id,
     created_at,
@@ -112,7 +106,6 @@ RETURNING
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact;
@@ -128,7 +121,6 @@ SELECT
     updated_by_id,
     org_id,
     user_id,
-    role_id,
     disabled,
     job_title,
     is_main_contact

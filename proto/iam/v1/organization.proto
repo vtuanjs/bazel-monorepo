@@ -43,12 +43,13 @@ message OrgMemberMessage {
   string                    id              = 1;
   string                    org_id          = 2;
   string                    user_id         = 3;
-  string                    role_id         = 4;
+  string                    role_id         = 4 [deprecated = true];
   bool                      disabled        = 5;
   string                    job_title       = 6;
   bool                      is_main_contact = 7;
   google.protobuf.Timestamp created_at      = 8;
   google.protobuf.Timestamp updated_at      = 9;
+  repeated string           role_ids        = 10;
 }
 
 service OrganizationService {
@@ -143,18 +144,20 @@ message ListOrgRolesResponse {
 message CreateOrgMemberRequest {
   string org_id          = 1;
   string user_id         = 2;
-  string role_id         = 3;
+  string role_id         = 3 [deprecated = true];
   string job_title       = 4;
   bool   is_main_contact = 5;
+  repeated string role_ids = 6;
 }
 message CreateOrgMemberResponse { OrgMemberMessage member = 1; }
 
 message UpdateOrgMemberRequest {
   string org_id          = 1;
   string member_id       = 2;
-  string role_id         = 3;
+  string role_id         = 3 [deprecated = true];
   string job_title       = 4;
   bool   is_main_contact = 5;
+  repeated string role_ids = 6;
 }
 message UpdateOrgMemberResponse { OrgMemberMessage member = 1; }
 

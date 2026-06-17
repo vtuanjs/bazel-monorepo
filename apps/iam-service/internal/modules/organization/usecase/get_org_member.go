@@ -17,5 +17,10 @@ func (q *query) GetOrgMember(ctx context.Context, orgID, memberID string) (*doma
 		return nil, errs.NewNotFoundError("ORG_MEMBER_NOT_FOUND", "org member not found", nil)
 	}
 	result := orgMemberToDomain(*row)
+	roleIDs, err := q.querier.ListRoleIDsByMember(ctx, q.getDB(ctx), orgdb.ListRoleIDsByMemberParams{OrgMemberID: result.ID})
+	if err != nil {
+		return nil, err
+	}
+	result.RoleIDs = roleIDs
 	return &result, nil
 }

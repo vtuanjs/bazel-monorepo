@@ -176,6 +176,20 @@ func (mr *MockQuerierMockRecorder) GetOrganizationByID(ctx, arg1, arg any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrganizationByID", reflect.TypeOf((*MockQuerier)(nil).GetOrganizationByID), ctx, arg1, arg)
 }
 
+// InsertOrgMemberRole mocks base method.
+func (m *MockQuerier) InsertOrgMemberRole(ctx context.Context, arg1 db.DBTX, arg db.InsertOrgMemberRoleParams) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InsertOrgMemberRole", ctx, arg1, arg)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// InsertOrgMemberRole indicates an expected call of InsertOrgMemberRole.
+func (mr *MockQuerierMockRecorder) InsertOrgMemberRole(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertOrgMemberRole", reflect.TypeOf((*MockQuerier)(nil).InsertOrgMemberRole), ctx, arg1, arg)
+}
+
 // ListOrgMembers mocks base method.
 func (m *MockQuerier) ListOrgMembers(ctx context.Context, arg1 db.DBTX, arg db.ListOrgMembersParams) ([]db.OrgMember, error) {
 	m.ctrl.T.Helper()
@@ -236,6 +250,36 @@ func (mr *MockQuerierMockRecorder) ListOrganizationsByUserID(ctx, arg1, arg any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrganizationsByUserID", reflect.TypeOf((*MockQuerier)(nil).ListOrganizationsByUserID), ctx, arg1, arg)
 }
 
+// ListRoleIDsByMember mocks base method.
+func (m *MockQuerier) ListRoleIDsByMember(ctx context.Context, arg1 db.DBTX, arg db.ListRoleIDsByMemberParams) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRoleIDsByMember", ctx, arg1, arg)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRoleIDsByMember indicates an expected call of ListRoleIDsByMember.
+func (mr *MockQuerierMockRecorder) ListRoleIDsByMember(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRoleIDsByMember", reflect.TypeOf((*MockQuerier)(nil).ListRoleIDsByMember), ctx, arg1, arg)
+}
+
+// ListRoleNamesByMember mocks base method.
+func (m *MockQuerier) ListRoleNamesByMember(ctx context.Context, arg1 db.DBTX, arg db.ListRoleNamesByMemberParams) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRoleNamesByMember", ctx, arg1, arg)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRoleNamesByMember indicates an expected call of ListRoleNamesByMember.
+func (mr *MockQuerierMockRecorder) ListRoleNamesByMember(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRoleNamesByMember", reflect.TypeOf((*MockQuerier)(nil).ListRoleNamesByMember), ctx, arg1, arg)
+}
+
 // SaveOrgMember mocks base method.
 func (m *MockQuerier) SaveOrgMember(ctx context.Context, arg1 db.DBTX, arg db.SaveOrgMemberParams) (*db.OrgMember, error) {
 	m.ctrl.T.Helper()
@@ -279,6 +323,20 @@ func (m *MockQuerier) SaveOrganization(ctx context.Context, arg1 db.DBTX, arg db
 func (mr *MockQuerierMockRecorder) SaveOrganization(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveOrganization", reflect.TypeOf((*MockQuerier)(nil).SaveOrganization), ctx, arg1, arg)
+}
+
+// SoftDeleteOrgMemberRolesByMember mocks base method.
+func (m *MockQuerier) SoftDeleteOrgMemberRolesByMember(ctx context.Context, arg1 db.DBTX, arg db.SoftDeleteOrgMemberRolesByMemberParams) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SoftDeleteOrgMemberRolesByMember", ctx, arg1, arg)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SoftDeleteOrgMemberRolesByMember indicates an expected call of SoftDeleteOrgMemberRolesByMember.
+func (mr *MockQuerierMockRecorder) SoftDeleteOrgMemberRolesByMember(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SoftDeleteOrgMemberRolesByMember", reflect.TypeOf((*MockQuerier)(nil).SoftDeleteOrgMemberRolesByMember), ctx, arg1, arg)
 }
 
 // UpdateOrgMember mocks base method.

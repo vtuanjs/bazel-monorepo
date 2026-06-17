@@ -37,7 +37,7 @@ func Auth(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			ctx := cserver.SetAuthClaims(r.Context(), cl.Subject, cl.ID, nil, cl.Role)
+			ctx := cserver.SetAuthClaims(r.Context(), cl.Subject, cl.ID, cl.Role)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -75,14 +75,14 @@ func NewAuthWithPublicProcedures(secret string, publicProcedures ...string) conn
 				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 			}
 
-			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, nil, cl.Role)
+			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, cl.Role)
 			return next(ctx, req)
 		}
 	})
 }
 
 // NewRequireRole returns a ConnectRPC interceptor that aborts with CodePermissionDenied
-// unless the authenticated user holds at least one of the given roles.
+// unless the authenticated user holds at least one of the given org roles.
 func NewRequireRole(roles ...string) connect.UnaryInterceptorFunc {
 	allowed := make(map[string]struct{}, len(roles))
 	for _, r := range roles {
@@ -91,7 +91,7 @@ func NewRequireRole(roles ...string) connect.UnaryInterceptorFunc {
 
 	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			for _, r := range cserver.RolesFromCtx(ctx) {
+			for _, r := range cserver.OrgRolesFromCtx(ctx) {
 				if _, ok := allowed[r]; ok {
 					return next(ctx, req)
 				}

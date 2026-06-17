@@ -50,7 +50,7 @@ type OrgMember struct {
 	UpdatedByID   *string
 	OrgID         string
 	UserID        string
-	RoleID        string
+	RoleIDs       []string
 	Disabled      bool
 	JobTitle      *string
 	IsMainContact *bool
@@ -85,7 +85,7 @@ func NewOrgMember(input CreateOrgMemberInput) OrgMember {
 		ID:            idutil.Uuidv7(),
 		OrgID:         input.OrgID,
 		UserID:        input.UserID,
-		RoleID:        input.RoleID,
+		RoleIDs:       input.RoleIDs,
 		Disabled:      false,
 		JobTitle:      val.PtrStr(input.JobTitle),
 		IsMainContact: &isMainContact,
@@ -129,7 +129,7 @@ type UpdateOrgRoleInput struct {
 type CreateOrgMemberInput struct {
 	OrgID         string
 	UserID        string
-	RoleID        string
+	RoleIDs       []string
 	JobTitle      string
 	IsMainContact bool
 }
@@ -137,7 +137,7 @@ type CreateOrgMemberInput struct {
 type UpdateOrgMemberInput struct {
 	OrgID         string
 	MemberID      string
-	RoleID        string
+	RoleIDs       []string
 	JobTitle      string
 	IsMainContact bool
 }

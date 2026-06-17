@@ -13,7 +13,9 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	mock_org_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/mock"
+	mock_db "github.com/vtuanjsorg/monorepo/libs/go/database/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
 func TestOrgRepo_GetOrganizationByID(t *testing.T) {
@@ -272,9 +274,11 @@ func TestOrgRepo_GetOrgMemberByID(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		row := &orgdb.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedAt: now}
+		row := &orgdb.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", CreatedAt: now}
 		s.mockQ.EXPECT().GetOrgMemberByIDOnly(ctx, gomock.Any(), orgdb.GetOrgMemberByIDOnlyParams{ID: "mem-1"}).
 			Return(row, nil)
+		s.mockQ.EXPECT().ListRoleIDsByMember(ctx, gomock.Any(), orgdb.ListRoleIDsByMemberParams{OrgMemberID: "mem-1"}).
+			Return([]string{"role-1"}, nil)
 		// act
 		out, err := s.sut.GetOrgMemberByID(ctx, "mem-1")
 		// assert
@@ -282,6 +286,7 @@ func TestOrgRepo_GetOrgMemberByID(t *testing.T) {
 		assert.Equal(t, "mem-1", out.ID)
 		assert.Equal(t, "org-1", out.OrgID)
 		assert.Equal(t, "user-1", out.UserID)
+		assert.Equal(t, []string{"role-1"}, out.RoleIDs)
 	})
 }
 
@@ -302,9 +307,10 @@ func TestOrgRepo_InsertOrgMember(t *testing.T) {
 	t.Run("return error when querier fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockQ.EXPECT().SaveOrgMember(ctx, gomock.Any(), gomock.Any()).Return(nil, errors.New("db error"))
+		txCtx := transaction.SetTx(ctx, mock_db.NewMockDBTX(ctrl))
+		s.mockQ.EXPECT().SaveOrgMember(txCtx, gomock.Any(), gomock.Any()).Return(nil, errors.New("db error"))
 		// act
-		out, err := s.sut.InsertOrgMember(ctx, &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1"})
+		out, err := s.sut.InsertOrgMember(txCtx, &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}})
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -313,26 +319,37 @@ func TestOrgRepo_InsertOrgMember(t *testing.T) {
 	t.Run("return duplicate error on unique violation", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockQ.EXPECT().SaveOrgMember(ctx, gomock.Any(), gomock.Any()).
+		txCtx := transaction.SetTx(ctx, mock_db.NewMockDBTX(ctrl))
+		s.mockQ.EXPECT().SaveOrgMember(txCtx, gomock.Any(), gomock.Any()).
 			Return(nil, &pgconn.PgError{Code: "23505"})
 		// act
-		out, err := s.sut.InsertOrgMember(ctx, &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1"})
+		out, err := s.sut.InsertOrgMember(txCtx, &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}})
 		// assert
 		assert.Nil(t, out)
 		assert.True(t, errs.IsDuplicateError(err))
 	})
 
-	t.Run("return org member on success", func(t *testing.T) {
+	t.Run("return org member with role ids on success", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
+		txCtx := transaction.SetTx(ctx, mock_db.NewMockDBTX(ctrl))
 		now := time.Now()
-		row := &orgdb.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedAt: now}
-		s.mockQ.EXPECT().SaveOrgMember(ctx, gomock.Any(), gomock.Any()).Return(row, nil)
+		row := &orgdb.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", CreatedAt: now}
+		s.mockQ.EXPECT().SaveOrgMember(txCtx, gomock.Any(), gomock.Any()).Return(row, nil)
+		s.mockQ.EXPECT().SoftDeleteOrgMemberRolesByMember(txCtx, gomock.Any(), gomock.Any()).Return(nil)
+		s.mockQ.EXPECT().InsertOrgMemberRole(txCtx, gomock.Any(), gomock.Any()).
+			Do(func(_ context.Context, _ any, arg orgdb.InsertOrgMemberRoleParams) {
+				assert.Equal(t, "mem-1", arg.OrgMemberID)
+				assert.Equal(t, "role-1", arg.RoleID)
+				assert.NotEmpty(t, arg.ID)
+			}).
+			Return(nil)
 		// act
-		out, err := s.sut.InsertOrgMember(ctx, &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1"})
+		out, err := s.sut.InsertOrgMember(txCtx, &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}})
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "mem-1", out.ID)
 		assert.Equal(t, "org-1", out.OrgID)
+		assert.Equal(t, []string{"role-1"}, out.RoleIDs)
 	})
 }

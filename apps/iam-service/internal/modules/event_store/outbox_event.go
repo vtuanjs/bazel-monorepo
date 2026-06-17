@@ -39,11 +39,10 @@ func (r *outboxEvents) Insert(ctx context.Context, dbtx database.DBTX, input out
 		Payload:         payload,
 		HeaderUserID:    header[kafka.HeaderUserID],
 		HeaderJti:       header[kafka.HeaderJTI],
-		HeaderRoles:     header[kafka.HeaderRoles],
 		HeaderRequestID: header[kafka.HeaderRequestID],
 		HeaderOrgID:     header[kafka.HeaderOrgID],
 		HeaderRole:      header[kafka.HeaderRole],
 		HeaderOrgCode:   header[kafka.HeaderOrgCode],
-		HeaderOrgRole:   header[kafka.HeaderOrgRole],
+		HeaderOrgRoles:  header[kafka.HeaderOrgRoles],
 	})
 }

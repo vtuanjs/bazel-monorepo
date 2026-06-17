@@ -463,7 +463,7 @@ func TestOrgHandler_CreateOrgMember(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockCmd.EXPECT().CreateOrgMember(ctx, gomock.Any()).Return(nil, errors.New("already exists"))
 		// act
-		resp, err := s.sut.CreateOrgMember(ctx, connect.NewRequest(&iamv1.CreateOrgMemberRequest{OrgId: "org-1", UserId: "user-1", RoleId: "role-1"}))
+		resp, err := s.sut.CreateOrgMember(ctx, connect.NewRequest(&iamv1.CreateOrgMemberRequest{OrgId: "org-1", UserId: "user-1", RoleIds: []string{"role-1"}}))
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -473,10 +473,10 @@ func TestOrgHandler_CreateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedAt: now}
+		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, CreatedAt: now}
 		s.mockCmd.EXPECT().CreateOrgMember(ctx, gomock.Any()).Return(member, nil)
 		// act
-		resp, err := s.sut.CreateOrgMember(ctx, connect.NewRequest(&iamv1.CreateOrgMemberRequest{OrgId: "org-1", UserId: "user-1", RoleId: "role-1"}))
+		resp, err := s.sut.CreateOrgMember(ctx, connect.NewRequest(&iamv1.CreateOrgMemberRequest{OrgId: "org-1", UserId: "user-1", RoleIds: []string{"role-1"}}))
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "mem-1", resp.Msg.Member.Id)
@@ -505,7 +505,7 @@ func TestOrgHandler_UpdateOrgMember(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockCmd.EXPECT().UpdateOrgMember(ctx, gomock.Any()).Return(nil, errors.New("not found"))
 		// act
-		resp, err := s.sut.UpdateOrgMember(ctx, connect.NewRequest(&iamv1.UpdateOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1", RoleId: "role-2"}))
+		resp, err := s.sut.UpdateOrgMember(ctx, connect.NewRequest(&iamv1.UpdateOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1", RoleIds: []string{"role-2"}}))
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -515,13 +515,13 @@ func TestOrgHandler_UpdateOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-2", CreatedAt: now}
+		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-2"}, CreatedAt: now}
 		s.mockCmd.EXPECT().UpdateOrgMember(ctx, gomock.Any()).Return(member, nil)
 		// act
-		resp, err := s.sut.UpdateOrgMember(ctx, connect.NewRequest(&iamv1.UpdateOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1", RoleId: "role-2"}))
+		resp, err := s.sut.UpdateOrgMember(ctx, connect.NewRequest(&iamv1.UpdateOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1", RoleIds: []string{"role-2"}}))
 		// assert
 		assert.NoError(t, err)
-		assert.Equal(t, "role-2", resp.Msg.Member.RoleId)
+		assert.Equal(t, []string{"role-2"}, resp.Msg.Member.RoleIds)
 	})
 }
 
@@ -556,7 +556,7 @@ func TestOrgHandler_DeleteOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedAt: now}
+		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, CreatedAt: now}
 		s.mockCmd.EXPECT().DeleteOrgMember(ctx, "org-1", "mem-1").Return(member, nil)
 		// act
 		resp, err := s.sut.DeleteOrgMember(ctx, connect.NewRequest(&iamv1.DeleteOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1"}))
@@ -597,7 +597,7 @@ func TestOrgHandler_GetOrgMember(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedAt: now}
+		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, CreatedAt: now}
 		s.mockQry.EXPECT().GetOrgMember(ctx, "org-1", "mem-1").Return(member, nil)
 		// act
 		resp, err := s.sut.GetOrgMember(ctx, connect.NewRequest(&iamv1.GetOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1"}))
@@ -640,7 +640,7 @@ func TestOrgHandler_ListOrgMembers(t *testing.T) {
 		s := newSuite(ctrl)
 		now := time.Now()
 		members := []*domain.OrgMember{
-			{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleID: "role-1", CreatedAt: now},
+			{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, CreatedAt: now},
 		}
 		s.mockQry.EXPECT().ListOrgMembers(ctx, gomock.Any()).Return(members, int64(1), nil)
 		// act

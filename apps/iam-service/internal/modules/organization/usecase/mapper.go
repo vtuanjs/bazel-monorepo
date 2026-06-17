@@ -55,7 +55,6 @@ func orgMemberToDomain(row orgdb.OrgMember) domain.OrgMember {
 		UpdatedByID:   row.UpdatedByID,
 		OrgID:         row.OrgID,
 		UserID:        row.UserID,
-		RoleID:        row.RoleID,
 		Disabled:      row.Disabled,
 		JobTitle:      row.JobTitle,
 		IsMainContact: row.IsMainContact,

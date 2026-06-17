@@ -49,30 +49,30 @@ type GeneratedToken struct {
 }
 
 type ParsedToken struct {
-	JTI     string
-	Kind    string
-	UserID  string
-	Role    string
-	OrgID   string
-	OrgCode string
-	OrgRole string
+	JTI      string
+	Kind     string
+	UserID   string
+	Role     string
+	OrgID    string
+	OrgCode  string
+	OrgRoles []string
 }
 
 type Claims struct {
-	Kind    string `json:"kind"`
-	Role    string `json:"role"`
-	OrgID   string `json:"org_id,omitempty"`
-	OrgCode string `json:"org_code,omitempty"`
-	OrgRole string `json:"org_role,omitempty"`
+	Kind     string   `json:"kind"`
+	Role     string   `json:"role"`
+	OrgID    string   `json:"org_id,omitempty"`
+	OrgCode  string   `json:"org_code,omitempty"`
+	OrgRoles []string `json:"org_roles,omitempty"`
 	gojwt.RegisteredClaims
 }
 
 type AccessTokenInput struct {
-	UserID  string
-	Role    string
-	OrgID   string
-	OrgCode string
-	OrgRole string
+	UserID   string
+	Role     string
+	OrgID    string
+	OrgCode  string
+	OrgRoles []string
 }
 
 func GenerateAccessToken(cfg Config, input AccessTokenInput) (*GeneratedToken, error) {
@@ -95,13 +95,13 @@ func ParseJTI(secret []byte, tokenStr string) (*ParsedToken, error) {
 		return nil, fmt.Errorf("invalid token")
 	}
 	return &ParsedToken{
-		JTI:     cl.ID,
-		Kind:    cl.Kind,
-		UserID:  cl.Subject,
-		Role:    cl.Role,
-		OrgID:   cl.OrgID,
-		OrgCode: cl.OrgCode,
-		OrgRole: cl.OrgRole,
+		JTI:      cl.ID,
+		Kind:     cl.Kind,
+		UserID:   cl.Subject,
+		Role:     cl.Role,
+		OrgID:    cl.OrgID,
+		OrgCode:  cl.OrgCode,
+		OrgRoles: cl.OrgRoles,
 	}, nil
 }
 
@@ -109,11 +109,11 @@ func sign(secret []byte, duration time.Duration, kind string, input AccessTokenI
 	jti := idutil.Uuidv7()
 	exp := time.Now().UTC().Add(duration)
 	cl := Claims{
-		Kind:    kind,
-		Role:    input.Role,
-		OrgID:   input.OrgID,
-		OrgCode: input.OrgCode,
-		OrgRole: input.OrgRole,
+		Kind:     kind,
+		Role:     input.Role,
+		OrgID:    input.OrgID,
+		OrgCode:  input.OrgCode,
+		OrgRoles: input.OrgRoles,
 		RegisteredClaims: gojwt.RegisteredClaims{
 			ID:        jti,
 			Subject:   input.UserID,

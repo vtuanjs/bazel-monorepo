@@ -77,18 +77,18 @@ func TestCommand_ExchangeToken(t *testing.T) {
 		assert.True(t, errs.IsForbiddenError(err))
 	})
 
-	t.Run("return error when org role not found", func(t *testing.T) {
+	t.Run("return error when listing org roles fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
 		generated, _ := sharedjwt.GenerateAccessToken(testJWTCfg, sharedjwt.AccessTokenInput{UserID: "u1"})
 		org := &orgdb.Organization{ID: "org-1", Code: "ORG1", Name: "Org One"}
-		member := &orgdb.OrgMember{ID: "mem-1", UserID: "u1", OrgID: "org-1", RoleID: "role-1"}
+		member := &orgdb.OrgMember{ID: "mem-1", UserID: "u1", OrgID: "org-1"}
 		s.mockOrgq.EXPECT().GetOrganizationByCode(ctx, gomock.Any(), orgdb.GetOrganizationByCodeParams{Code: "ORG1"}).
 			Return(org, nil)
 		s.mockOrgq.EXPECT().GetOrgMemberByUserAndOrg(ctx, gomock.Any(), orgdb.GetOrgMemberByUserAndOrgParams{UserID: "u1", OrgID: "org-1"}).
 			Return(member, nil)
-		s.mockOrgq.EXPECT().GetOrgRoleByID(ctx, gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).
+		s.mockOrgq.EXPECT().ListRoleNamesByMember(ctx, gomock.Any(), orgdb.ListRoleNamesByMemberParams{OrgMemberID: "mem-1"}).
 			Return(nil, errors.New("db error"))
 		// act
 		_, err := s.sut.ExchangeToken(ctx, authdomain.ExchangeTokenInput{AccessToken: generated.Token, OrgCode: "ORG1"})
@@ -102,14 +102,13 @@ func TestCommand_ExchangeToken(t *testing.T) {
 		s := newSuite(ctrl)
 		generated, _ := sharedjwt.GenerateAccessToken(testJWTCfg, sharedjwt.AccessTokenInput{UserID: "u1"})
 		org := &orgdb.Organization{ID: "org-1", Code: "ORG1", Name: "Org One"}
-		member := &orgdb.OrgMember{ID: "mem-1", UserID: "u1", OrgID: "org-1", RoleID: "role-1"}
-		role := &orgdb.Role{ID: "role-1", Name: "MEMBER"}
+		member := &orgdb.OrgMember{ID: "mem-1", UserID: "u1", OrgID: "org-1"}
 		s.mockOrgq.EXPECT().GetOrganizationByCode(ctx, gomock.Any(), orgdb.GetOrganizationByCodeParams{Code: "ORG1"}).
 			Return(org, nil)
 		s.mockOrgq.EXPECT().GetOrgMemberByUserAndOrg(ctx, gomock.Any(), orgdb.GetOrgMemberByUserAndOrgParams{UserID: "u1", OrgID: "org-1"}).
 			Return(member, nil)
-		s.mockOrgq.EXPECT().GetOrgRoleByID(ctx, gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).
-			Return(role, nil)
+		s.mockOrgq.EXPECT().ListRoleNamesByMember(ctx, gomock.Any(), orgdb.ListRoleNamesByMemberParams{OrgMemberID: "mem-1"}).
+			Return([]string{"MEMBER", "OWNER"}, nil)
 		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil).AnyTimes()
 		// act
 		out, err := s.sut.ExchangeToken(ctx, authdomain.ExchangeTokenInput{AccessToken: generated.Token, OrgCode: "ORG1"})
@@ -118,10 +117,13 @@ func TestCommand_ExchangeToken(t *testing.T) {
 		assert.NotEmpty(t, out.AccessToken)
 		assert.NotEmpty(t, out.RefreshToken)
 		assert.Greater(t, out.AccessTokenExpiresAt, time.Now().UnixMilli())
-		// verify refresh token carries org context but no role (re-fetched at next refresh)
+		// access token should carry all org roles
+		parsedAccess, _ := sharedjwt.ParseJTI(testJWTCfg.Secret, out.AccessToken)
+		assert.Equal(t, []string{"MEMBER", "OWNER"}, parsedAccess.OrgRoles)
+		// verify refresh token carries org context but no roles (re-fetched at next refresh)
 		parsedRefresh, _ := sharedjwt.ParseJTI(testJWTCfg.Secret, out.RefreshToken)
 		assert.Equal(t, "org-1", parsedRefresh.OrgID)
 		assert.Equal(t, "ORG1", parsedRefresh.OrgCode)
-		assert.Empty(t, parsedRefresh.OrgRole)
+		assert.Empty(t, parsedRefresh.OrgRoles)
 	})
 }

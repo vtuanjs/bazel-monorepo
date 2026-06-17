@@ -184,7 +184,7 @@ func buildAuthInterceptor(jwtSecret, secretWeb, secretService string) connect.Ha
 				if !slices.Contains(perms, role) {
 					return nil, connect.NewError(connect.CodePermissionDenied, nil)
 				}
-				ctx = cserver.SetAuthClaims(ctx, "", "", nil, string(role))
+				ctx = cserver.SetAuthClaims(ctx, "", "", string(role))
 				return next(ctx, req)
 			}
 
@@ -193,8 +193,8 @@ func buildAuthInterceptor(jwtSecret, secretWeb, secretService string) connect.Ha
 				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
 			}
 
-			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, nil, cl.Role)
-			ctx = cserver.SetOrgContext(ctx, cl.OrgID, cl.OrgCode, cl.OrgRole)
+			ctx = cserver.SetAuthClaims(ctx, cl.Subject, cl.ID, cl.Role)
+			ctx = cserver.SetOrgContext(ctx, cl.OrgID, cl.OrgCode, cl.OrgRoles)
 
 			if !roleAllowed(perms, cl.Role) {
 				return nil, connect.NewError(connect.CodePermissionDenied, nil)

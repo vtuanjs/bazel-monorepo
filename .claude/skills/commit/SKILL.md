@@ -1,6 +1,6 @@
 ---
 name: commit
-description: "Commit staged/unstaged changes as multiple logical commits — one per step. Triggers on: /commit, commit code, commit changes."
+description: "Commit staged/unstaged changes as multiple logical commits — one per step. Triggers on: /commit, commit code, commit changes, commit and push."
 model: haiku
 context: fork
 ---

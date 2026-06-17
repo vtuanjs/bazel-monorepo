@@ -17,7 +17,7 @@ func TestQuery_GetCurrentUser(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	authCtx := cserver.SetAuthClaims(ctx, "u1", "jti", []string{}, "")
+	authCtx := cserver.SetAuthClaims(ctx, "u1", "jti", "")
 
 	type testSuite struct {
 		sut   *query

@@ -58,7 +58,7 @@ func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
 		Id:            m.ID,
 		OrgId:         m.OrgID,
 		UserId:        m.UserID,
-		RoleId:        m.RoleID,
+		RoleIds:       m.RoleIDs,
 		Disabled:      m.Disabled,
 		CreatedAt:     timestamppb.New(m.CreatedAt),
 		JobTitle:      val.DerefStr(m.JobTitle, ""),
@@ -235,7 +235,7 @@ func (h *Handler) CreateOrgMember(
 	member, err := h.cmd.CreateOrgMember(ctx, domain.CreateOrgMemberInput{
 		OrgID:         req.Msg.OrgId,
 		UserID:        req.Msg.UserId,
-		RoleID:        req.Msg.RoleId,
+		RoleIDs:       req.Msg.RoleIds,
 		JobTitle:      req.Msg.JobTitle,
 		IsMainContact: req.Msg.IsMainContact,
 	})
@@ -252,7 +252,7 @@ func (h *Handler) UpdateOrgMember(
 	member, err := h.cmd.UpdateOrgMember(ctx, domain.UpdateOrgMemberInput{
 		OrgID:         req.Msg.OrgId,
 		MemberID:      req.Msg.MemberId,
-		RoleID:        req.Msg.RoleId,
+		RoleIDs:       req.Msg.RoleIds,
 		JobTitle:      req.Msg.JobTitle,
 		IsMainContact: req.Msg.IsMainContact,
 	})

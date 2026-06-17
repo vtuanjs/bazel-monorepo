@@ -13,12 +13,11 @@ import (
 const (
 	HeaderUserID    = "x-user-id"
 	HeaderJTI       = "x-jti"
-	HeaderRoles     = "x-roles"
 	HeaderRequestID = "x-request-id"
 	HeaderOrgID     = "x-org-id"
 	HeaderRole      = "x-role"
 	HeaderOrgCode   = "x-org-code"
-	HeaderOrgRole   = "x-org-role"
+	HeaderOrgRoles  = "x-org-roles"
 )
 
 // ContextToHeaders extracts cserver values from ctx into a flat map ready
@@ -30,9 +29,6 @@ func ContextToHeaders(ctx context.Context) map[string]string {
 	}
 	if v := cserver.JTIFromCtx(ctx); v != "" {
 		h[HeaderJTI] = v
-	}
-	if v := cserver.RolesFromCtx(ctx); len(v) > 0 {
-		h[HeaderRoles] = strings.Join(v, ",")
 	}
 	if v := cserver.RequestIDFromCtx(ctx); v != "" {
 		h[HeaderRequestID] = v
@@ -46,8 +42,8 @@ func ContextToHeaders(ctx context.Context) map[string]string {
 	if v := cserver.OrgCodeFromCtx(ctx); v != "" {
 		h[HeaderOrgCode] = v
 	}
-	if v := cserver.OrgRoleFromCtx(ctx); v != "" {
-		h[HeaderOrgRole] = v
+	if v := cserver.OrgRolesFromCtx(ctx); len(v) > 0 {
+		h[HeaderOrgRoles] = strings.Join(v, ",")
 	}
 	return h
 }
@@ -66,19 +62,18 @@ func HeadersToContext(ctx context.Context, headers map[string]string) context.Co
 	userID := headers[HeaderUserID]
 	jti := headers[HeaderJTI]
 	role := headers[HeaderRole]
-	var roles []string
-	if v := headers[HeaderRoles]; v != "" {
-		roles = strings.Split(v, ",")
-	}
-	if userID != "" || jti != "" || len(roles) > 0 || role != "" {
-		ctx = cserver.SetAuthClaims(ctx, userID, jti, roles, role)
+	if userID != "" || jti != "" || role != "" {
+		ctx = cserver.SetAuthClaims(ctx, userID, jti, role)
 	}
 
 	orgID := headers[HeaderOrgID]
 	orgCode := headers[HeaderOrgCode]
-	orgRole := headers[HeaderOrgRole]
-	if orgID != "" || orgCode != "" || orgRole != "" {
-		ctx = cserver.SetOrgContext(ctx, orgID, orgCode, orgRole)
+	var orgRoles []string
+	if v := headers[HeaderOrgRoles]; v != "" {
+		orgRoles = strings.Split(v, ",")
+	}
+	if orgID != "" || orgCode != "" || len(orgRoles) > 0 {
+		ctx = cserver.SetOrgContext(ctx, orgID, orgCode, orgRoles)
 	}
 
 	return ctx

@@ -88,7 +88,7 @@ func TestParseJTI(t *testing.T) {
 	}
 
 	t.Run("round-trip access token returns correct claims", func(t *testing.T) {
-		generated, err := GenerateAccessToken(cfg, AccessTokenInput{UserID: "user-42", Role: "ADMIN", OrgID: "org-1", OrgCode: "acme", OrgRole: "MEMBER"})
+		generated, err := GenerateAccessToken(cfg, AccessTokenInput{UserID: "user-42", Role: "ADMIN", OrgID: "org-1", OrgCode: "acme", OrgRoles: []string{"MEMBER", "OWNER"}})
 		assert.NoError(t, err)
 		parsed, err := ParseJTI(secret, generated.Token)
 		assert.NoError(t, err)
@@ -98,18 +98,18 @@ func TestParseJTI(t *testing.T) {
 		assert.Equal(t, "ADMIN", parsed.Role)
 		assert.Equal(t, "org-1", parsed.OrgID)
 		assert.Equal(t, "acme", parsed.OrgCode)
-		assert.Equal(t, "MEMBER", parsed.OrgRole)
+		assert.Equal(t, []string{"MEMBER", "OWNER"}, parsed.OrgRoles)
 	})
 
 	t.Run("round-trip refresh token returns correct kind", func(t *testing.T) {
-		generated, _ := GenerateRefreshToken(cfg, AccessTokenInput{UserID: "user-7", OrgID: "org-1", OrgCode: "acme", OrgRole: "MEMBER"})
+		generated, _ := GenerateRefreshToken(cfg, AccessTokenInput{UserID: "user-7", OrgID: "org-1", OrgCode: "acme", OrgRoles: []string{"MEMBER"}})
 		parsed, err := ParseJTI(secret, generated.Token)
 		assert.NoError(t, err)
 		assert.Equal(t, "REFRESH", parsed.Kind)
 		assert.Equal(t, "user-7", parsed.UserID)
 		assert.Equal(t, "org-1", parsed.OrgID)
 		assert.Equal(t, "acme", parsed.OrgCode)
-		assert.Equal(t, "MEMBER", parsed.OrgRole)
+		assert.Equal(t, []string{"MEMBER"}, parsed.OrgRoles)
 	})
 
 	t.Run("returns error for invalid token string", func(t *testing.T) {
