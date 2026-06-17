@@ -82,8 +82,8 @@ func NewRPCLogger(log logger.Logger) connect.UnaryInterceptorFunc {
 			log.Info(ctx, "rpc",
 				"request_id", reqID,
 				"procedure", procedure,
-				"input", marshalPayloadTrim(req.Any()),
-				"output", marshalPayloadTrim(out),
+				"input", marshalPayload(req.Any()),
+				"output", marshalPayload(out),
 				"duration_ms", elapsed.Milliseconds(),
 			)
 			return res, nil
@@ -91,30 +91,33 @@ func NewRPCLogger(log logger.Logger) connect.UnaryInterceptorFunc {
 	})
 }
 
-// marshalPayload renders a proto message as compact JSON with sensitive fields
-// redacted. It never returns an error — logging must not break the request.
-func marshalPayload(msg any) string {
+// marshalPayload renders a proto message as JSON with sensitive fields redacted.
+// It returns json.RawMessage so the logger emits it as a nested JSON object
+// (e.g. "output":{...}) rather than an escaped JSON string. It always returns
+// valid JSON — logging must not break the request, so every failure path falls
+// back to `null`.
+func marshalPayload(msg any) json.RawMessage {
 	pm, ok := msg.(proto.Message)
 	if !ok || pm == nil {
-		return "null"
+		return json.RawMessage("null")
 	}
 
 	raw, err := protojson.Marshal(pm)
 	if err != nil {
-		return "<unmarshalable>"
+		return json.RawMessage("null")
 	}
 
 	var decoded map[string]any
 	if err := json.Unmarshal(raw, &decoded); err != nil {
-		return string(raw)
+		return raw
 	}
 	redact(decoded)
 
 	out, err := json.Marshal(decoded)
 	if err != nil {
-		return "<unmarshalable>"
+		return json.RawMessage("null")
 	}
-	return string(out)
+	return out
 }
 
 // redact walks a decoded JSON payload and replaces sensitive field values with
@@ -136,21 +139,4 @@ func redact(v map[string]any) {
 			}
 		}
 	}
-}
-
-const maxPayloadChars = 500
-
-// marshalPayloadRaw delegates to marshalPayload (same package) and returns a
-// valid json.RawMessage, guaranteeing the result is storable as JSONB.
-// Payloads longer than maxPayloadChars are truncated and wrapped in a JSON string.
-func marshalPayloadTrim(msg any) json.RawMessage {
-	s := marshalPayload(msg)
-	if s == "<unmarshalable>" {
-		return json.RawMessage(`null`)
-	}
-	if len(s) > maxPayloadChars {
-		truncated, _ := json.Marshal(s[:maxPayloadChars] + "...")
-		return json.RawMessage(truncated)
-	}
-	return json.RawMessage(s)
 }

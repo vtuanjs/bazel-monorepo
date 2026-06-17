@@ -73,8 +73,8 @@ func buildAuditEvent(
 		TraceID:     cserver.RequestIDFromCtx(ctx),
 		URL:         req.Spec().Procedure,
 		Header:      safeHeaders(req.Header()),
-		Request:     marshalPayloadRaw(req.Any()),
-		Response:    marshalPayloadRaw(responseMsg),
+		Request:     marshalPayload(req.Any()),
+		Response:    marshalPayload(responseMsg),
 		Status:      status,
 		Err:         errText,
 		RequestedAt: requestedAt,
@@ -129,12 +129,4 @@ func publishAuditLog(ctx context.Context, publisher kafka.Publisher, event logdo
 	}); err != nil {
 		log.Error(ctx, "audit interceptor: publish event", err)
 	}
-}
-
-func marshalPayloadRaw(msg any) json.RawMessage {
-	s := marshalPayload(msg)
-	if s == "<unmarshalable>" {
-		return json.RawMessage(`null`)
-	}
-	return json.RawMessage(s)
 }

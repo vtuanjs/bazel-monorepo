@@ -50,7 +50,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	log := logger.New(logger.LevelInfo, cfg.Log.Persistence, cfg.Log.Dir)
+	log := logger.New(logger.Options{
+		PrintLevel: cfg.Log.PrintLevel,
+		FileLevel:  cfg.Log.FileLevel,
+		Persist:    cfg.Log.Persistence,
+		Dir:        cfg.Log.Dir,
+		Color:      cfg.Log.Color,
+	})
 	defer func() { _ = log.Sync() }()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)

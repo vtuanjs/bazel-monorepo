@@ -4,6 +4,8 @@ go_library(
     name = "logger",
     srcs = [
         "async.go",
+        "color.go",
+        "fanout.go",
         "logger.go",
         "slog.go",
     ],
@@ -16,6 +18,7 @@ go_test(
     name = "logger_test",
     srcs = [
         "async_test.go",
+        "color_test.go",
         "slog_test.go",
     ],
     embed = [":logger"],

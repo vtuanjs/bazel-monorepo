@@ -4,6 +4,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 )
 
 type Config struct {
@@ -22,6 +24,13 @@ type LogConfig struct {
 	// Persistence, when true, also writes logs to a rotating file under Dir.
 	Persistence bool
 	Dir         string
+	// PrintLevel gates stdout; FileLevel gates the rotating file. They are
+	// independent so the console can stay quiet (WARN) while the file keeps INFO.
+	PrintLevel logger.Level
+	FileLevel  logger.Level
+	// Color enables human-readable ANSI-coloured stdout (only when stdout is a
+	// terminal). The rotating file always stays JSON.
+	Color bool
 }
 
 type KafkaConfig struct {
@@ -62,6 +71,9 @@ func Load() (*Config, error) {
 		Log: LogConfig{
 			Persistence: parseBool(os.Getenv("LOG_PERSISTENCE")),
 			Dir:         os.Getenv("LOG_DIR"),
+			PrintLevel:  logger.ParseLevel(os.Getenv("LOG_PRINT_LEVEL"), logger.LevelWarn),
+			FileLevel:   logger.ParseLevel(os.Getenv("LOG_FILE_LEVEL"), logger.LevelInfo),
+			Color:       parseBool(os.Getenv("LOG_COLOR")),
 		},
 		SecretWeb:     os.Getenv("SECRET_WEB"),
 		SecretService: os.Getenv("SECRET_SERVICE"),

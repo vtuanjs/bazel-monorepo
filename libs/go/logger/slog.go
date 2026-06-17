@@ -2,7 +2,6 @@ package logger
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -25,24 +24,37 @@ type slogLogger struct {
 	sync func() error
 }
 
-// New returns a Logger backed by slog writing JSON to stdout. When persist is
-// true it additionally writes to a size-rotated file under dir (default "logs"
-// when empty), so logs survive process restarts. The caller injects persist/dir
-// (e.g. from LOG_PERSISTENCE / LOG_DIR env vars).
+// Options configures New. PrintLevel gates stdout; FileLevel gates the rotating
+// file (only when Persist is true) — so the console and the file can use
+// independent thresholds (e.g. print WARN, save INFO).
+type Options struct {
+	PrintLevel Level
+	FileLevel  Level
+	// Persist, when true, also writes to a size-rotated file under Dir.
+	Persist bool
+	// Dir is the log directory (default "logs" when empty); used only when Persist.
+	Dir string
+	// Color, when true, prints human-readable ANSI-coloured stdout instead of
+	// JSON — but only when stdout is an interactive terminal (so captured output
+	// in Docker/k8s never gets escape codes). The rotating file stays JSON.
+	Color bool
+}
+
+// New returns a Logger backed by slog writing JSON to stdout at opts.PrintLevel.
+// When opts.Persist is true it additionally writes to a size-rotated file under
+// opts.Dir at opts.FileLevel, so the file can capture more (or less) than the
+// console. The caller injects these (e.g. from LOG_* env vars).
 //
 // File setup never fails the caller: if the directory can't be created it logs
 // a warning (through this same logger) and falls back to stdout-only.
-func New(level Level, persist bool, dir string) Logger {
-	opts := &slog.HandlerOptions{Level: slog.Level(level)}
-	newLogger := func(w io.Writer) *slogLogger {
-		return &slogLogger{l: slog.New(slog.NewJSONHandler(w, opts))}
-	}
-
-	stdoutLogger := newLogger(os.Stdout)
-	if !persist {
+func New(opts Options) Logger {
+	stdoutHandler := newStdoutHandler(opts)
+	stdoutLogger := &slogLogger{l: slog.New(stdoutHandler)}
+	if !opts.Persist {
 		return stdoutLogger
 	}
 
+	dir := opts.Dir
 	if dir == "" {
 		dir = defaultLogDir
 	}
@@ -62,9 +74,33 @@ func New(level Level, persist bool, dir string) Logger {
 	// Buffer file writes off the hot path; stdout stays synchronous so output
 	// is still immediate. Sync flushes the buffer on shutdown / Fatal.
 	asyncFile := newAsyncWriter(rotating)
-	l := newLogger(io.MultiWriter(os.Stdout, asyncFile))
-	l.sync = asyncFile.Sync
-	return l
+	fileHandler := slog.NewJSONHandler(asyncFile, &slog.HandlerOptions{Level: slog.Level(opts.FileLevel)})
+	// Fan out to both handlers so each entry is gated independently by its own
+	// level before being written to that destination.
+	return &slogLogger{
+		l:    slog.New(fanoutHandler{handlers: []slog.Handler{stdoutHandler, fileHandler}}),
+		sync: asyncFile.Sync,
+	}
+}
+
+// newStdoutHandler builds the stdout handler: a coloured text handler when
+// opts.Color is set and stdout is a terminal, otherwise the JSON handler.
+func newStdoutHandler(opts Options) slog.Handler {
+	level := slog.Level(opts.PrintLevel)
+	if opts.Color && isTerminal(os.Stdout) {
+		return newColorHandler(os.Stdout, level)
+	}
+	return slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level})
+}
+
+// isTerminal reports whether f is an interactive character device (a TTY).
+// Uses the file mode so no external dependency is needed.
+func isTerminal(f *os.File) bool {
+	fi, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return fi.Mode()&os.ModeCharDevice != 0
 }
 
 // NewWithHandler returns a Logger backed by a custom slog.Handler.

@@ -119,6 +119,7 @@ start APP:
     if [[ "{{APP}}" == "iam-web" ]]; then
         cd apps/{{APP}} && pnpm build && pnpm start
     else
+        rm -rf apps/{{APP}}/logs/* 2>/dev/null || true
         set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
         bazel run //apps/{{APP}}/cmd/api:{{APP}}
     fi
@@ -135,6 +136,7 @@ dev APP:
         cd apps/{{APP}} && pnpm dev
     else
         just decrypt-env {{APP}}
+        rm -rf apps/{{APP}}/logs/* 2>/dev/null || true
         set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
         reflex -r 'apps/{{APP}}/.*\.go$' -R 'node_modules/' -d none -s -- bash -c '
             bazel run //:gazelle -- update apps/{{APP}}
@@ -154,6 +156,7 @@ debug APP:
     set -euo pipefail
     {{_dc}} stop {{APP}} 2>/dev/null || true
     just decrypt-env {{APP}}
+    rm -rf apps/{{APP}}/logs/* 2>/dev/null || true
     set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
     reflex -r 'apps/{{APP}}/.*\.go$' -R 'node_modules/' -d none -s -- bash -c '
         lsof -ti tcp:40000 | xargs kill -9 2>/dev/null || true

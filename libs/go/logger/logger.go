@@ -4,7 +4,10 @@
 //go:generate mockgen -source=$GOFILE -destination=./mock/$GOFILE -package=mock
 package logger
 
-import "context"
+import (
+	"context"
+	"strings"
+)
 
 // Level controls the minimum severity an implementation will emit.
 type Level int
@@ -15,6 +18,24 @@ const (
 	LevelWarn  Level = 4
 	LevelError Level = 8
 )
+
+// ParseLevel maps a level name (case-insensitive: DEBUG/INFO/WARN/ERROR) to a
+// Level, returning def for an empty or unrecognised value. Use it to read a
+// level from an env var with a sensible fallback.
+func ParseLevel(s string, def Level) Level {
+	switch strings.ToUpper(strings.TrimSpace(s)) {
+	case "DEBUG":
+		return LevelDebug
+	case "INFO":
+		return LevelInfo
+	case "WARN", "WARNING":
+		return LevelWarn
+	case "ERROR":
+		return LevelError
+	default:
+		return def
+	}
+}
 
 // Logger is a structured, levelled logger. Implementations are expected to
 // extract trace/request metadata from ctx (e.g. request-id, trace-id) and

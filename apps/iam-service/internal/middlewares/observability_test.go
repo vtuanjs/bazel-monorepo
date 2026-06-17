@@ -2,11 +2,9 @@ package middleware
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -74,40 +72,15 @@ func TestMarshalPayload(t *testing.T) {
 	t.Parallel()
 
 	t.Run("redact sensitive fields", func(t *testing.T) {
-		out := marshalPayload(&iamv1.LoginRequest{Username: "alice", Password: "hunter2"})
+		out := string(marshalPayload(&iamv1.LoginRequest{Username: "alice", Password: "hunter2"}))
 		assert.Contains(t, out, `"username":"alice"`)
 		assert.Contains(t, out, `"password":"[REDACTED]"`)
 		assert.NotContains(t, out, "hunter2")
 	})
 
 	t.Run("return null for non-proto value", func(t *testing.T) {
-		assert.Equal(t, "null", marshalPayload(nil))
-		assert.Equal(t, "null", marshalPayload("not a proto"))
-	})
-}
-
-func TestMarshalPayloadRawTrim(t *testing.T) {
-	t.Parallel()
-
-	t.Run("return null for unmarshalable input", func(t *testing.T) {
-		assert.Equal(t, "null", string(marshalPayloadTrim(nil)))
-	})
-
-	t.Run("return payload as-is when within 500 chars", func(t *testing.T) {
-		req := &iamv1.LoginRequest{Username: "alice", Password: "secret"}
-		raw := marshalPayloadTrim(req)
-		assert.Less(t, len(raw), maxPayloadChars)
-		assert.Contains(t, string(raw), "alice")
-	})
-
-	t.Run("truncate payload to 500 chars when too long", func(t *testing.T) {
-		long := &iamv1.LoginRequest{Username: string(make([]byte, 600))}
-		raw := marshalPayloadTrim(long)
-		// result is a JSON string: quoted + "..." suffix
-		var s string
-		assert.NoError(t, json.Unmarshal(raw, &s))
-		assert.LessOrEqual(t, len(s), maxPayloadChars+3) // +3 for "..."
-		assert.True(t, strings.HasSuffix(s, "..."))
+		assert.Equal(t, "null", string(marshalPayload(nil)))
+		assert.Equal(t, "null", string(marshalPayload("not a proto")))
 	})
 }
 

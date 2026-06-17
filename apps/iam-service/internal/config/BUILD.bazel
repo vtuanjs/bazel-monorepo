@@ -5,6 +5,7 @@ go_library(
     srcs = ["config.go"],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/config",
     visibility = ["//apps/iam-service:__subpackages__"],
+    deps = ["//libs/go/logger"],
 )
 
 go_test(

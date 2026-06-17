@@ -1,3 +1,0 @@
-# Log files written when LOG_PERSISTENCE=true; keep the directory, ignore contents.
-*
-!.gitignore
