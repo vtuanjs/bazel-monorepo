@@ -1,6 +1,6 @@
 "use client";
 
-import { DeleteOutlined, EyeOutlined, PlusOutlined } from "@ant-design/icons";
+import {  EyeOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   createConnectQueryKey,
   useMutation,
@@ -78,15 +78,7 @@ export default function RolesPage() {
     },
   });
 
-  const deleteRole = useMutation(RoleQuery.deleteRole, {
-    onSuccess: async () => {
-      message.success(t("Roles.DeletedSuccess"));
-      await invalidateList();
-    },
-    onError: (err) => {
-      handleError(err, t("Common.Error"));
-    },
-  });
+
 
   const handleCreate = async () => {
     const values = await form.validateFields();
@@ -127,18 +119,6 @@ export default function RolesPage() {
           >
             {t("Common.View")}
           </Button>
-          <ConfirmButton
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            loading={deleteRole.isPending}
-            confirmTitle={t("Roles.DeleteConfirm")}
-            okText={t("Common.Yes")}
-            cancelText={t("Common.No")}
-            onConfirm={() => deleteRole.mutate({ id: role.id })}
-          >
-            {t("Common.Delete")}
-          </ConfirmButton>
         </Space>
       ),
     },
