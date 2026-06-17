@@ -103,7 +103,7 @@ export function Sidebar() {
   );
 
   return (
-    <Sider breakpoint="lg" collapsedWidth="0" width={240} theme="light">
+    <Sider breakpoint="lg" collapsedWidth="0" width={240} theme="light" style={{ overflowY: "auto" }}>
       <Menu
         mode="inline"
         theme="light"

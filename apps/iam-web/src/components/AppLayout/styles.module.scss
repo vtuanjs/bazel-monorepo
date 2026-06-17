@@ -1,5 +1,11 @@
 .layout {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.innerLayout {
+  overflow: hidden;
+  min-height: 0;
 }
 
 .header {
@@ -13,6 +19,7 @@
 
 .title {
   margin: 0;
+  color: whitesmoke !important;
 }
 
 .userTrigger {
@@ -21,4 +28,5 @@
 
 .content {
   padding: var(--space-lg);
+  overflow-y: auto;
 }

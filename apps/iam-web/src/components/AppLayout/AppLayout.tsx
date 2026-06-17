@@ -12,9 +12,9 @@ const { Content } = Layout;
 export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <Layout className={styles.layout}>
-      <Sidebar />
-      <Layout>
-        <Header />
+      <Header />
+      <Layout className={styles.innerLayout}>
+        <Sidebar />
         <Content className={styles.content}>{children}</Content>
       </Layout>
     </Layout>
