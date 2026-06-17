@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -10,10 +11,17 @@ type Config struct {
 	Database      DatabaseConfig
 	JWT           JWTConfig
 	Kafka         KafkaConfig
+	Log           LogConfig
 	SecretWeb     string
 	SecretService string
 	OTLPEndpoint  string
 	MetricsPort   string
+}
+
+type LogConfig struct {
+	// Persistence, when true, also writes logs to a rotating file under Dir.
+	Persistence bool
+	Dir         string
 }
 
 type KafkaConfig struct {
@@ -51,11 +59,21 @@ func Load() (*Config, error) {
 		Kafka: KafkaConfig{
 			Brokers: splitCSV(os.Getenv("KAFKA_BROKERS")),
 		},
+		Log: LogConfig{
+			Persistence: parseBool(os.Getenv("LOG_PERSISTENCE")),
+			Dir:         os.Getenv("LOG_DIR"),
+		},
 		SecretWeb:     os.Getenv("SECRET_WEB"),
 		SecretService: os.Getenv("SECRET_SERVICE"),
 		OTLPEndpoint:  os.Getenv("OTLP_ENDPOINT"),
 		MetricsPort:   getEnv("METRICS_PORT", ":9093"),
 	}, nil
+}
+
+// parseBool reports whether v is a truthy value; an empty or invalid value is false.
+func parseBool(v string) bool {
+	b, _ := strconv.ParseBool(v)
+	return b
 }
 
 func getEnv(key, def string) string {
