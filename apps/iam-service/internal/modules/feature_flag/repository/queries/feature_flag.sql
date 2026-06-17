@@ -118,3 +118,10 @@ LIMIT $2 OFFSET $3;
 
 -- name: CountOrgs :one
 SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL;
+
+-- name: GetOrgsForFlag :many
+SELECT o.id, o.name
+FROM organizations o
+INNER JOIN feature_flag_orgs ffo ON ffo.org_id = o.id AND ffo.feature_flag_id = $1
+WHERE o.deleted_at IS NULL
+ORDER BY o.name;

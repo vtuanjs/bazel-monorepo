@@ -94,8 +94,8 @@ services:
       timeout: 5s
       retries: 20
 
-  iam:
-    image: vtuanjsorg/iam:local
+  iam-service:
+    image: vtuanjsorg/iam-service:local
     profiles: ["iam", "team-iam", "full"]
     ports:
       - "8083:8083"

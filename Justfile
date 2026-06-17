@@ -110,6 +110,19 @@ integration-test APP MODULE="":
         go test -tags=integration -run Suite -v $pkgs
     fi
 
+# Build and run an app directly via Bazel (no hot reload, no docker-compose).
+# Usage: just start iam-service | just start iam-web
+start APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just decrypt-env {{APP}}
+    if [[ "{{APP}}" == "iam-web" ]]; then
+        cd apps/{{APP}} && pnpm build && pnpm start
+    else
+        set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
+        bazel run //apps/{{APP}}/cmd/api:{{APP}}
+    fi
+
 # Run with hot reload — rebuilds on file changes
 # Web: pnpm dev (HMR always on)  |  Go: reflex watches .go files, updates BUILD files if imports change, then rebuilds and restarts
 # Usage: just dev payments

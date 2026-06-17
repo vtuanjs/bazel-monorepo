@@ -8,6 +8,7 @@ paths: ["**/*.proto"]
 - **Add new fields after the last field number.** Never reuse or reorder numbers.
 - **Date/time fields** always use `google.protobuf.Timestamp` (never `string`/`int64`) — `created_at`, `updated_at`, `deleted_at`, etc.
 - **After editing any `.proto`, run `just proto`** to regenerate Go + TS stubs.
+- **After adding a new RPC procedure**, register it in `apps/{service_name}/cmd/api/auth.go` → `proceduleRules` map. Undeclared procedures return `CodeUnimplemented` at runtime. Set the value to `nil` (public), `{}` (any valid JWT), or `[]constants.Role{...}` (role-gated).
 
 ```proto
 import "google/protobuf/timestamp.proto";

@@ -36,3 +36,9 @@ type OrgOption struct {
 	Name     string
 	Selected bool
 }
+
+// OrgItem is an organization linked to a feature flag (id + name only).
+type OrgItem struct {
+	ID   string
+	Name string
+}

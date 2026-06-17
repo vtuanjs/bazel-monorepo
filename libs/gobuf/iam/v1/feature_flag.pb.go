@@ -915,6 +915,147 @@ func (x *IsFeatureEnabledResponse) GetEnabled() bool {
 	return false
 }
 
+// GetAllOrgsForFlag returns all organizations linked to a feature flag (id + name only).
+type GetAllOrgsForFlagRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FeatureFlagId string                 `protobuf:"bytes,1,opt,name=feature_flag_id,json=featureFlagId,proto3" json:"feature_flag_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAllOrgsForFlagRequest) Reset() {
+	*x = GetAllOrgsForFlagRequest{}
+	mi := &file_iam_v1_feature_flag_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAllOrgsForFlagRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAllOrgsForFlagRequest) ProtoMessage() {}
+
+func (x *GetAllOrgsForFlagRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_feature_flag_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAllOrgsForFlagRequest.ProtoReflect.Descriptor instead.
+func (*GetAllOrgsForFlagRequest) Descriptor() ([]byte, []int) {
+	return file_iam_v1_feature_flag_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetAllOrgsForFlagRequest) GetFeatureFlagId() string {
+	if x != nil {
+		return x.FeatureFlagId
+	}
+	return ""
+}
+
+type GetAllOrgsForFlagResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Orgs          []*OrgItem             `protobuf:"bytes,1,rep,name=orgs,proto3" json:"orgs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAllOrgsForFlagResponse) Reset() {
+	*x = GetAllOrgsForFlagResponse{}
+	mi := &file_iam_v1_feature_flag_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAllOrgsForFlagResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAllOrgsForFlagResponse) ProtoMessage() {}
+
+func (x *GetAllOrgsForFlagResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_feature_flag_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAllOrgsForFlagResponse.ProtoReflect.Descriptor instead.
+func (*GetAllOrgsForFlagResponse) Descriptor() ([]byte, []int) {
+	return file_iam_v1_feature_flag_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *GetAllOrgsForFlagResponse) GetOrgs() []*OrgItem {
+	if x != nil {
+		return x.Orgs
+	}
+	return nil
+}
+
+type OrgItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OrgItem) Reset() {
+	*x = OrgItem{}
+	mi := &file_iam_v1_feature_flag_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrgItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrgItem) ProtoMessage() {}
+
+func (x *OrgItem) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_feature_flag_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrgItem.ProtoReflect.Descriptor instead.
+func (*OrgItem) Descriptor() ([]byte, []int) {
+	return file_iam_v1_feature_flag_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *OrgItem) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *OrgItem) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 var File_iam_v1_feature_flag_proto protoreflect.FileDescriptor
 
 const file_iam_v1_feature_flag_proto_rawDesc = "" +
@@ -985,7 +1126,14 @@ const file_iam_v1_feature_flag_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x15\n" +
 	"\x06org_id\x18\x02 \x01(\tR\x05orgId\"4\n" +
 	"\x18IsFeatureEnabledResponse\x12\x18\n" +
-	"\aenabled\x18\x01 \x01(\bR\aenabled2\xfd\x04\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\"B\n" +
+	"\x18GetAllOrgsForFlagRequest\x12&\n" +
+	"\x0ffeature_flag_id\x18\x01 \x01(\tR\rfeatureFlagId\"@\n" +
+	"\x19GetAllOrgsForFlagResponse\x12#\n" +
+	"\x04orgs\x18\x01 \x03(\v2\x0f.iam.v1.OrgItemR\x04orgs\"-\n" +
+	"\aOrgItem\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name2\xd9\x05\n" +
 	"\x12FeatureFlagService\x12Z\n" +
 	"\x11UpdateFeatureFlag\x12 .iam.v1.UpdateFeatureFlagRequest\x1a!.iam.v1.UpdateFeatureFlagResponse\"\x00\x12Q\n" +
 	"\x0eGetFeatureFlag\x12\x1d.iam.v1.GetFeatureFlagRequest\x1a\x1e.iam.v1.GetFeatureFlagResponse\"\x00\x12W\n" +
@@ -993,7 +1141,8 @@ const file_iam_v1_feature_flag_proto_rawDesc = "" +
 	"\bListOrgs\x12\x17.iam.v1.ListOrgsRequest\x1a\x18.iam.v1.ListOrgsResponse\"\x00\x12]\n" +
 	"\x12AddFeatureFlagOrgs\x12!.iam.v1.AddFeatureFlagOrgsRequest\x1a\".iam.v1.AddFeatureFlagOrgsResponse\"\x00\x12f\n" +
 	"\x15RemoveFeatureFlagOrgs\x12$.iam.v1.RemoveFeatureFlagOrgsRequest\x1a%.iam.v1.RemoveFeatureFlagOrgsResponse\"\x00\x12W\n" +
-	"\x10IsFeatureEnabled\x12\x1f.iam.v1.IsFeatureEnabledRequest\x1a .iam.v1.IsFeatureEnabledResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
+	"\x10IsFeatureEnabled\x12\x1f.iam.v1.IsFeatureEnabledRequest\x1a .iam.v1.IsFeatureEnabledResponse\"\x00\x12Z\n" +
+	"\x11GetAllOrgsForFlag\x12 .iam.v1.GetAllOrgsForFlagRequest\x1a!.iam.v1.GetAllOrgsForFlagResponse\"\x00B8Z6github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1b\x06proto3"
 
 var (
 	file_iam_v1_feature_flag_proto_rawDescOnce sync.Once
@@ -1007,7 +1156,7 @@ func file_iam_v1_feature_flag_proto_rawDescGZIP() []byte {
 	return file_iam_v1_feature_flag_proto_rawDescData
 }
 
-var file_iam_v1_feature_flag_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_iam_v1_feature_flag_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_iam_v1_feature_flag_proto_goTypes = []any{
 	(*FeatureFlagMessage)(nil),            // 0: iam.v1.FeatureFlagMessage
 	(*UpdateFeatureFlagRequest)(nil),      // 1: iam.v1.UpdateFeatureFlagRequest
@@ -1025,42 +1174,48 @@ var file_iam_v1_feature_flag_proto_goTypes = []any{
 	(*RemoveFeatureFlagOrgsResponse)(nil), // 13: iam.v1.RemoveFeatureFlagOrgsResponse
 	(*IsFeatureEnabledRequest)(nil),       // 14: iam.v1.IsFeatureEnabledRequest
 	(*IsFeatureEnabledResponse)(nil),      // 15: iam.v1.IsFeatureEnabledResponse
-	(*timestamppb.Timestamp)(nil),         // 16: google.protobuf.Timestamp
-	(*v1.PaginationRequest)(nil),          // 17: shared.v1.PaginationRequest
-	(*v1.PaginationResponse)(nil),         // 18: shared.v1.PaginationResponse
+	(*GetAllOrgsForFlagRequest)(nil),      // 16: iam.v1.GetAllOrgsForFlagRequest
+	(*GetAllOrgsForFlagResponse)(nil),     // 17: iam.v1.GetAllOrgsForFlagResponse
+	(*OrgItem)(nil),                       // 18: iam.v1.OrgItem
+	(*timestamppb.Timestamp)(nil),         // 19: google.protobuf.Timestamp
+	(*v1.PaginationRequest)(nil),          // 20: shared.v1.PaginationRequest
+	(*v1.PaginationResponse)(nil),         // 21: shared.v1.PaginationResponse
 }
 var file_iam_v1_feature_flag_proto_depIdxs = []int32{
-	16, // 0: iam.v1.FeatureFlagMessage.created_at:type_name -> google.protobuf.Timestamp
-	16, // 1: iam.v1.FeatureFlagMessage.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 0: iam.v1.FeatureFlagMessage.created_at:type_name -> google.protobuf.Timestamp
+	19, // 1: iam.v1.FeatureFlagMessage.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: iam.v1.UpdateFeatureFlagResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
-	17, // 3: iam.v1.ListOrgsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	20, // 3: iam.v1.ListOrgsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	5,  // 4: iam.v1.ListOrgsResponse.orgs:type_name -> iam.v1.FeatureFlagOrgOption
-	18, // 5: iam.v1.ListOrgsResponse.pagination:type_name -> shared.v1.PaginationResponse
+	21, // 5: iam.v1.ListOrgsResponse.pagination:type_name -> shared.v1.PaginationResponse
 	0,  // 6: iam.v1.GetFeatureFlagResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
-	17, // 7: iam.v1.ListFeatureFlagsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	20, // 7: iam.v1.ListFeatureFlagsRequest.pagination:type_name -> shared.v1.PaginationRequest
 	0,  // 8: iam.v1.ListFeatureFlagsResponse.feature_flags:type_name -> iam.v1.FeatureFlagMessage
-	18, // 9: iam.v1.ListFeatureFlagsResponse.pagination:type_name -> shared.v1.PaginationResponse
+	21, // 9: iam.v1.ListFeatureFlagsResponse.pagination:type_name -> shared.v1.PaginationResponse
 	0,  // 10: iam.v1.AddFeatureFlagOrgsResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
 	0,  // 11: iam.v1.RemoveFeatureFlagOrgsResponse.feature_flag:type_name -> iam.v1.FeatureFlagMessage
-	1,  // 12: iam.v1.FeatureFlagService.UpdateFeatureFlag:input_type -> iam.v1.UpdateFeatureFlagRequest
-	6,  // 13: iam.v1.FeatureFlagService.GetFeatureFlag:input_type -> iam.v1.GetFeatureFlagRequest
-	8,  // 14: iam.v1.FeatureFlagService.ListFeatureFlags:input_type -> iam.v1.ListFeatureFlagsRequest
-	3,  // 15: iam.v1.FeatureFlagService.ListOrgs:input_type -> iam.v1.ListOrgsRequest
-	10, // 16: iam.v1.FeatureFlagService.AddFeatureFlagOrgs:input_type -> iam.v1.AddFeatureFlagOrgsRequest
-	12, // 17: iam.v1.FeatureFlagService.RemoveFeatureFlagOrgs:input_type -> iam.v1.RemoveFeatureFlagOrgsRequest
-	14, // 18: iam.v1.FeatureFlagService.IsFeatureEnabled:input_type -> iam.v1.IsFeatureEnabledRequest
-	2,  // 19: iam.v1.FeatureFlagService.UpdateFeatureFlag:output_type -> iam.v1.UpdateFeatureFlagResponse
-	7,  // 20: iam.v1.FeatureFlagService.GetFeatureFlag:output_type -> iam.v1.GetFeatureFlagResponse
-	9,  // 21: iam.v1.FeatureFlagService.ListFeatureFlags:output_type -> iam.v1.ListFeatureFlagsResponse
-	4,  // 22: iam.v1.FeatureFlagService.ListOrgs:output_type -> iam.v1.ListOrgsResponse
-	11, // 23: iam.v1.FeatureFlagService.AddFeatureFlagOrgs:output_type -> iam.v1.AddFeatureFlagOrgsResponse
-	13, // 24: iam.v1.FeatureFlagService.RemoveFeatureFlagOrgs:output_type -> iam.v1.RemoveFeatureFlagOrgsResponse
-	15, // 25: iam.v1.FeatureFlagService.IsFeatureEnabled:output_type -> iam.v1.IsFeatureEnabledResponse
-	19, // [19:26] is the sub-list for method output_type
-	12, // [12:19] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	18, // 12: iam.v1.GetAllOrgsForFlagResponse.orgs:type_name -> iam.v1.OrgItem
+	1,  // 13: iam.v1.FeatureFlagService.UpdateFeatureFlag:input_type -> iam.v1.UpdateFeatureFlagRequest
+	6,  // 14: iam.v1.FeatureFlagService.GetFeatureFlag:input_type -> iam.v1.GetFeatureFlagRequest
+	8,  // 15: iam.v1.FeatureFlagService.ListFeatureFlags:input_type -> iam.v1.ListFeatureFlagsRequest
+	3,  // 16: iam.v1.FeatureFlagService.ListOrgs:input_type -> iam.v1.ListOrgsRequest
+	10, // 17: iam.v1.FeatureFlagService.AddFeatureFlagOrgs:input_type -> iam.v1.AddFeatureFlagOrgsRequest
+	12, // 18: iam.v1.FeatureFlagService.RemoveFeatureFlagOrgs:input_type -> iam.v1.RemoveFeatureFlagOrgsRequest
+	14, // 19: iam.v1.FeatureFlagService.IsFeatureEnabled:input_type -> iam.v1.IsFeatureEnabledRequest
+	16, // 20: iam.v1.FeatureFlagService.GetAllOrgsForFlag:input_type -> iam.v1.GetAllOrgsForFlagRequest
+	2,  // 21: iam.v1.FeatureFlagService.UpdateFeatureFlag:output_type -> iam.v1.UpdateFeatureFlagResponse
+	7,  // 22: iam.v1.FeatureFlagService.GetFeatureFlag:output_type -> iam.v1.GetFeatureFlagResponse
+	9,  // 23: iam.v1.FeatureFlagService.ListFeatureFlags:output_type -> iam.v1.ListFeatureFlagsResponse
+	4,  // 24: iam.v1.FeatureFlagService.ListOrgs:output_type -> iam.v1.ListOrgsResponse
+	11, // 25: iam.v1.FeatureFlagService.AddFeatureFlagOrgs:output_type -> iam.v1.AddFeatureFlagOrgsResponse
+	13, // 26: iam.v1.FeatureFlagService.RemoveFeatureFlagOrgs:output_type -> iam.v1.RemoveFeatureFlagOrgsResponse
+	15, // 27: iam.v1.FeatureFlagService.IsFeatureEnabled:output_type -> iam.v1.IsFeatureEnabledResponse
+	17, // 28: iam.v1.FeatureFlagService.GetAllOrgsForFlag:output_type -> iam.v1.GetAllOrgsForFlagResponse
+	21, // [21:29] is the sub-list for method output_type
+	13, // [13:21] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_feature_flag_proto_init() }
@@ -1074,7 +1229,7 @@ func file_iam_v1_feature_flag_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_iam_v1_feature_flag_proto_rawDesc), len(file_iam_v1_feature_flag_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

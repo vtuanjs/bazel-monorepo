@@ -178,3 +178,18 @@ func (h *Handler) IsFeatureEnabled(
 	}
 	return api.ResOK(&iamv1.IsFeatureEnabledResponse{Enabled: enabled})
 }
+
+func (h *Handler) GetAllOrgsForFlag(
+	ctx context.Context,
+	req *connect.Request[iamv1.GetAllOrgsForFlagRequest],
+) (*connect.Response[iamv1.GetAllOrgsForFlagResponse], error) {
+	result, err := h.qry.GetAllOrgsForFlag(ctx, req.Msg.FeatureFlagId)
+	if err != nil {
+		return nil, api.NewRPCError(err)
+	}
+	orgs := make([]*iamv1.OrgItem, len(result.Items))
+	for i, o := range result.Items {
+		orgs[i] = &iamv1.OrgItem{Id: o.ID, Name: o.Name}
+	}
+	return api.ResOK(&iamv1.GetAllOrgsForFlagResponse{Orgs: orgs})
+}

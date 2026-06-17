@@ -23,12 +23,6 @@ interface EditFlagModalProps {
   t(key: string): string;
 }
 
-/**
- * EditFlagModal edits a feature flag in one place: description, the enabled
- * switch, the allowlist/denylist mode (`inverse`), and the org membership
- * picker. All four are persisted via a single UpdateFeatureFlag call — org_ids
- * is a full replace, so the picker submits the complete desired list.
- */
 export function EditFlagModal({
   flag,
   open,
@@ -38,6 +32,7 @@ export function EditFlagModal({
   t,
 }: EditFlagModalProps) {
   const [form] = Form.useForm<EditFlagFormValues>();
+  const enabled = Form.useWatch("enabled", form);
 
   useEffect(() => {
     if (flag) {
@@ -75,7 +70,7 @@ export function EditFlagModal({
       <Typography.Paragraph type="secondary">{flag?.name}</Typography.Paragraph>
       <Form form={form} layout="vertical">
         <Form.Item name="description" label={t("Common.Description")}>
-          <Input.TextArea rows={3} />
+          <Input.TextArea rows={3} disabled />
         </Form.Item>
         <Form.Item
           name="enabled"
@@ -84,24 +79,28 @@ export function EditFlagModal({
         >
           <Switch />
         </Form.Item>
-        <Form.Item
-          name="inverse"
-          label={t("FeatureFlags.Mode")}
-          valuePropName="checked"
-          extra={t("FeatureFlags.InverseHint")}
-        >
-          <Switch
-            checkedChildren={t("FeatureFlags.Denylist")}
-            unCheckedChildren={t("FeatureFlags.Allowlist")}
-          />
-        </Form.Item>
-        <Form.Item name="orgIds" label={t("FeatureFlags.Orgs")}>
-          <OrgPicker
-            featureFlagId={flag?.id ?? ""}
-            placeholder={t("FeatureFlags.SelectOrgs")}
-            data-testid="feature-flag-org-picker"
-          />
-        </Form.Item>
+        {enabled && (
+          <>
+            <Form.Item
+              name="inverse"
+              label={t("FeatureFlags.Mode")}
+              valuePropName="checked"
+              extra={t("FeatureFlags.InverseHint")}
+            >
+              <Switch
+                checkedChildren={t("FeatureFlags.Denylist")}
+                unCheckedChildren={t("FeatureFlags.Allowlist")}
+              />
+            </Form.Item>
+            <Form.Item name="orgIds" label={t("FeatureFlags.Orgs")}>
+              <OrgPicker
+                featureFlagId={flag?.id ?? ""}
+                placeholder={t("FeatureFlags.SelectOrgs")}
+                data-testid="feature-flag-org-picker"
+              />
+            </Form.Item>
+          </>
+        )}
       </Form>
     </Modal>
   );

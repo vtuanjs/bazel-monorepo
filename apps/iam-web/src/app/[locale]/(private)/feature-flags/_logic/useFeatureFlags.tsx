@@ -22,13 +22,6 @@ import type { EditFlagFormValues } from "../_ui/EditFlagModal";
 
 const PAGE_SIZE = 20;
 
-/**
- * useFeatureFlags drives the feature-flags list page: the paginated list query,
- * the edit-modal open state, and a single UpdateFeatureFlag mutation used both
- * for the inline enabled toggle and the full edit (description / inverse / orgs).
- * Because org_ids is a full replace on the backend, the inline toggle re-sends
- * the flag's current inverse + orgIds so it doesn't clobber membership.
- */
 export function useFeatureFlags() {
   const t = useTranslations();
   const { message } = App.useApp();
@@ -70,19 +63,6 @@ export function useFeatureFlags() {
     onError: (err) => handleError(err, t("Common.Error")),
   });
 
-  const toggleEnabled = useCallback(
-    (flag: FeatureFlagMessage, enabled: boolean) => {
-      updateFlag.mutate({
-        id: flag.id,
-        description: flag.description,
-        enabled,
-        inverse: flag.inverse,
-        orgIds: flag.orgIds,
-      });
-    },
-    [updateFlag],
-  );
-
   const saveEdit = useCallback(
     (values: EditFlagFormValues) => {
       if (!editing) {
@@ -111,7 +91,6 @@ export function useFeatureFlags() {
     openEdit: setEditing,
     closeEdit: useCallback(() => setEditing(null), []),
     saveEdit,
-    toggleEnabled,
     isUpdating: updateFlag.isPending,
   };
 }

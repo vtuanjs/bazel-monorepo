@@ -54,6 +54,9 @@ const (
 	// FeatureFlagServiceIsFeatureEnabledProcedure is the fully-qualified name of the
 	// FeatureFlagService's IsFeatureEnabled RPC.
 	FeatureFlagServiceIsFeatureEnabledProcedure = "/iam.v1.FeatureFlagService/IsFeatureEnabled"
+	// FeatureFlagServiceGetAllOrgsForFlagProcedure is the fully-qualified name of the
+	// FeatureFlagService's GetAllOrgsForFlag RPC.
+	FeatureFlagServiceGetAllOrgsForFlagProcedure = "/iam.v1.FeatureFlagService/GetAllOrgsForFlag"
 )
 
 // These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
@@ -66,6 +69,7 @@ var (
 	featureFlagServiceAddFeatureFlagOrgsMethodDescriptor    = featureFlagServiceServiceDescriptor.Methods().ByName("AddFeatureFlagOrgs")
 	featureFlagServiceRemoveFeatureFlagOrgsMethodDescriptor = featureFlagServiceServiceDescriptor.Methods().ByName("RemoveFeatureFlagOrgs")
 	featureFlagServiceIsFeatureEnabledMethodDescriptor      = featureFlagServiceServiceDescriptor.Methods().ByName("IsFeatureEnabled")
+	featureFlagServiceGetAllOrgsForFlagMethodDescriptor     = featureFlagServiceServiceDescriptor.Methods().ByName("GetAllOrgsForFlag")
 )
 
 // FeatureFlagServiceClient is a client for the iam.v1.FeatureFlagService service.
@@ -77,6 +81,7 @@ type FeatureFlagServiceClient interface {
 	AddFeatureFlagOrgs(context.Context, *connect.Request[v1.AddFeatureFlagOrgsRequest]) (*connect.Response[v1.AddFeatureFlagOrgsResponse], error)
 	RemoveFeatureFlagOrgs(context.Context, *connect.Request[v1.RemoveFeatureFlagOrgsRequest]) (*connect.Response[v1.RemoveFeatureFlagOrgsResponse], error)
 	IsFeatureEnabled(context.Context, *connect.Request[v1.IsFeatureEnabledRequest]) (*connect.Response[v1.IsFeatureEnabledResponse], error)
+	GetAllOrgsForFlag(context.Context, *connect.Request[v1.GetAllOrgsForFlagRequest]) (*connect.Response[v1.GetAllOrgsForFlagResponse], error)
 }
 
 // NewFeatureFlagServiceClient constructs a client for the iam.v1.FeatureFlagService service. By
@@ -131,6 +136,12 @@ func NewFeatureFlagServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(featureFlagServiceIsFeatureEnabledMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
+		getAllOrgsForFlag: connect.NewClient[v1.GetAllOrgsForFlagRequest, v1.GetAllOrgsForFlagResponse](
+			httpClient,
+			baseURL+FeatureFlagServiceGetAllOrgsForFlagProcedure,
+			connect.WithSchema(featureFlagServiceGetAllOrgsForFlagMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -143,6 +154,7 @@ type featureFlagServiceClient struct {
 	addFeatureFlagOrgs    *connect.Client[v1.AddFeatureFlagOrgsRequest, v1.AddFeatureFlagOrgsResponse]
 	removeFeatureFlagOrgs *connect.Client[v1.RemoveFeatureFlagOrgsRequest, v1.RemoveFeatureFlagOrgsResponse]
 	isFeatureEnabled      *connect.Client[v1.IsFeatureEnabledRequest, v1.IsFeatureEnabledResponse]
+	getAllOrgsForFlag     *connect.Client[v1.GetAllOrgsForFlagRequest, v1.GetAllOrgsForFlagResponse]
 }
 
 // UpdateFeatureFlag calls iam.v1.FeatureFlagService.UpdateFeatureFlag.
@@ -180,6 +192,11 @@ func (c *featureFlagServiceClient) IsFeatureEnabled(ctx context.Context, req *co
 	return c.isFeatureEnabled.CallUnary(ctx, req)
 }
 
+// GetAllOrgsForFlag calls iam.v1.FeatureFlagService.GetAllOrgsForFlag.
+func (c *featureFlagServiceClient) GetAllOrgsForFlag(ctx context.Context, req *connect.Request[v1.GetAllOrgsForFlagRequest]) (*connect.Response[v1.GetAllOrgsForFlagResponse], error) {
+	return c.getAllOrgsForFlag.CallUnary(ctx, req)
+}
+
 // FeatureFlagServiceHandler is an implementation of the iam.v1.FeatureFlagService service.
 type FeatureFlagServiceHandler interface {
 	UpdateFeatureFlag(context.Context, *connect.Request[v1.UpdateFeatureFlagRequest]) (*connect.Response[v1.UpdateFeatureFlagResponse], error)
@@ -189,6 +206,7 @@ type FeatureFlagServiceHandler interface {
 	AddFeatureFlagOrgs(context.Context, *connect.Request[v1.AddFeatureFlagOrgsRequest]) (*connect.Response[v1.AddFeatureFlagOrgsResponse], error)
 	RemoveFeatureFlagOrgs(context.Context, *connect.Request[v1.RemoveFeatureFlagOrgsRequest]) (*connect.Response[v1.RemoveFeatureFlagOrgsResponse], error)
 	IsFeatureEnabled(context.Context, *connect.Request[v1.IsFeatureEnabledRequest]) (*connect.Response[v1.IsFeatureEnabledResponse], error)
+	GetAllOrgsForFlag(context.Context, *connect.Request[v1.GetAllOrgsForFlagRequest]) (*connect.Response[v1.GetAllOrgsForFlagResponse], error)
 }
 
 // NewFeatureFlagServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -239,6 +257,12 @@ func NewFeatureFlagServiceHandler(svc FeatureFlagServiceHandler, opts ...connect
 		connect.WithSchema(featureFlagServiceIsFeatureEnabledMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
+	featureFlagServiceGetAllOrgsForFlagHandler := connect.NewUnaryHandler(
+		FeatureFlagServiceGetAllOrgsForFlagProcedure,
+		svc.GetAllOrgsForFlag,
+		connect.WithSchema(featureFlagServiceGetAllOrgsForFlagMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/iam.v1.FeatureFlagService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case FeatureFlagServiceUpdateFeatureFlagProcedure:
@@ -255,6 +279,8 @@ func NewFeatureFlagServiceHandler(svc FeatureFlagServiceHandler, opts ...connect
 			featureFlagServiceRemoveFeatureFlagOrgsHandler.ServeHTTP(w, r)
 		case FeatureFlagServiceIsFeatureEnabledProcedure:
 			featureFlagServiceIsFeatureEnabledHandler.ServeHTTP(w, r)
+		case FeatureFlagServiceGetAllOrgsForFlagProcedure:
+			featureFlagServiceGetAllOrgsForFlagHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -290,4 +316,8 @@ func (UnimplementedFeatureFlagServiceHandler) RemoveFeatureFlagOrgs(context.Cont
 
 func (UnimplementedFeatureFlagServiceHandler) IsFeatureEnabled(context.Context, *connect.Request[v1.IsFeatureEnabledRequest]) (*connect.Response[v1.IsFeatureEnabledResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.FeatureFlagService.IsFeatureEnabled is not implemented"))
+}
+
+func (UnimplementedFeatureFlagServiceHandler) GetAllOrgsForFlag(context.Context, *connect.Request[v1.GetAllOrgsForFlagRequest]) (*connect.Response[v1.GetAllOrgsForFlagResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.FeatureFlagService.GetAllOrgsForFlag is not implemented"))
 }

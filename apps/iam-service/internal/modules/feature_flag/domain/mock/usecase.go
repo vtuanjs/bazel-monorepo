@@ -110,6 +110,21 @@ func (m *MockFeatureFlagQueryPort) EXPECT() *MockFeatureFlagQueryPortMockRecorde
 	return m.recorder
 }
 
+// GetAllOrgsForFlag mocks base method.
+func (m *MockFeatureFlagQueryPort) GetAllOrgsForFlag(ctx context.Context, featureFlagID string) (*domain.GetAllOrgsForFlagResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAllOrgsForFlag", ctx, featureFlagID)
+	ret0, _ := ret[0].(*domain.GetAllOrgsForFlagResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAllOrgsForFlag indicates an expected call of GetAllOrgsForFlag.
+func (mr *MockFeatureFlagQueryPortMockRecorder) GetAllOrgsForFlag(ctx, featureFlagID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllOrgsForFlag", reflect.TypeOf((*MockFeatureFlagQueryPort)(nil).GetAllOrgsForFlag), ctx, featureFlagID)
+}
+
 // GetFeatureFlag mocks base method.
 func (m *MockFeatureFlagQueryPort) GetFeatureFlag(ctx context.Context, id string) (*domain.FeatureFlag, error) {
 	m.ctrl.T.Helper()

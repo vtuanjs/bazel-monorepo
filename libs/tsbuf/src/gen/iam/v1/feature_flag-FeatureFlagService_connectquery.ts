@@ -38,3 +38,8 @@ export const removeFeatureFlagOrgs = FeatureFlagService.method.removeFeatureFlag
  * @generated from rpc iam.v1.FeatureFlagService.IsFeatureEnabled
  */
 export const isFeatureEnabled = FeatureFlagService.method.isFeatureEnabled;
+
+/**
+ * @generated from rpc iam.v1.FeatureFlagService.GetAllOrgsForFlag
+ */
+export const getAllOrgsForFlag = FeatureFlagService.method.getAllOrgsForFlag;

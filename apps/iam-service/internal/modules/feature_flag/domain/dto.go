@@ -30,3 +30,7 @@ type ListOrgsResult struct {
 	Items []OrgOption
 	Total int
 }
+
+type GetAllOrgsForFlagResult struct {
+	Items []OrgItem
+}

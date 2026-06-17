@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "abtraction.go",
         "add_orgs.go",
+        "get_all_orgs_for_flag.go",
         "get_feature_flag.go",
         "get_feature_flag_org_ids.go",
         "is_enabled.go",

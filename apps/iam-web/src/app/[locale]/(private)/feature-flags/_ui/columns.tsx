@@ -8,20 +8,11 @@ import type { FeatureFlagMessage } from "@vtuanjsorg/api-client";
 interface BuildColumnsArgs {
   // Method-signature form so a narrower-keyed next-intl translator is assignable.
   t(key: string): string;
-  togglePending: boolean;
-  onToggle: (flag: FeatureFlagMessage, enabled: boolean) => void;
   onEdit: (flag: FeatureFlagMessage) => void;
 }
 
-/**
- * buildFeatureFlagColumns produces the AntD Table columns for the feature-flag
- * list. The Mode column surfaces the allowlist/denylist semantics of `inverse`,
- * and the Orgs column shows how many orgs are on the flag.
- */
 export function buildFeatureFlagColumns({
   t,
-  togglePending,
-  onToggle,
   onEdit,
 }: BuildColumnsArgs): TableProps<FeatureFlagMessage>["columns"] {
   return [
@@ -42,11 +33,7 @@ export function buildFeatureFlagColumns({
       key: "enabled",
       width: 110,
       render: (_, flag) => (
-        <Switch
-          checked={flag.enabled}
-          loading={togglePending}
-          onChange={(checked) => onToggle(flag, checked)}
-        />
+        <Switch checked={flag.enabled} disabled />
       ),
     },
     {
@@ -76,7 +63,7 @@ export function buildFeatureFlagColumns({
           onClick={() => onEdit(flag)}
           data-testid="feature-flag-edit-button"
         >
-          {t("Common.Edit")}
+          {t("Common.Manage")}
         </Button>
       ),
     },

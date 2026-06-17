@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@connectrpc/connect-query";
+import { skipToken, useQuery } from "@connectrpc/connect-query";
 import { FeatureFlagQuery } from "@vtuanjsorg/api-client";
 import { Select, Spin } from "antd";
 import type { SelectProps } from "antd";
@@ -9,7 +9,7 @@ import type { SelectProps } from "antd";
 const PAGE_SIZE = 20;
 
 interface OrgPickerProps {
-  /** Flag whose org membership is being edited; drives the `selected` flag from ListOrgs. */
+  /** Flag whose org membership is being edited. */
   featureFlagId: string;
   /** Controlled selection. Injected by an enclosing AntD `Form.Item` when used in a form. */
   value?: string[];
@@ -20,10 +20,13 @@ interface OrgPickerProps {
 
 /**
  * OrgPicker is a lazy-loading multi-select backed by FeatureFlagService.ListOrgs.
- * Pages are fetched on demand as the dropdown scrolls to the bottom and merged
- * into a de-duplicated id→name map, so the option list grows without refetching
- * earlier pages. The current selection is controlled by the parent (the form
- * field), pre-seeded from the flag's existing org ids.
+ * The first API call fires when the dropdown opens (not on mount). Pages are
+ * fetched on demand as the user scrolls to the bottom, merged into a
+ * de-duplicated id→name map so the option list grows without refetching earlier
+ * pages.
+ *
+ * On mount, GetAllOrgsForFlag is called eagerly so already-selected org IDs
+ * resolve to names before the user opens the dropdown.
  */
 export function OrgPicker({
   featureFlagId,
@@ -34,16 +37,30 @@ export function OrgPicker({
 }: OrgPickerProps) {
   const [page, setPage] = useState(1);
   const [options, setOptions] = useState<Map<string, string>>(new Map());
+  const [total, setTotal] = useState(0);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
 
-  const { data, isFetching } = useQuery(
-    FeatureFlagQuery.listOrgs,
-    {
-      featureFlagId,
-      percentage: 0,
-      pagination: { page, limit: PAGE_SIZE, skip: 0, offset: "" },
-    },
-    { enabled: featureFlagId !== "" },
+  // Eagerly resolve org names for already-selected IDs.
+  const { data: allOrgsData } = useQuery(
+    FeatureFlagQuery.getAllOrgsForFlag,
+    featureFlagId !== "" ? { featureFlagId } : skipToken,
   );
+
+  const resolvedNames = useMemo<Map<string, string>>(() => {
+    if (!allOrgsData?.orgs) return new Map();
+    return new Map(allOrgsData.orgs.map((o) => [o.id, o.name || o.id]));
+  }, [allOrgsData]);
+
+  const input =
+    dropdownOpen && featureFlagId !== ""
+      ? {
+          featureFlagId,
+          percentage: 0,
+          pagination: { page, limit: PAGE_SIZE, skip: 0, offset: "" },
+        }
+      : skipToken;
+
+  const { data, isFetching } = useQuery(FeatureFlagQuery.listOrgs, input);
 
   useEffect(() => {
     if (!data?.orgs) {
@@ -56,9 +73,11 @@ export function OrgPicker({
       }
       return next;
     });
+    if (data.pagination?.total != null) {
+      setTotal(data.pagination.total);
+    }
   }, [data]);
 
-  const total = data?.pagination?.total ?? 0;
   const hasMore = options.size < total;
 
   const selectOptions = useMemo(() => {
@@ -66,11 +85,11 @@ export function OrgPicker({
     // Keep tags readable for already-selected ids whose page hasn't loaded yet.
     for (const id of value) {
       if (!options.has(id)) {
-        opts.push({ value: id, label: id });
+        opts.push({ value: id, label: resolvedNames.get(id) ?? id });
       }
     }
     return opts;
-  }, [options, value]);
+  }, [options, value, resolvedNames]);
 
   const handleScroll: SelectProps["onPopupScroll"] = (e) => {
     const target = e.currentTarget;
@@ -93,6 +112,7 @@ export function OrgPicker({
       loading={isFetching}
       optionFilterProp="label"
       onPopupScroll={handleScroll}
+      onOpenChange={setDropdownOpen}
       notFoundContent={isFetching ? <Spin size="small" /> : null}
     />
   );

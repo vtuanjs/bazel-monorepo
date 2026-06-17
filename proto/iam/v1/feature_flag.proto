@@ -29,6 +29,7 @@ service FeatureFlagService {
   rpc AddFeatureFlagOrgs(AddFeatureFlagOrgsRequest)       returns (AddFeatureFlagOrgsResponse) {}
   rpc RemoveFeatureFlagOrgs(RemoveFeatureFlagOrgsRequest) returns (RemoveFeatureFlagOrgsResponse) {}
   rpc IsFeatureEnabled(IsFeatureEnabledRequest)           returns (IsFeatureEnabledResponse) {}
+  rpc GetAllOrgsForFlag(GetAllOrgsForFlagRequest)         returns (GetAllOrgsForFlagResponse) {}
 }
 
 message UpdateFeatureFlagRequest {
@@ -88,3 +89,11 @@ message IsFeatureEnabledRequest {
   string org_id = 2;
 }
 message IsFeatureEnabledResponse { bool enabled = 1; }
+
+// GetAllOrgsForFlag returns all organizations linked to a feature flag (id + name only).
+message GetAllOrgsForFlagRequest  { string feature_flag_id = 1; }
+message GetAllOrgsForFlagResponse { repeated OrgItem orgs = 1; }
+message OrgItem {
+  string id   = 1;
+  string name = 2;
+}

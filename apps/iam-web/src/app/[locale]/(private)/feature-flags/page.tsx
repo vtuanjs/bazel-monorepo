@@ -26,7 +26,6 @@ export default function FeatureFlagsPage() {
     openEdit,
     closeEdit,
     saveEdit,
-    toggleEnabled,
     isUpdating,
   } = useFeatureFlags();
 
@@ -38,8 +37,6 @@ export default function FeatureFlagsPage() {
 
   const columns = buildFeatureFlagColumns({
     t,
-    togglePending: isUpdating,
-    onToggle: toggleEnabled,
     onEdit: openEdit,
   });
 

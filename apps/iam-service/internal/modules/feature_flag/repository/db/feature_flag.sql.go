@@ -180,6 +180,45 @@ func (q *Queries) GetFeatureFlagByName(ctx context.Context, db DBTX, arg GetFeat
 	return &i, err
 }
 
+const getOrgsForFlag = `-- name: GetOrgsForFlag :many
+SELECT o.id, o.name
+FROM organizations o
+INNER JOIN feature_flag_orgs ffo ON ffo.org_id = o.id AND ffo.feature_flag_id = $1
+WHERE o.deleted_at IS NULL
+ORDER BY o.name
+`
+
+type GetOrgsForFlagParams struct {
+	FeatureFlagID string
+}
+
+type GetOrgsForFlagRow struct {
+	ID   string
+	Name string
+}
+
+func (q *Queries) GetOrgsForFlag(ctx context.Context, db DBTX, arg GetOrgsForFlagParams) ([]GetOrgsForFlagRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgsForFlag")
+	defer span.End()
+	rows, err := db.Query(ctx, getOrgsForFlag, arg.FeatureFlagID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetOrgsForFlagRow
+	for rows.Next() {
+		var i GetOrgsForFlagRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertFeatureFlagOrg = `-- name: InsertFeatureFlagOrg :exec
 INSERT INTO feature_flag_orgs (feature_flag_id, org_id, created_by_id)
 VALUES ($1, $2, $3)

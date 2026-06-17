@@ -130,6 +130,21 @@ func (mr *MockQuerierMockRecorder) GetFeatureFlagByName(ctx, arg1, arg any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFeatureFlagByName", reflect.TypeOf((*MockQuerier)(nil).GetFeatureFlagByName), ctx, arg1, arg)
 }
 
+// GetOrgsForFlag mocks base method.
+func (m *MockQuerier) GetOrgsForFlag(ctx context.Context, arg1 db.DBTX, arg db.GetOrgsForFlagParams) ([]db.GetOrgsForFlagRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrgsForFlag", ctx, arg1, arg)
+	ret0, _ := ret[0].([]db.GetOrgsForFlagRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgsForFlag indicates an expected call of GetOrgsForFlag.
+func (mr *MockQuerierMockRecorder) GetOrgsForFlag(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgsForFlag", reflect.TypeOf((*MockQuerier)(nil).GetOrgsForFlag), ctx, arg1, arg)
+}
+
 // InsertFeatureFlagOrg mocks base method.
 func (m *MockQuerier) InsertFeatureFlagOrg(ctx context.Context, arg1 db.DBTX, arg db.InsertFeatureFlagOrgParams) error {
 	m.ctrl.T.Helper()
