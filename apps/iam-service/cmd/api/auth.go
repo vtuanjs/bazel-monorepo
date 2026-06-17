@@ -139,14 +139,17 @@ var proceduleRules = map[string][]constants.Role{
 		constants.RoleAdmin,
 	},
 	iamv1connect.OrgConfigServiceGetOrgConfigProcedure: {
+		constants.RoleAdmin,
 		constants.SecretWeb,
 		constants.SecretService,
 	},
 	iamv1connect.OrgConfigServiceListOrgConfigsProcedure: {
+		constants.RoleAdmin,
 		constants.SecretWeb,
 		constants.SecretService,
 	},
 	iamv1connect.OrgConfigServiceListAllOrgConfigsProcedure: {
+		constants.RoleAdmin,
 		constants.SecretWeb,
 		constants.SecretService,
 	},

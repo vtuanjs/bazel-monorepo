@@ -12,14 +12,14 @@ import { useListPageState } from "@/hooks";
 const PAGE_SIZE = 20;
 
 export function useConfigDetail(key: string) {
-  const configQuery = useQuery(OrgConfigQuery.getConfig, { key });
+  const configQuery = useQuery(OrgConfigQuery.getConfig, { keyId: key });
   const config = configQuery.data?.config;
 
   const { page, pageSize, onPaginationChange } = useListPageState(PAGE_SIZE);
 
   const orgConfigsQuery = useQuery(
     OrgConfigQuery.listOrgConfigs,
-    { key, pagination: { page, limit: pageSize, skip: 0, offset: "" } },
+    { keyId: key, pagination: { page, limit: pageSize, skip: 0, offset: "" } },
     { enabled: !!config },
   );
 

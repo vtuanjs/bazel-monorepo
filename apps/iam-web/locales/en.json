@@ -158,7 +158,7 @@
     "Name": "Name",
     "Description": "Description",
     "ValueType": "Value type",
-    "TotalOrgs": "Total organizations",
+    "TotalOrgs": "Organizations",
     "CreatedAt": "Created at",
     "UpdatedAt": "Updated at",
     "OrgsUsingKey": "Organizations using this config"

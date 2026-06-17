@@ -158,7 +158,7 @@
     "Name": "Tên",
     "Description": "Mô tả",
     "ValueType": "Kiểu giá trị",
-    "TotalOrgs": "Tổng tổ chức",
+    "TotalOrgs": "Tổ chức",
     "CreatedAt": "Ngày tạo",
     "UpdatedAt": "Ngày cập nhật",
     "OrgsUsingKey": "Tổ chức sử dụng cấu hình này"

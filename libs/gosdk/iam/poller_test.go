@@ -150,9 +150,9 @@ func TestPoller_EndToEnd_HeaderAndPagination(t *testing.T) {
 		ffMsg("rollout", "f3", true, 100, nil),
 	}}
 	ocH := &fakeOCHandler{all: []*iamv1.OrgConfigEntry{
-		{OrgId: "org-1", Key: "THEME", Value: "dark"},
-		{OrgId: "org-1", Key: "LANG", Value: "en"},
-		{OrgId: "org-2", Key: "THEME", Value: "light"},
+		{OrgId: "org-1", KeyId: "THEME", Value: "dark"},
+		{OrgId: "org-1", KeyId: "LANG", Value: "en"},
+		{OrgId: "org-2", KeyId: "THEME", Value: "light"},
 	}}
 	srv := newTestServer(t, ffH, ocH)
 

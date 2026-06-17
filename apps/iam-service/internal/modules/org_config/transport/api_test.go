@@ -39,7 +39,7 @@ func TestOrgConfigHandler_SetOrgConfig(t *testing.T) {
 		s.mockCmd.EXPECT().SetOrgConfig(ctx, domain.SetOrgConfigInput{OrgID: "org-1", Key: "THEME", Value: "dark"}).
 			Return(nil, errors.New("db error"))
 		// act
-		resp, err := s.sut.SetOrgConfig(ctx, connect.NewRequest(&iamv1.SetOrgConfigRequest{OrgId: "org-1", Key: "THEME", Value: "dark"}))
+		resp, err := s.sut.SetOrgConfig(ctx, connect.NewRequest(&iamv1.SetOrgConfigRequest{OrgId: "org-1", KeyId: "THEME", Value: "dark"}))
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -53,11 +53,11 @@ func TestOrgConfigHandler_SetOrgConfig(t *testing.T) {
 		s.mockCmd.EXPECT().SetOrgConfig(ctx, domain.SetOrgConfigInput{OrgID: "org-1", Key: "THEME", Value: "dark"}).
 			Return(out, nil)
 		// act
-		resp, err := s.sut.SetOrgConfig(ctx, connect.NewRequest(&iamv1.SetOrgConfigRequest{OrgId: "org-1", Key: "THEME", Value: "dark"}))
+		resp, err := s.sut.SetOrgConfig(ctx, connect.NewRequest(&iamv1.SetOrgConfigRequest{OrgId: "org-1", KeyId: "THEME", Value: "dark"}))
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "cfg-1", resp.Msg.Config.Id)
-		assert.Equal(t, "THEME", resp.Msg.Config.Key)
+		assert.Equal(t, "THEME", resp.Msg.Config.KeyId)
 		assert.Equal(t, "dark", resp.Msg.Config.Value)
 	})
 }
@@ -83,7 +83,7 @@ func TestOrgConfigHandler_DeleteOrgConfig(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockCmd.EXPECT().DeleteOrgConfig(ctx, "org-1", "THEME").Return(nil, errors.New("not found"))
 		// act
-		resp, err := s.sut.DeleteOrgConfig(ctx, connect.NewRequest(&iamv1.DeleteOrgConfigRequest{OrgId: "org-1", Key: "THEME"}))
+		resp, err := s.sut.DeleteOrgConfig(ctx, connect.NewRequest(&iamv1.DeleteOrgConfigRequest{OrgId: "org-1", KeyId: "THEME"}))
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -96,7 +96,7 @@ func TestOrgConfigHandler_DeleteOrgConfig(t *testing.T) {
 		out := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "THEME", Value: "dark", CreatedAt: now}
 		s.mockCmd.EXPECT().DeleteOrgConfig(ctx, "org-1", "THEME").Return(out, nil)
 		// act
-		resp, err := s.sut.DeleteOrgConfig(ctx, connect.NewRequest(&iamv1.DeleteOrgConfigRequest{OrgId: "org-1", Key: "THEME"}))
+		resp, err := s.sut.DeleteOrgConfig(ctx, connect.NewRequest(&iamv1.DeleteOrgConfigRequest{OrgId: "org-1", KeyId: "THEME"}))
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "cfg-1", resp.Msg.Config.Id)
@@ -124,7 +124,7 @@ func TestOrgConfigHandler_GetOrgConfig(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockQry.EXPECT().GetOrgConfig(ctx, "org-1", "THEME").Return(nil, errors.New("not found"))
 		// act
-		resp, err := s.sut.GetOrgConfig(ctx, connect.NewRequest(&iamv1.GetOrgConfigRequest{OrgId: "org-1", Key: "THEME"}))
+		resp, err := s.sut.GetOrgConfig(ctx, connect.NewRequest(&iamv1.GetOrgConfigRequest{OrgId: "org-1", KeyId: "THEME"}))
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -137,7 +137,7 @@ func TestOrgConfigHandler_GetOrgConfig(t *testing.T) {
 		out := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "THEME", Value: "dark", CreatedAt: now}
 		s.mockQry.EXPECT().GetOrgConfig(ctx, "org-1", "THEME").Return(out, nil)
 		// act
-		resp, err := s.sut.GetOrgConfig(ctx, connect.NewRequest(&iamv1.GetOrgConfigRequest{OrgId: "org-1", Key: "THEME"}))
+		resp, err := s.sut.GetOrgConfig(ctx, connect.NewRequest(&iamv1.GetOrgConfigRequest{OrgId: "org-1", KeyId: "THEME"}))
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "cfg-1", resp.Msg.Config.Id)
@@ -237,7 +237,7 @@ func TestOrgConfigHandler_ListAllOrgConfigs(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Len(t, resp.Msg.Configs, 2)
 		assert.Equal(t, "org-1", resp.Msg.Configs[0].OrgId)
-		assert.Equal(t, "THEME", resp.Msg.Configs[0].Key)
+		assert.Equal(t, "THEME", resp.Msg.Configs[0].KeyId)
 		assert.Equal(t, "dark", resp.Msg.Configs[0].Value)
 	})
 }

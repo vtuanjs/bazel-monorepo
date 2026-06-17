@@ -27,7 +27,7 @@ type OrgConfigMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	OrgId         string                 `protobuf:"bytes,2,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	Key           string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
+	KeyId         string                 `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	Value         string                 `protobuf:"bytes,4,opt,name=value,proto3" json:"value,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
@@ -79,9 +79,9 @@ func (x *OrgConfigMessage) GetOrgId() string {
 	return ""
 }
 
-func (x *OrgConfigMessage) GetKey() string {
+func (x *OrgConfigMessage) GetKeyId() string {
 	if x != nil {
-		return x.Key
+		return x.KeyId
 	}
 	return ""
 }
@@ -110,7 +110,7 @@ func (x *OrgConfigMessage) GetUpdatedAt() *timestamppb.Timestamp {
 type SetOrgConfigRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	KeyId         string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	Value         string                 `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -153,9 +153,9 @@ func (x *SetOrgConfigRequest) GetOrgId() string {
 	return ""
 }
 
-func (x *SetOrgConfigRequest) GetKey() string {
+func (x *SetOrgConfigRequest) GetKeyId() string {
 	if x != nil {
-		return x.Key
+		return x.KeyId
 	}
 	return ""
 }
@@ -214,7 +214,7 @@ func (x *SetOrgConfigResponse) GetConfig() *OrgConfigMessage {
 type DeleteOrgConfigRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	KeyId         string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -256,9 +256,9 @@ func (x *DeleteOrgConfigRequest) GetOrgId() string {
 	return ""
 }
 
-func (x *DeleteOrgConfigRequest) GetKey() string {
+func (x *DeleteOrgConfigRequest) GetKeyId() string {
 	if x != nil {
-		return x.Key
+		return x.KeyId
 	}
 	return ""
 }
@@ -310,7 +310,7 @@ func (x *DeleteOrgConfigResponse) GetConfig() *OrgConfigMessage {
 type GetOrgConfigRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	KeyId         string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -352,9 +352,9 @@ func (x *GetOrgConfigRequest) GetOrgId() string {
 	return ""
 }
 
-func (x *GetOrgConfigRequest) GetKey() string {
+func (x *GetOrgConfigRequest) GetKeyId() string {
 	if x != nil {
-		return x.Key
+		return x.KeyId
 	}
 	return ""
 }
@@ -407,7 +407,7 @@ type ListOrgConfigsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrgId         *string                `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3,oneof" json:"org_id,omitempty"`
 	Pagination    *v1.PaginationRequest  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
-	Key           *string                `protobuf:"bytes,3,opt,name=key,proto3,oneof" json:"key,omitempty"`
+	KeyId         *string                `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3,oneof" json:"key_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -456,9 +456,9 @@ func (x *ListOrgConfigsRequest) GetPagination() *v1.PaginationRequest {
 	return nil
 }
 
-func (x *ListOrgConfigsRequest) GetKey() string {
-	if x != nil && x.Key != nil {
-		return *x.Key
+func (x *ListOrgConfigsRequest) GetKeyId() string {
+	if x != nil && x.KeyId != nil {
+		return *x.KeyId
 	}
 	return ""
 }
@@ -520,7 +520,7 @@ func (x *ListOrgConfigsResponse) GetPagination() *v1.PaginationResponse {
 type OrgConfigEntry struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	KeyId         string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	Value         string                 `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -563,9 +563,9 @@ func (x *OrgConfigEntry) GetOrgId() string {
 	return ""
 }
 
-func (x *OrgConfigEntry) GetKey() string {
+func (x *OrgConfigEntry) GetKeyId() string {
 	if x != nil {
-		return x.Key
+		return x.KeyId
 	}
 	return ""
 }
@@ -847,7 +847,7 @@ func (x *ListConfigsResponse) GetPagination() *v1.PaginationResponse {
 
 type GetConfigRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	KeyId         string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -882,9 +882,9 @@ func (*GetConfigRequest) Descriptor() ([]byte, []int) {
 	return file_iam_v1_org_config_proto_rawDescGZIP(), []int{15}
 }
 
-func (x *GetConfigRequest) GetKey() string {
+func (x *GetConfigRequest) GetKeyId() string {
 	if x != nil {
-		return x.Key
+		return x.KeyId
 	}
 	return ""
 }
@@ -937,48 +937,48 @@ var File_iam_v1_org_config_proto protoreflect.FileDescriptor
 
 const file_iam_v1_org_config_proto_rawDesc = "" +
 	"\n" +
-	"\x17iam/v1/org_config.proto\x12\x06iam.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ashared/v1/pagination.proto\"\xd7\x01\n" +
+	"\x17iam/v1/org_config.proto\x12\x06iam.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ashared/v1/pagination.proto\"\xdc\x01\n" +
 	"\x10OrgConfigMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
-	"\x06org_id\x18\x02 \x01(\tR\x05orgId\x12\x10\n" +
-	"\x03key\x18\x03 \x01(\tR\x03key\x12\x14\n" +
+	"\x06org_id\x18\x02 \x01(\tR\x05orgId\x12\x15\n" +
+	"\x06key_id\x18\x03 \x01(\tR\x05keyId\x12\x14\n" +
 	"\x05value\x18\x04 \x01(\tR\x05value\x129\n" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"T\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"Y\n" +
 	"\x13SetOrgConfigRequest\x12\x15\n" +
-	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\tR\x03key\x12\x14\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\"H\n" +
 	"\x14SetOrgConfigResponse\x120\n" +
-	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.OrgConfigMessageR\x06config\"A\n" +
+	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.OrgConfigMessageR\x06config\"F\n" +
 	"\x16DeleteOrgConfigRequest\x12\x15\n" +
-	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\tR\x03key\"K\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\"K\n" +
 	"\x17DeleteOrgConfigResponse\x120\n" +
-	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.OrgConfigMessageR\x06config\">\n" +
+	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.OrgConfigMessageR\x06config\"C\n" +
 	"\x13GetOrgConfigRequest\x12\x15\n" +
-	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\tR\x03key\"H\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\"H\n" +
 	"\x14GetOrgConfigResponse\x120\n" +
-	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.OrgConfigMessageR\x06config\"\x9b\x01\n" +
+	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.OrgConfigMessageR\x06config\"\xa3\x01\n" +
 	"\x15ListOrgConfigsRequest\x12\x1a\n" +
 	"\x06org_id\x18\x01 \x01(\tH\x00R\x05orgId\x88\x01\x01\x12<\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1c.shared.v1.PaginationRequestR\n" +
-	"pagination\x12\x15\n" +
-	"\x03key\x18\x03 \x01(\tH\x01R\x03key\x88\x01\x01B\t\n" +
-	"\a_org_idB\x06\n" +
-	"\x04_key\"\x8b\x01\n" +
+	"pagination\x12\x1a\n" +
+	"\x06key_id\x18\x03 \x01(\tH\x01R\x05keyId\x88\x01\x01B\t\n" +
+	"\a_org_idB\t\n" +
+	"\a_key_id\"\x8b\x01\n" +
 	"\x16ListOrgConfigsResponse\x122\n" +
 	"\aconfigs\x18\x01 \x03(\v2\x18.iam.v1.OrgConfigMessageR\aconfigs\x12=\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
-	"pagination\"O\n" +
+	"pagination\"T\n" +
 	"\x0eOrgConfigEntry\x12\x15\n" +
-	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\tR\x03key\x12\x14\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\"X\n" +
 	"\x18ListAllOrgConfigsRequest\x12<\n" +
 	"\n" +
@@ -1005,9 +1005,9 @@ const file_iam_v1_org_config_proto_rawDesc = "" +
 	"\aconfigs\x18\x01 \x03(\v2\x18.iam.v1.ConfigKeyMessageR\aconfigs\x12=\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
-	"pagination\"$\n" +
-	"\x10GetConfigRequest\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\"E\n" +
+	"pagination\")\n" +
+	"\x10GetConfigRequest\x12\x15\n" +
+	"\x06key_id\x18\x01 \x01(\tR\x05keyId\"E\n" +
 	"\x11GetConfigResponse\x120\n" +
 	"\x06config\x18\x01 \x01(\v2\x18.iam.v1.ConfigKeyMessageR\x06config2\xbf\x04\n" +
 	"\x10OrgConfigService\x12K\n" +

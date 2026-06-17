@@ -29,7 +29,7 @@ func toOrgConfigMsg(c *domain.OrgConfig) *iamv1.OrgConfigMessage {
 	return &iamv1.OrgConfigMessage{
 		Id:        c.ID,
 		OrgId:     c.OrgID,
-		Key:       c.KeyName,
+		KeyId:     c.KeyName,
 		Value:     c.Value,
 		CreatedAt: timestamppb.New(c.CreatedAt),
 		UpdatedAt: val.TimeProto(c.UpdatedAt),
@@ -39,7 +39,7 @@ func toOrgConfigMsg(c *domain.OrgConfig) *iamv1.OrgConfigMessage {
 func toOrgConfigEntry(e *domain.OrgConfigEntry) *iamv1.OrgConfigEntry {
 	return &iamv1.OrgConfigEntry{
 		OrgId: e.OrgID,
-		Key:   e.KeyName,
+		KeyId: e.KeyName,
 		Value: e.Value,
 	}
 }
@@ -52,7 +52,7 @@ func (h *Handler) SetOrgConfig(
 ) (*connect.Response[iamv1.SetOrgConfigResponse], error) {
 	cfg, err := h.cmd.SetOrgConfig(ctx, domain.SetOrgConfigInput{
 		OrgID: req.Msg.OrgId,
-		Key:   req.Msg.Key,
+		Key:   req.Msg.KeyId,
 		Value: req.Msg.Value,
 	})
 	if err != nil {
@@ -65,7 +65,7 @@ func (h *Handler) DeleteOrgConfig(
 	ctx context.Context,
 	req *connect.Request[iamv1.DeleteOrgConfigRequest],
 ) (*connect.Response[iamv1.DeleteOrgConfigResponse], error) {
-	cfg, err := h.cmd.DeleteOrgConfig(ctx, req.Msg.OrgId, req.Msg.Key)
+	cfg, err := h.cmd.DeleteOrgConfig(ctx, req.Msg.OrgId, req.Msg.KeyId)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -76,7 +76,7 @@ func (h *Handler) GetOrgConfig(
 	ctx context.Context,
 	req *connect.Request[iamv1.GetOrgConfigRequest],
 ) (*connect.Response[iamv1.GetOrgConfigResponse], error) {
-	cfg, err := h.qry.GetOrgConfig(ctx, req.Msg.OrgId, req.Msg.Key)
+	cfg, err := h.qry.GetOrgConfig(ctx, req.Msg.OrgId, req.Msg.KeyId)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -90,7 +90,7 @@ func (h *Handler) ListOrgConfigs(
 	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListOrgConfigs(ctx, domain.ListOrgConfigsInput{
 		OrgID: req.Msg.OrgId,
-		Key:   req.Msg.Key,
+		Key:   req.Msg.KeyId,
 		Skip:  skip,
 		Limit: limit,
 	})
@@ -146,7 +146,7 @@ func (h *Handler) GetConfig(
 	ctx context.Context,
 	req *connect.Request[iamv1.GetConfigRequest],
 ) (*connect.Response[iamv1.GetConfigResponse], error) {
-	cfg, err := h.qry.GetConfig(ctx, req.Msg.Key)
+	cfg, err := h.qry.GetConfig(ctx, req.Msg.KeyId)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}

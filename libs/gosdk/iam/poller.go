@@ -107,7 +107,7 @@ func (c *Client) loadConfigs(ctx context.Context) (map[string]map[string]string,
 				m = map[string]string{}
 				out[e.GetOrgId()] = m
 			}
-			m[e.GetKey()] = e.GetValue()
+			m[e.GetKeyId()] = e.GetValue()
 		}
 		skip += int32(len(entries))
 		if len(entries) < int(limit) {

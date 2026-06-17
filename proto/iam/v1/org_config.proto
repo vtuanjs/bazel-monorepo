@@ -10,7 +10,7 @@ import "shared/v1/pagination.proto";
 message OrgConfigMessage {
   string id         = 1;
   string org_id     = 2;
-  string key        = 3;
+  string key_id     = 3;
   string value      = 4;
   google.protobuf.Timestamp created_at = 5;
   google.protobuf.Timestamp updated_at = 6;
@@ -28,27 +28,27 @@ service OrgConfigService {
 
 message SetOrgConfigRequest {
   string org_id = 1;
-  string key    = 2;
+  string key_id = 2;
   string value  = 3;
 }
 message SetOrgConfigResponse { OrgConfigMessage config = 1; }
 
 message DeleteOrgConfigRequest {
   string org_id = 1;
-  string key    = 2;
+  string key_id = 2;
 }
 message DeleteOrgConfigResponse { OrgConfigMessage config = 1; }
 
 message GetOrgConfigRequest {
   string org_id = 1;
-  string key    = 2;
+  string key_id = 2;
 }
 message GetOrgConfigResponse { OrgConfigMessage config = 1; }
 
 message ListOrgConfigsRequest {
   optional string   org_id     = 1;
   shared.v1.PaginationRequest pagination = 2;
-  optional string   key        = 3;
+  optional string   key_id     = 3;
 }
 message ListOrgConfigsResponse {
   repeated OrgConfigMessage configs    = 1;
@@ -59,7 +59,7 @@ message ListOrgConfigsResponse {
 // no id/version/timestamps, to keep transfer and in-memory footprint small.
 message OrgConfigEntry {
   string org_id = 1;
-  string key    = 2;
+  string key_id = 2;
   string value  = 3;
 }
 
@@ -83,5 +83,5 @@ message ListConfigsResponse {
   shared.v1.PaginationResponse pagination = 2;
 }
 
-message GetConfigRequest { string key = 1; }
+message GetConfigRequest { string key_id = 1; }
 message GetConfigResponse { ConfigKeyMessage config = 1; }

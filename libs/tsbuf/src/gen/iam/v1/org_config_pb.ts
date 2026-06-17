@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file iam/v1/org_config.proto.
  */
 export const file_iam_v1_org_config: GenFile = /*@__PURE__*/
-  fileDesc("ChdpYW0vdjEvb3JnX2NvbmZpZy5wcm90bxIGaWFtLnYxIqoBChBPcmdDb25maWdNZXNzYWdlEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRILCgNrZXkYAyABKAkSDQoFdmFsdWUYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQQoTU2V0T3JnQ29uZmlnUmVxdWVzdBIOCgZvcmdfaWQYASABKAkSCwoDa2V5GAIgASgJEg0KBXZhbHVlGAMgASgJIkAKFFNldE9yZ0NvbmZpZ1Jlc3BvbnNlEigKBmNvbmZpZxgBIAEoCzIYLmlhbS52MS5PcmdDb25maWdNZXNzYWdlIjUKFkRlbGV0ZU9yZ0NvbmZpZ1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEgsKA2tleRgCIAEoCSJDChdEZWxldGVPcmdDb25maWdSZXNwb25zZRIoCgZjb25maWcYASABKAsyGC5pYW0udjEuT3JnQ29uZmlnTWVzc2FnZSIyChNHZXRPcmdDb25maWdSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRILCgNrZXkYAiABKAkiQAoUR2V0T3JnQ29uZmlnUmVzcG9uc2USKAoGY29uZmlnGAEgASgLMhguaWFtLnYxLk9yZ0NvbmZpZ01lc3NhZ2UigwEKFUxpc3RPcmdDb25maWdzUmVxdWVzdBITCgZvcmdfaWQYASABKAlIAIgBARIwCgpwYWdpbmF0aW9uGAIgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0EhAKA2tleRgDIAEoCUgBiAEBQgkKB19vcmdfaWRCBgoEX2tleSJ2ChZMaXN0T3JnQ29uZmlnc1Jlc3BvbnNlEikKB2NvbmZpZ3MYASADKAsyGC5pYW0udjEuT3JnQ29uZmlnTWVzc2FnZRIxCgpwYWdpbmF0aW9uGAIgASgLMh0uc2hhcmVkLnYxLlBhZ2luYXRpb25SZXNwb25zZSI8Cg5PcmdDb25maWdFbnRyeRIOCgZvcmdfaWQYASABKAkSCwoDa2V5GAIgASgJEg0KBXZhbHVlGAMgASgJIkwKGExpc3RBbGxPcmdDb25maWdzUmVxdWVzdBIwCgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0IncKGUxpc3RBbGxPcmdDb25maWdzUmVzcG9uc2USJwoHY29uZmlncxgBIAMoCzIWLmlhbS52MS5PcmdDb25maWdFbnRyeRIxCgpwYWdpbmF0aW9uGAIgASgLMh0uc2hhcmVkLnYxLlBhZ2luYXRpb25SZXNwb25zZSKFAQoQQ29uZmlnS2V5TWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhgKC2Rlc2NyaXB0aW9uGAMgASgJSACIAQESEgoKdmFsdWVfdHlwZRgEIAEoCRIZChF0b3RhbF9vcmdfY29uZmlncxgFIAEoBUIOCgxfZGVzY3JpcHRpb24iRgoSTGlzdENvbmZpZ3NSZXF1ZXN0EjAKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3QicwoTTGlzdENvbmZpZ3NSZXNwb25zZRIpCgdjb25maWdzGAEgAygLMhguaWFtLnYxLkNvbmZpZ0tleU1lc3NhZ2USMQoKcGFnaW5hdGlvbhgCIAEoCzIdLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVzcG9uc2UiHwoQR2V0Q29uZmlnUmVxdWVzdBILCgNrZXkYASABKAkiPQoRR2V0Q29uZmlnUmVzcG9uc2USKAoGY29uZmlnGAEgASgLMhguaWFtLnYxLkNvbmZpZ0tleU1lc3NhZ2UyvwQKEE9yZ0NvbmZpZ1NlcnZpY2USSwoMU2V0T3JnQ29uZmlnEhsuaWFtLnYxLlNldE9yZ0NvbmZpZ1JlcXVlc3QaHC5pYW0udjEuU2V0T3JnQ29uZmlnUmVzcG9uc2UiABJUCg9EZWxldGVPcmdDb25maWcSHi5pYW0udjEuRGVsZXRlT3JnQ29uZmlnUmVxdWVzdBofLmlhbS52MS5EZWxldGVPcmdDb25maWdSZXNwb25zZSIAEksKDEdldE9yZ0NvbmZpZxIbLmlhbS52MS5HZXRPcmdDb25maWdSZXF1ZXN0GhwuaWFtLnYxLkdldE9yZ0NvbmZpZ1Jlc3BvbnNlIgASUQoOTGlzdE9yZ0NvbmZpZ3MSHS5pYW0udjEuTGlzdE9yZ0NvbmZpZ3NSZXF1ZXN0Gh4uaWFtLnYxLkxpc3RPcmdDb25maWdzUmVzcG9uc2UiABJaChFMaXN0QWxsT3JnQ29uZmlncxIgLmlhbS52MS5MaXN0QWxsT3JnQ29uZmlnc1JlcXVlc3QaIS5pYW0udjEuTGlzdEFsbE9yZ0NvbmZpZ3NSZXNwb25zZSIAEkgKC0xpc3RDb25maWdzEhouaWFtLnYxLkxpc3RDb25maWdzUmVxdWVzdBobLmlhbS52MS5MaXN0Q29uZmlnc1Jlc3BvbnNlIgASQgoJR2V0Q29uZmlnEhguaWFtLnYxLkdldENvbmZpZ1JlcXVlc3QaGS5pYW0udjEuR2V0Q29uZmlnUmVzcG9uc2UiAEI4WjZnaXRodWIuY29tL3Z0dWFuanNvcmcvbW9ub3JlcG8vbGlicy9nb2J1Zi9pYW0vdjE7aWFtdjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_shared_v1_pagination]);
+  fileDesc("ChdpYW0vdjEvb3JnX2NvbmZpZy5wcm90bxIGaWFtLnYxIq0BChBPcmdDb25maWdNZXNzYWdlEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRIOCgZrZXlfaWQYAyABKAkSDQoFdmFsdWUYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiRAoTU2V0T3JnQ29uZmlnUmVxdWVzdBIOCgZvcmdfaWQYASABKAkSDgoGa2V5X2lkGAIgASgJEg0KBXZhbHVlGAMgASgJIkAKFFNldE9yZ0NvbmZpZ1Jlc3BvbnNlEigKBmNvbmZpZxgBIAEoCzIYLmlhbS52MS5PcmdDb25maWdNZXNzYWdlIjgKFkRlbGV0ZU9yZ0NvbmZpZ1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEg4KBmtleV9pZBgCIAEoCSJDChdEZWxldGVPcmdDb25maWdSZXNwb25zZRIoCgZjb25maWcYASABKAsyGC5pYW0udjEuT3JnQ29uZmlnTWVzc2FnZSI1ChNHZXRPcmdDb25maWdSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIOCgZrZXlfaWQYAiABKAkiQAoUR2V0T3JnQ29uZmlnUmVzcG9uc2USKAoGY29uZmlnGAEgASgLMhguaWFtLnYxLk9yZ0NvbmZpZ01lc3NhZ2UiiQEKFUxpc3RPcmdDb25maWdzUmVxdWVzdBITCgZvcmdfaWQYASABKAlIAIgBARIwCgpwYWdpbmF0aW9uGAIgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0EhMKBmtleV9pZBgDIAEoCUgBiAEBQgkKB19vcmdfaWRCCQoHX2tleV9pZCJ2ChZMaXN0T3JnQ29uZmlnc1Jlc3BvbnNlEikKB2NvbmZpZ3MYASADKAsyGC5pYW0udjEuT3JnQ29uZmlnTWVzc2FnZRIxCgpwYWdpbmF0aW9uGAIgASgLMh0uc2hhcmVkLnYxLlBhZ2luYXRpb25SZXNwb25zZSI/Cg5PcmdDb25maWdFbnRyeRIOCgZvcmdfaWQYASABKAkSDgoGa2V5X2lkGAIgASgJEg0KBXZhbHVlGAMgASgJIkwKGExpc3RBbGxPcmdDb25maWdzUmVxdWVzdBIwCgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0IncKGUxpc3RBbGxPcmdDb25maWdzUmVzcG9uc2USJwoHY29uZmlncxgBIAMoCzIWLmlhbS52MS5PcmdDb25maWdFbnRyeRIxCgpwYWdpbmF0aW9uGAIgASgLMh0uc2hhcmVkLnYxLlBhZ2luYXRpb25SZXNwb25zZSKFAQoQQ29uZmlnS2V5TWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhgKC2Rlc2NyaXB0aW9uGAMgASgJSACIAQESEgoKdmFsdWVfdHlwZRgEIAEoCRIZChF0b3RhbF9vcmdfY29uZmlncxgFIAEoBUIOCgxfZGVzY3JpcHRpb24iRgoSTGlzdENvbmZpZ3NSZXF1ZXN0EjAKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3QicwoTTGlzdENvbmZpZ3NSZXNwb25zZRIpCgdjb25maWdzGAEgAygLMhguaWFtLnYxLkNvbmZpZ0tleU1lc3NhZ2USMQoKcGFnaW5hdGlvbhgCIAEoCzIdLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVzcG9uc2UiIgoQR2V0Q29uZmlnUmVxdWVzdBIOCgZrZXlfaWQYASABKAkiPQoRR2V0Q29uZmlnUmVzcG9uc2USKAoGY29uZmlnGAEgASgLMhguaWFtLnYxLkNvbmZpZ0tleU1lc3NhZ2UyvwQKEE9yZ0NvbmZpZ1NlcnZpY2USSwoMU2V0T3JnQ29uZmlnEhsuaWFtLnYxLlNldE9yZ0NvbmZpZ1JlcXVlc3QaHC5pYW0udjEuU2V0T3JnQ29uZmlnUmVzcG9uc2UiABJUCg9EZWxldGVPcmdDb25maWcSHi5pYW0udjEuRGVsZXRlT3JnQ29uZmlnUmVxdWVzdBofLmlhbS52MS5EZWxldGVPcmdDb25maWdSZXNwb25zZSIAEksKDEdldE9yZ0NvbmZpZxIbLmlhbS52MS5HZXRPcmdDb25maWdSZXF1ZXN0GhwuaWFtLnYxLkdldE9yZ0NvbmZpZ1Jlc3BvbnNlIgASUQoOTGlzdE9yZ0NvbmZpZ3MSHS5pYW0udjEuTGlzdE9yZ0NvbmZpZ3NSZXF1ZXN0Gh4uaWFtLnYxLkxpc3RPcmdDb25maWdzUmVzcG9uc2UiABJaChFMaXN0QWxsT3JnQ29uZmlncxIgLmlhbS52MS5MaXN0QWxsT3JnQ29uZmlnc1JlcXVlc3QaIS5pYW0udjEuTGlzdEFsbE9yZ0NvbmZpZ3NSZXNwb25zZSIAEkgKC0xpc3RDb25maWdzEhouaWFtLnYxLkxpc3RDb25maWdzUmVxdWVzdBobLmlhbS52MS5MaXN0Q29uZmlnc1Jlc3BvbnNlIgASQgoJR2V0Q29uZmlnEhguaWFtLnYxLkdldENvbmZpZ1JlcXVlc3QaGS5pYW0udjEuR2V0Q29uZmlnUmVzcG9uc2UiAEI4WjZnaXRodWIuY29tL3Z0dWFuanNvcmcvbW9ub3JlcG8vbGlicy9nb2J1Zi9pYW0vdjE7aWFtdjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_shared_v1_pagination]);
 
 /**
  * @generated from message iam.v1.OrgConfigMessage
@@ -31,9 +31,9 @@ export type OrgConfigMessage = Message<"iam.v1.OrgConfigMessage"> & {
   orgId: string;
 
   /**
-   * @generated from field: string key = 3;
+   * @generated from field: string key_id = 3;
    */
-  key: string;
+  keyId: string;
 
   /**
    * @generated from field: string value = 4;
@@ -68,9 +68,9 @@ export type SetOrgConfigRequest = Message<"iam.v1.SetOrgConfigRequest"> & {
   orgId: string;
 
   /**
-   * @generated from field: string key = 2;
+   * @generated from field: string key_id = 2;
    */
-  key: string;
+  keyId: string;
 
   /**
    * @generated from field: string value = 3;
@@ -112,9 +112,9 @@ export type DeleteOrgConfigRequest = Message<"iam.v1.DeleteOrgConfigRequest"> & 
   orgId: string;
 
   /**
-   * @generated from field: string key = 2;
+   * @generated from field: string key_id = 2;
    */
-  key: string;
+  keyId: string;
 };
 
 /**
@@ -151,9 +151,9 @@ export type GetOrgConfigRequest = Message<"iam.v1.GetOrgConfigRequest"> & {
   orgId: string;
 
   /**
-   * @generated from field: string key = 2;
+   * @generated from field: string key_id = 2;
    */
-  key: string;
+  keyId: string;
 };
 
 /**
@@ -195,9 +195,9 @@ export type ListOrgConfigsRequest = Message<"iam.v1.ListOrgConfigsRequest"> & {
   pagination?: PaginationRequest | undefined;
 
   /**
-   * @generated from field: optional string key = 3;
+   * @generated from field: optional string key_id = 3;
    */
-  key?: string | undefined;
+  keyId?: string | undefined;
 };
 
 /**
@@ -242,9 +242,9 @@ export type OrgConfigEntry = Message<"iam.v1.OrgConfigEntry"> & {
   orgId: string;
 
   /**
-   * @generated from field: string key = 2;
+   * @generated from field: string key_id = 2;
    */
-  key: string;
+  keyId: string;
 
   /**
    * @generated from field: string value = 3;
@@ -379,9 +379,9 @@ export const ListConfigsResponseSchema: GenMessage<ListConfigsResponse> = /*@__P
  */
 export type GetConfigRequest = Message<"iam.v1.GetConfigRequest"> & {
   /**
-   * @generated from field: string key = 1;
+   * @generated from field: string key_id = 1;
    */
-  key: string;
+  keyId: string;
 };
 
 /**
