@@ -74,7 +74,7 @@ export function RegisterUserModal({ open, onClose, onSuccess }: RegisterUserModa
       onCancel={handleCancel}
       confirmLoading={register.isPending}
       maskClosable={false}
-      destroyOnClose
+      destroyOnHidden
     >
       <Form
         form={form}

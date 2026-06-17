@@ -131,17 +131,13 @@
   "FeatureFlags": {
     "EditFlag": "Sửa cờ tính năng",
     "Enabled": "Đã bật",
-    "OrgPercentage": "Tỷ lệ tổ chức",
-    "PercentageRange": "Tỷ lệ phải nằm trong khoảng từ 0 đến 100.",
+    "Mode": "Chế độ",
+    "Allowlist": "Danh sách cho phép",
+    "Denylist": "Danh sách chặn",
+    "InverseHint": "Danh sách cho phép: chỉ bật cho các tổ chức được chọn. Danh sách chặn: bật cho mọi tổ chức trừ các tổ chức được chọn.",
     "UpdatedSuccess": "Cập nhật cờ tính năng thành công.",
-    "ManageOrgs": "Quản lý tổ chức",
     "Orgs": "Tổ chức",
-    "CurrentOrgs": "Tổ chức hiện tại",
-    "NoOrgs": "Không có tổ chức",
-    "AddOrgs": "Thêm tổ chức",
-    "AddOrgsPlaceholder": "Nhập ID tổ chức",
-    "OrgsAddedSuccess": "Thêm tổ chức thành công.",
-    "OrgsRemovedSuccess": "Xóa tổ chức thành công."
+    "SelectOrgs": "Chọn tổ chức"
   },
   "OrgConfigs": {
     "SetConfig": "Đặt cấu hình",

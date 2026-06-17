@@ -184,7 +184,7 @@ export default function RolesPage() {
           setCreateOpen(false);
           form.resetFields();
         }}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" requiredMark>
           <Form.Item
@@ -210,7 +210,7 @@ export default function RolesPage() {
           <Button onClick={() => setViewId(null)}>{t("Common.Back")}</Button>
         }
         onCancel={() => setViewId(null)}
-        destroyOnClose
+        destroyOnHidden
       >
         <Spin spinning={viewQuery.isLoading}>
           <Descriptions column={1} bordered size="small">

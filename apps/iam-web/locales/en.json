@@ -131,17 +131,13 @@
   "FeatureFlags": {
     "EditFlag": "Edit feature flag",
     "Enabled": "Enabled",
-    "OrgPercentage": "Org percentage",
-    "PercentageRange": "Percentage must be between 0 and 100.",
+    "Mode": "Mode",
+    "Allowlist": "Allowlist",
+    "Denylist": "Denylist",
+    "InverseHint": "Allowlist: on only for the selected orgs. Denylist: on for everyone except the selected orgs.",
     "UpdatedSuccess": "Feature flag updated successfully.",
-    "ManageOrgs": "Manage organizations",
     "Orgs": "Organizations",
-    "CurrentOrgs": "Current organizations",
-    "NoOrgs": "No organizations",
-    "AddOrgs": "Add organizations",
-    "AddOrgsPlaceholder": "Enter organization IDs",
-    "OrgsAddedSuccess": "Organizations added successfully.",
-    "OrgsRemovedSuccess": "Organizations removed successfully."
+    "SelectOrgs": "Select organizations"
   },
   "OrgConfigs": {
     "SetConfig": "Set config",

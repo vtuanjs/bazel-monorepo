@@ -65,7 +65,7 @@ export function OrganizationFormModal({
       confirmLoading={confirmLoading}
       onOk={handleOk}
       onCancel={onCancel}
-      destroyOnClose
+      destroyOnHidden
       maskClosable={false}
     >
       <Form form={form} layout="vertical" preserve={false}>

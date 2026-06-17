@@ -50,17 +50,19 @@ func (c *command) syncOrgs(ctx context.Context, featureFlagID string, desired []
 	}
 
 	toAdd, toRemove := diffOrgIDs(current, desired)
-	if len(toAdd) > 0 {
-		if err := c.repo.AddOrgs(ctx, featureFlagID, toAdd, actorID); err != nil {
-			return err
+	return transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
+		if len(toAdd) > 0 {
+			if err := c.repo.AddOrgs(txCtx, featureFlagID, toAdd, actorID); err != nil {
+				return err
+			}
 		}
-	}
-	if len(toRemove) > 0 {
-		if err := c.repo.RemoveOrgs(ctx, featureFlagID, toRemove); err != nil {
-			return err
+		if len(toRemove) > 0 {
+			if err := c.repo.RemoveOrgs(txCtx, featureFlagID, toRemove); err != nil {
+				return err
+			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // diffOrgIDs returns the org IDs to add (in desired but not current) and to

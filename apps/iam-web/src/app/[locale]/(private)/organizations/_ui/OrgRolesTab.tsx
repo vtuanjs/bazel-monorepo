@@ -129,7 +129,7 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
         confirmLoading={isCreating || isUpdating}
         onOk={handleOk}
         onCancel={closeModal}
-        destroyOnClose
+        destroyOnHidden
         maskClosable={false}
       >
         <Form form={form} layout="vertical" preserve={false}>

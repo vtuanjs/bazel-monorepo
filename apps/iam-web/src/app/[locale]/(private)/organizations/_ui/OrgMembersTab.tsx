@@ -178,7 +178,7 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
         confirmLoading={isCreating || isUpdating}
         onOk={handleOk}
         onCancel={closeModal}
-        destroyOnClose
+        destroyOnHidden
         maskClosable={false}
       >
         <Form

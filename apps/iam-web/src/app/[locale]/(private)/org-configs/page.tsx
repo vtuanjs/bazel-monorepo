@@ -212,7 +212,7 @@ export default function OrgConfigsPage() {
           setEditingKey(null);
           form.resetFields();
         }}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" requiredMark>
           <Form.Item label={t("OrgConfigs.OrgId")}>

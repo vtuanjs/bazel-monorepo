@@ -34,7 +34,7 @@ export function UserDetailDrawer({ userId, open, onClose }: UserDetailDrawerProp
       onClose={onClose}
       title={t("Users.UserDetail")}
       width={520}
-      destroyOnClose
+      destroyOnHidden
     >
       {isLoading ? (
         <div style={{ textAlign: "center", padding: 48 }}>
