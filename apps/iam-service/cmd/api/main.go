@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"net/http"
+	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -42,7 +44,9 @@ import (
 )
 
 func main() {
-	log := logger.New(logger.LevelInfo)
+	logPersist, _ := strconv.ParseBool(os.Getenv("LOG_PERSISTENCE"))
+	log := logger.New(logger.LevelInfo, logPersist, os.Getenv("LOG_DIR"))
+	defer func() { _ = log.Sync() }()
 
 	cfg, err := config.Load()
 	if err != nil {

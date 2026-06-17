@@ -46,6 +46,16 @@ func stubNext(msgs []kafka.Message, err error) kafka.NextFunc {
 // noNext is a NextFunc that immediately reports no more messages.
 func noNext() (kafka.Message, bool, error) { return kafka.Message{}, false, nil }
 
+// slowNext returns a NextFunc that yields the same message forever, sleeping
+// delay before each one. It never reports empty, so handleBatch can only stop
+// on batchSize or its batch window.
+func slowNext(msg kafka.Message, delay time.Duration) kafka.NextFunc {
+	return func() (kafka.Message, bool, error) {
+		time.Sleep(delay)
+		return msg, true, nil
+	}
+}
+
 func TestConsumer_handleBatch(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -138,6 +148,25 @@ func TestConsumer_handleBatch(t *testing.T) {
 		err := s.sut.handleBatch(ctx, eventMsg(t, newEvent("a")), noNext)
 		// assert — best-effort: insert failure is swallowed so the offset still acks
 		assert.Nil(t, err)
+	})
+
+	t.Run("return nil and flush a partial batch when the batch window elapses", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange — next never reports empty and stays well under batchSize, so the
+		// only thing that can end accumulation is the batch window.
+		s := newSuite(ctrl)
+		s.sut.batchWindow = 30 * time.Millisecond
+		var got int
+		s.mockCmd.EXPECT().InsertAuditLog(ctx, gomock.Any()).
+			Do(func(_ context.Context, logs []domain.AuditLog) {
+				got = len(logs)
+			}).Return(nil)
+		// act
+		err := s.sut.handleBatch(ctx, eventMsg(t, newEvent("a")), slowNext(eventMsg(t, newEvent("b")), 5*time.Millisecond))
+		// assert — flushed on the window, before reaching batchSize
+		assert.Nil(t, err)
+		assert.Greater(t, got, 0)
+		assert.Less(t, got, batchSize)
 	})
 
 	t.Run("return error without inserting when next fails", func(t *testing.T) {

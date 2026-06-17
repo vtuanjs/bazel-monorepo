@@ -1,11 +1,22 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "logger",
     srcs = [
+        "async.go",
         "logger.go",
         "slog.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/logger",
     visibility = ["//visibility:public"],
+    deps = ["@in_gopkg_natefinch_lumberjack_v2//:lumberjack_v2"],
+)
+
+go_test(
+    name = "logger_test",
+    srcs = [
+        "async_test.go",
+        "slog_test.go",
+    ],
+    embed = [":logger"],
 )

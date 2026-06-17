@@ -15,6 +15,11 @@ import (
 // before flushing to the database.
 const batchSize = 100
 
+// batchWindow caps how long a single handler invocation spends accumulating
+// records before flushing, so a steady stream is persisted at least every
+// batchWindow instead of being held back while filling toward batchSize.
+const batchWindow = 2 * time.Second
+
 // userRegisteredEvent is the consumer's view of the iam.user.registered
 // contract. It is declared locally so the log module doesn't import the user
 // module's domain (cross-module imports are forbidden — only the topic name and
@@ -29,13 +34,14 @@ type userRegisteredEvent struct {
 // persists them in batches via the usecase command. It owns all Kafka-specific
 // concerns; the usecase layer only sees domain types.
 type Consumer struct {
-	cmd        domain.AuditLogCommandPort
-	subscriber kafka.Subscriber
-	log        logger.Logger
+	cmd         domain.AuditLogCommandPort
+	subscriber  kafka.Subscriber
+	log         logger.Logger
+	batchWindow time.Duration
 }
 
 func NewConsumer(cmd domain.AuditLogCommandPort, subscriber kafka.Subscriber, log logger.Logger) *Consumer {
-	return &Consumer{cmd: cmd, subscriber: subscriber, log: log}
+	return &Consumer{cmd: cmd, subscriber: subscriber, log: log, batchWindow: batchWindow}
 }
 
 // Run declares the module's subscriptions and hands them to the kafka runner,
@@ -76,18 +82,24 @@ func (c *Consumer) handleUserRegistered(ctx context.Context, msg kafka.Message, 
 }
 
 // handleBatch accumulates up to batchSize records — the first message plus any
-// further records pulled via next — then persists them in one insert. Returning
-// nil acks the whole batch (its offset and every earlier one); the consumer is
-// best-effort, so a decode or insert failure is logged and still acked to avoid
-// a stuck offset. Only an unrecoverable Kafka read error leaves offsets
-// uncommitted for redelivery.
+// further records pulled via next — then persists them in one insert. It stops
+// accumulating once batchSize is reached or the batchWindow elapses, whichever
+// comes first, so a steady stream is flushed at least every batchWindow.
+// Returning nil acks the whole batch (its offset and every earlier one); the
+// consumer is best-effort, so a decode or insert failure is logged and still
+// acked to avoid a stuck offset. Only an unrecoverable Kafka read error leaves
+// offsets uncommitted for redelivery.
 func (c *Consumer) handleBatch(ctx context.Context, msg kafka.Message, next kafka.NextFunc) error {
 	logs := make([]domain.AuditLog, 0, batchSize)
 	if log, ok := c.decode(ctx, msg); ok {
 		logs = append(logs, log)
 	}
 
+	deadline := time.Now().Add(c.batchWindow)
 	for len(logs) < batchSize {
+		if !time.Now().Before(deadline) {
+			break // batch window elapsed → flush what we have
+		}
 		m, ok, err := next()
 		if err != nil {
 			return err // unrecoverable read error → don't ack, redeliver

@@ -28,6 +28,9 @@ type Logger interface {
 	Warn(ctx context.Context, msg string, data ...any)
 	Error(ctx context.Context, msg string, err error)
 	Fatal(ctx context.Context, msg string, err error)
+	// Sync flushes any buffered log entries (e.g. the async file buffer).
+	// Call it before the process exits; it is a no-op for unbuffered loggers.
+	Sync() error
 }
 
 type noopLogger struct{}
@@ -40,3 +43,4 @@ func (noopLogger) Info(_ context.Context, _ string, _ ...any)  {}
 func (noopLogger) Warn(_ context.Context, _ string, _ ...any)  {}
 func (noopLogger) Error(_ context.Context, _ string, _ error)  {}
 func (noopLogger) Fatal(_ context.Context, _ string, _ error)  {}
+func (noopLogger) Sync() error                                 { return nil }

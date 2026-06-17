@@ -112,6 +112,12 @@ func safeHeaders(h http.Header) json.RawMessage {
 }
 
 func publishAuditLog(ctx context.Context, publisher kafka.Publisher, event logdomain.AuditLogEvent, log logger.Logger) {
+	// Detach from the request context: it is canceled as soon as the response is
+	// flushed, which would abort the publish with "context canceled" and drop the
+	// audit record. WithoutCancel keeps the propagated header values (user/org/
+	// request id) while severing the cancellation signal.
+	ctx = context.WithoutCancel(ctx)
+
 	payload, err := json.Marshal(event)
 	if err != nil {
 		log.Error(ctx, "audit interceptor: marshal event", err)
