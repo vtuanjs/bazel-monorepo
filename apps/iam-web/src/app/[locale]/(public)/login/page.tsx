@@ -1,14 +1,17 @@
 "use client";
 
 import { LockOutlined, UserOutlined } from "@ant-design/icons";
-import { AuthQuery } from "@vtuanjsorg/api-client";
+import { create } from "@bufbuild/protobuf";
+import { AuthQuery, UserMessageSchema } from "@vtuanjsorg/api-client";
 import { useMutation } from "@connectrpc/connect-query";
 import { App, Button, Form, Input, Space, Spin, Typography } from "antd";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef } from "react";
 
+import { setRefreshToken, setToken } from "@/lib/auth";
 import { connectMessage } from "@/lib/connect-error";
+import { useCommon } from "@/lib/context";
 import { Link, useRouter } from "@/navigation";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +23,11 @@ interface LoginValues {
   password: string;
 }
 
+function isInternalPath(path: string | null): path is string {
+  return !!path && path.startsWith("/") && !path.startsWith("//");
+}
+
 export default function LoginPage() {
-  // useSearchParams requires a Suspense boundary to avoid a CSR bailout at build.
   return (
     <Suspense fallback={<Spin />}>
       <LoginForm />
@@ -33,11 +39,11 @@ function LoginForm() {
   const t = useTranslations();
   const router = useRouter();
   const { message } = App.useApp();
+  const { setUserInfo } = useCommon();
   const [form] = Form.useForm<LoginValues>();
   const searchParams = useSearchParams();
 
-  const authUrl = searchParams.get("authUrl") ?? "";
-  const callbackUrl = searchParams.get("callbackUrl") ?? "";
+  const callbackUrl = searchParams.get("callbackUrl");
   const reason = searchParams.get("reason");
 
   const shownExpired = useRef(false);
@@ -48,12 +54,23 @@ function LoginForm() {
     }
   }, [reason, message, t]);
 
-  const loginMutation = useMutation(AuthQuery.login, {
+  const loginMutation = useMutation(AuthQuery.directLogin, {
     onSuccess: (res) => {
-      const params = new URLSearchParams({ code: res.code });
-      if (authUrl) params.set("authUrl", authUrl);
-      if (callbackUrl) params.set("callbackUrl", callbackUrl);
-      router.replace(`/token?${params.toString()}`);
+      setToken(res.token);
+      if (res.refreshToken) {
+        setRefreshToken(res.refreshToken);
+      }
+      setUserInfo(
+        create(UserMessageSchema, {
+          id: res.id,
+          name: res.name,
+          email: res.email,
+          role: res.role,
+          changePassRequired: res.changePassRequired,
+        }),
+      );
+      const dest = isInternalPath(callbackUrl) ? callbackUrl : "/dashboard";
+      router.replace(dest);
     },
     onError: (err) => {
       message.error(connectMessage(err, t("Auth.LoginFailed")));
@@ -69,15 +86,6 @@ function LoginForm() {
     },
     [loginMutation],
   );
-
-  // Carry SSO hand-off params across to the forgot-password / resend links.
-  const withParams = (path: string): string => {
-    const params = new URLSearchParams();
-    if (authUrl) params.set("authUrl", authUrl);
-    if (callbackUrl) params.set("callbackUrl", callbackUrl);
-    const qs = params.toString();
-    return qs ? `${path}?${qs}` : path;
-  };
 
   return (
     <Spin spinning={loginMutation.isPending}>
@@ -138,10 +146,10 @@ function LoginForm() {
         <div
           style={{ display: "flex", justifyContent: "space-between" }}
         >
-          <Link href={withParams("/forgot-password")}>
+          <Link href="/forgot-password">
             {t("Auth.ForgotPassword")}
           </Link>
-          <Link href={withParams("/resend")}>
+          <Link href="/resend">
             {t("Auth.ResendVerification")}
           </Link>
         </div>
