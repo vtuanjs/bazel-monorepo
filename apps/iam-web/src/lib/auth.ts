@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 export const TOKEN_KEY = "iam_token";
 export const REFRESH_KEY = "iam_refresh_token";
 export const TOKEN_EXPIRES_KEY = "iam_token_expires";
+export const REFRESH_EXPIRES_KEY = "iam_refresh_token_expires";
 export const USER_INFO_KEY = "iam_user_info";
 
 const REFRESH_BUFFER_MS = 30_000;
@@ -42,6 +43,11 @@ export function setRefreshToken(token: string): void {
   window.localStorage.setItem(REFRESH_KEY, token);
 }
 
+export function setRefreshTokenExpires(expiresMs: bigint): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(REFRESH_EXPIRES_KEY, expiresMs.toString());
+}
+
 // ---- Clear ----
 
 export function clearToken(): void {
@@ -49,16 +55,33 @@ export function clearToken(): void {
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(REFRESH_KEY);
   window.localStorage.removeItem(TOKEN_EXPIRES_KEY);
+  window.localStorage.removeItem(REFRESH_EXPIRES_KEY);
   window.localStorage.removeItem(USER_INFO_KEY);
 }
 
+// An absent expiry is treated as "valid" so legacy sessions (stored before the
+// expiry was persisted) keep working until their tokens are actually rejected.
+function isUnexpired(rawMs: string | null): boolean {
+  if (!rawMs) return true;
+  return Number(rawMs) > Date.now();
+}
+
+/**
+ * isAuthenticated reports whether the session is still alive. The access token
+ * is short-lived (minutes), so we also accept a still-valid refresh token: the
+ * authInterceptor will silently mint a fresh access token on the next RPC.
+ * Checking only the access token here would bounce the user to /login every
+ * time they idle past the access TTL, despite a valid 7-day refresh token.
+ */
 export function isAuthenticated(): boolean {
   if (!isBrowser()) return false;
-  const token = getToken();
-  if (!token) return false;
-  const raw = window.localStorage.getItem(TOKEN_EXPIRES_KEY);
-  if (!raw) return true;
-  return Number(raw) > Date.now();
+  if (getToken() && isUnexpired(window.localStorage.getItem(TOKEN_EXPIRES_KEY))) {
+    return true;
+  }
+  return (
+    !!getRefreshToken() &&
+    isUnexpired(window.localStorage.getItem(REFRESH_EXPIRES_KEY))
+  );
 }
 
 export function isTokenExpiringSoon(): boolean {

@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { AppLayout } from "@/components/AppLayout";
 import { isAuthenticated } from "@/lib/auth";
+import { onAuthLogout } from "@/lib/auth-channel";
 import { usePathname, useRouter } from "@/navigation";
 
 export default function PrivateLayout({ children }: { children: ReactNode }) {
@@ -20,6 +21,12 @@ export default function PrivateLayout({ children }: { children: ReactNode }) {
     }
     setReady(true);
   }, [pathname, router]);
+
+  // When another tab ends the session, redirect this one too.
+  useEffect(
+    () => onAuthLogout(() => router.replace("/login?reason=session-expired")),
+    [router],
+  );
 
   if (!ready) {
     return <Loader fullHeight />;

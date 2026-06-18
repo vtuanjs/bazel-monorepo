@@ -1,6 +1,7 @@
 import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
 
 import { clearToken, getToken, isTokenExpiringSoon } from "./auth";
+import { broadcastLogout } from "./auth-channel";
 import { refreshAccessToken } from "./refresh-token";
 
 let redirecting = false;
@@ -13,12 +14,16 @@ function forceLogout() {
   if (typeof window === "undefined" || redirecting) return;
   redirecting = true;
   clearToken();
+  broadcastLogout();
   window.location.href = "/login?reason=session-expired";
 }
 
 export const authInterceptor: Interceptor = (next) => async (req) => {
   if (typeof window !== "undefined") {
     if (isTokenExpiringSoon()) {
+      // refreshAccessToken returns null only on a genuine auth rejection (dead
+      // session → log out). A transient failure rethrows: surface it without
+      // destroying the session so the next attempt can recover.
       const refreshed = await refreshAccessToken();
       if (!refreshed) {
         forceLogout();

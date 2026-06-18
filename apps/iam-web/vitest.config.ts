@@ -8,12 +8,13 @@ export default defineConfig({
   resolve: {
     // `@/*` maps to src/* (matches tsconfig paths). `@vtuanjsorg/api-client`
     // ships raw .ts (its package "main" is src/index.ts), which Vite won't load
-    // from node_modules — alias it to the source so it resolves both locally
-    // and in Bazel runfiles (where //libs/ts/api-client places the sources).
+    // from node_modules — alias it to the source (the package lives at
+    // libs/tsbuf, matching the tsconfig path) so it resolves both locally and
+    // in Bazel runfiles.
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       "@vtuanjsorg/api-client": fileURLToPath(
-        new URL("../../libs/ts/api-client/src/index.ts", import.meta.url),
+        new URL("../../libs/tsbuf/src/index.ts", import.meta.url),
       ),
       "@vtuanjsorg/ui": fileURLToPath(
         new URL("../../libs/ts/ui/src/index.ts", import.meta.url),

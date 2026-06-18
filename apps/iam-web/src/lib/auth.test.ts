@@ -7,8 +7,10 @@ import {
   getToken,
   isAuthenticated,
   isTokenExpiringSoon,
+  REFRESH_EXPIRES_KEY,
   REFRESH_KEY,
   setRefreshToken,
+  setRefreshTokenExpires,
   setToken,
   setTokenExpires,
   TOKEN_EXPIRES_KEY,
@@ -48,11 +50,13 @@ describe("auth token storage", () => {
     setToken("abc123");
     setRefreshToken("refresh-xyz");
     setTokenExpires(BigInt(Date.now() + 3600_000));
+    setRefreshTokenExpires(BigInt(Date.now() + 7 * 86_400_000));
     window.localStorage.setItem(USER_INFO_KEY, '{"id":"u1"}');
     clearToken();
     expect(getToken()).toBeNull();
     expect(getRefreshToken()).toBeNull();
     expect(window.localStorage.getItem(TOKEN_EXPIRES_KEY)).toBeNull();
+    expect(window.localStorage.getItem(REFRESH_EXPIRES_KEY)).toBeNull();
     expect(window.localStorage.getItem(USER_INFO_KEY)).toBeNull();
   });
 });
@@ -81,6 +85,28 @@ describe("isAuthenticated", () => {
   it("treats a token without stored expiry as valid", () => {
     setToken("t");
     expect(isAuthenticated()).toBe(true);
+  });
+
+  it("stays authenticated when the access token expired but the refresh token is still valid", () => {
+    setToken("t");
+    setTokenExpires(BigInt(Date.now() - 60_000));
+    setRefreshToken("refresh-xyz");
+    setRefreshTokenExpires(BigInt(Date.now() + 7 * 86_400_000));
+    expect(isAuthenticated()).toBe(true);
+  });
+
+  it("is false when both the access and refresh tokens have expired", () => {
+    setToken("t");
+    setTokenExpires(BigInt(Date.now() - 60_000));
+    setRefreshToken("refresh-xyz");
+    setRefreshTokenExpires(BigInt(Date.now() - 1_000));
+    expect(isAuthenticated()).toBe(false);
+  });
+
+  it("is false when the access token expired and no refresh token is stored", () => {
+    setToken("t");
+    setTokenExpires(BigInt(Date.now() - 60_000));
+    expect(isAuthenticated()).toBe(false);
   });
 });
 

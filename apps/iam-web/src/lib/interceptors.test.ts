@@ -118,6 +118,29 @@ describe("authInterceptor", () => {
     expect(window.location.href).toBe("/login?reason=session-expired");
   });
 
+  it("does not log out when a refresh fails transiently", async () => {
+    setToken("old-token");
+    setTokenExpires(BigInt(Date.now() + 15_000));
+
+    const transient = new ConnectError("upstream down", Code.Unavailable);
+    vi.mocked(refreshAccessToken).mockRejectedValueOnce(transient);
+
+    Object.defineProperty(window, "location", {
+      value: { href: "" },
+      writable: true,
+      configurable: true,
+    });
+
+    const req = makeRequest();
+    await expect(
+      authInterceptor(vi.fn(async (r) => r))(req),
+    ).rejects.toBe(transient);
+
+    // Session survives: no redirect, tokens untouched.
+    expect(window.location.href).toBe("");
+    expect(window.localStorage.getItem(TOKEN_KEY)).toBe("old-token");
+  });
+
   it("does not refresh when the token has plenty of time left", async () => {
     setToken("valid-token");
     setTokenExpires(BigInt(Date.now() + 3600_000));
