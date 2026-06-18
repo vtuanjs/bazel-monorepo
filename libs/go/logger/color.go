@@ -58,7 +58,9 @@ func (h *colorHandler) Enabled(_ context.Context, level slog.Level) bool {
 
 func (h *colorHandler) Handle(_ context.Context, r slog.Record) error {
 	var b strings.Builder
+	b.WriteString(ansiGray)
 	b.WriteString(r.Time.Format(time.RFC3339))
+	b.WriteString(ansiReset)
 	b.WriteByte(' ')
 	b.WriteString(levelColor(r.Level))
 	b.WriteString(r.Level.String())
