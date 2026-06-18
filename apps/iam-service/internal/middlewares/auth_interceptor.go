@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -11,37 +10,6 @@ import (
 	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	libjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
-
-// Auth validates a Bearer JWT on every request and stores claims in the context.
-// Requests without a valid access token receive 401 Unauthorized.
-func Auth(secret string) func(http.Handler) http.Handler {
-	key := []byte(secret)
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			authHeader := r.Header.Get("Authorization")
-			parts := strings.SplitN(authHeader, " ", 2)
-			if len(parts) != 2 || !strings.EqualFold(parts[0], "bearer") {
-				http.Error(w, "unauthorized", http.StatusUnauthorized)
-				return
-			}
-
-			cl := &libjwt.Claims{}
-			tok, err := gojwt.ParseWithClaims(parts[1], cl, func(t *gojwt.Token) (any, error) {
-				if _, ok := t.Method.(*gojwt.SigningMethodHMAC); !ok {
-					return nil, gojwt.ErrSignatureInvalid
-				}
-				return key, nil
-			})
-			if err != nil || !tok.Valid || cl.Kind != "ACCESS" {
-				http.Error(w, "unauthorized", http.StatusUnauthorized)
-				return
-			}
-
-			ctx := cserver.SetAuthClaims(r.Context(), cl.Subject, cl.ID, cl.Role)
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
-}
 
 // NewAuthWithPublicProcedures returns a ConnectRPC interceptor that validates JWT
 // for all procedures except those listed in publicProcedures (e.g. Login, Refresh).

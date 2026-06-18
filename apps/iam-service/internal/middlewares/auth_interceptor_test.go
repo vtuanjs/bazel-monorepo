@@ -2,8 +2,6 @@ package middleware
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -30,67 +28,6 @@ func makeAccessToken(secret, userID, role string) string {
 	}
 	tok, _ := gojwt.NewWithClaims(gojwt.SigningMethodHS256, cl).SignedString([]byte(secret))
 	return tok
-}
-
-func TestAuth(t *testing.T) {
-	t.Parallel()
-
-	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
-
-	t.Run("return 401 when Authorization header is absent", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		Auth(testSecret)(next).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-		assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	})
-
-	t.Run("return 401 when Authorization is not Bearer", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/", nil)
-		req.Header.Set("Authorization", "Basic dXNlcjpwYXNz")
-		Auth(testSecret)(next).ServeHTTP(rec, req)
-		assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	})
-
-	t.Run("return 401 when token is invalid", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/", nil)
-		req.Header.Set("Authorization", "Bearer not-a-valid-jwt")
-		Auth(testSecret)(next).ServeHTTP(rec, req)
-		assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	})
-
-	t.Run("return 401 when token kind is not ACCESS", func(t *testing.T) {
-		refreshToken := makeAccessToken(testSecret, "u1", "")
-		// Swap kind to REFRESH
-		cl := libjwt.Claims{
-			Kind: "REFRESH",
-			RegisteredClaims: gojwt.RegisteredClaims{
-				Subject:   "u1",
-				ExpiresAt: gojwt.NewNumericDate(time.Now().Add(time.Hour)),
-			},
-		}
-		refreshToken, _ = gojwt.NewWithClaims(gojwt.SigningMethodHS256, cl).SignedString([]byte(testSecret))
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/", nil)
-		req.Header.Set("Authorization", "Bearer "+refreshToken)
-		Auth(testSecret)(next).ServeHTTP(rec, req)
-		assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	})
-
-	t.Run("set auth claims in context and pass through with valid token", func(t *testing.T) {
-		token := makeAccessToken(testSecret, "user-1", "ADMIN")
-		var userID string
-		handler := Auth(testSecret)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			userID = cserver.UserIDFromCtx(r.Context())
-			w.WriteHeader(http.StatusOK)
-		}))
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/", nil)
-		req.Header.Set("Authorization", "Bearer "+token)
-		handler.ServeHTTP(rec, req)
-		assert.Equal(t, http.StatusOK, rec.Code)
-		assert.Equal(t, "user-1", userID)
-	})
 }
 
 func TestNewAuthWithPublicProcedures(t *testing.T) {

@@ -147,6 +147,7 @@ func main() {
 	// NewAuditLogger runs second so it also captures auth-interceptor errors.
 	opts := []connect.HandlerOption{
 		connect.WithInterceptors(middleware.NewRPCLogger(log)),
+		connect.WithInterceptors(middleware.NewRateLimiter(4, 80)),
 		connect.WithInterceptors(middleware.NewAuditLogger(kafkaPublisher, "iam", log)),
 		buildAuthInterceptor(cfg.JWT.Secret, cfg.SecretWeb, cfg.SecretService),
 	}
@@ -187,7 +188,6 @@ func main() {
 		middleware.NewErrorHandler(log),
 		middleware.SecureHeaders,
 		middleware.CORS("*"),
-		middleware.RateLimiter(4, 80),
 	)
 
 	srv := &http.Server{

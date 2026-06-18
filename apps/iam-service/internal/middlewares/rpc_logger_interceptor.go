@@ -3,32 +3,14 @@ package middleware
 import (
 	"context"
 	"encoding/json"
-	"net/http"
 	"time"
 
 	"connectrpc.com/connect"
 	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
-	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
-
-const headerRequestID = "X-Request-Id"
-
-// RequestID propagates an existing X-Request-Id header or generates a new UUID,
-// writes it back to the response, and stores it in the request context.
-func RequestID(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id := r.Header.Get(headerRequestID)
-		if id == "" {
-			id = idutil.Uuidv7()
-		}
-		w.Header().Set(headerRequestID, id)
-		ctx := cserver.SetRequestID(r.Context(), id)
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
-}
 
 // sensitiveFields are request/response payload keys whose values are replaced
 // with "[REDACTED]" before logging. IAM payloads carry credentials and tokens
