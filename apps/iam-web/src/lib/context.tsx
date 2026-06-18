@@ -1,13 +1,19 @@
 "use client";
 
+import { fromJsonString, toJsonString } from "@bufbuild/protobuf";
 import type { UserMessage } from "@vtuanjsorg/api-client";
+import { UserMessageSchema } from "@vtuanjsorg/api-client";
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
+
+import { USER_INFO_KEY } from "@/lib/auth";
 
 export interface Breadcrumb {
   title: ReactNode;
@@ -25,10 +31,39 @@ export interface CommonContextValue {
 
 const CommonContext = createContext<CommonContextValue | null>(null);
 
+function loadUserInfo(): UserMessage | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(USER_INFO_KEY);
+  if (!raw) return null;
+  try {
+    return fromJsonString(UserMessageSchema, raw);
+  } catch {
+    window.localStorage.removeItem(USER_INFO_KEY);
+    return null;
+  }
+}
+
 export function CommonProvider({ children }: { children: ReactNode }) {
   const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[]>([]);
   const [selectedMenu, setSelectedMenu] = useState<string>("");
-  const [userInfo, setUserInfo] = useState<UserMessage | null>(null);
+  const [userInfo, setUserInfoState] = useState<UserMessage | null>(null);
+
+  useEffect(() => {
+    setUserInfoState(loadUserInfo());
+  }, []);
+
+  const setUserInfo = useCallback((user: UserMessage | null) => {
+    setUserInfoState(user);
+    if (typeof window === "undefined") return;
+    if (user) {
+      window.localStorage.setItem(
+        USER_INFO_KEY,
+        toJsonString(UserMessageSchema, user),
+      );
+    } else {
+      window.localStorage.removeItem(USER_INFO_KEY);
+    }
+  }, []);
 
   const value = useMemo<CommonContextValue>(
     () => ({

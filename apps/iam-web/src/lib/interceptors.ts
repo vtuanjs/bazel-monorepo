@@ -1,8 +1,13 @@
 import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
 
-import { clearToken, getToken } from "./auth";
+import { clearToken, getToken, isTokenExpiringSoon } from "./auth";
+import { refreshAccessToken } from "./refresh-token";
 
 let redirecting = false;
+
+export function resetRedirecting() {
+  redirecting = false;
+}
 
 function forceLogout() {
   if (typeof window === "undefined" || redirecting) return;
@@ -13,6 +18,13 @@ function forceLogout() {
 
 export const authInterceptor: Interceptor = (next) => async (req) => {
   if (typeof window !== "undefined") {
+    if (isTokenExpiringSoon()) {
+      const refreshed = await refreshAccessToken();
+      if (!refreshed) {
+        forceLogout();
+        throw new ConnectError("session expired", Code.Unauthenticated);
+      }
+    }
     const token = getToken();
     if (token) {
       req.header.set(

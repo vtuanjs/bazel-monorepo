@@ -6,27 +6,16 @@ import {
   getRefreshToken,
   getToken,
   isAuthenticated,
+  isTokenExpiringSoon,
   REFRESH_KEY,
   setRefreshToken,
   setToken,
+  setTokenExpires,
+  TOKEN_EXPIRES_KEY,
   TOKEN_KEY,
+  USER_INFO_KEY,
   useAuth,
 } from "./auth";
-
-/**
- * makeJwt builds a syntactically valid JWT (header.payload.signature) whose
- * payload base64url-encodes `claims`. Only the payload segment is meaningful to
- * the code under test; the header and signature are throwaway.
- */
-function makeJwt(claims: Record<string, unknown>): string {
-  const b64url = (obj: unknown): string =>
-    Buffer.from(JSON.stringify(obj))
-      .toString("base64")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/, "");
-  return `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url(claims)}.sig`;
-}
 
 describe("auth token storage", () => {
   beforeEach(() => {
@@ -50,12 +39,21 @@ describe("auth token storage", () => {
     expect(window.localStorage.getItem(REFRESH_KEY)).toBe("refresh-xyz");
   });
 
-  it("clearToken removes both tokens", () => {
+  it("stores token expiry as a string", () => {
+    setTokenExpires(BigInt(Date.now() + 3600_000));
+    expect(window.localStorage.getItem(TOKEN_EXPIRES_KEY)).toBeTruthy();
+  });
+
+  it("clearToken removes tokens, expiry, and user info", () => {
     setToken("abc123");
     setRefreshToken("refresh-xyz");
+    setTokenExpires(BigInt(Date.now() + 3600_000));
+    window.localStorage.setItem(USER_INFO_KEY, '{"id":"u1"}');
     clearToken();
     expect(getToken()).toBeNull();
     expect(getRefreshToken()).toBeNull();
+    expect(window.localStorage.getItem(TOKEN_EXPIRES_KEY)).toBeNull();
+    expect(window.localStorage.getItem(USER_INFO_KEY)).toBeNull();
   });
 });
 
@@ -68,33 +66,54 @@ describe("isAuthenticated", () => {
     expect(isAuthenticated()).toBe(false);
   });
 
-  it("is true for a token whose exp is in the future", () => {
-    const future = Math.floor(Date.now() / 1000) + 3600;
-    setToken(makeJwt({ exp: future }));
+  it("is true when token exists and expiry is in the future", () => {
+    setToken("t");
+    setTokenExpires(BigInt(Date.now() + 3600_000));
     expect(isAuthenticated()).toBe(true);
   });
 
-  it("is false for a token whose exp is in the past", () => {
-    const past = Math.floor(Date.now() / 1000) - 60;
-    setToken(makeJwt({ exp: past }));
+  it("is false when token exists and expiry is in the past", () => {
+    setToken("t");
+    setTokenExpires(BigInt(Date.now() - 60_000));
     expect(isAuthenticated()).toBe(false);
   });
 
-  it("treats a token without an exp claim as valid", () => {
-    setToken(makeJwt({ sub: "user-1" }));
+  it("treats a token without stored expiry as valid", () => {
+    setToken("t");
     expect(isAuthenticated()).toBe(true);
   });
+});
 
-  it("treats a malformed token (no payload segment) as valid", () => {
-    // decodeJwtExp returns null for unparseable tokens, which isAuthenticated
-    // treats the same as a missing exp claim.
-    setToken("not-a-jwt");
-    expect(isAuthenticated()).toBe(true);
+describe("isTokenExpiringSoon", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
   });
 
-  it("treats a token with an unparseable payload as valid", () => {
-    setToken("header.%%%notbase64json%%%.sig");
-    expect(isAuthenticated()).toBe(true);
+  it("is false when no token is stored", () => {
+    expect(isTokenExpiringSoon()).toBe(false);
+  });
+
+  it("is false when no expiry is stored", () => {
+    setToken("t");
+    expect(isTokenExpiringSoon()).toBe(false);
+  });
+
+  it("is true when token expires within 30 seconds", () => {
+    setToken("t");
+    setTokenExpires(BigInt(Date.now() + 15_000));
+    expect(isTokenExpiringSoon()).toBe(true);
+  });
+
+  it("is false when token expires in more than 30 seconds", () => {
+    setToken("t");
+    setTokenExpires(BigInt(Date.now() + 3600_000));
+    expect(isTokenExpiringSoon()).toBe(false);
+  });
+
+  it("is true when token is already expired", () => {
+    setToken("t");
+    setTokenExpires(BigInt(Date.now() - 60_000));
+    expect(isTokenExpiringSoon()).toBe(true);
   });
 });
 
@@ -110,17 +129,17 @@ describe("useAuth", () => {
   });
 
   it("reads the stored token and session validity on mount", () => {
-    const future = Math.floor(Date.now() / 1000) + 3600;
-    const token = makeJwt({ exp: future });
-    setToken(token);
+    setToken("my-token");
+    setTokenExpires(BigInt(Date.now() + 3600_000));
 
     const { result } = renderHook(() => useAuth());
-    expect(result.current.token).toBe(token);
+    expect(result.current.token).toBe("my-token");
     expect(result.current.isAuthenticated).toBe(true);
   });
 
   it("logout clears tokens and flips the session to unauthenticated", () => {
-    setToken(makeJwt({ exp: Math.floor(Date.now() / 1000) + 3600 }));
+    setToken("my-token");
+    setTokenExpires(BigInt(Date.now() + 3600_000));
     setRefreshToken("refresh-xyz");
 
     const { result } = renderHook(() => useAuth());

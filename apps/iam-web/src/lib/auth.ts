@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 
 export const TOKEN_KEY = "iam_token";
 export const REFRESH_KEY = "iam_refresh_token";
+export const TOKEN_EXPIRES_KEY = "iam_token_expires";
+export const USER_INFO_KEY = "iam_user_info";
+
+const REFRESH_BUFFER_MS = 30_000;
 
 const isBrowser = (): boolean => typeof window !== "undefined";
 
@@ -17,6 +21,13 @@ export function getToken(): string | null {
 export function setToken(token: string): void {
   if (!isBrowser()) return;
   window.localStorage.setItem(TOKEN_KEY, token);
+}
+
+// ---- Token expiry (Unix ms from the server response) ----
+
+export function setTokenExpires(expiresMs: bigint): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(TOKEN_EXPIRES_KEY, expiresMs.toString());
 }
 
 // ---- Refresh token ----
@@ -37,40 +48,25 @@ export function clearToken(): void {
   if (!isBrowser()) return;
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(REFRESH_KEY);
+  window.localStorage.removeItem(TOKEN_EXPIRES_KEY);
+  window.localStorage.removeItem(USER_INFO_KEY);
 }
 
-/**
- * decodeJwtExp reads the `exp` (seconds since epoch) claim from a JWT payload.
- * Returns null when the token is missing, malformed, or has no exp.
- */
-function decodeJwtExp(token: string): number | null {
-  const parts = token.split(".");
-  if (parts.length < 2) return null;
-  const payload = parts[1];
-  if (!payload) return null;
-  try {
-    // Convert base64url -> base64 before decoding.
-    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const json = isBrowser()
-      ? window.atob(base64)
-      : Buffer.from(base64, "base64").toString("binary");
-    const claims = JSON.parse(json) as { exp?: number };
-    return typeof claims.exp === "number" ? claims.exp : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * isAuthenticated returns true when a token is present and (if it carries an
- * exp claim) not expired. Tokens without an exp claim are treated as valid.
- */
 export function isAuthenticated(): boolean {
+  if (!isBrowser()) return false;
   const token = getToken();
   if (!token) return false;
-  const exp = decodeJwtExp(token);
-  if (exp === null) return true;
-  return exp * 1000 > Date.now();
+  const raw = window.localStorage.getItem(TOKEN_EXPIRES_KEY);
+  if (!raw) return true;
+  return Number(raw) > Date.now();
+}
+
+export function isTokenExpiringSoon(): boolean {
+  if (!isBrowser()) return false;
+  if (!getToken()) return false;
+  const raw = window.localStorage.getItem(TOKEN_EXPIRES_KEY);
+  if (!raw) return false;
+  return Number(raw) - Date.now() < REFRESH_BUFFER_MS;
 }
 
 export interface UseAuth {

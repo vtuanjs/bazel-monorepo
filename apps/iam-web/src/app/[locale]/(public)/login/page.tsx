@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef } from "react";
 
-import { setRefreshToken, setToken } from "@/lib/auth";
+import { setRefreshToken, setToken, setTokenExpires } from "@/lib/auth";
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { Link, useRouter } from "@/navigation";
@@ -57,6 +57,7 @@ function LoginForm() {
   const loginMutation = useMutation(AuthQuery.directLogin, {
     onSuccess: (res) => {
       setToken(res.token);
+      setTokenExpires(res.expired);
       if (res.refreshToken) {
         setRefreshToken(res.refreshToken);
       }

@@ -3,7 +3,7 @@
 import type { OrganizationMessage } from "@vtuanjsorg/api-client";
 import { Form, Input, Modal } from "antd";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useCallback } from "react";
 
 import type { OrgFormValues } from "../_logic/useOrganizations";
 
@@ -33,23 +33,26 @@ export function OrganizationFormModal({
   const [form] = Form.useForm<OrgFormValues>();
   const isEdit = Boolean(organization);
 
-  useEffect(() => {
-    if (!open) return;
-    if (organization) {
-      form.setFieldsValue({
-        code: organization.code,
-        name: organization.name,
-        logoUrl: organization.logoUrl,
-        address: organization.address,
-        metadata: organization.metadata,
-        adminEmail: "",
-        adminFirstName: "",
-        adminLastName: "",
-      });
-    } else {
-      form.resetFields();
-    }
-  }, [open, organization, form]);
+  const handleAfterOpenChange = useCallback(
+    (visible: boolean) => {
+      if (!visible) return;
+      if (organization) {
+        form.setFieldsValue({
+          code: organization.code,
+          name: organization.name,
+          logoUrl: organization.logoUrl,
+          address: organization.address,
+          metadata: organization.metadata,
+          adminEmail: "",
+          adminFirstName: "",
+          adminLastName: "",
+        });
+      } else {
+        form.resetFields();
+      }
+    },
+    [organization, form],
+  );
 
   const handleOk = async () => {
     const values = await form.validateFields();
@@ -65,6 +68,7 @@ export function OrganizationFormModal({
       confirmLoading={confirmLoading}
       onOk={handleOk}
       onCancel={onCancel}
+      afterOpenChange={handleAfterOpenChange}
       destroyOnHidden
       maskClosable={false}
     >

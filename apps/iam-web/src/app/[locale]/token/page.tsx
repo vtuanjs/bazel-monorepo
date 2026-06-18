@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 
-import { setRefreshToken, setToken } from "@/lib/auth";
+import { setRefreshToken, setToken, setTokenExpires } from "@/lib/auth";
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { useRouter } from "@/navigation";
@@ -47,6 +47,7 @@ function TokenExchange() {
   const exchangeMutation = useMutation(AuthQuery.loginByCode, {
     onSuccess: (res) => {
       setToken(res.token);
+      setTokenExpires(res.expired);
       if (res.refreshToken) {
         setRefreshToken(res.refreshToken);
       }

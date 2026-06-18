@@ -2,14 +2,16 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { UnaryRequest, UnaryResponse } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TOKEN_KEY } from "./auth";
-import { setToken } from "./auth";
-import { authInterceptor, loggingInterceptor } from "./interceptors";
+import { refreshAccessToken } from "./refresh-token";
 
-/**
- * makeRequest builds the minimal slice of a Connect request the interceptors
- * touch: a mutable `header` plus the service/method names used for logging.
- */
+vi.mock("./refresh-token", () => ({
+  refreshAccessToken: vi.fn(async () => null),
+}));
+
+import { TOKEN_KEY } from "./auth";
+import { setToken, setTokenExpires } from "./auth";
+import { authInterceptor, loggingInterceptor, resetRedirecting } from "./interceptors";
+
 function makeRequest(): UnaryRequest {
   return {
     header: new Headers(),
@@ -21,6 +23,8 @@ function makeRequest(): UnaryRequest {
 describe("authInterceptor", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    vi.mocked(refreshAccessToken).mockReset().mockResolvedValue(null);
+    resetRedirecting();
   });
   afterEach(() => {
     window.localStorage.clear();
@@ -74,13 +78,64 @@ describe("authInterceptor", () => {
     expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(window.location.href).toBe("/login?reason=session-expired");
   });
+
+  it("refreshes an expiring token before the request", async () => {
+    setToken("old-token");
+    setTokenExpires(BigInt(Date.now() + 15_000));
+
+    const newToken = "refreshed-token";
+    vi.mocked(refreshAccessToken).mockImplementationOnce(async () => {
+      setToken(newToken);
+      return newToken;
+    });
+
+    const req = makeRequest();
+    const next = vi.fn(async (r) => r);
+
+    await authInterceptor(next)(req);
+
+    expect(refreshAccessToken).toHaveBeenCalled();
+    expect(req.header.get("Authorization")).toBe(`Bearer ${newToken}`);
+  });
+
+  it("redirects to login when refresh fails", async () => {
+    setToken("old-token");
+    setTokenExpires(BigInt(Date.now() + 15_000));
+
+    vi.mocked(refreshAccessToken).mockResolvedValueOnce(null);
+
+    Object.defineProperty(window, "location", {
+      value: { href: "" },
+      writable: true,
+      configurable: true,
+    });
+
+    const req = makeRequest();
+    await expect(
+      authInterceptor(vi.fn(async (r) => r))(req),
+    ).rejects.toThrow();
+
+    expect(window.location.href).toBe("/login?reason=session-expired");
+  });
+
+  it("does not refresh when the token has plenty of time left", async () => {
+    setToken("valid-token");
+    setTokenExpires(BigInt(Date.now() + 3600_000));
+
+    const req = makeRequest();
+    const next = vi.fn(async (r) => r);
+
+    await authInterceptor(next)(req);
+
+    expect(refreshAccessToken).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalled();
+  });
 });
 
 describe("loggingInterceptor", () => {
   it("passes the response through and logs a success line", async () => {
     const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
     const req = makeRequest();
-    // Stand-in for a Connect response; the test only needs reference identity.
     const response = { ok: true } as unknown as UnaryResponse;
 
     const res = await loggingInterceptor(vi.fn(async () => response))(req);
