@@ -15,7 +15,7 @@ import { App } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { useListPageState } from "@/hooks";
+import { useFreshOverrides, useListPageState } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
 
 import type { EditFlagFormValues } from "../_ui/EditFlagModal";
@@ -36,10 +36,14 @@ export function useFeatureFlags() {
     pagination: { page, limit: pageSize, skip: 0, offset: "" },
   });
 
-  const featureFlags: FeatureFlagMessage[] = useMemo(
+  const listedFlags: FeatureFlagMessage[] = useMemo(
     () => listQuery.data?.featureFlags ?? [],
     [listQuery.data],
   );
+  // Mask read-replica lag: keep the freshly-returned row visible until the
+  // list query catches up. See useFreshOverrides.
+  const { records: featureFlags, remember: rememberFlag } =
+    useFreshOverrides(listedFlags);
   const total = listQuery.data?.pagination?.total ?? 0;
 
   const invalidateList = useCallback(
@@ -55,9 +59,12 @@ export function useFeatureFlags() {
   );
 
   const updateFlag = useMutation(FeatureFlagQuery.updateFeatureFlag, {
-    onSuccess: async () => {
+    onSuccess: async (res) => {
       message.success(t("FeatureFlags.UpdatedSuccess"));
       setEditing(null);
+      if (res.featureFlag) {
+        rememberFlag(res.featureFlag);
+      }
       await invalidateList();
     },
     onError: (err) => handleError(err, t("Common.Error")),
