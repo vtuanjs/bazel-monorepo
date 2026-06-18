@@ -58,7 +58,7 @@ func NewRPCLogger(log logger.Logger) connect.UnaryInterceptorFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			start := time.Now()
 			reqID := cserver.RequestIDFromCtx(ctx)
-			procedure := req.Spec().Procedure
+			url := req.Spec().Procedure
 
 			res, err := next(ctx, req)
 			elapsed := time.Since(start)
@@ -66,7 +66,7 @@ func NewRPCLogger(log logger.Logger) connect.UnaryInterceptorFunc {
 			if err != nil {
 				log.Warn(ctx, "rpc",
 					"request_id", reqID,
-					"procedure", procedure,
+					"url", url,
 					"input", marshalPayload(req.Any()),
 					"code", connect.CodeOf(err).String(),
 					"error", err.Error(),
@@ -81,7 +81,7 @@ func NewRPCLogger(log logger.Logger) connect.UnaryInterceptorFunc {
 			}
 			log.Info(ctx, "rpc",
 				"request_id", reqID,
-				"procedure", procedure,
+				"url", url,
 				"input", marshalPayload(req.Any()),
 				"output", marshalPayload(out),
 				"duration_ms", elapsed.Milliseconds(),
