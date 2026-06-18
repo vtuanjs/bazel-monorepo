@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:16
+    restart: unless-stopped
     entrypoint:
       - sh
       - -c
@@ -27,16 +28,19 @@ services:
 
   redis:
     image: redis:7
+    restart: unless-stopped
     ports:
       - "6379:6379"
 
   nats:
     image: nats:latest
+    restart: unless-stopped
     ports:
       - "4222:4222"
 
   kafka:
     image: apache/kafka:3.8.0
+    restart: unless-stopped
     ports:
       # Host listener — host-run tests/tools connect via localhost:9092.
       - "9092:9094"
@@ -44,6 +48,9 @@ services:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       CLUSTER_ID: "5L6g3nShT-eMCtK--X86sw"
+      # Persist KRaft metadata + log segments on a named volume. Without this the
+      # broker defaults to /tmp/kafka-logs (ephemeral) and loses all topics on recreate.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
       # PLAINTEXT (kafka:9092) for other containers; HOST (localhost:9092) for the host.
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,HOST://0.0.0.0:9094
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:9092
@@ -56,6 +63,8 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafkadata:/var/lib/kafka/data
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
       interval: 5s
@@ -68,6 +77,7 @@ services:
   # connector once it's up with `just register-outbox-connector`.
   connect:
     image: debezium/connect:2.7
+    restart: unless-stopped
     profiles: ["outbox", "full"]
     ports:
       # Host 8084 → container 8083 (8083 on the host is taken by the iam service).
@@ -88,6 +98,9 @@ services:
       STATUS_STORAGE_REPLICATION_FACTOR: 1
       KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
       VALUE_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+    # No volume needed: Connect runs distributed, so its durable state (config/
+    # offset/status) lives in Kafka topics, and the WAL position is also tracked
+    # by the Postgres replication slot. Nothing on local disk needs persisting.
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8083/connectors || exit 1"]
       interval: 5s
@@ -129,3 +142,4 @@ services:
 
 volumes:
   pgdata:
+  kafkadata:
