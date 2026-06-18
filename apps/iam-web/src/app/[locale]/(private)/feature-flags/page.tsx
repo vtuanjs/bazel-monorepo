@@ -6,7 +6,7 @@ import { ErrorResult } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
 
 import { PageCard } from "@/components/common";
-import { usePageMeta } from "@/hooks";
+import { freshRowClassName, usePageMeta } from "@/hooks";
 
 import { useFeatureFlags } from "./_logic/useFeatureFlags";
 import { buildFeatureFlagColumns } from "./_ui/columns";
@@ -16,6 +16,7 @@ export default function FeatureFlagsPage() {
   const t = useTranslations();
   const {
     featureFlags,
+    pendingIds,
     total,
     page,
     pageSize,
@@ -47,6 +48,7 @@ export default function FeatureFlagsPage() {
         loading={isLoading}
         columns={columns}
         dataSource={featureFlags}
+        rowClassName={freshRowClassName(pendingIds)}
         pagination={{
           current: page,
           pageSize,

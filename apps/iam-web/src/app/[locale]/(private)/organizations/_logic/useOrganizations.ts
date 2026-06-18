@@ -57,6 +57,7 @@ export function useOrganizations() {
     records: organizations,
     remember: rememberOrg,
     forget: forgetOrg,
+    pendingIds,
   } = useFreshOverrides(listedOrgs);
   const total = listQuery.data?.pagination?.total ?? 0;
 
@@ -121,6 +122,7 @@ export function useOrganizations() {
 
   return {
     organizations,
+    pendingIds,
     total,
     page,
     pageSize,

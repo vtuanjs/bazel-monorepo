@@ -100,8 +100,11 @@ export function useUsers() {
     () => listQuery.data?.users ?? [],
     [listQuery.data],
   );
-  const { records: users, remember: rememberUser } =
-    useFreshOverrides(listedUsers);
+  const {
+    records: users,
+    remember: rememberUser,
+    pendingIds,
+  } = useFreshOverrides(listedUsers);
 
   const invalidateList = useCallback(() => {
     // Partial key (no input) matches every filter / pagination variant of the
@@ -195,6 +198,7 @@ export function useUsers() {
   return {
     // data
     users,
+    pendingIds,
     total: listQuery.data?.pagination?.total ?? 0,
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,

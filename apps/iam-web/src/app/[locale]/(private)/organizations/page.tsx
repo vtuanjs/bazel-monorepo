@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { PageCard, TableWithError } from "@/components/common";
-import { usePageMeta } from "@/hooks";
+import { freshRowClassName, usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
 import { formatTimestamp } from "@/utils/format";
 
@@ -25,6 +25,7 @@ export default function OrganizationsPage() {
 
   const {
     organizations,
+    pendingIds,
     total,
     page,
     pageSize,
@@ -156,6 +157,7 @@ export default function OrganizationsPage() {
         loading={isLoading}
         columns={columns}
         dataSource={organizations}
+        rowClassName={freshRowClassName(pendingIds)}
         pagination={{
           current: page,
           pageSize,

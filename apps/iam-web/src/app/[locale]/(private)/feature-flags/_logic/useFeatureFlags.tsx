@@ -42,8 +42,11 @@ export function useFeatureFlags() {
   );
   // Mask read-replica lag: keep the freshly-returned row visible until the
   // list query catches up. See useFreshOverrides.
-  const { records: featureFlags, remember: rememberFlag } =
-    useFreshOverrides(listedFlags);
+  const {
+    records: featureFlags,
+    remember: rememberFlag,
+    pendingIds,
+  } = useFreshOverrides(listedFlags);
   const total = listQuery.data?.pagination?.total ?? 0;
 
   const invalidateList = useCallback(
@@ -88,6 +91,7 @@ export function useFeatureFlags() {
 
   return {
     featureFlags,
+    pendingIds,
     total,
     page,
     pageSize,

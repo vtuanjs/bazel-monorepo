@@ -6,7 +6,7 @@ import { Button, Form, Input, Select } from "antd";
 import { useTranslations } from "next-intl";
 
 import { FilterForm, PageCard, TableWithError } from "@/components/common";
-import { usePageMeta } from "@/hooks";
+import { freshRowClassName, usePageMeta } from "@/hooks";
 
 import { useUsers } from "./_logic/useUsers";
 import type { TriState } from "./_logic/useUsers";
@@ -18,6 +18,7 @@ export default function UsersPage() {
 
   const {
     users,
+    pendingIds,
     total,
     isLoading,
     isFetching,
@@ -95,6 +96,7 @@ export default function UsersPage() {
           error={error}
           columns={columns}
           dataSource={users}
+          rowClassName={freshRowClassName(pendingIds)}
           loading={isLoading || isFetching}
           onChange={onTableChange}
           scroll={{ x: "max-content" }}

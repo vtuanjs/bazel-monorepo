@@ -1,0 +1,8 @@
+/**
+ * Row highlight for records freshly created/updated via a mutation and still
+ * masking read-replica lag (see useFreshOverrides `pendingIds`). The tint is
+ * derived from the success token so it tracks the brand without a new token.
+ */
+.fresh > td {
+  background: color-mix(in srgb, var(--color-success) 12%, var(--color-bg-container));
+}

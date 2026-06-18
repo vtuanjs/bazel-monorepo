@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import freshRow from "@/styles/freshRow.module.scss";
+
+/**
+ * How long a freshly created/updated row stays flagged in `pendingIds`. The
+ * flag is time-based, not lag-based, so it is visible even when the read replica
+ * has no lag (e.g. local dev), where the override otherwise reconciles instantly.
+ */
+const HIGHLIGHT_DURATION_MS = 3000;
 
 /**
  * A record that can be merged: identified by `id` and versioned by `updatedAt`.
@@ -23,6 +31,13 @@ function isNewer(a?: Timestamp, b?: Timestamp): boolean {
 export interface FreshOverrides<T> {
   /** The list with pending create/update/delete operations applied. */
   records: T[];
+  /**
+   * Ids of records flagged as freshly created/updated. An id is added by
+   * `remember` and removed after `HIGHLIGHT_DURATION_MS` (or immediately by
+   * `forget`). Use it to visually highlight just-mutated rows; unlike the
+   * override masking, this is time-based so it shows even without replica lag.
+   */
+  pendingIds: ReadonlySet<string>;
   /**
    * Record a created or updated entity returned by a mutation. If the id is not
    * yet in the list it is inserted (prepended) as a pending create; if it is, a
@@ -64,31 +79,83 @@ export function useFreshOverrides<T extends Versioned>(
     () => new Set(),
   );
 
-  const remember = useCallback((record: T) => {
-    setOverrides((prev) => ({ ...prev, [record.id]: record }));
-    // A re-created id is no longer deleted.
-    setTombstones((prev) => {
-      if (!prev.has(record.id)) return prev;
+  // Time-based highlight flags, independent of the override/tombstone masking.
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const highlightTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  );
+
+  const clearHighlight = useCallback((id: string) => {
+    const handle = highlightTimers.current.get(id);
+    if (handle) {
+      clearTimeout(handle);
+      highlightTimers.current.delete(id);
+    }
+    setPendingIds((prev) => {
+      if (!prev.has(id)) return prev;
       const next = new Set(prev);
-      next.delete(record.id);
+      next.delete(id);
       return next;
     });
   }, []);
 
-  const forget = useCallback((id: string) => {
-    setTombstones((prev) => {
-      if (prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
-    // A deleted id supersedes any pending create/update for it.
-    setOverrides((prev) => {
-      if (!(id in prev)) return prev;
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
+  const remember = useCallback(
+    (record: T) => {
+      setOverrides((prev) => ({ ...prev, [record.id]: record }));
+      // A re-created id is no longer deleted.
+      setTombstones((prev) => {
+        if (!prev.has(record.id)) return prev;
+        const next = new Set(prev);
+        next.delete(record.id);
+        return next;
+      });
+      // Flag the row as fresh, then auto-clear after the highlight window.
+      setPendingIds((prev) => {
+        if (prev.has(record.id)) return prev;
+        const next = new Set(prev);
+        next.add(record.id);
+        return next;
+      });
+      const existing = highlightTimers.current.get(record.id);
+      if (existing) clearTimeout(existing);
+      highlightTimers.current.set(
+        record.id,
+        setTimeout(() => clearHighlight(record.id), HIGHLIGHT_DURATION_MS),
+      );
+    },
+    [clearHighlight],
+  );
+
+  const forget = useCallback(
+    (id: string) => {
+      // A deleted row should not stay highlighted.
+      clearHighlight(id);
+      setTombstones((prev) => {
+        if (prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+      // A deleted id supersedes any pending create/update for it.
+      setOverrides((prev) => {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    },
+    [clearHighlight],
+  );
+
+  // Clear any outstanding highlight timers on unmount.
+  useEffect(() => {
+    const timers = highlightTimers.current;
+    return () => {
+      timers.forEach((handle) => clearTimeout(handle));
+      timers.clear();
+    };
   }, []);
 
   // Drop pending ops the server list has caught up to (replica no longer lagging).
@@ -153,5 +220,10 @@ export function useFreshOverrides<T extends Versioned>(
       : merged;
   }, [list, overrides, tombstones]);
 
-  return { records, remember, forget };
+  return { records, remember, forget, pendingIds };
+}
+
+export function freshRowClassName(pendingIds: ReadonlySet<string>) {
+  return (record: { id: string }) =>
+    pendingIds.has(record.id) ? (freshRow.fresh ?? "") : "";
 }
