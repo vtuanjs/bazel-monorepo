@@ -62,6 +62,30 @@ queryClient.invalidateQueries({
 });
 ```
 
+### Replication lag after a mutation — `useFreshOverrides`
+
+Lists read from a lagging replica, so invalidating + refetching right after a mutation can return *pre-mutation* data. When the entity carries `updatedAt`, mask the lag with `useFreshOverrides` (`@/hooks`): it applies pending ops on top of the fetched list and drops each one as soon as the refetched list reflects it. Pass it a **memoized** list; wire the calls after each mutation:
+
+- `remember(record)` — for **create** (response's new entity) and **update** (response's updated entity). Inserts the row if absent, overrides the stale row by `id` if present.
+- `forget(id)` — for **delete**. Hides the row until the replica stops returning it.
+
+```ts
+const listed = useMemo(() => listQuery.data?.organizations ?? [], [listQuery.data]);
+const { records: organizations, remember, forget } = useFreshOverrides(listed);
+
+// create / update: remember the returned entity
+const res = await updateMutation.mutateAsync(input);
+if (res.organization) remember(res.organization);
+await invalidateList();
+
+// delete: tombstone the id
+await deleteMutation.mutateAsync({ id });
+forget(id);
+await invalidateList();
+```
+
+Caveats: with server-side pagination an inserted create / hidden delete only reconciles on the page that contains (or drops) the row, and the server's `total` is not adjusted.
+
 ## UI, errors, navigation, i18n
 
 - **UI is Ant Design 5**, with `@vtuanjsorg/ui` the shared design system on top: primitives (`StatusTag`, `ConfirmButton`, `ErrorResult`, `Loader`, `Search`), the `cn()` classname helper, and `baseTheme` + design tokens. Reach for these before hand-rolling. App-specific reusable pieces live in `@/components/common` (components) and `@/hooks` (hooks) — see the app's `CLAUDE.md` "Design system". Custom styling uses **SCSS modules** (`*.module.scss`) keyed off the token CSS variables; no Tailwind.

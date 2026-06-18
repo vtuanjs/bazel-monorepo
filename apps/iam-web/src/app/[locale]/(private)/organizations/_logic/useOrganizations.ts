@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 import { useCallback, useMemo, useState } from "react";
 
+import { useFreshOverrides } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -46,10 +47,17 @@ export function useOrganizations() {
     pagination: { page, limit: pageSize, skip: 0, offset: "" },
   });
 
-  const organizations: OrganizationMessage[] = useMemo(
+  const listedOrgs: OrganizationMessage[] = useMemo(
     () => listQuery.data?.organizations ?? [],
     [listQuery.data],
   );
+  // Mask read-replica lag: keep a freshly-updated org visible until the list
+  // query catches up. See useFreshOverrides.
+  const {
+    records: organizations,
+    remember: rememberOrg,
+    forget: forgetOrg,
+  } = useFreshOverrides(listedOrgs);
   const total = listQuery.data?.pagination?.total ?? 0;
 
   const invalidateList = useCallback(() => {
@@ -68,7 +76,7 @@ export function useOrganizations() {
 
   const createOrg = useCallback(
     async (values: OrgFormValues) => {
-      await createMutation.mutateAsync({
+      const res = await createMutation.mutateAsync({
         code: values.code,
         name: values.name,
         logoUrl: values.logoUrl,
@@ -79,14 +87,15 @@ export function useOrganizations() {
         adminLastName: values.adminLastName,
       });
       message.success("Organization created");
+      if (res.organization) rememberOrg(res.organization);
       await invalidateList();
     },
-    [createMutation, invalidateList, message],
+    [createMutation, invalidateList, message, rememberOrg],
   );
 
   const updateOrg = useCallback(
     async (id: string, values: Pick<OrgFormValues, "name" | "logoUrl" | "address" | "metadata">) => {
-      await updateMutation.mutateAsync({
+      const res = await updateMutation.mutateAsync({
         id,
         name: values.name,
         logoUrl: values.logoUrl,
@@ -94,18 +103,20 @@ export function useOrganizations() {
         metadata: values.metadata,
       });
       message.success("Organization updated");
+      if (res.organization) rememberOrg(res.organization);
       await invalidateList();
     },
-    [updateMutation, invalidateList, message],
+    [updateMutation, invalidateList, message, rememberOrg],
   );
 
   const deleteOrg = useCallback(
     async (id: string) => {
       await deleteMutation.mutateAsync({ id });
       message.success("Organization deleted");
+      forgetOrg(id);
       await invalidateList();
     },
-    [deleteMutation, invalidateList, message],
+    [deleteMutation, invalidateList, message, forgetOrg],
   );
 
   return {

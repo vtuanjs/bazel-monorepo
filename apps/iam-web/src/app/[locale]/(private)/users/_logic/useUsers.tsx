@@ -14,7 +14,7 @@ import type { UserMessage } from "@vtuanjsorg/api-client";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 
-import { useListPageState } from "@/hooks";
+import { useFreshOverrides, useListPageState } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
 
 import { buildUserColumns } from "../_ui/columns";
@@ -94,6 +94,15 @@ export function useUsers() {
 
   const listQuery = useQuery(UserQuery.listUsers, listInput);
 
+  // Mask read-replica lag: keep a freshly-mutated user visible until the list
+  // query catches up. See useFreshOverrides.
+  const listedUsers = useMemo(
+    () => listQuery.data?.users ?? [],
+    [listQuery.data],
+  );
+  const { records: users, remember: rememberUser } =
+    useFreshOverrides(listedUsers);
+
   const invalidateList = useCallback(() => {
     // Partial key (no input) matches every filter / pagination variant of the
     // list query so any mutation refreshes the visible table.
@@ -107,24 +116,27 @@ export function useUsers() {
   }, [queryClient, transport]);
 
   const activateMutation = useMutation(UserQuery.activateUser, {
-    onSuccess: async () => {
+    onSuccess: async (res) => {
       message.success(t("Users.ActivateSuccess"));
+      if (res.user) rememberUser(res.user);
       await invalidateList();
     },
     onError: (err) => handleError(err),
   });
 
   const blockMutation = useMutation(UserQuery.blockUser, {
-    onSuccess: async () => {
+    onSuccess: async (res) => {
       message.success(t("Users.BlockSuccess"));
+      if (res.user) rememberUser(res.user);
       await invalidateList();
     },
     onError: (err) => handleError(err),
   });
 
   const unlockMutation = useMutation(UserQuery.unlockUser, {
-    onSuccess: async () => {
+    onSuccess: async (res) => {
       message.success(t("Users.UnlockSuccess"));
+      if (res.user) rememberUser(res.user);
       await invalidateList();
     },
     onError: (err) => handleError(err),
@@ -182,7 +194,7 @@ export function useUsers() {
 
   return {
     // data
-    users: listQuery.data?.users ?? [],
+    users,
     total: listQuery.data?.pagination?.total ?? 0,
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,

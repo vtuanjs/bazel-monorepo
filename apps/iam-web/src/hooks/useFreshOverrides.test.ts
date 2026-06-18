@@ -64,4 +64,52 @@ describe("useFreshOverrides", () => {
     expect(result.current.records[1]?.enabled).toBe(true);
     expect(result.current.records).toHaveLength(2);
   });
+
+  it("inserts a created row until the list surfaces it", () => {
+    const { result, rerender } = renderHook(({ l }) => useFreshOverrides(l), {
+      initialProps: { l: [row("a", true, 100)] },
+    });
+
+    // Server returned the new row; the lagging list does not have it yet.
+    act(() => result.current.remember(row("new", true, 200)));
+    expect(result.current.records.map((r) => r.id)).toEqual(["new", "a"]);
+
+    // Refetch still misses it → keep showing the created row.
+    rerender({ l: [row("a", true, 100)] });
+    expect(result.current.records.map((r) => r.id)).toEqual(["new", "a"]);
+
+    // Replica caught up → the inserted copy is dropped (no duplicate).
+    rerender({ l: [row("new", true, 200), row("a", true, 100)] });
+    expect(result.current.records.map((r) => r.id)).toEqual(["new", "a"]);
+  });
+
+  it("hides a deleted row until the replica stops returning it", () => {
+    const { result, rerender } = renderHook(({ l }) => useFreshOverrides(l), {
+      initialProps: { l: [row("a", true, 100), row("b", true, 100)] },
+    });
+
+    act(() => result.current.forget("a"));
+    expect(result.current.records.map((r) => r.id)).toEqual(["b"]);
+
+    // Refetch still returns the deleted row → keep it hidden.
+    rerender({ l: [row("a", true, 100), row("b", true, 100)] });
+    expect(result.current.records.map((r) => r.id)).toEqual(["b"]);
+
+    // Replica caught up (row gone) → tombstone cleared.
+    rerender({ l: [row("b", true, 100)] });
+    expect(result.current.records.map((r) => r.id)).toEqual(["b"]);
+  });
+
+  it("lets a delete supersede a pending update for the same id", () => {
+    const { result, rerender } = renderHook(({ l }) => useFreshOverrides(l), {
+      initialProps: { l: [row("a", false, 100)] },
+    });
+
+    act(() => result.current.remember(row("a", true, 200)));
+    act(() => result.current.forget("a"));
+    expect(result.current.records.map((r) => r.id)).toEqual([]);
+
+    rerender({ l: [row("a", false, 100)] });
+    expect(result.current.records.map((r) => r.id)).toEqual([]);
+  });
 });
