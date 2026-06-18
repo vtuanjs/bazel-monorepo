@@ -19,6 +19,7 @@ type AuditLog struct {
 	RespondedAt time.Time
 	Duration    int64 // milliseconds
 	OrgID       string
+	UserID      *string // nil when the caller is unauthenticated
 	Source      string
 }
 
@@ -37,6 +38,7 @@ type AuditLogEvent struct {
 	RespondedAt time.Time       `json:"responded_at"`
 	Duration    int64           `json:"duration"`
 	OrgID       string          `json:"org_id"`
+	UserID      *string         `json:"user_id,omitempty"`
 	Source      string          `json:"source"`
 }
 
@@ -54,6 +56,7 @@ func (e AuditLogEvent) ToAuditLog() AuditLog {
 		RespondedAt: e.RespondedAt,
 		Duration:    e.Duration,
 		OrgID:       e.OrgID,
+		UserID:      e.UserID,
 		Source:      e.Source,
 	}
 }

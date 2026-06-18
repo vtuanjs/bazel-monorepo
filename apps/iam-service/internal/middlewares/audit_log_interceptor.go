@@ -40,6 +40,14 @@ func NewAuditLogger(publisher kafka.Publisher, source string, log logger.Logger)
 				return res, err
 			}
 
+			if cserver.UserIDFromCtx(ctx) == "" {
+				// Don't log unauthenticated calls, which are mostly Login/Refresh and would
+				// add noise without much value since they have no user/org context. This also
+				// avoids logging failed auth attempts with sensitive request data (e.g. IP
+				// address, user agent) but no user ID.
+				return res, err
+			}
+
 			respondedAt := time.Now().UTC()
 			publishAuditLog(ctx, publisher, buildAuditEvent(ctx, req, res, err, requestedAt, respondedAt, source), log)
 
@@ -68,6 +76,13 @@ func buildAuditEvent(
 		responseMsg = res.Any()
 	}
 
+	// userID is absent for unauthenticated calls (e.g. Login/Refresh); store NULL
+	// rather than an empty string so the column distinguishes "no user" cleanly.
+	var userID *string
+	if id := cserver.UserIDFromCtx(ctx); id != "" {
+		userID = &id
+	}
+
 	return logdomain.AuditLogEvent{
 		ID:          idutil.Uuidv7(),
 		TraceID:     cserver.RequestIDFromCtx(ctx),
@@ -81,6 +96,7 @@ func buildAuditEvent(
 		RespondedAt: respondedAt,
 		Duration:    respondedAt.Sub(requestedAt).Milliseconds(),
 		OrgID:       cserver.OrgIDFromCtx(ctx),
+		UserID:      userID,
 		Source:      source,
 	}
 }

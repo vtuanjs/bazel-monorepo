@@ -45,6 +45,7 @@ func (s *LogSuite) SetupTest() {
 
 func (s *LogSuite) newLog() domain.AuditLog {
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	userID := idutil.Uuidv7()
 	return domain.AuditLog{
 		ID:          idutil.Uuidv7(),
 		TraceID:     idutil.Uuidv7(),
@@ -57,6 +58,7 @@ func (s *LogSuite) newLog() domain.AuditLog {
 		RespondedAt: now.Add(10 * time.Millisecond),
 		Duration:    10,
 		OrgID:       "org-1",
+		UserID:      &userID,
 		Source:      "iam",
 	}
 }
@@ -80,14 +82,31 @@ func (s *LogSuite) TestInsertAuditLog_PersistsBatch() {
 		url     string
 		status  string
 		orgID   string
+		userID  *string
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT trace_id, url, status, org_id FROM audit_logs WHERE id = $1`, logs[0].ID,
-	).Scan(&traceID, &url, &status, &orgID))
+		`SELECT trace_id, url, status, org_id, user_id FROM audit_logs WHERE id = $1`, logs[0].ID,
+	).Scan(&traceID, &url, &status, &orgID, &userID))
 	s.Equal(logs[0].TraceID, traceID)
 	s.Equal(logs[0].URL, url)
 	s.Equal(logs[0].Status, status)
 	s.Equal(logs[0].OrgID, orgID)
+	s.Require().NotNil(userID)
+	s.Equal(*logs[0].UserID, *userID)
+}
+
+func (s *LogSuite) TestInsertAuditLog_PersistsNullUserID() {
+	l := s.newLog()
+	l.UserID = nil
+
+	err := s.cmd.InsertAuditLog(s.Ctx, []domain.AuditLog{l})
+	s.Require().NoError(err)
+
+	var userID *string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT user_id FROM audit_logs WHERE id = $1`, l.ID,
+	).Scan(&userID))
+	s.Nil(userID)
 }
 
 func (s *LogSuite) TestInsertAuditLog_EmptyBatchIsNoOp() {

@@ -20,7 +20,7 @@ func NewPostgres(db database.DB) domain.AuditLogRepository {
 // Bulk insert is exempt from the sqlc-only rule (see go-code-style.md).
 const batchInsert = `
 INSERT INTO audit_logs
-    (id, trace_id, url, header, request, response, status, err, requested_at, responded_at, duration, org_id, source)
+    (id, trace_id, url, header, request, response, status, err, requested_at, responded_at, duration, org_id, source, user_id)
 SELECT
     unnest($1::text[]),
     unnest($2::text[]),
@@ -34,7 +34,8 @@ SELECT
     unnest($10::timestamptz[]),
     unnest($11::bigint[]),
     unnest($12::text[]),
-    unnest($13::text[])
+    unnest($13::text[]),
+    unnest($14::text[])
 `
 
 func (r *logRepo) BatchInsertAuditLogs(ctx context.Context, logs []domain.AuditLog) error {
@@ -55,6 +56,7 @@ func (r *logRepo) BatchInsertAuditLogs(ctx context.Context, logs []domain.AuditL
 	durations := make([]int64, len(logs))
 	orgIDs := make([]string, len(logs))
 	sources := make([]string, len(logs))
+	userIDs := make([]*string, len(logs))
 
 	for i, l := range logs {
 		ids[i] = l.ID
@@ -70,6 +72,7 @@ func (r *logRepo) BatchInsertAuditLogs(ctx context.Context, logs []domain.AuditL
 		durations[i] = l.Duration
 		orgIDs[i] = l.OrgID
 		sources[i] = l.Source
+		userIDs[i] = l.UserID
 	}
 
 	_, err := r.db.Exec(ctx, batchInsert,
@@ -77,7 +80,7 @@ func (r *logRepo) BatchInsertAuditLogs(ctx context.Context, logs []domain.AuditL
 		headers, requests, responses,
 		statuses, errs,
 		requestedAts, respondedAts,
-		durations, orgIDs, sources,
+		durations, orgIDs, sources, userIDs,
 	)
 	return err
 }
