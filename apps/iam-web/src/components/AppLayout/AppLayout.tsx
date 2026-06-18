@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { useCommon } from "@/lib/context";
 import { Link } from "@/navigation";
 
-import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import styles from "./styles.module.scss";
 
@@ -39,19 +38,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <Layout className={styles.layout}>
-      <Header />
-      <Layout className={styles.innerLayout}>
-        <Sidebar />
-        <Content className={styles.content}>
-          {breadcrumbs.length > 0 && (
-            <Breadcrumb
-              className={styles.breadcrumb}
-              items={breadcrumbItems}
-            />
-          )}
-          {children}
-        </Content>
-      </Layout>
+      <Sidebar />
+      <Content className={styles.content}>
+        {breadcrumbs.length > 0 && (
+          <Breadcrumb
+            className={styles.breadcrumb}
+            items={breadcrumbItems}
+          />
+        )}
+        {children}
+      </Content>
     </Layout>
   );
 }

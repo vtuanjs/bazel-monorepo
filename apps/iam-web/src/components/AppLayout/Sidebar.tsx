@@ -6,16 +6,31 @@ import {
   AppstoreOutlined,
   DashboardOutlined,
   FlagOutlined,
+  GlobalOutlined,
+  LeftOutlined,
+  LogoutOutlined,
+  RightOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
-import { Layout, Menu } from "antd";
-import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { Avatar, Button, Dropdown, Layout, Menu, Typography } from "antd";
+import type { MenuProps } from "antd";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 
-import { Link, usePathname } from "@/navigation";
+import { useAuth } from "@/lib/auth";
+import { useCommon } from "@/lib/context";
+import { Link, locales, usePathname, useRouter } from "@/navigation";
+
+import styles from "./styles.module.scss";
 
 const { Sider } = Layout;
+
+const localeLabels: Record<string, string> = {
+  en: "English",
+  vi: "Tiếng Việt",
+};
 
 interface NavLeaf {
   key: string;
@@ -54,8 +69,22 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function Sidebar() {
-  const t = useTranslations("Nav");
+  const t = useTranslations();
+  const router = useRouter();
   const pathname = usePathname();
+  const currentLocale = useLocale();
+  const { logout } = useAuth();
+  const { userInfo } = useCommon();
+  const [collapsed, setCollapsed] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    router.replace("/login");
+  };
+
+  const handleLocaleChange = (locale: string) => {
+    router.replace(pathname, { locale });
+  };
 
   const selectedKey = useMemo(() => {
     for (const item of NAV_ITEMS) {
@@ -85,32 +114,87 @@ export function Sidebar() {
           return {
             key: item.key,
             icon: item.icon,
-            label: t(item.labelKey),
+            label: t(`Nav.${item.labelKey}`),
             children: item.children.map((child) => ({
               key: child.key,
               icon: child.icon,
-              label: <Link href={child.href}>{t(child.labelKey)}</Link>,
+              label: <Link href={child.href}>{t(`Nav.${child.labelKey}`)}</Link>,
             })),
           };
         }
         return {
           key: item.key,
           icon: item.icon,
-          label: <Link href={item.href}>{t(item.labelKey)}</Link>,
+          label: <Link href={item.href}>{t(`Nav.${item.labelKey}`)}</Link>,
         };
       }),
     [t],
   );
 
+  const profileMenuItems: MenuProps["items"] = [
+    {
+      key: "language",
+      icon: <GlobalOutlined />,
+      label: t("Common.Language"),
+      children: locales.map((locale) => ({
+        key: locale,
+        label: localeLabels[locale] ?? locale,
+        disabled: locale === currentLocale,
+        onClick: () => handleLocaleChange(locale),
+      })),
+    },
+    { type: "divider" },
+    {
+      key: "logout",
+      icon: <LogoutOutlined />,
+      label: t("Common.Logout"),
+      onClick: handleLogout,
+    },
+  ];
+
+  const displayName = userInfo?.name || userInfo?.email || "";
+
   return (
-    <Sider breakpoint="lg" collapsedWidth="0" width={240} theme="light" style={{ overflowY: "auto" }}>
-      <Menu
-        mode="inline"
-        theme="light"
-        selectedKeys={[selectedKey]}
-        defaultOpenKeys={defaultOpenKeys}
-        items={items}
-      />
+    <Sider
+      collapsible
+      collapsed={collapsed}
+      onCollapse={setCollapsed}
+      width={240}
+      theme="light"
+      trigger={null}
+      className={styles.sider}
+    >
+      <div className={styles.logo}>
+        {!collapsed && (
+          <Typography.Title level={5} className={styles.logoTitle}>
+            {t("App.name")}
+          </Typography.Title>
+        )}
+        <Button
+          type="text"
+          size="small"
+          className={styles.collapseBtn}
+          icon={collapsed ? <RightOutlined /> : <LeftOutlined />}
+          onClick={() => setCollapsed(!collapsed)}
+        />
+      </div>
+
+      <div className={styles.menuWrapper}>
+        <Menu
+          mode="inline"
+          theme="light"
+          selectedKeys={[selectedKey]}
+          defaultOpenKeys={defaultOpenKeys}
+          items={items}
+        />
+      </div>
+
+      <Dropdown menu={{ items: profileMenuItems }} trigger={["click"]} placement="topRight">
+        <div className={styles.profile}>
+          <Avatar size="small" icon={<UserOutlined />} />
+          {!collapsed && displayName ? <span className={styles.profileName}>{displayName}</span> : null}
+        </div>
+      </Dropdown>
     </Sider>
   );
 }
