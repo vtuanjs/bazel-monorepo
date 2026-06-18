@@ -14,6 +14,7 @@
   },
   "Common": {
     "Login": "Đăng nhập",
+    "Language": "Ngôn ngữ",
     "Logout": "Đăng xuất",
     "Email": "Email",
     "Username": "Tên đăng nhập",
@@ -160,7 +161,9 @@
     "TotalOrgs": "Tổ chức",
     "CreatedAt": "Ngày tạo",
     "UpdatedAt": "Ngày cập nhật",
-    "OrgsUsingKey": "Tổ chức sử dụng cấu hình này"
+    "OrgsUsingKey": "Tổ chức sử dụng cấu hình này",
+    "EditValue": "Chỉnh sửa giá trị cấu hình",
+    "UpdateSuccess": "Cập nhật giá trị cấu hình thành công."
   },
   "Organizations": {
     "Title": "Tổ chức",

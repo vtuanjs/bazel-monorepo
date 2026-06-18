@@ -41,6 +41,7 @@ export default function ConfigDetailPage({ params }: ConfigDetailPageProps) {
     orgConfigsPageSize,
     onOrgConfigsPaginationChange,
     isOrgConfigsLoading,
+    saveEdit,
   } = useConfigDetail(id);
 
   usePageMeta("configs", [
@@ -67,8 +68,16 @@ export default function ConfigDetailPage({ params }: ConfigDetailPageProps) {
       title: t("OrgConfigs.Value"),
       dataIndex: "value",
       key: "value",
-      render: (value: string) => (
-        <Typography.Text>{value || "-"}</Typography.Text>
+      width: 200,
+      render: (value: string, record: OrgConfigMessage) => (
+        <Typography.Text
+          editable={{
+            onChange: (newValue) => saveEdit(record.orgId, newValue),
+          }}
+          data-testid={`edit-org-config-${record.orgId}`}
+        >
+          {value || "-"}
+        </Typography.Text>
       ),
     },
     {

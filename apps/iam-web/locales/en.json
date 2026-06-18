@@ -14,6 +14,7 @@
   },
   "Common": {
     "Login": "Login",
+    "Language": "Language",
     "Logout": "Logout",
     "Email": "Email",
     "Username": "Username",
@@ -160,7 +161,9 @@
     "TotalOrgs": "Organizations",
     "CreatedAt": "Created at",
     "UpdatedAt": "Updated at",
-    "OrgsUsingKey": "Organizations using this config"
+    "OrgsUsingKey": "Organizations using this config",
+    "EditValue": "Edit config value",
+    "UpdateSuccess": "Config value updated successfully."
   },
   "Organizations": {
     "Title": "Organizations",
