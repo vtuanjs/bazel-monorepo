@@ -1,16 +1,16 @@
-import type { Interceptor } from "@connectrpc/connect";
+import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
 
-import { getToken } from "./auth";
+import { clearToken, getToken } from "./auth";
 
-/**
- * authInterceptor attaches the stored bearer token to every outgoing request
- * when running in the browser. Server-side renders have no token store, so it
- * is a no-op there.
- *
- * See https://connectrpc.com/docs/web/interceptors/ — an interceptor is
- * `(next) => (req) => Promise<res>`; mutate `req.header` before calling
- * `next(req)`.
- */
+let redirecting = false;
+
+function forceLogout() {
+  if (typeof window === "undefined" || redirecting) return;
+  redirecting = true;
+  clearToken();
+  window.location.href = "/login?reason=session-expired";
+}
+
 export const authInterceptor: Interceptor = (next) => async (req) => {
   if (typeof window !== "undefined") {
     const token = getToken();
@@ -21,7 +21,14 @@ export const authInterceptor: Interceptor = (next) => async (req) => {
       );
     }
   }
-  return next(req);
+  try {
+    return await next(req);
+  } catch (err) {
+    if (err instanceof ConnectError && err.code === Code.Unauthenticated) {
+      forceLogout();
+    }
+    throw err;
+  }
 };
 
 /**

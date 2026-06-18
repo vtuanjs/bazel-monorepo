@@ -6,12 +6,11 @@ import { useMutation } from "@connectrpc/connect-query";
 import { App, Button, Form, Input, Space, Spin, Typography } from "antd";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback } from "react";
+import { Suspense, useCallback, useEffect, useRef } from "react";
 
 import { connectMessage } from "@/lib/connect-error";
 import { Link, useRouter } from "@/navigation";
 
-// Reads query params (authUrl/callbackUrl) at request time — opt out of static prerender.
 export const dynamic = "force-dynamic";
 
 const { Title, Text } = Typography;
@@ -37,9 +36,17 @@ function LoginForm() {
   const [form] = Form.useForm<LoginValues>();
   const searchParams = useSearchParams();
 
-  // Preserve any SSO hand-off params so the token-exchange step can honor them.
   const authUrl = searchParams.get("authUrl") ?? "";
   const callbackUrl = searchParams.get("callbackUrl") ?? "";
+  const reason = searchParams.get("reason");
+
+  const shownExpired = useRef(false);
+  useEffect(() => {
+    if (reason === "session-expired" && !shownExpired.current) {
+      shownExpired.current = true;
+      message.warning(t("Auth.SessionExpired"));
+    }
+  }, [reason, message, t]);
 
   const loginMutation = useMutation(AuthQuery.login, {
     onSuccess: (res) => {

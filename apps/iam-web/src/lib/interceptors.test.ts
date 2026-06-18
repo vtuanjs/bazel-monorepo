@@ -1,6 +1,8 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import type { UnaryRequest, UnaryResponse } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TOKEN_KEY } from "./auth";
 import { setToken } from "./auth";
 import { authInterceptor, loggingInterceptor } from "./interceptors";
 
@@ -52,6 +54,25 @@ describe("authInterceptor", () => {
 
     expect(req.header.has("Authorization")).toBe(false);
     expect(next).toHaveBeenCalledWith(req);
+  });
+
+  it("clears token and redirects on Unauthenticated error", async () => {
+    setToken("expired-token");
+    const req = makeRequest();
+    const err = new ConnectError("token expired", Code.Unauthenticated);
+
+    Object.defineProperty(window, "location", {
+      value: { href: "" },
+      writable: true,
+      configurable: true,
+    });
+
+    await expect(
+      authInterceptor(vi.fn(async () => { throw err; }))(req),
+    ).rejects.toBe(err);
+
+    expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(window.location.href).toBe("/login?reason=session-expired");
   });
 });
 
