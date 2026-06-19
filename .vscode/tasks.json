@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Run the scenario whose TITLE you've selected in the editor.
+      // Select the text after "Scenario:" (the title), then run this task.
+      // Includes @wip so data-dependent flows are runnable on demand.
+      "label": "CodeceptJS: run selected scenario",
+      "type": "shell",
+      "command": "npm run clean && npx codeceptjs run --features --steps --grep \"${selectedText}\"",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      // Mark as the workspace's default "test" task so a global key bound to
+      // `workbench.action.tasks.test` runs THIS task only when this project is open.
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      // Run every scenario in the currently open .feature file.
+      "label": "CodeceptJS: run current feature file",
+      "type": "shell",
+      "command": "npm run clean && npx codeceptjs run --features --steps \"${file}\"",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}

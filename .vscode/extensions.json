@@ -1,0 +1,9 @@
+{
+  // Extensions VSCode will recommend when this repo is opened (Extensions view →
+  // "Recommended"). These back the settings in settings.json.
+  "recommendations": [
+    // Gherkin autocomplete, go-to-step, "find unused steps", .feature formatting.
+    // Required for the cucumberautocomplete.* settings in settings.json to do anything.
+    "alexkrechik.cucumberautocomplete"
+  ]
+}
