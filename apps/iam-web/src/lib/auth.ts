@@ -8,12 +8,23 @@ import { useCallback, useEffect, useState } from "react";
 // round-trip. The access token lives in memory only (see below).
 export const SESSION_EXPIRES_KEY = "iam_session_expires";
 export const USER_INFO_KEY = "iam_user_info";
+export const ACCESS_TOKEN_KEY = "iam_access_token";
+export const ACCESS_TOKEN_EXPIRES_KEY = "iam_access_token_expires";
 
 const REFRESH_BUFFER_MS = 30_000;
 
 const isBrowser = (): boolean => typeof window !== "undefined";
 
-// ---- Access token (in-memory only) ----
+// ---- Access-token persistence (opt-in) ----
+//
+// By default the access token lives in memory only (see below). When
+// NEXT_PUBLIC_PERSIST_ACCESS_TOKEN === "true" we additionally mirror it to
+// localStorage so it survives a hard reload — handy for local dev/debugging.
+// Read at call time (not module load) so tests can toggle it with vi.stubEnv.
+const persistAccessToken = (): boolean =>
+  process.env.NEXT_PUBLIC_PERSIST_ACCESS_TOKEN === "true";
+
+// ---- Access token (in-memory only, unless persistence is enabled) ----
 //
 // Keeping the access token out of localStorage shrinks the XSS blast radius: a
 // script injected into the page can't read it from storage. The cost is that a
@@ -29,12 +40,33 @@ export function getToken(): string | null {
 
 export function setToken(token: string): void {
   accessToken = token;
+  if (persistAccessToken() && isBrowser()) {
+    window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
+  }
+}
+
+/**
+ * hydrateAccessToken restores the access token from localStorage into memory.
+ * It is a no-op unless NEXT_PUBLIC_PERSIST_ACCESS_TOKEN is enabled. Called once
+ * on module load so that after a page reload the token (and its expiry) is back
+ * in memory before the first RPC, instead of relying on a refresh round-trip.
+ */
+export function hydrateAccessToken(): void {
+  if (!persistAccessToken() || !isBrowser()) return;
+  const storedToken = window.localStorage.getItem(ACCESS_TOKEN_KEY);
+  if (!storedToken) return;
+  accessToken = storedToken;
+  const storedExpires = window.localStorage.getItem(ACCESS_TOKEN_EXPIRES_KEY);
+  accessTokenExpiresMs = storedExpires ? Number(storedExpires) : null;
 }
 
 // ---- Token expiry (Unix ms from the server response) ----
 
 export function setTokenExpires(expiresMs: bigint): void {
   accessTokenExpiresMs = Number(expiresMs);
+  if (persistAccessToken() && isBrowser()) {
+    window.localStorage.setItem(ACCESS_TOKEN_EXPIRES_KEY, expiresMs.toString());
+  }
 }
 
 // ---- Session flag (mirrors the refresh cookie's expiry) ----
@@ -65,7 +97,13 @@ export function clearToken(): void {
   if (!isBrowser()) return;
   window.localStorage.removeItem(SESSION_EXPIRES_KEY);
   window.localStorage.removeItem(USER_INFO_KEY);
+  window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+  window.localStorage.removeItem(ACCESS_TOKEN_EXPIRES_KEY);
 }
+
+// On a page reload this module is re-evaluated with empty in-memory state, so
+// pull the persisted token (if any) back into memory before anything reads it.
+hydrateAccessToken();
 
 /**
  * isAuthenticated reports whether the session is still alive. The in-memory

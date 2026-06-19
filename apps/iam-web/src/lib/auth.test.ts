@@ -1,10 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ACCESS_TOKEN_EXPIRES_KEY,
+  ACCESS_TOKEN_KEY,
   clearToken,
   getToken,
   hasValidSession,
+  hydrateAccessToken,
   isAuthenticated,
   isTokenExpiringSoon,
   SESSION_EXPIRES_KEY,
@@ -25,8 +28,8 @@ describe("auth token storage", () => {
     expect(getToken()).toBeNull();
     setToken("abc123");
     expect(getToken()).toBe("abc123");
-    // The access token is never persisted to localStorage.
-    expect(window.localStorage.getItem("iam_token")).toBeNull();
+    // With persistence off (default), the token is never written to storage.
+    expect(window.localStorage.getItem(ACCESS_TOKEN_KEY)).toBeNull();
   });
 
   it("stores the session expiry flag in localStorage", () => {
@@ -42,6 +45,57 @@ describe("auth token storage", () => {
     expect(getToken()).toBeNull();
     expect(window.localStorage.getItem(SESSION_EXPIRES_KEY)).toBeNull();
     expect(window.localStorage.getItem(USER_INFO_KEY)).toBeNull();
+  });
+});
+
+// When NEXT_PUBLIC_PERSIST_ACCESS_TOKEN is enabled the token is also mirrored
+// to localStorage and restored into memory on reload via hydrateAccessToken().
+describe("access-token persistence (NEXT_PUBLIC_PERSIST_ACCESS_TOKEN)", () => {
+  beforeEach(() => {
+    clearToken();
+    vi.stubEnv("NEXT_PUBLIC_PERSIST_ACCESS_TOKEN", "true");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    clearToken();
+  });
+
+  it("mirrors the token and expiry to localStorage when enabled", () => {
+    setToken("abc123");
+    setTokenExpires(BigInt(1_700_000_000_000));
+    expect(window.localStorage.getItem(ACCESS_TOKEN_KEY)).toBe("abc123");
+    expect(window.localStorage.getItem(ACCESS_TOKEN_EXPIRES_KEY)).toBe(
+      "1700000000000",
+    );
+  });
+
+  it("restores the token from localStorage into memory on hydrate (reload)", () => {
+    const expiry = Date.now() + 3600_000;
+    window.localStorage.setItem(ACCESS_TOKEN_KEY, "persisted-token");
+    window.localStorage.setItem(ACCESS_TOKEN_EXPIRES_KEY, String(expiry));
+
+    // Simulate a reload: memory is empty until we hydrate.
+    expect(getToken()).toBeNull();
+    hydrateAccessToken();
+
+    expect(getToken()).toBe("persisted-token");
+    expect(isTokenExpiringSoon()).toBe(false);
+    expect(isAuthenticated()).toBe(true);
+  });
+
+  it("clearToken removes the persisted token and expiry", () => {
+    setToken("abc123");
+    setTokenExpires(BigInt(Date.now() + 3600_000));
+    clearToken();
+    expect(window.localStorage.getItem(ACCESS_TOKEN_KEY)).toBeNull();
+    expect(window.localStorage.getItem(ACCESS_TOKEN_EXPIRES_KEY)).toBeNull();
+  });
+
+  it("does not hydrate when persistence is disabled", () => {
+    window.localStorage.setItem(ACCESS_TOKEN_KEY, "persisted-token");
+    vi.stubEnv("NEXT_PUBLIC_PERSIST_ACCESS_TOKEN", "false");
+    hydrateAccessToken();
+    expect(getToken()).toBeNull();
   });
 });
 

@@ -24,6 +24,7 @@ COPY libs/ts ./libs/ts
 # Bake placeholder values so entrypoint.sh can substitute real values at container startup.
 # These override any .env file (which is excluded from the build context via .dockerignore).
 ENV NEXT_PUBLIC_API_URL=__NEXT_PUBLIC_API_URL__
+ENV NEXT_PUBLIC_PERSIST_ACCESS_TOKEN=__NEXT_PUBLIC_PERSIST_ACCESS_TOKEN__
 RUN cd apps/iam-web && pnpm build
 
 # ---- runner ----
