@@ -2,5 +2,52 @@
     "gopls": {
       "buildFlags": ["-tags=integration"]
     },
-    "go.testTags": "integration"
+    "go.testTags": "integration",
+    // ── Cucumber (Gherkin) Full Support — alexkrechik.cucumberautocomplete ──
+    // Where the extension looks for I.* / Given/When/Then step implementations.
+    "cucumberautocomplete.steps": [
+        "e2e/*/step_definitions/*.ts",
+        "e2e/*/steps_file.ts"
+    ],
+    // Index the .feature files so "go to / find unused steps" works.
+    "cucumberautocomplete.syncfeatures": "e2e/*/features/*.feature",
+
+    // Only offer Given after Given, When after When, etc. — cleaner completion.
+    "cucumberautocomplete.strictGherkinCompletion": true,
+    // Expand step parameters into editable snippet tab-stops on completion.
+    "cucumberautocomplete.smartSnippets": true,
+    // Treat {string}/{int}/(.*) etc. as fill-in placeholders, not literal text.
+    "cucumberautocomplete.stepsInvariants": true,
+    // Auto-format Gherkin as you type (indentation, table alignment).
+    "cucumberautocomplete.onTypeFormat": true,
+
+    // ── Editor behaviour for .feature files ──
+    "[feature]": {
+        "editor.formatOnSave": true,
+        "editor.tabSize": 2,
+        "editor.quickSuggestions": {
+            "comments": false,
+            "strings": true,
+            "other": true
+        }
+    },
+
+    // Gherkin formatting indentation used by the extension's formatter.
+    "cucumberautocomplete.formatConfOverride": {
+        "Feature": 0,
+        "Background": 1,
+        "Scenario": 1,
+        "Scenario Outline": 1,
+        "Examples": 2,
+        "Given": 2,
+        "When": 2,
+        "Then": 2,
+        "And": 2,
+        "But": 2,
+        "\\*": 2,
+        "\\|": 3,
+        "\"\"\"": 3,
+        "#": 2,
+        "@": 1
+    }
 }

@@ -3,6 +3,14 @@
     "playwright": {
       "command": "npx",
       "args": ["-y", "@playwright/mcp@latest"]
+    },
+    "codeceptjs": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "codeceptjs-mcp"
+      ],
+      "env": {}
     }
   }
 }

@@ -15,6 +15,13 @@
           "to": ""
         }
       ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "codeceptjs",
+      "args": ["run", "--grep", "@debug", "--debug"],
+      "program": "${workspaceFolder}/node_modules/codeceptjs/bin/codecept.js"
     }
   ]
 }

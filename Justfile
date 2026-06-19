@@ -95,6 +95,34 @@ e2e-ui:
 e2e-report:
     cd apps/iam-web && pnpm exec playwright show-report browser-tests/.report/html
 
+# ─── CodeceptJS e2e tests (e2e/iam) ───
+
+# Run CodeceptJS tests headless, skipping @wip and @login tags
+# Usage: just iam-e2e | just iam-e2e:all | just iam-e2e:login | just iam-e2e:headed | just iam-e2e:parallel
+iam-e2e:
+    cd e2e/iam && npm test
+
+iam-e2e-all:
+    cd e2e/iam && npm run test:all
+
+iam-e2e-login:
+    cd e2e/iam && npm run test:login
+
+iam-e2e-headed:
+    cd e2e/iam && npm run test:headed
+
+iam-e2e-parallel:
+    cd e2e/iam && npm run test:parallel
+
+iam-e2e-parallel-headed:
+    cd e2e/iam && npm run test:parallel:headed
+
+iam-e2e-report:
+    cd e2e/iam && npm run report:open
+
+iam-e2e-steps:
+    cd e2e/iam && npm run gherkin:steps
+
 # Run integration tests against a real DB (requires: just deps)
 # Usage: just integration-test iam-service
 # Usage: just integration-test iam-service user   ← run one module
