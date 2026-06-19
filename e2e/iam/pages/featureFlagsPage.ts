@@ -11,4 +11,10 @@ export default {
   seePage() {
     I.seeElement('[data-testid="feature-flags-page"]');
   },
+
+  // A table data row only renders once ListFeatureFlags returns data; an
+  // auth/RPC failure renders a full-page error instead. Verifies data loaded.
+  seeDataLoaded() {
+    I.waitForElement('.ant-table-row', 15);
+  },
 };

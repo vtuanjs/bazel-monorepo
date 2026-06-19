@@ -30,4 +30,52 @@ export default {
       10,
     );
   },
+
+  // apiSignIn establishes an authenticated session WITHOUT driving the form:
+  // it calls AuthService/DirectLogin directly, which sets the HttpOnly
+  // `iam_refresh_token` cookie and returns the refresh expiry. We mirror that
+  // expiry into localStorage exactly as the login page does (login/page.tsx),
+  // so the route guard sees a live session and the authInterceptor silently
+  // mints an access token from the cookie on the first RPC.
+  //
+  // The in-memory access token is intentionally NOT set — it's re-minted on
+  // demand, so there's nothing to inject. We land on /en/login first so the
+  // fetch runs in the app's origin (matching the API's CORS allowlist) and
+  // localStorage is scoped to the app.
+  async apiSignIn(username: string, password: string) {
+    this.open();
+    const apiUrl = process.env.API_URL ?? 'http://localhost:8083';
+    await I.executeScript(
+      async ({ apiUrl, username, password }) => {
+        const res = await fetch(`${apiUrl}/iam.v1.AuthService/DirectLogin`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include', // lets the HttpOnly refresh cookie land
+          body: JSON.stringify({ username, password }),
+        });
+        if (!res.ok) {
+          throw new Error(`DirectLogin ${res.status}: ${await res.text()}`);
+        }
+        const data = await res.json();
+        localStorage.setItem('iam_session_expires', String(data.refreshTokenExpired));
+        localStorage.setItem(
+          'iam_user_info',
+          JSON.stringify({
+            id: data.id,
+            name: data.name,
+            email: data.email,
+            role: data.role,
+            changePassRequired: data.changePassRequired ?? false,
+          }),
+        );
+      },
+      { apiUrl, username, password },
+    );
+    // Same guard the form flow waits on — the auth plugin's `fetch` needs this.
+    I.waitForFunction(
+      () => localStorage.getItem('iam_session_expires') !== null,
+      [],
+      10,
+    );
+  },
 };

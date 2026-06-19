@@ -15,4 +15,10 @@ export default {
   seeCreateButton() {
     I.seeElement('[data-testid="organizations-create-button"]');
   },
+
+  // A table data row only renders once ListOrganizations returns data; an
+  // auth/RPC failure leaves an empty/error table. Verifies data actually loaded.
+  seeDataLoaded() {
+    I.waitForElement('.ant-table-row', 15);
+  },
 };
