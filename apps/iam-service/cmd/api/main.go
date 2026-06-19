@@ -155,7 +155,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	// AuthService
-	path, svc := iamv1connect.NewAuthServiceHandler(authtransport.NewHandler(authCmd), opts...)
+	path, svc := iamv1connect.NewAuthServiceHandler(authtransport.NewHandler(authCmd, cfg.Server.RefreshCookieSameSite), opts...)
 	mux.Handle(path, svc)
 
 	// UserService
@@ -187,7 +187,7 @@ func main() {
 		middleware.RequestID,
 		middleware.NewErrorHandler(log),
 		middleware.SecureHeaders,
-		middleware.CORS("*"),
+		middleware.CORS(cfg.Server.AllowedOrigins...),
 	)
 
 	srv := &http.Server{

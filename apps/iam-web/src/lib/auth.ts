@@ -2,94 +2,94 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-export const TOKEN_KEY = "iam_token";
-export const REFRESH_KEY = "iam_refresh_token";
-export const TOKEN_EXPIRES_KEY = "iam_token_expires";
-export const REFRESH_EXPIRES_KEY = "iam_refresh_token_expires";
+// The refresh token lives in an HttpOnly cookie set by the server — it is never
+// readable from JS. We keep only its expiry timestamp here (non-sensitive) so
+// the route guard can tell whether a session is still alive without a network
+// round-trip. The access token lives in memory only (see below).
+export const SESSION_EXPIRES_KEY = "iam_session_expires";
 export const USER_INFO_KEY = "iam_user_info";
 
 const REFRESH_BUFFER_MS = 30_000;
 
 const isBrowser = (): boolean => typeof window !== "undefined";
 
-// ---- Access token ----
+// ---- Access token (in-memory only) ----
+//
+// Keeping the access token out of localStorage shrinks the XSS blast radius: a
+// script injected into the page can't read it from storage. The cost is that a
+// hard reload loses it — but the HttpOnly refresh cookie survives, so the
+// authInterceptor silently mints a fresh access token on the first RPC.
+
+let accessToken: string | null = null;
+let accessTokenExpiresMs: number | null = null;
 
 export function getToken(): string | null {
-  if (!isBrowser()) return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+  return accessToken;
 }
 
 export function setToken(token: string): void {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(TOKEN_KEY, token);
+  accessToken = token;
 }
 
 // ---- Token expiry (Unix ms from the server response) ----
 
 export function setTokenExpires(expiresMs: bigint): void {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(TOKEN_EXPIRES_KEY, expiresMs.toString());
+  accessTokenExpiresMs = Number(expiresMs);
 }
 
-// ---- Refresh token ----
+// ---- Session flag (mirrors the refresh cookie's expiry) ----
 
-export function getRefreshToken(): string | null {
-  if (!isBrowser()) return null;
-  return window.localStorage.getItem(REFRESH_KEY);
+export function setSessionExpires(expiresMs: bigint): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(SESSION_EXPIRES_KEY, expiresMs.toString());
 }
 
-export function setRefreshToken(token: string): void {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(REFRESH_KEY, token);
-}
-
-export function setRefreshTokenExpires(expiresMs: bigint): void {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(REFRESH_EXPIRES_KEY, expiresMs.toString());
+/**
+ * hasValidSession reports whether the refresh cookie is (most likely) still
+ * alive, based on the expiry the server last told us. JS can't read the
+ * HttpOnly cookie itself, so this timestamp is our proxy. The server remains
+ * the source of truth — a refresh still fails cleanly if the cookie is gone.
+ */
+export function hasValidSession(): boolean {
+  if (!isBrowser()) return false;
+  const raw = window.localStorage.getItem(SESSION_EXPIRES_KEY);
+  if (!raw) return false;
+  return Number(raw) > Date.now();
 }
 
 // ---- Clear ----
 
 export function clearToken(): void {
+  accessToken = null;
+  accessTokenExpiresMs = null;
   if (!isBrowser()) return;
-  window.localStorage.removeItem(TOKEN_KEY);
-  window.localStorage.removeItem(REFRESH_KEY);
-  window.localStorage.removeItem(TOKEN_EXPIRES_KEY);
-  window.localStorage.removeItem(REFRESH_EXPIRES_KEY);
+  window.localStorage.removeItem(SESSION_EXPIRES_KEY);
   window.localStorage.removeItem(USER_INFO_KEY);
 }
 
-// An absent expiry is treated as "valid" so legacy sessions (stored before the
-// expiry was persisted) keep working until their tokens are actually rejected.
-function isUnexpired(rawMs: string | null): boolean {
-  if (!rawMs) return true;
-  return Number(rawMs) > Date.now();
-}
-
 /**
- * isAuthenticated reports whether the session is still alive. The access token
- * is short-lived (minutes), so we also accept a still-valid refresh token: the
- * authInterceptor will silently mint a fresh access token on the next RPC.
- * Checking only the access token here would bounce the user to /login every
- * time they idle past the access TTL, despite a valid 7-day refresh token.
+ * isAuthenticated reports whether the session is still alive. The in-memory
+ * access token is short-lived (minutes) and gone after a reload, so we also
+ * accept a still-valid session flag: the authInterceptor will silently mint a
+ * fresh access token from the refresh cookie on the next RPC. Checking only the
+ * access token here would bounce the user to /login on every reload despite a
+ * valid 7-day refresh cookie.
  */
 export function isAuthenticated(): boolean {
   if (!isBrowser()) return false;
-  if (getToken() && isUnexpired(window.localStorage.getItem(TOKEN_EXPIRES_KEY))) {
+  if (
+    accessToken &&
+    (accessTokenExpiresMs === null || accessTokenExpiresMs > Date.now())
+  ) {
     return true;
   }
-  return (
-    !!getRefreshToken() &&
-    isUnexpired(window.localStorage.getItem(REFRESH_EXPIRES_KEY))
-  );
+  return hasValidSession();
 }
 
 export function isTokenExpiringSoon(): boolean {
-  if (!isBrowser()) return false;
-  if (!getToken()) return false;
-  const raw = window.localStorage.getItem(TOKEN_EXPIRES_KEY);
-  if (!raw) return false;
-  return Number(raw) - Date.now() < REFRESH_BUFFER_MS;
+  if (accessToken === null) return false;
+  if (accessTokenExpiresMs === null) return false;
+  return accessTokenExpiresMs - Date.now() < REFRESH_BUFFER_MS;
 }
 
 export interface UseAuth {

@@ -103,6 +103,7 @@ The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) 
 | Variable | Default | Notes |
 |---|---|---|
 | `SERVER_PORT` | `8083` | |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3008,http://localhost:3000` | CSV of web origins; credentialed (refresh-cookie) CORS forbids `*` |
 | `DATABASE_URL` | — | pgx connection string |
 | `JWT_SECRET` | — | HMAC signing key |
 | `JWT_ACCESS_TTL` | `15m` | |

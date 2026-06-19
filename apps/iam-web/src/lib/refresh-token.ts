@@ -6,11 +6,10 @@ import { AuthService } from "@vtuanjsorg/api-client";
 
 import {
   clearToken,
-  getRefreshToken,
   getToken,
+  hasValidSession,
   isTokenExpiringSoon,
-  setRefreshToken,
-  setRefreshTokenExpires,
+  setSessionExpires,
   setToken,
   setTokenExpires,
 } from "./auth";
@@ -25,13 +24,18 @@ let refreshPromise: Promise<string | null> | null = null;
  * dead (no refresh token, or a genuine auth rejection — both clear storage).
  * Transient failures rethrow so the caller can retry without losing the session.
  *
+ * The refresh token itself lives in an HttpOnly cookie, so it's never read or
+ * sent by JS — the browser attaches it automatically (the transport uses
+ * `credentials: "include"`). The rotated refresh token comes back as a
+ * Set-Cookie; we only persist the new access token and the session expiry.
+ *
  * Concurrency is guarded at two levels:
  *  - In-tab: a module-level `refreshPromise` dedups parallel calls in this tab.
  *  - Cross-tab: a Web Lock serializes refreshes across tabs. Refresh tokens are
- *    single-use (the server rotates them), so two tabs refreshing with the same
- *    token would make the second fail and log everyone out. The lock makes tabs
- *    take turns; whichever runs second re-checks and finds the token already
- *    fresh in (shared) localStorage, so it skips the network call entirely.
+ *    single-use (the server rotates them), so two tabs refreshing concurrently
+ *    with the same cookie would make the second fail and log everyone out. The
+ *    lock makes tabs take turns; since the cookie is shared and rotated on each
+ *    success, whichever runs second uses the freshly-rotated cookie value.
  */
 export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
@@ -58,32 +62,32 @@ function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 async function performRefresh(): Promise<string | null> {
-  // Re-check under the lock: another tab may have just refreshed and written a
-  // fresh token to shared localStorage, in which case we skip the network call.
+  // Re-check under the lock: this tab may have just refreshed its in-memory
+  // access token, in which case we skip the network call.
   const current = getToken();
   if (current && !isTokenExpiringSoon()) return current;
 
-  const refresh = getRefreshToken();
-  if (!refresh) return null;
+  // No live session (refresh cookie expired/absent) — nothing to refresh.
+  if (!hasValidSession()) return null;
 
   try {
     const transport = createConnectTransport({
       baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8083",
+      // Send the HttpOnly refresh cookie cross-origin and accept the rotated one.
+      fetch: (input, init) => fetch(input, { ...init, credentials: "include" }),
     });
     const client = createClient(AuthService, transport);
-    const res = await client.generateToken({ refreshToken: refresh });
+    // The refresh token rides along in the cookie; the body carries nothing.
+    const res = await client.generateToken({});
     setToken(res.accessToken);
     setTokenExpires(res.accessTokenExpiresAt);
-    if (res.refreshToken) {
-      setRefreshToken(res.refreshToken);
-      setRefreshTokenExpires(res.refreshTokenExpiresAt);
-    }
+    setSessionExpires(res.refreshTokenExpiresAt);
     return res.accessToken;
   } catch (err) {
-    // Only a genuine auth rejection (refresh token invalid/expired/revoked)
+    // Only a genuine auth rejection (refresh cookie invalid/expired/revoked)
     // means the session is dead — clear it and signal logout. Transient
     // failures (network, timeout, 5xx) must NOT destroy the session; rethrow
-    // so the caller surfaces the error and the tokens survive for a retry.
+    // so the caller surfaces the error and the session survives for a retry.
     if (err instanceof ConnectError && err.code === Code.Unauthenticated) {
       clearToken();
       return null;

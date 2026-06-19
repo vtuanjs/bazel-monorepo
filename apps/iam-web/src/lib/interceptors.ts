@@ -1,6 +1,11 @@
 import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
 
-import { clearToken, getToken, isTokenExpiringSoon } from "./auth";
+import {
+  clearToken,
+  getToken,
+  hasValidSession,
+  isTokenExpiringSoon,
+} from "./auth";
 import { broadcastLogout } from "./auth-channel";
 import { refreshAccessToken } from "./refresh-token";
 
@@ -20,7 +25,11 @@ function forceLogout() {
 
 export const authInterceptor: Interceptor = (next) => async (req) => {
   if (typeof window !== "undefined") {
-    if (isTokenExpiringSoon()) {
+    // Mint or rotate the access token when it's missing (e.g. after a reload,
+    // since it lives only in memory) or about to expire — but only while we
+    // still have a live session (the refresh cookie). Calls made before login
+    // (no session) fall through unauthenticated, as the backend expects.
+    if (hasValidSession() && (!getToken() || isTokenExpiringSoon())) {
       // refreshAccessToken returns null only on a genuine auth rejection (dead
       // session → log out). A transient failure rethrows: surface it without
       // destroying the session so the next attempt can recover.

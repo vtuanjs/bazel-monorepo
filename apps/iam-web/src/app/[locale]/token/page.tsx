@@ -8,12 +8,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 
-import {
-  setRefreshToken,
-  setRefreshTokenExpires,
-  setToken,
-  setTokenExpires,
-} from "@/lib/auth";
+import { setSessionExpires, setToken, setTokenExpires } from "@/lib/auth";
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { useRouter } from "@/navigation";
@@ -53,10 +48,8 @@ function TokenExchange() {
     onSuccess: (res) => {
       setToken(res.token);
       setTokenExpires(res.expired);
-      if (res.refreshToken) {
-        setRefreshToken(res.refreshToken);
-        setRefreshTokenExpires(res.refreshTokenExpired);
-      }
+      // The refresh token arrives as an HttpOnly cookie; track only its expiry.
+      setSessionExpires(res.refreshTokenExpired);
       setUserInfo(
         create(UserMessageSchema, {
           id: res.id,

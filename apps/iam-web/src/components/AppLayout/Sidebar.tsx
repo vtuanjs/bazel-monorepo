@@ -14,6 +14,8 @@ import {
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
+import { AuthQuery } from "@vtuanjsorg/api-client";
+import { useMutation } from "@connectrpc/connect-query";
 import { Avatar, Button, Dropdown, Layout, Menu, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { useLocale, useTranslations } from "next-intl";
@@ -77,9 +79,16 @@ export function Sidebar() {
   const { userInfo } = useCommon();
   const [collapsed, setCollapsed] = useState(false);
 
+  // Logout is best-effort on the server: it clears the HttpOnly refresh cookie
+  // and revokes the token. We clear local state and redirect regardless, so a
+  // network failure never traps the user in the app.
+  const logoutMutation = useMutation(AuthQuery.logout);
+
   const handleLogout = () => {
-    logout();
-    router.replace("/login");
+    logoutMutation.mutate({}, { onSettled: () => {
+      logout();
+      router.replace("/login");
+    } });
   };
 
   const handleLocaleChange = (locale: string) => {

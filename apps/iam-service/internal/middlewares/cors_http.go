@@ -24,6 +24,11 @@ func CORS(allowedOrigins ...string) func(http.Handler) http.Handler {
 				} else if _, ok := allowed[origin]; ok {
 					w.Header().Set("Access-Control-Allow-Origin", origin)
 					w.Header().Add("Vary", "Origin")
+					// Credentialed requests (the refresh-token cookie rides along
+					// on login/refresh/logout) require an explicit allow header and
+					// a specific origin — the wildcard "*" is rejected by browsers
+					// when credentials are included, so it's only safe here.
+					w.Header().Set("Access-Control-Allow-Credentials", "true")
 				}
 				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 				w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Connect-Protocol-Version, Connect-Timeout-Ms")

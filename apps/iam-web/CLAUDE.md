@@ -112,10 +112,12 @@ Route groups:
 
 ## Auth flow
 
-1. A login / token-exchange flow obtains a JWT (+ refresh token) and stores it via `setToken`/`setRefreshToken` (`@/lib/auth`, `localStorage`).
-2. Every Connect request passes through `authInterceptor` (`@/lib/interceptors`), which adds `Authorization: Bearer <token>` in the browser.
-3. `isAuthenticated()` decodes the JWT `exp` claim; expired/absent tokens fail the guard.
-4. `useAuth().logout()` clears tokens; the Header dropdown then redirects to `/login`.
+1. A login / token-exchange flow returns a short-lived **access token** (kept in memory via `setToken`, `@/lib/auth`) plus a **refresh token** the server sets as an **HttpOnly cookie** (`iam_refresh_token`). JS never sees the refresh token; only its expiry is mirrored to `localStorage` (`setSessionExpires`) to drive the route guard.
+2. Every Connect request passes through `authInterceptor` (`@/lib/interceptors`), which adds `Authorization: Bearer <token>`. When the access token is missing (e.g. after a reload — it's memory-only) or expiring **and** `hasValidSession()` is true, it first mints a fresh one via `refreshAccessToken()`, which calls `AuthService.generateToken({})` — the refresh cookie rides along (transports use `credentials: "include"`) and the rotated cookie comes back as `Set-Cookie`.
+3. `isAuthenticated()` is true while the in-memory access token is unexpired, or `hasValidSession()` (the mirrored refresh expiry) still holds.
+4. Logout calls `AuthService.logout` (clears the cookie server-side) then `useAuth().logout()` clears local state and redirects to `/login`.
+
+> Cross-origin note: the web app and API are on different origins, so the cookie is `SameSite=None; Secure`, and the API must allow the web origin via `CORS_ALLOWED_ORIGINS` with credentials.
 
 ## Data fetching with connect-query
 
@@ -186,7 +188,7 @@ Styling rules:
 | `@/lib/transport` | `makeTransport()` — Connect web transport at `NEXT_PUBLIC_API_URL`, interceptors + `DEFAULT_TIMEOUT_MS` deadline |
 | `@/lib/interceptors` | `authInterceptor` (bearer token), `loggingInterceptor` (dev-only RPC timing) |
 | `@/lib/connect-error` | `toConnectError`/`connectMessage`/`connectCode`/`isCode`/`isCanceled`/`isUnauthenticated`, `useConnectError()` (use in `onError`) |
-| `@/lib/auth` | `getToken`/`setToken`/`clearToken`, `getRefreshToken`/`setRefreshToken`, `isAuthenticated()`, `useAuth()` |
+| `@/lib/auth` | `getToken`/`setToken` (in-memory access token), `setSessionExpires`/`hasValidSession` (refresh-cookie expiry mirror), `clearToken`, `isAuthenticated()`, `useAuth()` |
 | `@/test/connect` | `createMockTransport()` (in-memory router) + `renderWithProviders()` for testing connect-query components |
 | `@/lib/context` | `CommonProvider`, `useCommon()` (breadcrumbs, selectedMenu, userInfo + setters) |
 | `@/navigation` | locale-aware `Link`, `redirect`, `usePathname`, `useRouter`, `locales` |

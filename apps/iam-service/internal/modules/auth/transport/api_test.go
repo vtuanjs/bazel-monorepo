@@ -3,6 +3,7 @@ package transport
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -26,7 +27,7 @@ func TestAuthHandler_Login(t *testing.T) {
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		cmd := mock_auth_domain.NewMockAuthCommandPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd}, mockCmd: cmd}
+		return &testSuite{sut: &Handler{cmd: cmd, sameSite: http.SameSiteLaxMode}, mockCmd: cmd}
 	}
 
 	t.Run("return error when command fails", func(t *testing.T) {
@@ -67,7 +68,7 @@ func TestAuthHandler_LoginByCode(t *testing.T) {
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		cmd := mock_auth_domain.NewMockAuthCommandPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd}, mockCmd: cmd}
+		return &testSuite{sut: &Handler{cmd: cmd, sameSite: http.SameSiteLaxMode}, mockCmd: cmd}
 	}
 
 	t.Run("return error when command fails", func(t *testing.T) {
@@ -113,7 +114,7 @@ func TestAuthHandler_DirectLogin(t *testing.T) {
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		cmd := mock_auth_domain.NewMockAuthCommandPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd}, mockCmd: cmd}
+		return &testSuite{sut: &Handler{cmd: cmd, sameSite: http.SameSiteLaxMode}, mockCmd: cmd}
 	}
 
 	t.Run("return error when command fails", func(t *testing.T) {
@@ -140,6 +141,13 @@ func TestAuthHandler_DirectLogin(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "user-1", resp.Msg.Id)
 		assert.Equal(t, "access-token", resp.Msg.Token)
+		// Refresh token ships as an HttpOnly cookie, never in the body.
+		assert.Empty(t, resp.Msg.RefreshToken)
+		setCookie := resp.Header().Get("Set-Cookie")
+		assert.Contains(t, setCookie, refreshCookieName+"=refresh-token")
+		assert.Contains(t, setCookie, "HttpOnly")
+		// SameSite mode is taken from the configured handler value.
+		assert.Contains(t, setCookie, "SameSite=Lax")
 	})
 }
 
@@ -154,7 +162,7 @@ func TestAuthHandler_GenerateToken(t *testing.T) {
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		cmd := mock_auth_domain.NewMockAuthCommandPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd}, mockCmd: cmd}
+		return &testSuite{sut: &Handler{cmd: cmd, sameSite: http.SameSiteLaxMode}, mockCmd: cmd}
 	}
 
 	t.Run("return error when command fails", func(t *testing.T) {
@@ -162,7 +170,9 @@ func TestAuthHandler_GenerateToken(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockCmd.EXPECT().GenerateToken(ctx, "refresh-token").Return(nil, errors.New("token expired"))
 		// act
-		resp, err := s.sut.GenerateToken(ctx, connect.NewRequest(&iamv1.GenerateTokenRequest{RefreshToken: "refresh-token"}))
+		req := connect.NewRequest(&iamv1.GenerateTokenRequest{})
+		req.Header().Set("Cookie", refreshCookieName+"=refresh-token")
+		resp, err := s.sut.GenerateToken(ctx, req)
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -179,11 +189,15 @@ func TestAuthHandler_GenerateToken(t *testing.T) {
 		}
 		s.mockCmd.EXPECT().GenerateToken(ctx, "refresh-token").Return(out, nil)
 		// act
-		resp, err := s.sut.GenerateToken(ctx, connect.NewRequest(&iamv1.GenerateTokenRequest{RefreshToken: "refresh-token"}))
+		req := connect.NewRequest(&iamv1.GenerateTokenRequest{})
+		req.Header().Set("Cookie", refreshCookieName+"=refresh-token")
+		resp, err := s.sut.GenerateToken(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "new-access-token", resp.Msg.AccessToken)
-		assert.Equal(t, "new-refresh-token", resp.Msg.RefreshToken)
+		// Rotated refresh token ships in the cookie, not the body.
+		assert.Empty(t, resp.Msg.RefreshToken)
+		assert.Contains(t, resp.Header().Get("Set-Cookie"), refreshCookieName+"=new-refresh-token")
 	})
 }
 
@@ -198,7 +212,7 @@ func TestAuthHandler_ExchangeToken(t *testing.T) {
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		cmd := mock_auth_domain.NewMockAuthCommandPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd}, mockCmd: cmd}
+		return &testSuite{sut: &Handler{cmd: cmd, sameSite: http.SameSiteLaxMode}, mockCmd: cmd}
 	}
 
 	t.Run("return error when command fails", func(t *testing.T) {
@@ -238,7 +252,7 @@ func TestAuthHandler_Logout(t *testing.T) {
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		cmd := mock_auth_domain.NewMockAuthCommandPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd}, mockCmd: cmd}
+		return &testSuite{sut: &Handler{cmd: cmd, sameSite: http.SameSiteLaxMode}, mockCmd: cmd}
 	}
 
 	t.Run("return ok even when command fails", func(t *testing.T) {
@@ -246,7 +260,9 @@ func TestAuthHandler_Logout(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockCmd.EXPECT().Logout(ctx, "refresh-token").Return(errors.New("token not found"))
 		// act
-		resp, err := s.sut.Logout(ctx, connect.NewRequest(&iamv1.LogoutRequest{RefreshToken: "refresh-token"}))
+		req := connect.NewRequest(&iamv1.LogoutRequest{})
+		req.Header().Set("Cookie", refreshCookieName+"=refresh-token")
+		resp, err := s.sut.Logout(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.NotNil(t, resp)
@@ -257,9 +273,14 @@ func TestAuthHandler_Logout(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockCmd.EXPECT().Logout(ctx, "refresh-token").Return(nil)
 		// act
-		resp, err := s.sut.Logout(ctx, connect.NewRequest(&iamv1.LogoutRequest{RefreshToken: "refresh-token"}))
+		req := connect.NewRequest(&iamv1.LogoutRequest{})
+		req.Header().Set("Cookie", refreshCookieName+"=refresh-token")
+		resp, err := s.sut.Logout(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.NotNil(t, resp)
+		// The refresh cookie is expired on logout (Max-Age=0).
+		assert.Contains(t, resp.Header().Get("Set-Cookie"), refreshCookieName+"=")
+		assert.Contains(t, resp.Header().Get("Set-Cookie"), "Max-Age=0")
 	})
 }

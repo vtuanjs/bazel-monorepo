@@ -28,5 +28,9 @@ export function makeTransport() {
     baseUrl: process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_BASE_URL,
     defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
     interceptors: [loggingInterceptor, authInterceptor],
+    // Send/receive the HttpOnly refresh cookie cross-origin. Login and logout
+    // rely on the browser storing and clearing the Set-Cookie the API returns.
+    fetch: (input, init) =>
+      fetch(input, { ...init, credentials: "include" }),
   });
 }

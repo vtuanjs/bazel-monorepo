@@ -1,6 +1,7 @@
 package config
 
 import (
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
@@ -40,6 +41,15 @@ type KafkaConfig struct {
 
 type ServerConfig struct {
 	Port string
+	// AllowedOrigins is the CORS allow-list. Cookie-based auth needs credentialed
+	// requests, which forbid the "*" wildcard, so concrete web origins are
+	// required. Empty falls back to the local dev web origins.
+	AllowedOrigins []string
+	// RefreshCookieSameSite is the SameSite mode for the refresh-token cookie.
+	// Use "lax" (default) when web and API share a registrable domain — it still
+	// rides the refresh fetch and resists CSRF. Set "none" only for a cross-site
+	// deployment (different registrable domains), which also requires Secure.
+	RefreshCookieSameSite http.SameSite
 }
 
 type DatabaseConfig struct {
@@ -55,7 +65,9 @@ type JWTConfig struct {
 func Load() (*Config, error) {
 	return &Config{
 		Server: ServerConfig{
-			Port: getEnv("SERVER_PORT", "8083"),
+			Port:                  getEnv("SERVER_PORT", "8083"),
+			AllowedOrigins:        corsOrigins(os.Getenv("CORS_ALLOWED_ORIGINS")),
+			RefreshCookieSameSite: parseSameSite(os.Getenv("REFRESH_COOKIE_SAMESITE")),
 		},
 		Database: DatabaseConfig{
 			URL: os.Getenv("DATABASE_URL"),
@@ -82,6 +94,20 @@ func Load() (*Config, error) {
 	}, nil
 }
 
+// parseSameSite maps the REFRESH_COOKIE_SAMESITE env to an http.SameSite mode,
+// defaulting to Lax (the safe same-domain choice). "none" is for cross-site
+// deployments only and must be paired with Secure cookies.
+func parseSameSite(v string) http.SameSite {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "none":
+		return http.SameSiteNoneMode
+	case "strict":
+		return http.SameSiteStrictMode
+	default:
+		return http.SameSiteLaxMode
+	}
+}
+
 // parseBool reports whether v is a truthy value; an empty or invalid value is false.
 func parseBool(v string) bool {
 	b, _ := strconv.ParseBool(v)
@@ -93,6 +119,15 @@ func getEnv(key, def string) string {
 		return v
 	}
 	return def
+}
+
+// corsOrigins parses the CORS allow-list, defaulting to the local dev web
+// origins when unset so cookie-based auth works out of the box in development.
+func corsOrigins(v string) []string {
+	if origins := splitCSV(v); len(origins) > 0 {
+		return origins
+	}
+	return []string{"http://localhost:3008", "http://localhost:3000"}
 }
 
 // splitCSV parses a comma-separated list, trimming spaces and dropping empties.

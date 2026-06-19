@@ -8,9 +8,18 @@ vi.mock("./refresh-token", () => ({
   refreshAccessToken: vi.fn(async () => null),
 }));
 
-import { TOKEN_KEY } from "./auth";
-import { setToken, setTokenExpires } from "./auth";
+import {
+  clearToken,
+  getToken,
+  setSessionExpires,
+  setToken,
+  setTokenExpires,
+} from "./auth";
 import { authInterceptor, loggingInterceptor, resetRedirecting } from "./interceptors";
+
+// A live session (the refresh cookie's mirrored expiry) is what licenses the
+// interceptor to attempt a refresh; set it in tests that expect one.
+const liveSession = () => setSessionExpires(BigInt(Date.now() + 7 * 86_400_000));
 
 function makeRequest(): UnaryRequest {
   return {
@@ -22,12 +31,12 @@ function makeRequest(): UnaryRequest {
 
 describe("authInterceptor", () => {
   beforeEach(() => {
-    window.localStorage.clear();
+    clearToken();
     vi.mocked(refreshAccessToken).mockReset().mockResolvedValue(null);
     resetRedirecting();
   });
   afterEach(() => {
-    window.localStorage.clear();
+    clearToken();
   });
 
   it("attaches a Bearer Authorization header when a token is stored", async () => {
@@ -75,11 +84,12 @@ describe("authInterceptor", () => {
       authInterceptor(vi.fn(async () => { throw err; }))(req),
     ).rejects.toBe(err);
 
-    expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(getToken()).toBeNull();
     expect(window.location.href).toBe("/login?reason=session-expired");
   });
 
   it("refreshes an expiring token before the request", async () => {
+    liveSession();
     setToken("old-token");
     setTokenExpires(BigInt(Date.now() + 15_000));
 
@@ -99,6 +109,7 @@ describe("authInterceptor", () => {
   });
 
   it("redirects to login when refresh fails", async () => {
+    liveSession();
     setToken("old-token");
     setTokenExpires(BigInt(Date.now() + 15_000));
 
@@ -119,6 +130,7 @@ describe("authInterceptor", () => {
   });
 
   it("does not log out when a refresh fails transiently", async () => {
+    liveSession();
     setToken("old-token");
     setTokenExpires(BigInt(Date.now() + 15_000));
 
@@ -136,9 +148,40 @@ describe("authInterceptor", () => {
       authInterceptor(vi.fn(async (r) => r))(req),
     ).rejects.toBe(transient);
 
-    // Session survives: no redirect, tokens untouched.
+    // Session survives: no redirect, token untouched.
     expect(window.location.href).toBe("");
-    expect(window.localStorage.getItem(TOKEN_KEY)).toBe("old-token");
+    expect(getToken()).toBe("old-token");
+  });
+
+  it("mints a token from the session when none is in memory (after reload)", async () => {
+    // No in-memory access token (simulates a reload) but a live cookie session.
+    liveSession();
+
+    const newToken = "minted-token";
+    vi.mocked(refreshAccessToken).mockImplementationOnce(async () => {
+      setToken(newToken);
+      return newToken;
+    });
+
+    const req = makeRequest();
+    const next = vi.fn(async (r) => r);
+
+    await authInterceptor(next)(req);
+
+    expect(refreshAccessToken).toHaveBeenCalled();
+    expect(req.header.get("Authorization")).toBe(`Bearer ${newToken}`);
+  });
+
+  it("does not refresh when there is no session (e.g. public/login calls)", async () => {
+    // No token and no session flag: a pre-login call must pass through cleanly.
+    const req = makeRequest();
+    const next = vi.fn(async (r) => r);
+
+    await authInterceptor(next)(req);
+
+    expect(refreshAccessToken).not.toHaveBeenCalled();
+    expect(req.header.has("Authorization")).toBe(false);
+    expect(next).toHaveBeenCalledWith(req);
   });
 
   it("does not refresh when the token has plenty of time left", async () => {

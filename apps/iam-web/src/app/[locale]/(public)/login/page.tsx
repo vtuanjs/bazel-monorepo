@@ -9,12 +9,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef } from "react";
 
-import {
-  setRefreshToken,
-  setRefreshTokenExpires,
-  setToken,
-  setTokenExpires,
-} from "@/lib/auth";
+import { setSessionExpires, setToken, setTokenExpires } from "@/lib/auth";
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { Link, useRouter } from "@/navigation";
@@ -63,10 +58,9 @@ function LoginForm() {
     onSuccess: (res) => {
       setToken(res.token);
       setTokenExpires(res.expired);
-      if (res.refreshToken) {
-        setRefreshToken(res.refreshToken);
-        setRefreshTokenExpires(res.refreshTokenExpired);
-      }
+      // The refresh token itself arrives as an HttpOnly cookie; we only track
+      // its expiry to keep the route guard alive across reloads.
+      setSessionExpires(res.refreshTokenExpired);
       setUserInfo(
         create(UserMessageSchema, {
           id: res.id,

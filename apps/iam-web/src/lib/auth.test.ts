@@ -3,107 +3,106 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   clearToken,
-  getRefreshToken,
   getToken,
+  hasValidSession,
   isAuthenticated,
   isTokenExpiringSoon,
-  REFRESH_EXPIRES_KEY,
-  REFRESH_KEY,
-  setRefreshToken,
-  setRefreshTokenExpires,
+  SESSION_EXPIRES_KEY,
+  setSessionExpires,
   setToken,
   setTokenExpires,
-  TOKEN_EXPIRES_KEY,
-  TOKEN_KEY,
   USER_INFO_KEY,
   useAuth,
 } from "./auth";
 
+// clearToken resets both the in-memory access token and localStorage, so it's
+// the right reset between tests (the access token is a module-level variable).
 describe("auth token storage", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-  afterEach(() => {
-    window.localStorage.clear();
-  });
+  beforeEach(() => clearToken());
+  afterEach(() => clearToken());
 
-  it("round-trips the access token", () => {
+  it("round-trips the access token in memory", () => {
     expect(getToken()).toBeNull();
     setToken("abc123");
     expect(getToken()).toBe("abc123");
-    expect(window.localStorage.getItem(TOKEN_KEY)).toBe("abc123");
+    // The access token is never persisted to localStorage.
+    expect(window.localStorage.getItem("iam_token")).toBeNull();
   });
 
-  it("round-trips the refresh token", () => {
-    expect(getRefreshToken()).toBeNull();
-    setRefreshToken("refresh-xyz");
-    expect(getRefreshToken()).toBe("refresh-xyz");
-    expect(window.localStorage.getItem(REFRESH_KEY)).toBe("refresh-xyz");
+  it("stores the session expiry flag in localStorage", () => {
+    setSessionExpires(BigInt(Date.now() + 7 * 86_400_000));
+    expect(window.localStorage.getItem(SESSION_EXPIRES_KEY)).toBeTruthy();
   });
 
-  it("stores token expiry as a string", () => {
-    setTokenExpires(BigInt(Date.now() + 3600_000));
-    expect(window.localStorage.getItem(TOKEN_EXPIRES_KEY)).toBeTruthy();
-  });
-
-  it("clearToken removes tokens, expiry, and user info", () => {
+  it("clearToken removes the access token, session flag, and user info", () => {
     setToken("abc123");
-    setRefreshToken("refresh-xyz");
-    setTokenExpires(BigInt(Date.now() + 3600_000));
-    setRefreshTokenExpires(BigInt(Date.now() + 7 * 86_400_000));
+    setSessionExpires(BigInt(Date.now() + 7 * 86_400_000));
     window.localStorage.setItem(USER_INFO_KEY, '{"id":"u1"}');
     clearToken();
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
-    expect(window.localStorage.getItem(TOKEN_EXPIRES_KEY)).toBeNull();
-    expect(window.localStorage.getItem(REFRESH_EXPIRES_KEY)).toBeNull();
+    expect(window.localStorage.getItem(SESSION_EXPIRES_KEY)).toBeNull();
     expect(window.localStorage.getItem(USER_INFO_KEY)).toBeNull();
   });
 });
 
-describe("isAuthenticated", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
+describe("hasValidSession", () => {
+  beforeEach(() => clearToken());
+
+  it("is false when no session flag is stored", () => {
+    expect(hasValidSession()).toBe(false);
   });
 
-  it("is false when no token is stored", () => {
+  it("is true when the session flag is in the future", () => {
+    setSessionExpires(BigInt(Date.now() + 7 * 86_400_000));
+    expect(hasValidSession()).toBe(true);
+  });
+
+  it("is false when the session flag has passed", () => {
+    setSessionExpires(BigInt(Date.now() - 1_000));
+    expect(hasValidSession()).toBe(false);
+  });
+});
+
+describe("isAuthenticated", () => {
+  beforeEach(() => clearToken());
+
+  it("is false when nothing is stored", () => {
     expect(isAuthenticated()).toBe(false);
   });
 
-  it("is true when token exists and expiry is in the future", () => {
+  it("is true when the access token exists and its expiry is in the future", () => {
     setToken("t");
     setTokenExpires(BigInt(Date.now() + 3600_000));
     expect(isAuthenticated()).toBe(true);
   });
 
-  it("is false when token exists and expiry is in the past", () => {
-    setToken("t");
-    setTokenExpires(BigInt(Date.now() - 60_000));
-    expect(isAuthenticated()).toBe(false);
-  });
-
-  it("treats a token without stored expiry as valid", () => {
+  it("treats an access token without stored expiry as valid", () => {
     setToken("t");
     expect(isAuthenticated()).toBe(true);
   });
 
-  it("stays authenticated when the access token expired but the refresh token is still valid", () => {
+  it("stays authenticated when the access token expired but the session is still valid", () => {
     setToken("t");
     setTokenExpires(BigInt(Date.now() - 60_000));
-    setRefreshToken("refresh-xyz");
-    setRefreshTokenExpires(BigInt(Date.now() + 7 * 86_400_000));
+    setSessionExpires(BigInt(Date.now() + 7 * 86_400_000));
     expect(isAuthenticated()).toBe(true);
   });
 
-  it("is false when both the access and refresh tokens have expired", () => {
+  it("is authenticated on reload (no in-memory token) while the session is valid", () => {
+    // Simulates a fresh reload: memory is empty, only the session flag survives.
+    setSessionExpires(BigInt(Date.now() + 7 * 86_400_000));
+    expect(getToken()).toBeNull();
+    expect(isAuthenticated()).toBe(true);
+  });
+
+  it("is false when both the access token and session have expired", () => {
     setToken("t");
     setTokenExpires(BigInt(Date.now() - 60_000));
-    setRefreshToken("refresh-xyz");
-    setRefreshTokenExpires(BigInt(Date.now() - 1_000));
+    setSessionExpires(BigInt(Date.now() - 1_000));
     expect(isAuthenticated()).toBe(false);
   });
 
-  it("is false when the access token expired and no refresh token is stored", () => {
+  it("is false when the access token expired and no session flag is stored", () => {
     setToken("t");
     setTokenExpires(BigInt(Date.now() - 60_000));
     expect(isAuthenticated()).toBe(false);
@@ -111,9 +110,7 @@ describe("isAuthenticated", () => {
 });
 
 describe("isTokenExpiringSoon", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
+  beforeEach(() => clearToken());
 
   it("is false when no token is stored", () => {
     expect(isTokenExpiringSoon()).toBe(false);
@@ -124,19 +121,19 @@ describe("isTokenExpiringSoon", () => {
     expect(isTokenExpiringSoon()).toBe(false);
   });
 
-  it("is true when token expires within 30 seconds", () => {
+  it("is true when the token expires within 30 seconds", () => {
     setToken("t");
     setTokenExpires(BigInt(Date.now() + 15_000));
     expect(isTokenExpiringSoon()).toBe(true);
   });
 
-  it("is false when token expires in more than 30 seconds", () => {
+  it("is false when the token expires in more than 30 seconds", () => {
     setToken("t");
     setTokenExpires(BigInt(Date.now() + 3600_000));
     expect(isTokenExpiringSoon()).toBe(false);
   });
 
-  it("is true when token is already expired", () => {
+  it("is true when the token is already expired", () => {
     setToken("t");
     setTokenExpires(BigInt(Date.now() - 60_000));
     expect(isTokenExpiringSoon()).toBe(true);
@@ -144,11 +141,9 @@ describe("isTokenExpiringSoon", () => {
 });
 
 describe("useAuth", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
+  beforeEach(() => clearToken());
 
-  it("reports an unauthenticated session when no token is stored", () => {
+  it("reports an unauthenticated session when nothing is stored", () => {
     const { result } = renderHook(() => useAuth());
     expect(result.current.token).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
@@ -163,10 +158,10 @@ describe("useAuth", () => {
     expect(result.current.isAuthenticated).toBe(true);
   });
 
-  it("logout clears tokens and flips the session to unauthenticated", () => {
+  it("logout clears state and flips the session to unauthenticated", () => {
     setToken("my-token");
     setTokenExpires(BigInt(Date.now() + 3600_000));
-    setRefreshToken("refresh-xyz");
+    setSessionExpires(BigInt(Date.now() + 7 * 86_400_000));
 
     const { result } = renderHook(() => useAuth());
     expect(result.current.isAuthenticated).toBe(true);
@@ -178,6 +173,6 @@ describe("useAuth", () => {
     expect(result.current.token).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(hasValidSession()).toBe(false);
   });
 });

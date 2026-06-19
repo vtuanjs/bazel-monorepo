@@ -16,78 +16,82 @@ vi.mock("@connectrpc/connect-web", () => ({
 vi.mock("@vtuanjsorg/api-client", () => ({ AuthService: {} }));
 
 import {
-  getRefreshToken,
+  clearToken,
   getToken,
-  setRefreshToken,
+  hasValidSession,
+  setSessionExpires,
   setToken,
   setTokenExpires,
 } from "./auth";
 import { refreshAccessToken } from "./refresh-token";
 
+const futureSession = () => setSessionExpires(BigInt(Date.now() + 7 * 86_400_000));
+
 describe("refreshAccessToken", () => {
   beforeEach(() => {
-    window.localStorage.clear();
+    clearToken();
     generateToken.mockReset();
   });
   afterEach(() => {
-    window.localStorage.clear();
+    clearToken();
   });
 
-  it("returns null without calling the server when no refresh token is stored", async () => {
+  it("returns null without calling the server when there is no live session", async () => {
     expect(await refreshAccessToken()).toBeNull();
     expect(generateToken).not.toHaveBeenCalled();
   });
 
-  it("persists the rotated token pair on success", async () => {
-    setRefreshToken("refresh-old");
+  it("mints a fresh access token from the cookie session on success", async () => {
+    futureSession();
     generateToken.mockResolvedValueOnce({
       accessToken: "access-new",
       accessTokenExpiresAt: BigInt(Date.now() + 900_000),
-      refreshToken: "refresh-new",
+      // The rotated refresh token is returned via Set-Cookie, not the body.
+      refreshToken: "",
       refreshTokenExpiresAt: BigInt(Date.now() + 7 * 86_400_000),
     });
 
     expect(await refreshAccessToken()).toBe("access-new");
     expect(getToken()).toBe("access-new");
-    expect(getRefreshToken()).toBe("refresh-new");
+    // No refresh token is sent in the request body — it rides in the cookie.
+    expect(generateToken).toHaveBeenCalledWith({});
+    expect(hasValidSession()).toBe(true);
   });
 
   it("clears the session on a genuine auth rejection", async () => {
+    futureSession();
     setToken("access-old");
     setTokenExpires(BigInt(Date.now() + 15_000));
-    setRefreshToken("refresh-old");
     generateToken.mockRejectedValueOnce(
       new ConnectError("invalid refresh token", Code.Unauthenticated),
     );
 
     expect(await refreshAccessToken()).toBeNull();
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(hasValidSession()).toBe(false);
   });
 
-  it("skips the network call when the token is already fresh (another tab refreshed)", async () => {
-    // A still-valid access token means a concurrent tab already rotated it
-    // while we waited on the lock — no need to hit the server again.
+  it("skips the network call when the in-memory token is already fresh", async () => {
     setToken("access-fresh");
     setTokenExpires(BigInt(Date.now() + 900_000));
-    setRefreshToken("refresh-old");
+    futureSession();
 
     expect(await refreshAccessToken()).toBe("access-fresh");
     expect(generateToken).not.toHaveBeenCalled();
   });
 
   it("keeps the session and rethrows on a transient failure", async () => {
+    futureSession();
     setToken("access-old");
     setTokenExpires(BigInt(Date.now() + 15_000));
-    setRefreshToken("refresh-old");
     generateToken.mockRejectedValueOnce(
       new ConnectError("upstream down", Code.Unavailable),
     );
 
     await expect(refreshAccessToken()).rejects.toThrow();
-    // Tokens survive so a later attempt can recover.
+    // Session survives so a later attempt can recover.
     expect(getToken()).toBe("access-old");
-    expect(getRefreshToken()).toBe("refresh-old");
+    expect(hasValidSession()).toBe(true);
   });
 
   it("serializes the refresh through a Web Lock when available", async () => {
@@ -96,11 +100,11 @@ describe("refreshAccessToken", () => {
     );
     vi.stubGlobal("navigator", { locks: { request } });
 
-    setRefreshToken("refresh-old");
+    futureSession();
     generateToken.mockResolvedValueOnce({
       accessToken: "access-new",
       accessTokenExpiresAt: BigInt(Date.now() + 900_000),
-      refreshToken: "refresh-new",
+      refreshToken: "",
       refreshTokenExpiresAt: BigInt(Date.now() + 7 * 86_400_000),
     });
 
