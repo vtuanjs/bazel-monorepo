@@ -51,7 +51,7 @@ export function buildFeatureFlagColumns({
       title: t("FeatureFlags.Orgs"),
       key: "orgIds",
       width: 100,
-      render: (_, flag) => <Tag>{flag.orgIds.length}</Tag>,
+      render: (_, flag) => <Tag>{flag.orgIds.length || "-"}</Tag>,
     },
     {
       title: t("Common.Actions"),

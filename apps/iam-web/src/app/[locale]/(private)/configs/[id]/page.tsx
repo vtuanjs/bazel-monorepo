@@ -118,7 +118,7 @@ export default function ConfigDetailPage({ params }: ConfigDetailPageProps) {
               {config.description || "-"}
             </Descriptions.Item>
             <Descriptions.Item label={t("OrgConfigs.TotalOrgs")}>
-              {config.totalOrgConfigs}
+              {config.totalOrgConfigs || "-"}
             </Descriptions.Item>
           </Descriptions>
 

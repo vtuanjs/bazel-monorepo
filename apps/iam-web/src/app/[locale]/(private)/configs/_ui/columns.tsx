@@ -1,7 +1,7 @@
 "use client";
 
 import { EyeOutlined } from "@ant-design/icons";
-import { Button, Typography } from "antd";
+import { Button, Typography, Tag } from "antd";
 import type { TableProps } from "antd";
 import type { ConfigKeyMessage } from "@vtuanjsorg/api-client";
 
@@ -36,6 +36,7 @@ export function buildConfigColumns({
       dataIndex: "totalOrgConfigs",
       key: "totalOrgConfigs",
       align: "center",
+      render: (_, config) => <Tag>{config.totalOrgConfigs || "-"}</Tag>,
     },
     {
       title: t("Common.Actions"),
