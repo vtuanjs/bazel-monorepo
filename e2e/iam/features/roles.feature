@@ -10,3 +10,4 @@ Feature: Roles
     When I navigate to the roles page
     Then I should see the roles page
     And I should see the create role button
+    And I should see the roles data

@@ -10,3 +10,4 @@ Feature: Users
     When I navigate to the users page
     Then I should see the users page
     And I should see the register user button
+    And I should see the users data

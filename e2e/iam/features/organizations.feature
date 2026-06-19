@@ -10,3 +10,4 @@ Feature: Organizations
     When I navigate to the organizations page
     Then I should see the organizations page
     And I should see the create organization button
+    And I should see the organizations data

@@ -9,3 +9,4 @@ Feature: Feature Flags
   Scenario: Feature flags page loads
     When I navigate to the feature flags page
     Then I should see the feature flags page
+    And I should see the feature flags data
