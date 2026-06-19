@@ -142,7 +142,7 @@ All user-facing text is **translated**, never hard-coded in JSX. The library is
 - **Usage:** in a component, `const t = useTranslations();` then `t("Users.Role")`.
   Keys are namespaced by area (`Common.*`, `Nav.*`, `Users.*`, `Auth.*`). You can
   also scope: `useTranslations("Common")` then `t("Search")`.
-- **Locales:** `vi` is the default (no URL prefix); `en` is prefixed (`/en/...`).
+- **Locales:** `en` is the default (no URL prefix); `vi` is prefixed (`/vi/...`).
   The `[locale]` route segment + `middleware.ts` handle the routing.
 - **Missing keys are permissive:** if a key isn't in the JSON yet, next-intl
   returns the key string instead of crashing. So you can write `t("Users.NewThing")`

@@ -148,7 +148,7 @@ useEffect(() => {
 
 - Empty array `[]` → run once on mount (≈ a constructor / startup hook).
 - `[id]` → run on mount and whenever `id` changes.
-- This is how the auth guard checks the token "on every pathname change"
+- This is how the auth guard checks the session "on every pathname change"
   (chapter 03) and how the app reads `localStorage` only in the browser, after
   the server render.
 

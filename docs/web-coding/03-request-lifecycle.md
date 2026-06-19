@@ -66,8 +66,8 @@ missing above it.
 
 Before any of that renders, `src/middleware.ts` runs (this is true server-side
 middleware, like a Go HTTP middleware). It handles **i18n locale routing**:
-- Default locale is `vi` and has **no** URL prefix (`/users`).
-- `en` is prefixed (`/en/users`).
+- Default locale is `en` and has **no** URL prefix (`/users`).
+- `vi` is prefixed (`/vi/users`).
 
 That's why every route lives under the `[locale]` segment and why you must use
 `@/navigation`'s `Link`/`useRouter` — they preserve the active locale so links
@@ -127,66 +127,143 @@ state, which the `AppLayout` reads.
 
 ## The auth flow in detail
 
-Tokens live in **`localStorage`** (a small browser key-value store, persistent
-across tabs and restarts). All access is centralized in `src/lib/auth.ts`, which
-guards every call with `isBrowser()` so it's safe during SSR.
+There are **two** tokens, and where each one lives is a deliberate security
+decision — not an implementation detail. All client-side access is centralized in
+`src/lib/auth.ts`, which guards every call with `isBrowser()` so it's safe during
+SSR.
+
+| Token | Lifetime | Where it lives | Readable from JS? |
+|---|---|---|---|
+| **Access token** (the bearer JWT) | minutes | **in memory** (a module variable in `auth.ts`) | yes (this tab only) |
+| **Refresh token** (mints new access tokens) | days | **HttpOnly cookie** (`iam_refresh_token`), set by the server | **no — never** |
+
+We deliberately keep **neither token in `localStorage`**. The only auth-related
+thing in `localStorage` is a non-sensitive timestamp: `iam_session_expires`, a
+mirror of the refresh cookie's expiry.
+
+### Why this layout — the threat it defends against
+
+The attack to design against is **XSS**: if a malicious script runs on the page
+(a bad dependency, a stored-XSS payload in some user field), it runs with full
+access to `localStorage` and to any in-memory JS value. Token storage is about
+**limiting the blast radius** when that happens.
+
+- **Refresh token in an HttpOnly cookie.** `HttpOnly` means the cookie is invisible
+  to JavaScript — `document.cookie` can't read it. So even a script that fully owns
+  the page **cannot exfiltrate the long-lived refresh token**. The browser still
+  attaches it automatically to the refresh call (the transports use
+  `credentials: "include"`). This is the single most important property: the token
+  that can mint new sessions for *days* never touches JS. (It's also
+  `Secure; SameSite=None` because the web app and API are on different origins —
+  see the cross-origin note below.)
+- **Access token in memory only.** Were it in `localStorage`, an injected script
+  could read it with one line and replay it until expiry. Keeping it in a plain
+  module variable means it's gone on reload and not sitting in a store that XSS
+  trivially dumps. It's short-lived anyway (minutes), so the window of a stolen
+  access token is small — and it can't be used to mint *new* tokens, only the
+  refresh cookie can.
+- **Only an expiry timestamp in `localStorage`.** The route guard needs to know
+  "is there still a session?" without a network round-trip on every navigation.
+  The expiry is harmless if read or tampered with: lying about it only makes the
+  guard *attempt* a request, and the **server stays the source of truth** — a
+  refresh against a dead/missing cookie fails cleanly and logs the user out.
+
+The cost of keeping the access token in memory: a hard reload loses it. That's
+fine — the HttpOnly refresh cookie survives the reload, and the `authInterceptor`
+silently mints a fresh access token on the first RPC (see below). The user never
+notices.
 
 ### Logging in (`(public)/login/page.tsx`)
 
 1. User submits username/password. The form calls
    `useMutation(AuthQuery.directLogin)` — a normal backend RPC.
-2. On success the response carries `{ token, expired, refreshToken, ...userFields }`.
-   The handler stores them:
-   - `setToken(res.token)` → access token (the JWT used as the bearer).
-   - `setTokenExpires(res.expired)` → when it expires (ms since epoch).
-   - `setRefreshToken(res.refreshToken)` → the long-lived refresh token.
-   - `setUserInfo(...)` → caches the current user in `CommonProvider` +
-     localStorage so the header can show their name.
-3. Redirect to the original `callbackUrl` (validated to be an internal path) or
-   `/dashboard`.
+2. On success the response carries the access token + both expiries, **and a
+   `Set-Cookie` header** with the HttpOnly refresh token (the browser stores that
+   automatically; JS never sees it). The handler stores the rest:
+   - `setToken(res.token)` → access token, **in memory**.
+   - `setTokenExpires(res.expired)` → when the access token expires (ms since epoch).
+   - `setSessionExpires(res.refreshTokenExpired)` → mirrors the refresh cookie's
+     expiry into `localStorage` so the guard can tell a session is alive across
+     reloads. **Note:** this is the *expiry only*, not the token.
+   - `setUserInfo(...)` → caches the current user in `CommonProvider` so the header
+     can show their name.
+3. Redirect to the original `callbackUrl` (validated with `isInternalPath` to be a
+   same-origin path) or `/dashboard`. **Why validate:** an unchecked `callbackUrl`
+   is an open-redirect — an attacker could send a victim to
+   `/login?callbackUrl=https://evil.example` and bounce them off our trusted domain
+   after login. We only accept paths starting with a single `/`.
 
 ### Attaching the token to every request (`src/lib/interceptors.ts`)
 
 An **interceptor** wraps every RPC — it's the connect-query equivalent of a gRPC
 client interceptor / HTTP middleware. `authInterceptor`:
 
-1. If the token is about to expire (`isTokenExpiringSoon()`, within 30s), it
-   **silently refreshes** it first (`refreshAccessToken()` in `refresh-token.ts`).
-   If refresh fails → force logout.
-2. Reads the current token and sets `Authorization: Bearer <token>` on the
-   request header.
+1. If there's a live session (`hasValidSession()`) but the access token is
+   **missing** (e.g. right after a reload — it's memory-only) or about to expire
+   (`isTokenExpiringSoon()`, within 30s), it **silently mints/rotates** one first
+   via `refreshAccessToken()` (`refresh-token.ts`). That call hits
+   `AuthService.generateToken({})` with an empty body — the refresh token rides
+   along in the HttpOnly cookie, and the rotated cookie comes back as `Set-Cookie`.
+   - If refresh returns `null` (a genuine `Unauthenticated` — dead/revoked cookie)
+     → force logout.
+   - If it throws (transient network/5xx) → the error rethrows and the session is
+     **left intact** so the next attempt can recover. A flaky network must never
+     log the user out.
+2. Reads the current in-memory token and sets `Authorization: Bearer <token>`.
 3. After the call, if the backend returns `Unauthenticated`, it forces a logout
    and redirects to `/login?reason=session-expired`.
 
+**Refresh is single-use, so it's serialized.** The server rotates the refresh
+token on every use, so two concurrent refreshes with the same cookie would make
+the second fail and log everyone out. `refresh-token.ts` guards this on two
+levels: a module-level promise dedups parallel refreshes **in one tab**, and a Web
+Lock (`navigator.locks`) serializes them **across tabs** so they take turns and
+each picks up the freshly-rotated cookie.
+
 The transport (`src/lib/transport.ts`) wires two interceptors as an onion:
 `[loggingInterceptor, authInterceptor]` — the last one is closest to the network,
-so auth sets the header and logging times the whole call.
+so auth sets the header and logging times the whole call. The transport's `fetch`
+uses `credentials: "include"` so the HttpOnly refresh cookie is sent and received
+cross-origin.
 
 ### Checking the session (`isAuthenticated`)
 
-`isAuthenticated()` (in `auth.ts`) returns true when a token exists and its stored
-expiry is still in the future. The `(private)` guard calls this; the
-`authInterceptor` independently refreshes/forces-logout as needed. Two layers,
-same goal: never show a logged-in UI without a usable token.
+`isAuthenticated()` (in `auth.ts`) returns true when the in-memory access token is
+present and unexpired, **or** `hasValidSession()` still holds (the mirrored refresh
+expiry is in the future). The second clause matters: after a reload the access
+token is gone, but a valid refresh cookie means the session is still alive — the
+interceptor will mint a fresh access token on the next RPC. Checking only the
+access token would bounce the user to `/login` on every reload despite a valid
+multi-day session.
+
+The `(private)` guard calls this; the `authInterceptor` independently
+refreshes/forces-logout as needed. Two layers, same goal: never show a logged-in
+UI without a usable session. Remember (Step 3) this is a **UX gate, not a security
+boundary** — the Go backend authorizes every RPC regardless.
 
 ### Logging out
 
-`useAuth().logout()` clears all tokens from localStorage and flips local state;
-the header dropdown then sends the user to `/login`.
+`useAuth().logout()` clears the in-memory access token and the `localStorage`
+mirror, and broadcasts the logout to other tabs. The server-side logout RPC clears
+the HttpOnly refresh cookie (JS can't, by design) — **why it matters:** clearing
+only local state would leave a still-valid refresh cookie in the browser, so the
+session isn't truly dead until the server expires the cookie.
 
 ### Token exchange (`token/page.tsx`)
 
 For SSO-style logins the user lands on `/token?code=...`; that page exchanges the
-code for a token (same store-then-redirect pattern as direct login).
+code for the same access-token-in-memory + refresh-cookie pair (same
+store-then-redirect pattern as direct login).
 
 ## Summary diagram
 
 ```
 URL → middleware (locale) → [locale]/layout (providers) →
-  (private)/layout (auth guard: token ok? else /login) →
+  (private)/layout (auth guard: session alive? else /login) →
     AppLayout (sidebar+header) →
       page.tsx → use<Feature>() → useQuery → backend RPC
-                                   (authInterceptor adds Bearer token)
+                                   (authInterceptor: mint access token from the
+                                    HttpOnly refresh cookie if needed, add Bearer)
 ```
 
 Next: the data layer — how those RPCs actually work.

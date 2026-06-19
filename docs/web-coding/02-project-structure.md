@@ -105,8 +105,8 @@ src/lib/
   transport.ts      # makeTransport(): builds the Connect-RPC client pointed at the backend
   interceptors.ts   # authInterceptor (adds the bearer token), loggingInterceptor (dev RPC logs)
   connect-error.ts  # turns RPC errors into clean messages; useConnectError() for onError handlers
-  auth.ts           # token storage in localStorage, isAuthenticated(), useAuth()
-  refresh-token.ts  # silent access-token refresh using the refresh token
+  auth.ts           # in-memory access token + localStorage session-expiry mirror, isAuthenticated(), useAuth()
+  refresh-token.ts  # silent access-token mint from the HttpOnly refresh cookie (single-use, lock-serialized)
   context.tsx       # CommonProvider / useCommon(): shared UI state (breadcrumbs, current menu, user)
   i18n-types.ts     # the AppTranslations type for the t() function
 ```
