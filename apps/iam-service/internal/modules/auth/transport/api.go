@@ -10,6 +10,7 @@ import (
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
 
 // refreshCookieName is the HttpOnly cookie carrying the refresh token. The token
@@ -26,7 +27,7 @@ func (h *Handler) setRefreshCookie(header http.Header, token string, expiresMs i
 	c := &http.Cookie{
 		Name:     refreshCookieName,
 		Value:    token,
-		Path:     "/",
+		Path:     iamv1connect.AuthServiceGenerateTokenProcedure,
 		Expires:  time.UnixMilli(expiresMs),
 		HttpOnly: true,
 		Secure:   true,
@@ -41,7 +42,7 @@ func (h *Handler) clearRefreshCookie(header http.Header) {
 	c := &http.Cookie{
 		Name:     refreshCookieName,
 		Value:    "",
-		Path:     "/",
+		Path:     iamv1connect.AuthServiceGenerateTokenProcedure,
 		MaxAge:   -1,
 		HttpOnly: true,
 		Secure:   true,

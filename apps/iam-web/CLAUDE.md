@@ -43,7 +43,7 @@ apps/iam-web/
   global.d.ts             # IntlMessages type from locales/en.json
   src/
     i18n.ts               # getRequestConfig: validates locale, loads messages, permissive missing-key handling
-    middleware.ts         # next-intl middleware (locales en/vi, default vi, localePrefix as-needed)
+    middleware.ts         # next-intl middleware (locales en/vi, default en, localePrefix as-needed)
     navigation.ts         # createSharedPathnamesNavigation -> Link/redirect/usePathname/useRouter/locales
     lib/
       transport.ts        # makeTransport(): web transport + interceptors + defaultTimeoutMs
@@ -90,7 +90,7 @@ apps/iam-web/
 - Next.js 15 (App Router, `output: standalone`), React 19, TypeScript strict.
 - Data: Connect-RPC via `@vtuanjsorg/api-client` + `@connectrpc/connect-query` (`useQuery`/`useMutation`) over `@tanstack/react-query`. NO axios.
 - UI: Ant Design 5. NO Tailwind, NO `wl-` utility classes, NO fontawesome. Custom styling is done with **SCSS Modules** (`*.module.scss`) keyed off the design tokens (CSS variables) — see "Design system" below. Theme lives in `src/theme/themeConfig.ts` (extends the shared `baseTheme` from `@vtuanjsorg/ui`), not inline `ConfigProvider` tokens.
-- i18n: `next-intl`, top-level `[locale]` segment (`en`, `vi`; default `vi`). Navigate with the `@/navigation` helpers (`Link`, `useRouter`, `redirect`, `usePathname`) — not `next/navigation` directly (except a server `redirect` where simplest).
+- i18n: `next-intl`, top-level `[locale]` segment (`en`, `vi`; default `en`). Navigate with the `@/navigation` helpers (`Link`, `useRouter`, `redirect`, `usePathname`) — not `next/navigation` directly (except a server `redirect` where simplest).
 
 ## Provider composition
 

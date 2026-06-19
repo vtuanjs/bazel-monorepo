@@ -1,7 +1,7 @@
 import { getRequestConfig } from "next-intl/server";
 
 export const locales = ["en", "vi"] as const;
-export const defaultLocale = "vi";
+export const defaultLocale = "en";
 
 export default getRequestConfig(async ({ requestLocale }) => {
   // next-intl 3.22+: resolve the active locale from the request and fall back

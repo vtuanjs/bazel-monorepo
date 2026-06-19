@@ -1,7 +1,7 @@
 import { createNavigation } from "next-intl/navigation";
 
 export const locales = ["en", "vi"] as const;
-export const defaultLocale = "vi";
+export const defaultLocale = "en";
 
 // Locale-aware navigation helpers. Import these instead of next/navigation so
 // links and pushes keep the active locale prefix.

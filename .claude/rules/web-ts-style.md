@@ -92,7 +92,7 @@ Caveats: with server-side pagination an inserted create / hidden delete only rec
 - **Messages/modals**: use `App.useApp()` (`const { message } = App.useApp()`), never the static `message.*` API.
 - **Errors**: handle ConnectRPC errors with `useConnectError()` (`@/lib/connect-error`) — it produces a clean message and handles auth redirects. Wire it as the mutation `onError`.
 - **Navigation**: import `Link`/`useRouter`/`usePathname`/`redirect` from `@/navigation` (locale-aware), **not** `next/navigation`.
-- **i18n**: next-intl with `[locale]` segment (`vi` default, no prefix; `en` prefixed). Use namespaced keys (`t("Users.RegisterSuccess")`).
+- **i18n**: next-intl with `[locale]` segment (`en` default, no prefix; `vi` prefixed). Use namespaced keys (`t("Users.RegisterSuccess")`).
 
 ## Test hooks (`data-testid`)
 

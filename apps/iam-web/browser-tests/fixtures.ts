@@ -4,9 +4,9 @@ import { test as base, expect, type Page } from "@playwright/test";
  * Shared browser-test fixtures for iam-web.
  *
  * - `stubConnect()`  — intercept a Connect-RPC method with a canned response.
- * - `mintToken()`    — forge a JWT the app's `isAuthenticated()` accepts.
- * - `authedPage`     — a page that is already logged in (token in localStorage
- *                      before any app script runs).
+ * - `mintToken()`    — forge a JWT for stubbed login responses.
+ * - `authedPage`     — a page that is already logged in (session flag in
+ *                      localStorage before any app script runs).
  * - console/page/network errors are captured and attached to the report when a
  *   test fails (auto fixture) — this is the signal the agent reads to debug.
  */
@@ -98,10 +98,11 @@ export const test = base.extend<Fixtures>({
 
   authedPage: async ({ page }, use) => {
     // addInitScript runs before any page script on every navigation, so the
-    // token is present when the guard's effect first checks isAuthenticated().
-    await page.addInitScript((token) => {
-      window.localStorage.setItem("iam_token", token as string);
-    }, mintToken());
+    // session flag is present when the guard's effect first checks isAuthenticated().
+    const expiresMs = (Date.now() + 3600 * 1000).toString();
+    await page.addInitScript((expires) => {
+      window.localStorage.setItem("iam_session_expires", expires as string);
+    }, expiresMs);
     await use(page);
   },
 });
