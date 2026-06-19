@@ -43,3 +43,19 @@ Then('I should see the create role button', () => {
 Then('I should see the feature flags page', () => {
   featureFlagsPage.seePage();
 });
+
+Then('I should see the users data', () => {
+  usersPage.seeDataLoaded();
+});
+
+Then('I should see the organizations data', () => {
+  organizationsPage.seeDataLoaded();
+});
+
+Then('I should see the roles data', () => {
+  rolesPage.seeDataLoaded();
+});
+
+Then('I should see the feature flags data', () => {
+  featureFlagsPage.seeDataLoaded();
+});
