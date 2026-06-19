@@ -10,10 +10,10 @@ precedent as `deployments/`). Invoke from the repo root with `just`.
 ## Run
 
 ```bash
-just e2e                 # run the whole suite (auto-starts the dev server)
-just e2e smoke           # run one spec by name filter
-just e2e-ui              # headed/interactive debug runner
-just e2e-report          # open the last HTML report
+just browser                 # run the whole suite (auto-starts the dev server)
+just browser smoke           # run one spec by name filter
+just browser-ui              # headed/interactive debug runner
+just browser-report          # open the last HTML report
 ```
 
 First-time setup (once per machine — installs the Chromium binary):
@@ -39,7 +39,7 @@ against a seeded `iam-service`:
 just deps && just migrate iam-service && just seed iam-service   # bring up + seed
 just dev iam-service        # :8083   (separate terminal)
 just dev iam-web            # :3008   (separate terminal)
-just e2e                    # NEXT_PUBLIC_API_URL must point at :8083
+just browser                    # NEXT_PUBLIC_API_URL must point at :8083
 ```
 
 Tag such specs `test.describe("@integration", …)` and seed deterministic users so
@@ -59,7 +59,7 @@ the login fixture can use real credentials instead of a minted token.
 
 ## Self-heal loop (what the agent does)
 
-1. Change app code → `just e2e <spec>`.
+1. Change app code → `just browser <spec>`.
 2. On failure, read `browser-tests/.report/results.json` for the failing test + assertion.
 3. Pull the failure bundle from `browser-tests/.report/artifacts/`: `browser-errors.txt`
    (console + failed RPCs), the screenshot, and the trace (`retain-on-failure`).
@@ -70,5 +70,5 @@ the login fixture can use real credentials instead of a minted token.
 | Path | What |
 |---|---|
 | `results.json` | machine-readable verdict the agent parses first |
-| `html/` | human report (`just e2e-report`) |
+| `html/` | human report (`just browser-report`) |
 | `artifacts/` | traces, screenshots, `browser-errors.txt` (failures only) |
