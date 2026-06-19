@@ -83,45 +83,45 @@ test APP:
 # ─── Browser tests (apps/iam-web — runs outside Bazel; see apps/iam-web/browser-tests/README.md) ───
 
 # Run the Playwright browser suite (auto-starts the dev server). Optional name filter.
-# Usage: just e2e | just e2e smoke | just e2e users
-e2e FILTER="":
+# Usage: just browser | just browser smoke | just browser users
+browser FILTER="":
     cd apps/iam-web && pnpm exec playwright test {{FILTER}}
 
 # Headed/interactive debug runner
-e2e-ui:
+browser-ui:
     cd apps/iam-web && pnpm exec playwright test --ui
 
 # Open the last HTML report
-e2e-report:
+browser-report:
     cd apps/iam-web && pnpm exec playwright show-report browser-tests/.report/html
 
-# ─── CodeceptJS e2e tests (e2e/iam) ───
+# ─── CodeceptJS e2e tests (e2e/<app>) ───
 
 # Run CodeceptJS tests headless, skipping @wip and @login tags
-# Usage: just iam-e2e | just iam-e2e:all | just iam-e2e:login | just iam-e2e:headed | just iam-e2e:parallel
-iam-e2e:
-    cd e2e/iam && npm test
+# Usage: just e2e iam | just e2e-all iam | just e2e-login iam | just e2e-headed iam | just e2e-parallel iam
+e2e APP:
+    cd e2e/{{APP}} && npm test
 
-iam-e2e-all:
-    cd e2e/iam && npm run test:all
+e2e-all APP:
+    cd e2e/{{APP}} && npm run test:all
 
-iam-e2e-login:
-    cd e2e/iam && npm run test:login
+e2e-login APP:
+    cd e2e/{{APP}} && npm run test:login
 
-iam-e2e-headed:
-    cd e2e/iam && npm run test:headed
+e2e-headed APP:
+    cd e2e/{{APP}} && npm run test:headed
 
-iam-e2e-parallel:
-    cd e2e/iam && npm run test:parallel
+e2e-parallel APP:
+    cd e2e/{{APP}} && npm run test:parallel
 
-iam-e2e-parallel-headed:
-    cd e2e/iam && npm run test:parallel:headed
+e2e-parallel-headed APP:
+    cd e2e/{{APP}} && npm run test:parallel:headed
 
-iam-e2e-report:
-    cd e2e/iam && npm run report:open
+e2e-report APP:
+    cd e2e/{{APP}} && npm run report:open
 
-iam-e2e-steps:
-    cd e2e/iam && npm run gherkin:steps
+e2e-steps APP:
+    cd e2e/{{APP}} && npm run gherkin:steps
 
 # Run integration tests against a real DB (requires: just deps)
 # Usage: just integration-test iam-service
