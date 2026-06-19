@@ -44,11 +44,23 @@ just dev iam-web   # Next.js dev server on :3000
 
 ## Running
 
+From the repo root (preferred):
+
 ```bash
-npm test              # all features, headless, excludes @wip and @login
-npm run test:headed   # same, but watch the browser
-npm run test:login    # just the sign-in scenario
-npm run test:all      # everything including @wip
+just e2e iam              # all features, headless, excludes @wip and @login
+just e2e-headed iam       # same, but watch the browser
+just e2e-login iam        # just the sign-in scenario
+just e2e-all iam          # everything including @wip
+just e2e-parallel iam     # parallel execution
+just e2e-report iam       # open the HTML report
+just e2e-steps iam        # list available Gherkin steps
+```
+
+Or from `e2e/iam` directly:
+
+```bash
+npm test              # headless, excludes @wip and @login
+npm run test:headed   # watch the browser
 
 # direct CLI
 HEADLESS=true npx codeceptjs run --features --steps
