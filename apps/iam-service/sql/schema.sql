@@ -713,6 +713,13 @@ CREATE UNIQUE INDEX org_member_roles_member_role_active_key ON public.org_member
 
 
 --
+-- Name: tokens_jti_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX tokens_jti_idx ON public.tokens USING btree (jti);
+
+
+--
 -- Name: user_codes_code_idx; Type: INDEX; Schema: public; Owner: postgres
 --
 
