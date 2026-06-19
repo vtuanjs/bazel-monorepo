@@ -44,7 +44,7 @@ So when the agent edits a page, it is flying blind: it can typecheck and unit-te
         │  agent edits apps/iam-web  (page, hook, component, RPC)   │
         └───────────────────────────┬─────────────────────────────┘
                                      ▼
-                    just e2e  (or  just e2e users  — focused)
+                    just browser  (or  just browser users  — focused)
                                      ▼
         ┌─────────────────────────────────────────────────────────┐
         │  Playwright emits an AGENT-READABLE failure bundle:       │
@@ -109,7 +109,7 @@ The honest hard part. Three decisions:
 
 **c) Stable selectors.** AntD CSS classes (`.ant-table`, `button[type=primary]`) are brittle across AntD upgrades. Do a small **`data-testid` pass** on key interactive elements and prefer Playwright's `getByRole`/`getByTestId`. This is the single biggest flake-reducer and makes the agent's job deterministic.
 
-**Bazel stance:** keep e2e **outside Bazel** for v1 — Playwright downloads large, platform-specific browser binaries that are painful to make hermetic, and there's clean precedent: `deployments/` is already `.bazelignore`d. Run via `just e2e` / `pnpm` and a dedicated CI job. Revisit `rules_playwright` later if hermeticity becomes worth it. **Do not** add e2e to the `Stop` hook (`just check`) — too slow; the agent/skill invokes it deliberately.
+**Bazel stance:** keep e2e **outside Bazel** for v1 — Playwright downloads large, platform-specific browser binaries that are painful to make hermetic, and there's clean precedent: `deployments/` is already `.bazelignore`d. Run via `just browser` / `pnpm` and a dedicated CI job. Revisit `rules_playwright` later if hermeticity becomes worth it. **Do not** add e2e to the `Stop` hook (`just check`) — too slow; the agent/skill invokes it deliberately.
 
 ## 8. Agent-readable feedback contract
 
@@ -126,18 +126,18 @@ Convention: everything lands under `apps/iam-web/e2e/.report/` (gitignored). The
 
 **`Justfile` recipes (new):**
 ```make
-# Run browser e2e (assumes: just deps && just dev iam-web running, or use e2e-full)
-e2e MODULE="":
+# Run browser e2e (assumes: just deps && just dev iam-web running, or use browser-full)
+browser MODULE="":
     cd apps/iam-web && pnpm playwright test {{MODULE}}
 
 # One-shot: bring up backend+web, seed, run full suite, tear down
-e2e-full:
+browser-full:
     just deps && just migrate iam-service && just seed iam-service
     # start iam-service + iam-web, wait for :8083 and :3008, then:
     cd apps/iam-web && pnpm playwright test
 ```
 
-**CI:** a separate GitHub Actions job (not the Bazel job) that runs `just e2e-full` against a service container, uploads `.report/` as an artifact. Gated on `apps/iam-web/**` changes.
+**CI:** a separate GitHub Actions job (not the Bazel job) that runs `just browser-full` against a service container, uploads `.report/` as an artifact. Gated on `apps/iam-web/**` changes.
 
 **`.gitignore`:** add `apps/iam-web/e2e/.report/` and `apps/iam-web/test-results/`.
 
@@ -145,8 +145,8 @@ e2e-full:
 
 Package the loop as `.claude/skills/browser-test/SKILL.md`, consistent with the existing `integration-test`/`verify` skills. Triggers: *"browser test", "e2e", "check the UI works", "self-test the page"*. It instructs the agent to:
 
-1. Ensure deps + app are up (or run `just e2e-full`).
-2. Run the **focused** spec for the page under change (`just e2e users`).
+1. Ensure deps + app are up (or run `just browser-full`).
+2. Run the **focused** spec for the page under change (`just browser users`).
 3. Read `e2e/.report/results.json`; on failure, pull console/network + trace for the failing test.
 4. Localize → fix → re-run focused → when green, run the full suite.
 5. Report what failed and what was changed; stop before committing unless asked.
@@ -158,7 +158,7 @@ For broad self-heal across many pages, a **Workflow** can fan out one agent per 
 | Phase | Deliverable | Est. |
 |---|---|---|
 | **0 — Spike** | Add Playwright + `@playwright/mcp`; one smoke spec (login → dashboard). Prove the loop by injecting a deliberate UI break and watching the agent fix it. | ~0.5 day |
-| **1 — Harness** | `e2e/` layout, `storageState` auth fixture, JSON reporter + `.report/` contract, `just e2e`/`e2e-full`, CI job, the `browser-test` skill. | ~2 days |
+| **1 — Harness** | `e2e/` layout, `storageState` auth fixture, JSON reporter + `.report/` contract, `just browser`/`browser-full`, CI job, the `browser-test` skill. | ~2 days |
 | **2 — Coverage** | Specs for `users`, `organizations`, `roles`, `feature-flags`, `org-configs`; `data-testid` pass; seed data. | ~2 days |
 | **3 — Optional** | Visual regression; Workflow-based fan-out self-heal; wire into PR review. | later |
 
