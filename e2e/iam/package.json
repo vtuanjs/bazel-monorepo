@@ -1,0 +1,33 @@
+{
+  "name": "@vtuanjsorg/e2e-iam",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "clean": "rm -rf output && mkdir -p output",
+    "pretest": "npm run clean",
+    "test": "HEADLESS=true codeceptjs run --features --steps --grep '@wip|@login' --invert",
+    "pretest:headed": "npm run clean",
+    "test:headed": "codeceptjs run --features --steps --grep '@wip|@login' --invert",
+    "pretest:all": "npm run clean",
+    "test:all": "codeceptjs run --features --steps --grep '@login' --invert",
+    "pretest:login": "npm run clean",
+    "test:login": "HEADLESS=true codeceptjs run --features --steps --grep 'Sign in'",
+    "pretest:parallel": "npm run clean",
+    "test:parallel": "HEADLESS=true codeceptjs run-workers 3 --features --grep '@wip|@login' --invert",
+    "pretest:parallel:headed": "npm run clean",
+    "test:parallel:headed": "codeceptjs run-workers 3 --features --grep '@wip|@login' --invert",
+    "gherkin:steps": "codeceptjs gherkin:steps",
+    "def": "codeceptjs def",
+    "typecheck": "tsc --noEmit",
+    "report:open": "open output/report/testomatio-report.html",
+    "trace:open": "playwright show-trace"
+  },
+  "devDependencies": {
+    "@testomatio/reporter": "^2.9.0",
+    "@types/node": "^25.9.3",
+    "codeceptjs": "^4.0.6",
+    "playwright": "^1.60.0",
+    "typescript": "^5.9.3"
+  }
+}
