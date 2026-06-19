@@ -7,12 +7,12 @@ if (existsSync('.env') && typeof process.loadEnvFile === 'function') {
 
 setHeadlessWhen(process.env.HEADLESS);
 
-// IAM session uses localStorage.iam_session_expires (epoch-ms string) as a
-// proxy for the HttpOnly refresh cookie's lifetime. Expired = must re-login.
-const sessionValid = (expiresStr: string | undefined): boolean => {
-  if (!expiresStr) return false;
-  return Number(expiresStr) > Date.now() + 30_000; // 30s skew
-};
+// With NEXT_PUBLIC_PERSIST_ACCESS_TOKEN=true the app mirrors the access token to
+// localStorage (iam_access_token / iam_access_token_expires) and rehydrates it
+// into memory on page load. The auth plugin below captures and restores those
+// keys so every scenario reuses the SAME access token: the authInterceptor sends
+// it directly and never calls generateToken. Tests run with a long-lived access
+// token, so check() just confirms one is present and unexpired — no skew buffer.
 
 setCommonPlugins();
 
@@ -56,50 +56,50 @@ export const config: CodeceptJS.MainConfig = {
     auth: {
       enabled: true,
       inject: 'login',
-      // saveToFile is intentionally omitted (defaults to false).
-      // The refresh token is single-use: each API call rotates it to a new one in
-      // the browser context. Persisting the cookie to disk would make it stale
-      // after the first scenario — the next run would restore an already-rotated
-      // token and fail. Logging in once per run (in-memory reuse) is the right model.
+      // saveToFile stays off (defaults to false). The persisted access token is
+      // short-lived, so a snapshot written to disk would be expired by the next
+      // run and check() would force a re-login anyway — file persistence buys
+      // nothing. Within a single run the snapshot is held in memory and reused
+      // across every scenario, which is exactly the goal: log in once, no
+      // per-test generateToken.
       users: {
         admin: {
           login: (I: CodeceptJS.I) => I.login(),
+          // Reuse the session only while the captured access token is still
+          // valid. That token is what the authInterceptor sends directly, so a
+          // valid one means zero generateToken calls. Reading localStorage is
+          // enough — no navigation, no RPC.
           check: async (I: CodeceptJS.I) => {
-            const expiresStr = await I.executeScript(
-              () => localStorage.getItem('iam_session_expires'),
-            );
-            if (!sessionValid(expiresStr ?? undefined)) {
-              throw new Error('auth: session missing/expired — forcing fresh login');
+            const valid = await I.executeScript(() => {
+              const token = localStorage.getItem('iam_access_token');
+              const expires = localStorage.getItem('iam_access_token_expires');
+              return Boolean(token) && Boolean(expires)
+                && Number(expires) > Date.now();
+            });
+            if (!valid) {
+              throw new Error('auth: access token missing/expired — forcing fresh login');
             }
-            // Do NOT navigate here. Navigating to a page that makes RPC calls
-            // would consume the single-use refresh token before the scenario
-            // even starts; trust the localStorage expiry timestamp instead.
           },
-          // The access token is memory-only and not captured — the HttpOnly
-          // refresh cookie in `cookies` is what the authInterceptor uses to
-          // silently mint a fresh access token on the first RPC after restore.
+          // Capture the access token (+ its expiry) alongside the session/user
+          // keys and the refresh cookie. The access token is the bit that lets a
+          // restored scenario skip generateToken; the cookie rides along as a
+          // fallback if the token expires mid-scenario.
           fetch: async (I: CodeceptJS.I) => ({
             cookies: await I.grabCookie(),
             storage: await I.executeScript(() => JSON.stringify({
               iam_session_expires: localStorage.getItem('iam_session_expires'),
               iam_user_info: localStorage.getItem('iam_user_info'),
+              iam_access_token: localStorage.getItem('iam_access_token'),
+              iam_access_token_expires: localStorage.getItem('iam_access_token_expires'),
             })),
           }),
-          // The refresh token rotates on every use — the snapshot captured at
-          // login time becomes stale as soon as any scenario triggers a refresh.
-          // We navigate to /en/login (safe: the login page doesn't call
-          // generateToken) then read localStorage to check if the browser's
-          // current session is still alive. If it is, we keep the existing
-          // (already-rotated) cookie and skip the overwrite; if not, we restore
-          // from the snapshot so check() can force a fresh login.
+          // Replay the captured session into the fresh per-scenario context. We
+          // land on /en/login first (it makes no authed RPC) so cookies +
+          // localStorage are scoped to the app origin; the scenario's first
+          // navigation then reloads the app, and hydrateAccessToken() pulls the
+          // restored token back into memory before the first RPC.
           restore: async (I: CodeceptJS.I, session: { cookies?: any; storage?: string }) => {
             await I.amOnPage('/en/login');
-            const expiresStr = await I.executeScript(
-              () => localStorage.getItem('iam_session_expires'),
-            );
-            if (sessionValid(expiresStr ?? undefined)) {
-              return; // Browser has a live rotated token — don't clobber it.
-            }
             if (session?.cookies) I.setCookie(session.cookies);
             if (session?.storage) {
               I.executeScript((raw: string) => {
