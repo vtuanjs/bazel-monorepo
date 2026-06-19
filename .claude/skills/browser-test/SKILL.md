@@ -25,10 +25,10 @@ Playwright auto-starts `pnpm dev` on `:3008` (or reuses a running `just dev <dom
 ### 2. Run the focused spec for what changed
 
 ```bash
-just e2e $ARGUMENTS        # e.g. just e2e users   (filter by spec name)
+just browser $ARGUMENTS        # e.g. just browser users   (filter by spec name)
 ```
 
-Run the whole suite with bare `just e2e`.
+Run the whole suite with bare `just browser`.
 
 ### 3. On failure, read the bundle — don't guess
 
@@ -43,7 +43,7 @@ Run the whole suite with bare `just e2e`.
 
 Map the assertion/console error to the page/hook/component under
 `apps/<domain>-web/src/app/[locale]/...` and fix it. Re-run the focused spec until
-green, then run the **full** suite (`just e2e`) to catch regressions.
+green, then run the **full** suite (`just browser`) to catch regressions.
 
 ### 5. Report
 

@@ -87,6 +87,6 @@ One file per proto service. Add a new file when a spec targets a service not yet
 
 ## Don't
 
-- Don't put e2e under Bazel or in `just check` — too slow and browsers aren't hermetic; run via `just e2e` only.
+- Don't put e2e under Bazel or in `just check` — too slow and browsers aren't hermetic; run via `just browser` only.
 - Don't assert on translated text strings.
 - Don't use `sleep` — rely on Playwright's web-first auto-waiting assertions.
