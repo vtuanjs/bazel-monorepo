@@ -39,7 +39,7 @@ The IAM stack must be running locally:
 # from the repo root
 just deps          # Postgres, Redis, NATS
 just dev iam-web   # Next.js dev server on :3000
-# iam-service must also be running on :8083
+# iam-service must also be running on :6000
 ```
 
 ## Running

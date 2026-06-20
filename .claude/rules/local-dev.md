@@ -15,7 +15,7 @@ Login URL: `http://localhost:3000/en/login`
 | Service | Port |
 |---|---|
 | iam-web | 3000 |
-| iam-service (Connect-RPC) | 8083 |
+| iam-service (Connect-RPC) | 6000 |
 | Postgres | 5432 |
 | Redis | 6379 |
 | NATS | 4222 |

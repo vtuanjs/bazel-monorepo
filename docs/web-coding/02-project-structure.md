@@ -13,7 +13,7 @@ apps/iam-web/
   BUILD.bazel         # Gazelle-managed build rules. NEVER hand-edit. (See chapter 07.)
   Dockerfile          # production image build
   docker-entrypoint.sh# swaps NEXT_PUBLIC_* placeholders for real env values at container start
-  .env                # NEXT_PUBLIC_API_URL=http://localhost:8083  (the backend endpoint)
+  .env                # NEXT_PUBLIC_API_URL=http://localhost:6000  (the backend endpoint)
   locales/{en,vi}.json# translation catalogs (en is the typed source of truth)
   global.d.ts         # makes translation keys type-checked against locales/en.json
   public/             # static assets served as-is (images, favicon)

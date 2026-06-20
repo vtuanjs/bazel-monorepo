@@ -19,6 +19,13 @@ export default defineConfig({
       "@vtuanjsorg/ui": fileURLToPath(
         new URL("../../libs/ts/ui/src/index.ts", import.meta.url),
       ),
+      // `next` ships no `exports` map, so the extensionless `next/navigation`
+      // subpath (imported by next-intl's ESM build) only resolves via CJS
+      // extension-adding. That works outside Bazel (next-intl is externalized to
+      // Node's CJS resolver) but fails under Bazel runfiles, where Vite's strict
+      // ESM resolver processes next-intl. Pin the explicit file so it resolves
+      // in both. (The alias matcher is exact, so `next/navigation-types` is safe.)
+      "next/navigation": "next/navigation.js",
     },
   },
   test: {
@@ -27,7 +34,10 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
-    // Transform the aliased workspace TS rather than externalizing it.
-    server: { deps: { inline: [/@vtuanjsorg\//] } },
+    // Transform the aliased workspace TS rather than externalizing it. next-intl
+    // is inlined too so Vite (not Node's native ESM loader) processes its dist
+    // and applies the `next/navigation` alias above — otherwise its extensionless
+    // `next/navigation` import fails to resolve under Bazel runfiles.
+    server: { deps: { inline: [/@vtuanjsorg\//, /next-intl/] } },
   },
 });

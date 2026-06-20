@@ -37,9 +37,9 @@ against a seeded `iam-service`:
 
 ```bash
 just deps && just migrate iam-service && just seed iam-service   # bring up + seed
-just dev iam-service        # :8083   (separate terminal)
+just dev iam-service        # :6000   (separate terminal)
 just dev iam-web            # :3008   (separate terminal)
-just browser                    # NEXT_PUBLIC_API_URL must point at :8083
+just browser                    # NEXT_PUBLIC_API_URL must point at :6000
 ```
 
 Tag such specs `test.describe("@integration", …)` and seed deterministic users so

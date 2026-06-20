@@ -44,7 +44,7 @@ export default {
   // localStorage is scoped to the app.
   async apiSignIn(username: string, password: string) {
     this.open();
-    const apiUrl = process.env.API_URL ?? 'http://localhost:8083';
+    const apiUrl = process.env.API_URL ?? 'http://localhost:6000';
     await I.executeScript(
       async ({ apiUrl, username, password }) => {
         const res = await fetch(`${apiUrl}/iam.v1.AuthService/DirectLogin`, {

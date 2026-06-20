@@ -101,7 +101,7 @@ apps/iam-web/
 The honest hard part. Three decisions:
 
 **a) Backend: real vs mocked — offer both tiers.**
-- **Real backend (default, high fidelity):** `just deps` (Postgres/Redis/NATS) → `just migrate iam-service` → `just seed iam-service` → run `iam-service` (`:8083`) → run `iam-web` (`:3008`). Catches real RPC/integration bugs. This is the analog of how `integration-test` already runs Go against a real DB.
+- **Real backend (default, high fidelity):** `just deps` (Postgres/Redis/NATS) → `just migrate iam-service` → `just seed iam-service` → run `iam-service` (`:6000`) → run `iam-web` (`:3008`). Catches real RPC/integration bugs. This is the analog of how `integration-test` already runs Go against a real DB.
 - **Network-stubbed (fast UI-only):** Playwright `page.route()` to stub Connect-RPC responses, reusing the same fixtures as the existing `createMockTransport()` tests. No backend needed; deterministic; for pure-UI iteration.
 - **Recommendation:** smoke + critical journeys run against the **real seeded backend**; broad per-page UI tests can stub. Tag specs (`@integration` vs `@ui`) so the agent picks the tier.
 
@@ -133,7 +133,7 @@ browser MODULE="":
 # One-shot: bring up backend+web, seed, run full suite, tear down
 browser-full:
     just deps && just migrate iam-service && just seed iam-service
-    # start iam-service + iam-web, wait for :8083 and :3008, then:
+    # start iam-service + iam-web, wait for :6000 and :3008, then:
     cd apps/iam-web && pnpm playwright test
 ```
 

@@ -80,7 +80,7 @@ services:
     restart: unless-stopped
     profiles: ["outbox", "full"]
     ports:
-      # Host 8084 → container 8083 (8083 on the host is taken by the iam service).
+      # Host 8084 → container 8083 (Kafka Connect's REST API default port).
       - "8084:8083"
     depends_on:
       kafka:
@@ -111,7 +111,7 @@ services:
     image: vtuanjsorg/iam-service:local
     profiles: ["iam", "team-iam", "full"]
     ports:
-      - "8083:8083"
+      - "6000:6000"
     depends_on:
       postgres:
         condition: service_healthy

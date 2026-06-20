@@ -15,7 +15,7 @@ A Next.js 15 admin portal for the Go `iam-service` (Connect-RPC backend). It is 
 |---|---|
 | Local dev (`pnpm dev`) | 3008 |
 | Container | 3000 |
-| Backend `iam-service` (Connect) | 8083 |
+| Backend `iam-service` (Connect) | 6000 |
 
 ## Develop
 
@@ -31,7 +31,7 @@ just check                # gazelle + build + test all (run before pushing)
 Set the backend endpoint in `apps/iam-web/.env`:
 
 ```
-NEXT_PUBLIC_API_URL=http://localhost:8083
+NEXT_PUBLIC_API_URL=http://localhost:6000
 ```
 
 `NEXT_PUBLIC_*` values are baked as placeholders at build time and substituted at container start by `docker-entrypoint.sh`.

@@ -7,8 +7,8 @@ func TestLoad_defaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load() error: %v", err)
 	}
-	if cfg.Server.Port != "8083" {
-		t.Errorf("Server.Port = %q, want %q", cfg.Server.Port, "8083")
+	if cfg.Server.Port != "6000" {
+		t.Errorf("Server.Port = %q, want %q", cfg.Server.Port, "6000")
 	}
 	if cfg.JWT.AccessTTL != "15m" {
 		t.Errorf("JWT.AccessTTL = %q, want %q", cfg.JWT.AccessTTL, "15m")

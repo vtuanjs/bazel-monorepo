@@ -17,7 +17,7 @@ calls the same Connect-RPC API you already build on the backend, and renders the
 results as tables, forms, and modals.
 
 ```
-Your browser  ──HTTP/Connect-RPC──►  iam-service (:8083)  ──►  Postgres
+Your browser  ──HTTP/Connect-RPC──►  iam-service (:6000)  ──►  Postgres
    (iam-web, Next.js)                  (the Go backend you know)
 ```
 

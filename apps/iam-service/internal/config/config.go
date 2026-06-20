@@ -65,7 +65,7 @@ type JWTConfig struct {
 func Load() (*Config, error) {
 	return &Config{
 		Server: ServerConfig{
-			Port:                  getEnv("SERVER_PORT", "8083"),
+			Port:                  getEnv("SERVER_PORT", "6000"),
 			AllowedOrigins:        corsOrigins(os.Getenv("CORS_ALLOWED_ORIGINS")),
 			RefreshCookieSameSite: parseSameSite(os.Getenv("REFRESH_COOKIE_SAMESITE")),
 		},
