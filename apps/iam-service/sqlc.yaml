@@ -98,7 +98,7 @@ sql:
             import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
             package: "tracing"
             code:
-              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"OrganizationQuerier.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -128,7 +128,7 @@ sql:
             import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
             package: "tracing"
             code:
-              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"RoleQuerier.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -158,7 +158,7 @@ sql:
             import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
             package: "tracing"
             code:
-              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"TokenQuerier.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -188,7 +188,7 @@ sql:
             import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
             package: "tracing"
             code:
-              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"UserQuerier.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -218,7 +218,7 @@ sql:
             import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
             package: "tracing"
             code:
-              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"FeatureFlagQuerier.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -248,7 +248,7 @@ sql:
             import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
             package: "tracing"
             code:
-              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"EventStoreQuerier.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true
@@ -278,7 +278,7 @@ sql:
             import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
             package: "tracing"
             code:
-              - "ctx, span := tracing.StartTracing(ctx, \"{{.StructName}}.{{.MethodName}}\")"
+              - "ctx, span := tracing.StartTracing(ctx, \"OrgConfigQuerier.{{.MethodName}}\")"
               - "defer span.End()"
           go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
           omit_sqlc_version: true

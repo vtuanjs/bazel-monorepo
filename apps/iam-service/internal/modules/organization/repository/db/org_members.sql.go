@@ -21,7 +21,7 @@ type CountOrgMembersParams struct {
 }
 
 func (q *Queries) CountOrgMembers(ctx context.Context, db DBTX, arg CountOrgMembersParams) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgMembers")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.CountOrgMembers")
 	defer span.End()
 	row := db.QueryRow(ctx, countOrgMembers, arg.OrgID)
 	var count int64
@@ -59,7 +59,7 @@ type GetOrgMemberByIDParams struct {
 }
 
 func (q *Queries) GetOrgMemberByID(ctx context.Context, db DBTX, arg GetOrgMemberByIDParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByID")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.GetOrgMemberByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrgMemberByID, arg.ID, arg.OrgID)
 	var i OrgMember
@@ -108,7 +108,7 @@ type GetOrgMemberByIDOnlyParams struct {
 }
 
 func (q *Queries) GetOrgMemberByIDOnly(ctx context.Context, db DBTX, arg GetOrgMemberByIDOnlyParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByIDOnly")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.GetOrgMemberByIDOnly")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrgMemberByIDOnly, arg.ID)
 	var i OrgMember
@@ -159,7 +159,7 @@ type GetOrgMemberByUserAndOrgParams struct {
 }
 
 func (q *Queries) GetOrgMemberByUserAndOrg(ctx context.Context, db DBTX, arg GetOrgMemberByUserAndOrgParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgMemberByUserAndOrg")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.GetOrgMemberByUserAndOrg")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrgMemberByUserAndOrg, arg.UserID, arg.OrgID)
 	var i OrgMember
@@ -211,7 +211,7 @@ type ListOrgMembersParams struct {
 }
 
 func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgMembers")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.ListOrgMembers")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrgMembers, arg.OrgID, arg.Limit, arg.Offset)
 	if err != nil {
@@ -284,7 +284,7 @@ type SaveOrgMemberParams struct {
 }
 
 func (q *Queries) SaveOrgMember(ctx context.Context, db DBTX, arg SaveOrgMemberParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SaveOrgMember")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.SaveOrgMember")
 	defer span.End()
 	row := db.QueryRow(ctx, saveOrgMember,
 		arg.ID,
@@ -355,7 +355,7 @@ type UpdateOrgMemberParams struct {
 // version still matches. A version mismatch updates zero rows (raw ErrNoRows),
 // which the repo translates into a conflict error to retry.
 func (q *Queries) UpdateOrgMember(ctx context.Context, db DBTX, arg UpdateOrgMemberParams) (*OrgMember, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgMember")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.UpdateOrgMember")
 	defer span.End()
 	row := db.QueryRow(ctx, updateOrgMember,
 		arg.ID,

@@ -186,8 +186,8 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
     ports:
-      # Host 3000/3008 are taken by iam-web; expose Grafana on 3001.
-      - "3001:3000"
+      # Host 3000/3008 are taken by iam-web; expose Grafana on 8001.
+      - "8001:3000"
     volumes:
       - ./local/observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./local/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro

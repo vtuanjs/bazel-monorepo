@@ -33,7 +33,7 @@ type CountUsersParams struct {
 }
 
 func (q *Queries) CountUsers(ctx context.Context, db DBTX, arg CountUsersParams) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountUsers")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.CountUsers")
 	defer span.End()
 	dynQuery, dynArgs := _countUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked})
 	row := db.QueryRow(ctx, dynQuery, dynArgs...)
@@ -83,7 +83,7 @@ type GetUserByEmailRow struct {
 }
 
 func (q *Queries) GetUserByEmail(ctx context.Context, db DBTX, arg GetUserByEmailParams) (*GetUserByEmailRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByEmail")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.GetUserByEmail")
 	defer span.End()
 	row := db.QueryRow(ctx, getUserByEmail, arg.Email)
 	var i GetUserByEmailRow
@@ -154,7 +154,7 @@ type GetUserByIDRow struct {
 }
 
 func (q *Queries) GetUserByID(ctx context.Context, db DBTX, arg GetUserByIDParams) (*GetUserByIDRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetUserByID")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.GetUserByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getUserByID, arg.ID)
 	var i GetUserByIDRow
@@ -237,7 +237,7 @@ type ListUsersRow struct {
 }
 
 func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListUsers")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.ListUsers")
 	defer span.End()
 	dynQuery, dynArgs := _listUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked, arg.Off, arg.Lmt})
 	rows, err := db.Query(ctx, dynQuery, dynArgs...)
@@ -358,7 +358,7 @@ type SaveUserRow struct {
 }
 
 func (q *Queries) SaveUser(ctx context.Context, db DBTX, arg SaveUserParams) (*SaveUserRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SaveUser")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.SaveUser")
 	defer span.End()
 	row := db.QueryRow(ctx, saveUser,
 		arg.ID,
@@ -485,7 +485,7 @@ type UpdateUserRow struct {
 // error to retry. No deleted_at IS NULL guard: version is the guard and the
 // soft-delete mutation travels through the deleted_at param.
 func (q *Queries) UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams) (*UpdateUserRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateUser")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.UpdateUser")
 	defer span.End()
 	row := db.QueryRow(ctx, updateUser,
 		arg.Email,

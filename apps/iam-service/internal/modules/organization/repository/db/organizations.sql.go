@@ -17,7 +17,7 @@ SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL
 `
 
 func (q *Queries) CountOrganizations(ctx context.Context, db DBTX) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrganizations")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.CountOrganizations")
 	defer span.End()
 	row := db.QueryRow(ctx, countOrganizations)
 	var count int64
@@ -55,7 +55,7 @@ type GetOrganizationByCodeParams struct {
 }
 
 func (q *Queries) GetOrganizationByCode(ctx context.Context, db DBTX, arg GetOrganizationByCodeParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByCode")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.GetOrganizationByCode")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrganizationByCode, arg.Code)
 	var i Organization
@@ -108,7 +108,7 @@ type GetOrganizationByIDParams struct {
 }
 
 func (q *Queries) GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrganizationByIDParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrganizationByID")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.GetOrganizationByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrganizationByID, arg.ID)
 	var i Organization
@@ -162,7 +162,7 @@ type ListOrganizationsParams struct {
 }
 
 func (q *Queries) ListOrganizations(ctx context.Context, db DBTX, arg ListOrganizationsParams) ([]Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizations")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.ListOrganizations")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrganizations, arg.Limit, arg.Offset)
 	if err != nil {
@@ -228,7 +228,7 @@ type ListOrganizationsByUserIDParams struct {
 }
 
 func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg ListOrganizationsByUserIDParams) ([]Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrganizationsByUserID")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.ListOrganizationsByUserID")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrganizationsByUserID, arg.UserID)
 	if err != nil {
@@ -309,7 +309,7 @@ type SaveOrganizationParams struct {
 }
 
 func (q *Queries) SaveOrganization(ctx context.Context, db DBTX, arg SaveOrganizationParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SaveOrganization")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.SaveOrganization")
 	defer span.End()
 	row := db.QueryRow(ctx, saveOrganization,
 		arg.ID,
@@ -394,7 +394,7 @@ type UpdateOrganizationParams struct {
 // version still matches. A version mismatch updates zero rows (raw ErrNoRows),
 // which the repo translates into a conflict error to retry.
 func (q *Queries) UpdateOrganization(ctx context.Context, db DBTX, arg UpdateOrganizationParams) (*Organization, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrganization")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.UpdateOrganization")
 	defer span.End()
 	row := db.QueryRow(ctx, updateOrganization,
 		arg.ID,

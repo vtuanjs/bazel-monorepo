@@ -34,7 +34,7 @@ type InsertOutboxEventParams struct {
 }
 
 func (q *Queries) InsertOutboxEvent(ctx context.Context, db DBTX, arg InsertOutboxEventParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOutboxEvent")
+	ctx, span := tracing.StartTracing(ctx, "EventStoreQuerier.InsertOutboxEvent")
 	defer span.End()
 	_, err := db.Exec(ctx, insertOutboxEvent,
 		arg.AggregateID,
@@ -77,7 +77,7 @@ type SaveProcessedEventParams struct {
 }
 
 func (q *Queries) SaveProcessedEvent(ctx context.Context, db DBTX, arg SaveProcessedEventParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SaveProcessedEvent")
+	ctx, span := tracing.StartTracing(ctx, "EventStoreQuerier.SaveProcessedEvent")
 	defer span.End()
 	_, err := db.Exec(ctx, saveProcessedEvent,
 		arg.ID,

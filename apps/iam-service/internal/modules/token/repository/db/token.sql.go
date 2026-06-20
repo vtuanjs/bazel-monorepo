@@ -17,7 +17,7 @@ DELETE FROM tokens WHERE expires_at < NOW()
 `
 
 func (q *Queries) DeleteExpiredTokens(ctx context.Context, db DBTX) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteExpiredTokens")
+	ctx, span := tracing.StartTracing(ctx, "TokenQuerier.DeleteExpiredTokens")
 	defer span.End()
 	_, err := db.Exec(ctx, deleteExpiredTokens)
 	return err
@@ -47,7 +47,7 @@ type GetTokenByJTIRow struct {
 }
 
 func (q *Queries) GetTokenByJTI(ctx context.Context, db DBTX, arg GetTokenByJTIParams) (*GetTokenByJTIRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetTokenByJTI")
+	ctx, span := tracing.StartTracing(ctx, "TokenQuerier.GetTokenByJTI")
 	defer span.End()
 	row := db.QueryRow(ctx, getTokenByJTI, arg.Jti)
 	var i GetTokenByJTIRow
@@ -78,7 +78,7 @@ type RevokeAllUserTokensParams struct {
 }
 
 func (q *Queries) RevokeAllUserTokens(ctx context.Context, db DBTX, arg RevokeAllUserTokensParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.RevokeAllUserTokens")
+	ctx, span := tracing.StartTracing(ctx, "TokenQuerier.RevokeAllUserTokens")
 	defer span.End()
 	_, err := db.Exec(ctx, revokeAllUserTokens, arg.UserID)
 	return err
@@ -105,7 +105,7 @@ type UpsertTokenParams struct {
 }
 
 func (q *Queries) UpsertToken(ctx context.Context, db DBTX, arg UpsertTokenParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpsertToken")
+	ctx, span := tracing.StartTracing(ctx, "TokenQuerier.UpsertToken")
 	defer span.End()
 	_, err := db.Exec(ctx, upsertToken,
 		arg.ID,

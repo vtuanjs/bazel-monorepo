@@ -11,7 +11,7 @@ down:
     {{_dc}} --profile full down
 
 # ─── Observability (Jaeger + Prometheus + Grafana, opt-in "obs" profile) ──────
-# UIs: Jaeger http://localhost:16686 · Prometheus http://localhost:9090 · Grafana http://localhost:3001
+# UIs: Jaeger http://localhost:16686 · Prometheus http://localhost:9090 · Grafana http://localhost:8001
 obs-up:
     {{_dc}} --profile obs up -d
 

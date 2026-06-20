@@ -23,7 +23,7 @@ type InsertOrgMemberRoleParams struct {
 }
 
 func (q *Queries) InsertOrgMemberRole(ctx context.Context, db DBTX, arg InsertOrgMemberRoleParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertOrgMemberRole")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.InsertOrgMemberRole")
 	defer span.End()
 	_, err := db.Exec(ctx, insertOrgMemberRole,
 		arg.ID,
@@ -48,7 +48,7 @@ type ListRoleIDsByMemberParams struct {
 }
 
 func (q *Queries) ListRoleIDsByMember(ctx context.Context, db DBTX, arg ListRoleIDsByMemberParams) ([]string, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListRoleIDsByMember")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.ListRoleIDsByMember")
 	defer span.End()
 	rows, err := db.Query(ctx, listRoleIDsByMember, arg.OrgMemberID)
 	if err != nil {
@@ -83,7 +83,7 @@ type ListRoleNamesByMemberParams struct {
 }
 
 func (q *Queries) ListRoleNamesByMember(ctx context.Context, db DBTX, arg ListRoleNamesByMemberParams) ([]string, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListRoleNamesByMember")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.ListRoleNamesByMember")
 	defer span.End()
 	rows, err := db.Query(ctx, listRoleNamesByMember, arg.OrgMemberID)
 	if err != nil {
@@ -120,7 +120,7 @@ type SoftDeleteOrgMemberRolesByMemberParams struct {
 }
 
 func (q *Queries) SoftDeleteOrgMemberRolesByMember(ctx context.Context, db DBTX, arg SoftDeleteOrgMemberRolesByMemberParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SoftDeleteOrgMemberRolesByMember")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.SoftDeleteOrgMemberRolesByMember")
 	defer span.End()
 	_, err := db.Exec(ctx, softDeleteOrgMemberRolesByMember, arg.OrgMemberID, arg.UpdatedByID)
 	return err

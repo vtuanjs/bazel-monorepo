@@ -25,7 +25,7 @@ type FindUserCodeParams struct {
 }
 
 func (q *Queries) FindUserCode(ctx context.Context, db DBTX, arg FindUserCodeParams) (*UserCode, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.FindUserCode")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.FindUserCode")
 	defer span.End()
 	row := db.QueryRow(ctx, findUserCode, arg.Code, arg.Kind)
 	var i UserCode
@@ -58,7 +58,7 @@ type InsertUserCodeParams struct {
 }
 
 func (q *Queries) InsertUserCode(ctx context.Context, db DBTX, arg InsertUserCodeParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertUserCode")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.InsertUserCode")
 	defer span.End()
 	_, err := db.Exec(ctx, insertUserCode,
 		arg.ID,
@@ -79,7 +79,7 @@ type MarkUserCodeUsedParams struct {
 }
 
 func (q *Queries) MarkUserCodeUsed(ctx context.Context, db DBTX, arg MarkUserCodeUsedParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.MarkUserCodeUsed")
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.MarkUserCodeUsed")
 	defer span.End()
 	_, err := db.Exec(ctx, markUserCodeUsed, arg.ID)
 	return err

@@ -38,7 +38,7 @@ type GetRoleByIDRow struct {
 }
 
 func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParams) (*GetRoleByIDRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByID")
+	ctx, span := tracing.StartTracing(ctx, "RoleQuerier.GetRoleByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getRoleByID, arg.ID)
 	var i GetRoleByIDRow
@@ -86,7 +86,7 @@ type GetRoleByNameRow struct {
 }
 
 func (q *Queries) GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameParams) (*GetRoleByNameRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetRoleByName")
+	ctx, span := tracing.StartTracing(ctx, "RoleQuerier.GetRoleByName")
 	defer span.End()
 	row := db.QueryRow(ctx, getRoleByName, arg.Name)
 	var i GetRoleByNameRow
@@ -129,7 +129,7 @@ type ListRolesRow struct {
 }
 
 func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]ListRolesRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListRoles")
+	ctx, span := tracing.StartTracing(ctx, "RoleQuerier.ListRoles")
 	defer span.End()
 	rows, err := db.Query(ctx, listRoles)
 	if err != nil {
@@ -209,7 +209,7 @@ type SaveRoleRow struct {
 }
 
 func (q *Queries) SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*SaveRoleRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SaveRole")
+	ctx, span := tracing.StartTracing(ctx, "RoleQuerier.SaveRole")
 	defer span.End()
 	row := db.QueryRow(ctx, saveRole,
 		arg.ID,
@@ -287,7 +287,7 @@ type UpdateRoleRow struct {
 // version still matches. A version mismatch updates zero rows (sqlc returns
 // nil), which the repo translates into a conflict error to retry.
 func (q *Queries) UpdateRole(ctx context.Context, db DBTX, arg UpdateRoleParams) (*UpdateRoleRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateRole")
+	ctx, span := tracing.StartTracing(ctx, "RoleQuerier.UpdateRole")
 	defer span.End()
 	row := db.QueryRow(ctx, updateRole,
 		arg.ID,

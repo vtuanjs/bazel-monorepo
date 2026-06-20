@@ -16,7 +16,7 @@ SELECT COUNT(*) FROM feature_flags WHERE deleted_at IS NULL
 `
 
 func (q *Queries) CountFeatureFlags(ctx context.Context, db DBTX) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountFeatureFlags")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.CountFeatureFlags")
 	defer span.End()
 	row := db.QueryRow(ctx, countFeatureFlags)
 	var count int64
@@ -32,7 +32,7 @@ SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL
 `
 
 func (q *Queries) CountOrgs(ctx context.Context, db DBTX) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgs")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.CountOrgs")
 	defer span.End()
 	row := db.QueryRow(ctx, countOrgs)
 	var count int64
@@ -55,7 +55,7 @@ type DeleteFeatureFlagOrgParams struct {
 }
 
 func (q *Queries) DeleteFeatureFlagOrg(ctx context.Context, db DBTX, arg DeleteFeatureFlagOrgParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.DeleteFeatureFlagOrg")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.DeleteFeatureFlagOrg")
 	defer span.End()
 	_, err := db.Exec(ctx, deleteFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID)
 	return err
@@ -75,7 +75,7 @@ type ExistsFeatureFlagOrgParams struct {
 }
 
 func (q *Queries) ExistsFeatureFlagOrg(ctx context.Context, db DBTX, arg ExistsFeatureFlagOrgParams) (bool, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ExistsFeatureFlagOrg")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.ExistsFeatureFlagOrg")
 	defer span.End()
 	row := db.QueryRow(ctx, existsFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID)
 	var exists bool
@@ -110,7 +110,7 @@ type GetFeatureFlagByIDParams struct {
 }
 
 func (q *Queries) GetFeatureFlagByID(ctx context.Context, db DBTX, arg GetFeatureFlagByIDParams) (*FeatureFlag, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetFeatureFlagByID")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.GetFeatureFlagByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getFeatureFlagByID, arg.ID)
 	var i FeatureFlag
@@ -157,7 +157,7 @@ type GetFeatureFlagByNameParams struct {
 }
 
 func (q *Queries) GetFeatureFlagByName(ctx context.Context, db DBTX, arg GetFeatureFlagByNameParams) (*FeatureFlag, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetFeatureFlagByName")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.GetFeatureFlagByName")
 	defer span.End()
 	row := db.QueryRow(ctx, getFeatureFlagByName, arg.Name)
 	var i FeatureFlag
@@ -198,7 +198,7 @@ type GetOrgsForFlagRow struct {
 }
 
 func (q *Queries) GetOrgsForFlag(ctx context.Context, db DBTX, arg GetOrgsForFlagParams) ([]GetOrgsForFlagRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgsForFlag")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.GetOrgsForFlag")
 	defer span.End()
 	rows, err := db.Query(ctx, getOrgsForFlag, arg.FeatureFlagID)
 	if err != nil {
@@ -232,7 +232,7 @@ type InsertFeatureFlagOrgParams struct {
 }
 
 func (q *Queries) InsertFeatureFlagOrg(ctx context.Context, db DBTX, arg InsertFeatureFlagOrgParams) error {
-	ctx, span := tracing.StartTracing(ctx, "Queries.InsertFeatureFlagOrg")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.InsertFeatureFlagOrg")
 	defer span.End()
 	_, err := db.Exec(ctx, insertFeatureFlagOrg, arg.FeatureFlagID, arg.OrgID, arg.CreatedByID)
 	return err
@@ -263,7 +263,7 @@ type ListFeatureFlagsParams struct {
 }
 
 func (q *Queries) ListFeatureFlags(ctx context.Context, db DBTX, arg ListFeatureFlagsParams) ([]FeatureFlag, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListFeatureFlags")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.ListFeatureFlags")
 	defer span.End()
 	rows, err := db.Query(ctx, listFeatureFlags, arg.Limit, arg.Offset)
 	if err != nil {
@@ -305,7 +305,7 @@ type ListOrgsByFlagIDParams struct {
 }
 
 func (q *Queries) ListOrgsByFlagID(ctx context.Context, db DBTX, arg ListOrgsByFlagIDParams) ([]string, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgsByFlagID")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.ListOrgsByFlagID")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrgsByFlagID, arg.FeatureFlagID)
 	if err != nil {
@@ -355,7 +355,7 @@ type ListOrgsForFeatureFlagRow struct {
 // Paginated list of organizations for the flag-admin picker. `selected` marks
 // orgs already linked to the given feature flag in feature_flag_orgs.
 func (q *Queries) ListOrgsForFeatureFlag(ctx context.Context, db DBTX, arg ListOrgsForFeatureFlagParams) ([]ListOrgsForFeatureFlagRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgsForFeatureFlag")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.ListOrgsForFeatureFlag")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrgsForFeatureFlag, arg.FeatureFlagID, arg.Limit, arg.Offset)
 	if err != nil {
@@ -413,7 +413,7 @@ type UpdateFeatureFlagParams struct {
 // version still matches. A version mismatch updates zero rows (raw ErrNoRows),
 // which the repo translates into a conflict error to retry.
 func (q *Queries) UpdateFeatureFlag(ctx context.Context, db DBTX, arg UpdateFeatureFlagParams) (*FeatureFlag, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateFeatureFlag")
+	ctx, span := tracing.StartTracing(ctx, "FeatureFlagQuerier.UpdateFeatureFlag")
 	defer span.End()
 	row := db.QueryRow(ctx, updateFeatureFlag,
 		arg.ID,

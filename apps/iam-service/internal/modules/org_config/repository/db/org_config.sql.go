@@ -19,7 +19,7 @@ WHERE deleted_at IS NULL
 `
 
 func (q *Queries) CountAllOrgConfigs(ctx context.Context, db DBTX) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountAllOrgConfigs")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.CountAllOrgConfigs")
 	defer span.End()
 	row := db.QueryRow(ctx, countAllOrgConfigs)
 	var count int64
@@ -37,7 +37,7 @@ WHERE deleted_at IS NULL
 `
 
 func (q *Queries) CountConfigKeys(ctx context.Context, db DBTX) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountConfigKeys")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.CountConfigKeys")
 	defer span.End()
 	row := db.QueryRow(ctx, countConfigKeys)
 	var count int64
@@ -66,7 +66,7 @@ type CountOrgConfigsParams struct {
 }
 
 func (q *Queries) CountOrgConfigs(ctx context.Context, db DBTX, arg CountOrgConfigsParams) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgConfigs")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.CountOrgConfigs")
 	defer span.End()
 	dynQuery, dynArgs := _countOrgConfigsDynQ.Build([]any{arg.OrgID, arg.KeyName})
 	row := db.QueryRow(ctx, dynQuery, dynArgs...)
@@ -100,7 +100,7 @@ type GetConfigKeyByIDRow struct {
 }
 
 func (q *Queries) GetConfigKeyByID(ctx context.Context, db DBTX, arg GetConfigKeyByIDParams) (*GetConfigKeyByIDRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetConfigKeyByID")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.GetConfigKeyByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getConfigKeyByID, arg.ID)
 	var i GetConfigKeyByIDRow
@@ -133,7 +133,7 @@ type GetConfigKeyByNameRow struct {
 }
 
 func (q *Queries) GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetConfigKeyByName")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.GetConfigKeyByName")
 	defer span.End()
 	row := db.QueryRow(ctx, getConfigKeyByName, arg.Name)
 	var i GetConfigKeyByNameRow
@@ -170,7 +170,7 @@ type GetConfigKeyByNameWithCountRow struct {
 }
 
 func (q *Queries) GetConfigKeyByNameWithCount(ctx context.Context, db DBTX, arg GetConfigKeyByNameWithCountParams) (*GetConfigKeyByNameWithCountRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetConfigKeyByNameWithCount")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.GetConfigKeyByNameWithCount")
 	defer span.End()
 	row := db.QueryRow(ctx, getConfigKeyByNameWithCount, arg.Name)
 	var i GetConfigKeyByNameWithCountRow
@@ -212,7 +212,7 @@ type GetOrgConfigByIDParams struct {
 // load-before-mutate step inside RetryUpdateOrgConfig; its column list matches
 // UpdateOrgConfig's RETURNING so one base-row mapper handles both.
 func (q *Queries) GetOrgConfigByID(ctx context.Context, db DBTX, arg GetOrgConfigByIDParams) (*OrgConfig, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgConfigByID")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.GetOrgConfigByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrgConfigByID, arg.ID)
 	var i OrgConfig
@@ -275,7 +275,7 @@ type GetOrgConfigByKeyIDRow struct {
 }
 
 func (q *Queries) GetOrgConfigByKeyID(ctx context.Context, db DBTX, arg GetOrgConfigByKeyIDParams) (*GetOrgConfigByKeyIDRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgConfigByKeyID")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.GetOrgConfigByKeyID")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrgConfigByKeyID, arg.OrgID, arg.KeyID)
 	var i GetOrgConfigByKeyIDRow
@@ -339,7 +339,7 @@ type GetOrgConfigByKeyNameRow struct {
 }
 
 func (q *Queries) GetOrgConfigByKeyName(ctx context.Context, db DBTX, arg GetOrgConfigByKeyNameParams) (*GetOrgConfigByKeyNameRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgConfigByKeyName")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.GetOrgConfigByKeyName")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrgConfigByKeyName, arg.OrgID, arg.Name)
 	var i GetOrgConfigByKeyNameRow
@@ -386,7 +386,7 @@ type ListAllOrgConfigsRow struct {
 }
 
 func (q *Queries) ListAllOrgConfigs(ctx context.Context, db DBTX, arg ListAllOrgConfigsParams) ([]ListAllOrgConfigsRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListAllOrgConfigs")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.ListAllOrgConfigs")
 	defer span.End()
 	rows, err := db.Query(ctx, listAllOrgConfigs, arg.Limit, arg.Offset)
 	if err != nil {
@@ -434,7 +434,7 @@ type ListConfigKeysRow struct {
 }
 
 func (q *Queries) ListConfigKeys(ctx context.Context, db DBTX, arg ListConfigKeysParams) ([]ListConfigKeysRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListConfigKeys")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.ListConfigKeys")
 	defer span.End()
 	rows, err := db.Query(ctx, listConfigKeys, arg.Limit, arg.Offset)
 	if err != nil {
@@ -507,7 +507,7 @@ type ListOrgConfigsRow struct {
 }
 
 func (q *Queries) ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfigsParams) ([]ListOrgConfigsRow, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgConfigs")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.ListOrgConfigs")
 	defer span.End()
 	dynQuery, dynArgs := _listOrgConfigsDynQ.Build([]any{arg.OrgID, arg.KeyName, arg.Off, arg.Lmt})
 	rows, err := db.Query(ctx, dynQuery, dynArgs...)
@@ -573,7 +573,7 @@ type SaveOrgConfigParams struct {
 }
 
 func (q *Queries) SaveOrgConfig(ctx context.Context, db DBTX, arg SaveOrgConfigParams) (*OrgConfig, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SaveOrgConfig")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.SaveOrgConfig")
 	defer span.End()
 	row := db.QueryRow(ctx, saveOrgConfig,
 		arg.OrgID,
@@ -634,7 +634,7 @@ type UpdateOrgConfigParams struct {
 // UPDATE ... RETURNING as raw ErrNoRows, which the repo maps into a retryable
 // conflict. RETURNING mirrors GetOrgConfigByID (base columns, no KeyName).
 func (q *Queries) UpdateOrgConfig(ctx context.Context, db DBTX, arg UpdateOrgConfigParams) (*OrgConfig, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgConfig")
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.UpdateOrgConfig")
 	defer span.End()
 	row := db.QueryRow(ctx, updateOrgConfig,
 		arg.ID,

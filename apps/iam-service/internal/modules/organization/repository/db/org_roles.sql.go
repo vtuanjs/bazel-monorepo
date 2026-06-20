@@ -17,7 +17,7 @@ SELECT COUNT(*) FROM roles WHERE deleted_at IS NULL
 `
 
 func (q *Queries) CountOrgRoles(ctx context.Context, db DBTX) (int64, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.CountOrgRoles")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.CountOrgRoles")
 	defer span.End()
 	row := db.QueryRow(ctx, countOrgRoles)
 	var count int64
@@ -51,7 +51,7 @@ type GetOrgRoleByIDParams struct {
 }
 
 func (q *Queries) GetOrgRoleByID(ctx context.Context, db DBTX, arg GetOrgRoleByIDParams) (*Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.GetOrgRoleByID")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.GetOrgRoleByID")
 	defer span.End()
 	row := db.QueryRow(ctx, getOrgRoleByID, arg.ID)
 	var i Role
@@ -97,7 +97,7 @@ type ListOrgRolesParams struct {
 }
 
 func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesParams) ([]Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.ListOrgRoles")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.ListOrgRoles")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrgRoles, arg.Limit, arg.Offset)
 	if err != nil {
@@ -163,7 +163,7 @@ type SaveOrgRoleParams struct {
 }
 
 func (q *Queries) SaveOrgRole(ctx context.Context, db DBTX, arg SaveOrgRoleParams) (*Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.SaveOrgRole")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.SaveOrgRole")
 	defer span.End()
 	row := db.QueryRow(ctx, saveOrgRole,
 		arg.ID,
@@ -228,7 +228,7 @@ type UpdateOrgRoleParams struct {
 // version still matches. A version mismatch updates zero rows (raw ErrNoRows),
 // which the repo translates into a conflict error to retry.
 func (q *Queries) UpdateOrgRole(ctx context.Context, db DBTX, arg UpdateOrgRoleParams) (*Role, error) {
-	ctx, span := tracing.StartTracing(ctx, "Queries.UpdateOrgRole")
+	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.UpdateOrgRole")
 	defer span.End()
 	row := db.QueryRow(ctx, updateOrgRole,
 		arg.ID,
