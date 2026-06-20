@@ -5,7 +5,7 @@ image:
   tag: local
   pullPolicy: Never
 
-port: 6000
+port: 4000
 
 migrationEnabled: true
 migration:

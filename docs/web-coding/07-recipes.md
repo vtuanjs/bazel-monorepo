@@ -153,7 +153,7 @@ For a row-click-through detail (like organizations):
    `TableWithError`) or the `onError` of `useMutation` (`useConnectError` toasts
    it). Make sure new mutations actually pass `onError: handleError`.
 5. Confirm the backend is reachable: `.env` → `NEXT_PUBLIC_API_URL` should point at
-   the running `iam-service` (`http://localhost:6000` locally).
+   the running `iam-service` (`http://localhost:4000` locally).
 
 ## Recipe: write/run a test
 

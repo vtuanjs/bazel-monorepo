@@ -16,7 +16,7 @@ pnpm --filter @vtuanjsorg/iam-web test   # run vitest directly (watch: test:watc
 just check                 # gazelle + build + test all (run before pushing)
 ```
 
-Backend endpoint: `apps/iam-web/.env` → `NEXT_PUBLIC_API_URL=http://localhost:6000`.
+Backend endpoint: `apps/iam-web/.env` → `NEXT_PUBLIC_API_URL=http://localhost:4000`.
 
 ## High-level
 
@@ -24,7 +24,7 @@ Backend endpoint: `apps/iam-web/.env` → `NEXT_PUBLIC_API_URL=http://localhost:
 Browser (Next.js 15, React 19)
   └─ @connectrpc/connect-query (useQuery / useMutation)
        └─ Connect web transport (@/lib/transport, baseUrl = NEXT_PUBLIC_API_URL)
-            └─ iam-service  (Connect-RPC, :6000)
+            └─ iam-service  (Connect-RPC, :4000)
 ```
 
 Generated clients/types come from `@vtuanjsorg/api-client` (committed protobuf-es + connect-query stubs). The frontend never imports Go; the proto contract is the boundary.
@@ -38,7 +38,7 @@ apps/iam-web/
   BUILD.bazel             # Gazelle/nextjs rules: next_build -> server -> oci_image/load/push (DO NOT hand-edit)
   Dockerfile              # pnpm standalone build; placeholder NEXT_PUBLIC_* baked, swapped at runtime
   docker-entrypoint.sh    # substitutes __NEXT_PUBLIC_*__ at container start, then execs the server
-  .env                    # NEXT_PUBLIC_API_URL=http://localhost:6000
+  .env                    # NEXT_PUBLIC_API_URL=http://localhost:4000
   locales/{en,vi}.json    # next-intl message catalogs (en is the typed source of truth)
   global.d.ts             # IntlMessages type from locales/en.json
   src/

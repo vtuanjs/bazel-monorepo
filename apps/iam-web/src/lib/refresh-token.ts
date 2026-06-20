@@ -72,7 +72,7 @@ async function performRefresh(): Promise<string | null> {
 
   try {
     const transport = createConnectTransport({
-      baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000",
+      baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000",
       // Send the HttpOnly refresh cookie cross-origin and accept the rotated one.
       fetch: (input, init) => fetch(input, { ...init, credentials: "include" }),
     });

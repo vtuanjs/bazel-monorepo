@@ -5,7 +5,7 @@ import { authInterceptor, loggingInterceptor } from "./interceptors";
 // Default Connect endpoint for the iam-service backend. Overridden per
 // environment via NEXT_PUBLIC_API_URL (substituted at container start by
 // docker-entrypoint.sh).
-const DEFAULT_BASE_URL = "http://localhost:6000";
+const DEFAULT_BASE_URL = "http://localhost:4000";
 
 /**
  * DEFAULT_TIMEOUT_MS caps every RPC. Connect propagates this to the server as a

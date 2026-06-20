@@ -24,7 +24,7 @@ bazel run //:gazelle -- update apps/iam-service   # after any import changes
 
 ## Architecture
 
-IAM is a Go ConnectRPC service (HTTP/2 cleartext via h2c) on port **6000**. It owns authentication, users, roles, and organizations.
+IAM is a Go ConnectRPC service (HTTP/2 cleartext via h2c) on port **4000**. It owns authentication, users, roles, and organizations.
 
 ### Layer stack (per module)
 
@@ -102,7 +102,7 @@ The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) 
 
 | Variable | Default | Notes |
 |---|---|---|
-| `SERVER_PORT` | `6000` | |
+| `SERVER_PORT` | `4000` | |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3008,http://localhost:3000` | CSV of web origins; credentialed (refresh-cookie) CORS forbids `*` |
 | `DATABASE_URL` | — | pgx connection string |
 | `JWT_SECRET` | — | HMAC signing key |

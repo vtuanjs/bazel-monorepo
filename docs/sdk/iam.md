@@ -36,7 +36,7 @@ For deployed environments it lives in the iam-service secret (`deployments/helm/
 | Environment | URL |
 |---|---|
 | In-cluster | `http://iam-service:8083` |
-| Local (`just dev iam-service`) | `http://localhost:6000` |
+| Local (`just dev iam-service`) | `http://localhost:4000` |
 
 > The IAM server speaks Connect over HTTP/1.1 **and** h2c on `:8083`. Both SDKs use the
 > Connect protocol, which works over HTTP/1.1 — no TLS/h2c setup required.

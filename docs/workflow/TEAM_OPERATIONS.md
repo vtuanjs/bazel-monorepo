@@ -359,7 +359,7 @@ Address the negative signals fast. They compound.
 
 | Service | HTTP port | Metrics port |
 |---|---|---|
-| `iam-service` | 6000 | 9093 |
+| `iam-service` | 4000 | 9093 |
 
 All services expose `GET /healthz` (K8s liveness/readiness probes) and `GET /metrics` (Prometheus).
 

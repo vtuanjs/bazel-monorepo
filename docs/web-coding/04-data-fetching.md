@@ -15,7 +15,7 @@ the rest.
 | **connect-query** | glue: `useQuery`/`useMutation` hooks per RPC method | — |
 
 **Connect-RPC** is a protocol that speaks gRPC-compatible APIs over plain HTTP so
-browsers can call them. Our `iam-service` serves it on `:6000`. You don't deal
+browsers can call them. Our `iam-service` serves it on `:4000`. You don't deal
 with the wire format — the transport does.
 
 ## Queries: reading data
