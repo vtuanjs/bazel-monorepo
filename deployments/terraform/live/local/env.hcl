@@ -32,5 +32,12 @@ generate "provider" {
       config_path    = "~/.kube/config"
       config_context = "kind-vtuanjsorg"
     }
+
+    provider "helm" {
+      kubernetes {
+        config_path    = "~/.kube/config"
+        config_context = "kind-vtuanjsorg"
+      }
+    }
   EOF
 }

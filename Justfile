@@ -10,6 +10,14 @@ deps:
 down:
     {{_dc}} --profile full down
 
+# ─── Observability (Jaeger + Prometheus + Grafana, opt-in "obs" profile) ──────
+# UIs: Jaeger http://localhost:16686 · Prometheus http://localhost:9090 · Grafana http://localhost:3001
+obs-up:
+    {{_dc}} --profile obs up -d
+
+obs-down:
+    {{_dc}} --profile obs down
+
 # ─── Outbox relay (Debezium / Kafka Connect) ──────────────────────────────────
 
 # Start the Debezium connect service (opt-in "outbox" profile).
@@ -238,7 +246,7 @@ encrypt-env APP:
 
 # Decrypt an arbitrary .env.enc file to its .env counterpart (strips .enc suffix).
 # Usage: just decrypt-env-path apps/payments/.env.enc
-#        just decrypt-env-path deploy/helm/values/local/develop/payments/.env.enc
+#        just decrypt-env-path deployments/helm/values/local/develop/payments/.env.enc
 decrypt-env-path PATH:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -255,7 +263,7 @@ decrypt-env-path PATH:
 
 # Encrypt an arbitrary .env file to its .env.enc counterpart (appends .enc suffix).
 # Usage: just encrypt-env-path apps/payments/.env
-#        just encrypt-env-path deploy/helm/values/local/develop/payments/.env
+#        just encrypt-env-path deployments/helm/values/local/develop/payments/.env
 encrypt-env-path PATH:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -267,7 +275,7 @@ encrypt-env-path PATH:
     echo "Generated $dest"
 
 # Usage: just edit-env-path apps/payments/.env.enc
-#        just edit-env-path deploy/helm/values/local/develop/payments/.env.enc
+#        just edit-env-path deployments/helm/values/local/develop/payments/.env.enc
 edit-env-path PATH:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -282,7 +290,7 @@ edit-env-path PATH:
 update-sops-keys:
     #!/usr/bin/env bash
     set -euo pipefail
-    files=$(find apps deploy/helm/values -name '*.env.enc' | sort)
+    files=$(find apps deployments/helm/values -name '*.env.enc' | sort)
     total=$(echo "$files" | wc -l | tr -d ' ')
     echo "Updating keys for $total .env.enc files..."
     n=0
@@ -378,7 +386,7 @@ seed-down APP:
 # ─── Secrets (Terraform live) ─────────────────────────────────────────────────
 
 # Encrypt tokens.yaml → tokens.enc.yaml  (pass the plain .yaml source path)
-# Usage: just encrypt-tf deploy/terraform/live/workspace/access-control/tokens.yaml
+# Usage: just encrypt-tf deployments/terraform/live/workspace/access-control/tokens.yaml
 encrypt-tf PATH:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -390,7 +398,7 @@ encrypt-tf PATH:
     echo "Generated $dest"
 
 # Decrypt tokens.enc.yaml → tokens.yaml
-# Usage: just decrypt-tf deploy/terraform/live/workspace/access-control/tokens.enc.yaml
+# Usage: just decrypt-tf deployments/terraform/live/workspace/access-control/tokens.enc.yaml
 decrypt-tf PATH:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -398,7 +406,7 @@ decrypt-tf PATH:
     sops --decrypt "$path" > "${path/.enc/}"
 
 # Edit tokens.enc.yaml in place (re-encrypts on save)
-# Usage: just edit-tf deploy/terraform/live/workspace/access-control/tokens.enc.yaml
+# Usage: just edit-tf deployments/terraform/live/workspace/access-control/tokens.enc.yaml
 edit-tf PATH:
     sops {{PATH}}
 
@@ -428,26 +436,26 @@ aws-login:
 #        just cloud-tg stateful/postgres-develop apply
 
 cloud-tg MODULE CMD:
-    terragrunt {{CMD}} --working-dir=deploy/terraform/live/cloud/{{MODULE}}
+    terragrunt {{CMD}} --working-dir=deployments/terraform/live/cloud/{{MODULE}}
 
 cloud-tg-init:
-    terragrunt run-all init --working-dir=deploy/terraform/live/cloud
+    terragrunt run-all init --working-dir=deployments/terraform/live/cloud
 
 cloud-tg-plan:
-    terragrunt run-all plan --working-dir=deploy/terraform/live/cloud
+    terragrunt run-all plan --working-dir=deployments/terraform/live/cloud
 
 cloud-tg-apply:
-    terragrunt run-all apply --working-dir=deploy/terraform/live/cloud
+    terragrunt run-all apply --working-dir=deployments/terraform/live/cloud
 
 cloud-tg-destroy:
-    terragrunt run-all destroy --working-dir=deploy/terraform/live/cloud
+    terragrunt run-all destroy --working-dir=deployments/terraform/live/cloud
 
 cloud-tg-validate:
-    TF_SKIP_BACKEND=1 terragrunt run-all validate --working-dir=deploy/terraform/live/cloud
+    TF_SKIP_BACKEND=1 terragrunt run-all validate --working-dir=deployments/terraform/live/cloud
 
 # access-control workspace
 ac-tg CMD:
-    terragrunt {{CMD}} --working-dir=deploy/terraform/live/workspace/access-control
+    terragrunt {{CMD}} --working-dir=deployments/terraform/live/workspace/access-control
 
 # ─── Terragrunt (local kind cluster) ──────────────────────────────────────────
 # Targets the local kind cluster only. For cloud, use the raw terragrunt CLI.
@@ -455,29 +463,29 @@ ac-tg CMD:
 #        just kind-tg stateful/postgres apply
 
 kind-tg MODULE CMD:
-    terragrunt {{CMD}} --working-dir=deploy/terraform/live/local/{{MODULE}}
+    terragrunt {{CMD}} --working-dir=deployments/terraform/live/local/{{MODULE}}
 
 kind-tg-plan:
-    terragrunt run-all plan --working-dir=deploy/terraform/live/local
+    terragrunt run-all plan --working-dir=deployments/terraform/live/local
 
 kind-tg-apply:
-    terragrunt run-all apply --working-dir=deploy/terraform/live/local
+    terragrunt run-all apply --working-dir=deployments/terraform/live/local
 
 kind-tg-destroy:
-    terragrunt run-all destroy --working-dir=deploy/terraform/live/local
+    terragrunt run-all destroy --working-dir=deployments/terraform/live/local
 
 kind-tg-validate:
-    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deploy/terraform/live/local
+    TF_CLI_ARGS_init="-backend=false" terragrunt run-all validate --working-dir=deployments/terraform/live/local
 
 tg-fmt:
-    terraform fmt -recursive deploy/terraform/modules
-    terragrunt hclfmt --working-dir=deploy/terraform/live
+    terraform fmt -recursive deployments/terraform/modules
+    terragrunt hclfmt --working-dir=deployments/terraform/live
 
 # ─── Kubernetes (kind) ────────────────────────────────────────────────────────
 
 kind-up:
-    kind create cluster --config deploy/kind.yaml || true
-    terragrunt run-all apply --working-dir=deploy/terraform/live/local --auto-approve
+    kind create cluster --config deployments/kind.yaml || true
+    terragrunt run-all apply --working-dir=deployments/terraform/live/local --auto-approve
     just kind-helm-deploy-all
 
 kind-down:
@@ -488,7 +496,7 @@ kind-restart:
     docker restart vtuanjsorg-control-plane
 
 # ─── Helm (local kind cluster, develop namespace) ─────────────────────────────
-# Values: deploy/helm/values/local/develop/<service>/values.yaml
+# Values: deployments/helm/values/local/develop/<service>/values.yaml
 
 # Push decrypted .env.enc as a K8s Secret.
 # Usage: just kind-helm-secret payments
@@ -505,10 +513,10 @@ kind-helm-deploy SERVICE:
 # Roll out a new image tag.
 # Usage: just kind-helm-rollout payments abc1234
 kind-helm-rollout SERVICE TAG:
-    helm upgrade {{SERVICE}} deploy/helm/charts/service \
+    helm upgrade {{SERVICE}} deployments/helm/charts/service \
       --kube-context kind-vtuanjsorg \
       --namespace develop \
-      -f deploy/helm/values/local/develop/{{SERVICE}}/values.yaml \
+      -f deployments/helm/values/local/develop/{{SERVICE}}/values.yaml \
       --set image.tag={{TAG}}
 
 # Roll back to the previous release.
@@ -530,6 +538,6 @@ kind-helm-status:
 # Render templates locally without deploying (useful for debugging).
 # Usage: just kind-helm-render payments
 kind-helm-render SERVICE:
-    helm template {{SERVICE}} deploy/helm/charts/service \
+    helm template {{SERVICE}} deployments/helm/charts/service \
       --namespace develop \
-      -f deploy/helm/values/local/develop/{{SERVICE}}/values.yaml
+      -f deployments/helm/values/local/develop/{{SERVICE}}/values.yaml

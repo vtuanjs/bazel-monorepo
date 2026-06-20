@@ -29,7 +29,7 @@ the same value.**
 just decrypt-env iam-service   # writes apps/iam-service/.env
 grep SECRET_READ apps/iam-service/.env   # local default: secret-read
 ```
-For deployed environments it lives in the iam-service secret (`deploy/helm/values/<env>/.../iam-service/.env.enc`). Provision the **same** value into your consuming service's secret, e.g. as `IAM_SECRET_KEY`.
+For deployed environments it lives in the iam-service secret (`deployments/helm/values/<env>/.../iam-service/.env.enc`). Provision the **same** value into your consuming service's secret, e.g. as `IAM_SECRET_KEY`.
 
 **Base URL:**
 

@@ -43,7 +43,9 @@ go_library(
         "//libs/go/tracing",
         "//libs/gobuf/iam/v1/iamv1connect",
         "@com_connectrpc_connect//:connect",
+        "@com_connectrpc_otelconnect//:otelconnect",
         "@com_github_golang_jwt_jwt_v5//:jwt",
+        "@io_opentelemetry_go_contrib_instrumentation_runtime//:runtime",
     ],
 )
 

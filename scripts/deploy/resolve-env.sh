@@ -6,7 +6,7 @@
 #   local  → develop                  (kind cluster, no cloud creds needed)
 #   cloud  → develop, preprod, prod   (remote cluster; CLOUD_KUBE_CONTEXT must be set)
 #
-# Values live at: deploy/helm/values/<cluster>/<namespace>/<service>/
+# Values live at: deployments/helm/values/<cluster>/<namespace>/<service>/
 #
 # Usage (from another script):
 #   CLUSTER="local" NAMESPACE="develop"

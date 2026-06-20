@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Structure
 
 ```
-deploy/helm/
+deployments/helm/
 ├── charts/service/      # Single reusable chart for all microservices
 └── values/
     ├── local/develop/   # Kind cluster — one subdirectory per service
@@ -55,9 +55,9 @@ Deploy script directly (e.g., from CI):
 
 Secret management:
 ```bash
-just decrypt-env-path deploy/helm/values/local/develop/<service>/.env.enc
-just encrypt-env-path deploy/helm/values/local/develop/<service>/.env
-just edit-env-path    deploy/helm/values/local/develop/<service>/.env.enc
+just decrypt-env-path deployments/helm/values/local/develop/<service>/.env.enc
+just encrypt-env-path deployments/helm/values/local/develop/<service>/.env
+just edit-env-path    deployments/helm/values/local/develop/<service>/.env.enc
 just rotate-sops-keys   # re-encrypt all .env.enc with updated Age keys
 ```
 
@@ -84,7 +84,7 @@ One chart (`charts/service/`) handles all services. Service-specific behaviour i
 1. Create `values/local/develop/<service>/values.yaml` and `values/cloud/develop/<service>/values.yaml`.
 2. Follow the existing pattern — set `name`, `image`, `port`, and `env` at minimum.
 3. If the service needs DB migrations, set `migrationEnabled: true` and ensure `apps/<service>/migrations/` contains the `.sql` files.
-4. Create and encrypt the secrets file: add a `.env`, then `just encrypt-env-path deploy/helm/values/local/develop/<service>/.env`.
+4. Create and encrypt the secrets file: add a `.env`, then `just encrypt-env-path deployments/helm/values/local/develop/<service>/.env`.
 
 ## Environment Differences
 

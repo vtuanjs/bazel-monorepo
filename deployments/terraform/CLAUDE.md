@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Structure
 
 ```
-deploy/terraform/
+deployments/terraform/
 ├── live/                    # Terragrunt configurations (environment-specific)
 │   ├── root.hcl             # Global: provider versions, versions.tf generation
 │   ├── local/               # Kind cluster (local state, kubernetes provider only)

@@ -34,6 +34,22 @@ resources:
 # belong in the <name>-secrets Kubernetes Secret.
 env: {}
 
+# Prometheus metrics. Disabled by default so services that don't expose a
+# /metrics endpoint are unaffected. When enabled, a named container port is
+# added; podMonitor.enabled emits a PodMonitor for the Prometheus Operator
+# (kube-prometheus-stack) to scrape it.
+metrics:
+  enabled: false
+  port: 9093
+  path: /metrics
+  podMonitor:
+    enabled: false
+    interval: 15s
+    # Namespace where the Prometheus Operator looks for PodMonitors. Usually the
+    # operator's release label; left empty here and selected via standard
+    # PodMonitor labels (the operator's podMonitorSelector must match).
+    labels: {}
+
 probes:
   liveness:
     path: /healthz

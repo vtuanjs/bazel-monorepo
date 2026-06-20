@@ -20,7 +20,12 @@ spec:
           image: "{{ .Values.image.repository }}/{{ .Values.name }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
-            - containerPort: {{ .Values.port }}
+            - name: http
+              containerPort: {{ .Values.port }}
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+            {{- end }}
           envFrom:
             - secretRef:
                 name: {{ .Values.name }}-secrets

@@ -54,10 +54,10 @@ case "$NAMESPACE" in
   preprod|prod) helm_flags+=(--atomic --timeout=300s) ;;
 esac
 
-helm upgrade "${helm_flags[@]}" "$SERVICE_NAME" deploy/helm/charts/service \
+helm upgrade "${helm_flags[@]}" "$SERVICE_NAME" deployments/helm/charts/service \
   --kube-context "$KUBE_CONTEXT" \
   --namespace "$NAMESPACE" \
-  -f "deploy/helm/values/${CLUSTER}/${NAMESPACE}/${SERVICE_NAME}/values.yaml" \
+  -f "deployments/helm/values/${CLUSTER}/${NAMESPACE}/${SERVICE_NAME}/values.yaml" \
   ${tag_args[@]+"${tag_args[@]}"}
 
 echo "Deployed $SERVICE_NAME @ $IMAGE_TAG to $CLUSTER/$NAMESPACE successfully"

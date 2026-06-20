@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # iam-service exposes OTel/Prometheus metrics on :9093 (METRICS_PORT).
+  # Two targets cover both run modes; Prometheus marks the unused one DOWN,
+  # which is expected:
+  #   - iam-service:9093          when run via the compose `iam`/`full` profile
+  #   - host.docker.internal:9093 when run on the host via `just dev iam-service`
+  - job_name: iam-service
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - iam-service:9093
+          - host.docker.internal:9093
+
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090

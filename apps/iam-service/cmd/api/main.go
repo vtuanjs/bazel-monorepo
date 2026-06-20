@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"connectrpc.com/otelconnect"
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/config"
 	middleware "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/middlewares"
 	authtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/transport"
@@ -41,6 +42,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
+	"go.opentelemetry.io/contrib/instrumentation/runtime"
 )
 
 func main() {
@@ -75,6 +77,12 @@ func main() {
 		defer cancel()
 		shutdown(ctx)
 	}()
+
+	// Export Go runtime metrics (GC, heap, goroutines) via the global meter
+	// provider so they surface on the /metrics endpoint alongside RPC metrics.
+	if err := runtime.Start(); err != nil {
+		log.Fatal(ctx, "runtime metrics", err)
+	}
 
 	pool, err := database.Connect(ctx, &database.Config{URL: cfg.Database.URL})
 	if err != nil {
@@ -143,9 +151,17 @@ func main() {
 	}
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
-	// NewRPCLogger runs outermost so it captures auth-interceptor errors too.
-	// NewAuditLogger runs second so it also captures auth-interceptor errors.
+	// otelConnect runs outermost so every RPC gets a span + metrics covering
+	// the whole interceptor chain. It uses the global tracer/meter providers
+	// set by tracing.Init above.
+	otelInterceptor, err := otelconnect.NewInterceptor()
+	if err != nil {
+		log.Fatal(ctx, "otelconnect", err)
+	}
+	// NewRPCLogger runs next so it captures auth-interceptor errors too.
+	// NewAuditLogger runs after so it also captures auth-interceptor errors.
 	opts := []connect.HandlerOption{
+		connect.WithInterceptors(otelInterceptor),
 		connect.WithInterceptors(middleware.NewRPCLogger(log)),
 		connect.WithInterceptors(middleware.NewRateLimiter(4, 80)),
 		connect.WithInterceptors(middleware.NewAuditLogger(kafkaPublisher, "iam", log)),

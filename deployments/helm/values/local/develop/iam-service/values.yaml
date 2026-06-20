@@ -12,3 +12,14 @@ migration:
   image: kukymbr/goose-docker:latest
   imagePullPolicy: IfNotPresent
 
+# Expose /metrics on :9093 and let the Prometheus Operator scrape it.
+metrics:
+  enabled: true
+  podMonitor:
+    enabled: true
+
+# Non-sensitive config (→ iam-service-env ConfigMap). OTLP traces go to the
+# in-cluster Jaeger collector (see deployments/terraform/live/local/observability).
+env:
+  OTLP_ENDPOINT: "jaeger-collector.monitoring.svc.cluster.local:4317"
+

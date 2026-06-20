@@ -124,6 +124,9 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:dev@postgres:5432/iam?sslmode=disable
       KAFKA_BROKERS: kafka:9092
+      # Reach Jaeger over the compose network (overrides the host-oriented
+      # localhost:4317 in apps/iam-service/.env used by `just dev`).
+      OTLP_ENDPOINT: jaeger:4317
 
   iam-web:
     image: vtuanjsorg/iam-web:local
@@ -140,6 +143,58 @@ services:
     profiles: ["tools"]
     entrypoint: ["pg_dump"]
 
+  # ── Observability (opt-in "obs" profile; included in "full") ──────────────────
+  # Direct pipeline, no OTEL Collector: services export OTLP traces straight to
+  # Jaeger; Prometheus scrapes the service /metrics; Grafana reads from both.
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"   # Jaeger UI
+      - "4317:4317"     # OTLP gRPC (OTLP_ENDPOINT target)
+      - "4318:4318"     # OTLP HTTP
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./local/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    extra_hosts:
+      # Lets the container resolve host.docker.internal on Linux (already works
+      # on Docker Desktop); needed to scrape a host-run `just dev iam-service`.
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    depends_on:
+      - prometheus
+      - jaeger
+    environment:
+      # Frictionless local access — no login, admin role.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    ports:
+      # Host 3000/3008 are taken by iam-web; expose Grafana on 3001.
+      - "3001:3000"
+    volumes:
+      - ./local/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./local/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+
 volumes:
   pgdata:
   kafkadata:
+  promdata:
+  grafanadata:

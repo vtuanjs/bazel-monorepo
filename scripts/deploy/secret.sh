@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: helm-secret.sh CLUSTER NAMESPACE SERVICE
-# Decrypt deploy/helm/values/<cluster>/<namespace>/<service>/.env.enc and store as a K8s Secret.
+# Decrypt deployments/helm/values/<cluster>/<namespace>/<service>/.env.enc and store as a K8s Secret.
 # SOPS_AGE_KEY must be set in CI; locally SOPS uses default key discovery.
 set -euo pipefail
 
@@ -10,7 +10,7 @@ SERVICE="${3:?SERVICE required}"
 
 source "$(dirname "$0")/resolve-env.sh"
 
-SRC="deploy/helm/values/${CLUSTER}/${NAMESPACE}/${SERVICE}/.env.enc"
+SRC="deployments/helm/values/${CLUSTER}/${NAMESPACE}/${SERVICE}/.env.enc"
 [[ -f "$SRC" ]] || { echo "Error: $SRC not found" >&2; exit 1; }
 
 key_file=""
