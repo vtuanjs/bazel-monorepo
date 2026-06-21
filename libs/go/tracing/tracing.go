@@ -3,7 +3,9 @@ package tracing
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"go.opentelemetry.io/otel"
@@ -68,10 +70,20 @@ func Init(ctx context.Context, cfg Config) (func(context.Context) error, error) 
 
 	var metricsSrv *http.Server
 	if cfg.MetricsPort != "" {
+		// Allow a bare port ("9001") as well as a full address (":9001",
+		// "host:9001"); http.Server.Addr needs the leading colon form.
+		addr := cfg.MetricsPort
+		if !strings.Contains(addr, ":") {
+			addr = ":" + addr
+		}
 		mux := http.NewServeMux()
 		mux.Handle("/metrics", promhttp.Handler())
-		metricsSrv = &http.Server{Addr: cfg.MetricsPort, Handler: mux, ReadTimeout: 5 * time.Second}
-		go func() { _ = metricsSrv.ListenAndServe() }()
+		metricsSrv = &http.Server{Addr: addr, Handler: mux, ReadTimeout: 5 * time.Second}
+		go func() {
+			if err := metricsSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				log.Printf("metrics server on %s stopped: %v", addr, err)
+			}
+		}()
 	}
 
 	return func(ctx context.Context) error {

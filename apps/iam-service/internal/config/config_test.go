@@ -16,8 +16,8 @@ func TestLoad_defaults(t *testing.T) {
 	if cfg.JWT.RefreshTTL != "7d" {
 		t.Errorf("JWT.RefreshTTL = %q, want %q", cfg.JWT.RefreshTTL, "7d")
 	}
-	if cfg.MetricsPort != ":9093" {
-		t.Errorf("MetricsPort = %q, want %q", cfg.MetricsPort, ":9093")
+	if cfg.MetricsPort != ":9001" {
+		t.Errorf("MetricsPort = %q, want %q", cfg.MetricsPort, ":9001")
 	}
 }
 

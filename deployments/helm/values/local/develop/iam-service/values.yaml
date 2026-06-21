@@ -12,7 +12,7 @@ migration:
   image: kukymbr/goose-docker:latest
   imagePullPolicy: IfNotPresent
 
-# Expose /metrics on :9093 and let the Prometheus Operator scrape it.
+# Expose /metrics on :9001 and let the Prometheus Operator scrape it.
 metrics:
   enabled: true
   podMonitor:

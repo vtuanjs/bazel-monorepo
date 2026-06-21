@@ -40,7 +40,7 @@ env: {}
 # (kube-prometheus-stack) to scrape it.
 metrics:
   enabled: false
-  port: 9093
+  port: 9001
   path: /metrics
   podMonitor:
     enabled: false
@@ -49,6 +49,17 @@ metrics:
     # operator's release label; left empty here and selected via standard
     # PodMonitor labels (the operator's podMonitorSelector must match).
     labels: {}
+
+# NetworkPolicy hardening (defense-in-depth). Off by default so clusters whose
+# CNI doesn't enforce policies, or single-tenant dev clusters, are unaffected.
+# When enabled, the app port stays open cluster-wide while the metrics port is
+# restricted to the monitoring namespace (Prometheus). Enable in cloud/prod.
+networkPolicy:
+  enabled: false
+  # Selects the namespace allowed to scrape /metrics. `kubernetes.io/metadata.name`
+  # is the immutable label Kubernetes auto-applies to every namespace (= its name).
+  monitoringNamespaceSelector:
+    kubernetes.io/metadata.name: monitoring
 
 probes:
   liveness:

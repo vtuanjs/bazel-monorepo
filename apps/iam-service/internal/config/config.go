@@ -90,7 +90,7 @@ func Load() (*Config, error) {
 		SecretWeb:     os.Getenv("SECRET_WEB"),
 		SecretService: os.Getenv("SECRET_SERVICE"),
 		OTLPEndpoint:  os.Getenv("OTLP_ENDPOINT"),
-		MetricsPort:   getEnv("METRICS_PORT", ":9093"),
+		MetricsPort:   getEnv("METRICS_PORT", ":9001"),
 	}, nil
 }
 

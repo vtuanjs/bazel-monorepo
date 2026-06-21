@@ -109,7 +109,7 @@ The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) 
 | `JWT_ACCESS_TTL` | `15m` | |
 | `JWT_REFRESH_TTL` | `7d` | |
 | `OTLP_ENDPOINT` | — | OpenTelemetry collector |
-| `METRICS_PORT` | `:9093` | Prometheus scrape port |
+| `METRICS_PORT` | `:9001` | Prometheus scrape port |
 | `LOG_PERSISTENCE` | `false` | When truthy, also write logs to a rotating file (in addition to stdout) |
 | `LOG_DIR` | `logs` | Directory for the rotating log file (`<dir>/app.log`); used only when `LOG_PERSISTENCE` is on |
 | `LOG_PRINT_LEVEL` | `WARN` | Minimum level printed to stdout (`DEBUG`/`INFO`/`WARN`/`ERROR`) |

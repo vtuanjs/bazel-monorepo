@@ -8,11 +8,17 @@ port: 8083
 
 migrationEnabled: true
 
-# Expose /metrics on :9093 and let the Prometheus Operator scrape it.
+# Expose /metrics on :9001 and let the Prometheus Operator scrape it.
 metrics:
   enabled: true
   podMonitor:
     enabled: true
+
+# Lock the metrics port to the monitoring namespace (Prometheus); the app port
+# stays reachable for service-to-service traffic. Defense-in-depth on top of the
+# ClusterIP/no-Ingress isolation that already keeps everything off the internet.
+networkPolicy:
+  enabled: true
 
 # Non-sensitive config (→ iam-service-env ConfigMap). OTLP traces go to the
 # in-cluster Jaeger collector (see deployments/terraform/live/cloud/observability).
