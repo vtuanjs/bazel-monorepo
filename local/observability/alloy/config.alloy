@@ -1,0 +1,54 @@
+// Grafana Alloy — tails the services' rotating slog files and ships them to Loki.
+// Replaces Promtail (deprecated). The log lines are JSON (Go log/slog), so the
+// processing stages lift `time`/`level` out of the payload into the entry
+// timestamp and a `level` label.
+
+// Discover the log file to tail. Keys other than __path__ become target labels.
+// Match the live file exactly (not *.log): the logger rotates via lumberjack by
+// renaming app.log → app-<ts>.log, and Alloy follows the active file through the
+// rename by inode — so matching only app.log avoids ever picking up a rotated
+// (pre-gzip) backup as a target.
+local.file_match "iam_service" {
+  path_targets = [{
+    __path__ = "/var/log/iam-service/app.log",
+    job      = "iam-service",
+    service  = "iam-service",
+  }]
+}
+
+// Tail matched files (follows like `tail -f`; resumes via the storage path).
+loki.source.file "iam_service" {
+  targets    = local.file_match.iam_service.targets
+  forward_to = [loki.process.iam_service.receiver]
+}
+
+// Parse JSON: use `time` as the entry timestamp, promote `level` to a label.
+loki.process "iam_service" {
+  stage.json {
+    expressions = {
+      level = "level",
+      msg   = "msg",
+      time  = "time",
+    }
+  }
+
+  stage.timestamp {
+    source = "time"
+    format = "RFC3339Nano"
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+// Push to Loki.
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

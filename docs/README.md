@@ -42,6 +42,8 @@ Quick reference:
 
 **[TEAM_OPERATIONS.md](workflow/TEAM_OPERATIONS.md)** — multi-team coordination, ownership, ADRs, production reference
 
+**[observable/README.md](observable/README.md)** — local observability stack: metrics (Prometheus), traces (Jaeger), logs (Loki + Alloy), unified in Grafana
+
 ---
 
 ## SDKs

@@ -173,6 +173,41 @@ services:
       # on Docker Desktop); needed to scrape a host-run `just dev iam-service`.
       - "host.docker.internal:host-gateway"
 
+  # Loki — log aggregation. Promtail tails the services' rotating log files and
+  # pushes them here; Grafana queries Loki as a datasource (Explore / dashboards).
+  loki:
+    image: grafana/loki:3.2.1
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    command: -config.file=/etc/loki/loki.yml
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./local/observability/loki/loki.yml:/etc/loki/loki.yml:ro
+      - lokidata:/loki
+
+  # Grafana Alloy — log collector (replaces the deprecated Promtail). Tails the
+  # services' rotating log files and pushes them to Loki. UI on :12345.
+  alloy:
+    image: grafana/alloy:v1.5.1
+    restart: unless-stopped
+    profiles: ["obs", "full"]
+    depends_on:
+      - loki
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "12345:12345"   # Alloy UI
+    volumes:
+      - ./local/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      # Mount the host log dir read-only so Alloy can tail app.log written by
+      # a host-run `just dev iam-service` (or the compose service, same path).
+      - ./apps/iam-service/logs:/var/log/iam-service:ro
+      - alloydata:/var/lib/alloy/data
+
   grafana:
     image: grafana/grafana:11.3.0
     restart: unless-stopped
@@ -180,6 +215,7 @@ services:
     depends_on:
       - prometheus
       - jaeger
+      - loki
     environment:
       # Frictionless local access — no login, admin role.
       GF_AUTH_ANONYMOUS_ENABLED: "true"
@@ -198,3 +234,5 @@ volumes:
   kafkadata:
   promdata:
   grafanadata:
+  lokidata:
+  alloydata:
