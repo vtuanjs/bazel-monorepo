@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef } from "react";
 
-import { setSessionExpires, setToken, setTokenExpires } from "@/lib/auth";
+import { isAuthenticated, setSessionExpires, setToken, setTokenExpires } from "@/lib/auth";
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { Link, useRouter } from "@/navigation";
@@ -45,6 +45,12 @@ function LoginForm() {
 
   const callbackUrl = searchParams.get("callbackUrl");
   const reason = searchParams.get("reason");
+
+  useEffect(() => {
+    if (!isAuthenticated()) return;
+    const dest = isInternalPath(callbackUrl) ? callbackUrl : "/dashboard";
+    router.replace(dest);
+  }, [callbackUrl, router]);
 
   const shownExpired = useRef(false);
   useEffect(() => {
