@@ -31,6 +31,13 @@ resource "helm_release" "this" {
             url    = "http://${var.jaeger_query_service}:16686"
             access = "proxy"
           },
+          {
+            name   = "Loki"
+            type   = "loki"
+            uid    = "loki"
+            url    = "http://${var.loki_service}:3100"
+            access = "proxy"
+          },
         ]
       }
     }),

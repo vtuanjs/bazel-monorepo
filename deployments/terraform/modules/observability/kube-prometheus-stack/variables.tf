@@ -27,3 +27,9 @@ variable "jaeger_query_service" {
   default     = "jaeger-query.monitoring.svc.cluster.local"
   description = "In-cluster DNS of the Jaeger query service, wired as a Grafana datasource."
 }
+
+variable "loki_service" {
+  type        = string
+  default     = "loki.monitoring.svc.cluster.local"
+  description = "In-cluster DNS of the Loki service, wired as a Grafana datasource."
+}
