@@ -152,10 +152,16 @@ services:
     profiles: ["obs", "full"]
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
+      SPAN_STORAGE_TYPE: badger
+      BADGER_EPHEMERAL: "false"
+      BADGER_DIRECTORY_VALUE: /badger/data
+      BADGER_DIRECTORY_KEY: /badger/key
     ports:
       - "16686:16686"   # Jaeger UI
       - "4317:4317"     # OTLP gRPC (OTLP_ENDPOINT target)
       - "4318:4318"     # OTLP HTTP
+    volumes:
+      - jaegerdata:/badger
 
   prometheus:
     image: prom/prometheus:v2.55.1
@@ -235,4 +241,5 @@ volumes:
   promdata:
   grafanadata:
   lokidata:
+  jaegerdata:
   alloydata:
