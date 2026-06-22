@@ -7,16 +7,13 @@ resource "helm_release" "this" {
   chart      = "jaeger"
   version    = var.chart_version
 
-  # All-in-one, in-memory backend — suitable for develop only (no persistence).
-  # Receives OTLP from services on :4317 via the <release>-collector service,
-  # which is what apps point OTLP_ENDPOINT at.
   values = [
     yamlencode({
       provisionDataStore = {
         cassandra     = false
         elasticsearch = false
       }
-      storage   = { type = "memory" }
+      storage   = { type = "badger" }
       agent     = { enabled = false }
       collector = { enabled = false }
       query     = { enabled = false }
@@ -24,7 +21,17 @@ resource "helm_release" "this" {
         enabled = true
         extraEnv = [
           { name = "COLLECTOR_OTLP_ENABLED", value = "true" },
+          { name = "SPAN_STORAGE_TYPE", value = "badger" },
+          { name = "BADGER_EPHEMERAL", value = "false" },
+          { name = "BADGER_DIRECTORY_VALUE", value = "/badger/data" },
+          { name = "BADGER_DIRECTORY_KEY", value = "/badger/key" },
         ]
+        persistence = {
+          enabled      = true
+          storageClass = ""
+          accessMode   = "ReadWriteOnce"
+          size         = "1Gi"
+        }
       }
     }),
   ]
