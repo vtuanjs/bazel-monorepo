@@ -1,4 +1,5 @@
 db_password: ENC[AES256_GCM,data:92un,iv:Q0sxhBB/9S8xRTLjXlTWxoAQP0qxFvGRLUxfAzkgPyg=,tag:6OAdeXEN36Ita2hYeSRXyQ==,type:str]
+grafana_admin_password: ENC[AES256_GCM,data:V7ud,iv:s4prgQFOx+VacsLR7bq3VjVpCJy1kSAySHnsPLo9O9Q=,tag:hT2MhfPs56ifPOnoH5QnHw==,type:int]
 sops:
     kms: []
     gcp_kms: []
@@ -14,8 +15,8 @@ sops:
             MGxVQnhtU1B0aFdnTE9BUHcwZWpUY1UKnBqvtv7aP0IQGuPMUydsdm7KGgG/f8kv
             GspSmj+eGcjRL5FhQ2casBtZlf12Wpjzn18QxL7Ceni7ZbuduafpEA==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-05-26T03:48:37Z"
-    mac: ENC[AES256_GCM,data:qoDBhB+UFrL8U86pfK3Koihxuhs3Ezpe7D/PTZahjmGwy6XsP7Ntt0eJcpgBWusOfkQqIxfjodk5fInI/IQdskihcH5TO4qCFRpjgoRwRJPRPlPfy6Dq7vrK/rDMC7y13M6qtZISa9u2TqLkdJbhRSmAPxVLttWgTUUB5BO7c44=,iv:8XGwOoLJKHrqeEi6Cnig8RX1NUnwyNMpSyXRgYzh7Uw=,tag:xAIZLlkYb11FL3lmjDtHhg==,type:str]
+    lastmodified: "2026-06-22T05:24:21Z"
+    mac: ENC[AES256_GCM,data:vMYgjlpp2W7wyn0v1lxpr2X/Y5uRoj4zJh9ROdQAa52dOQCY6JftFIKK7apbdjd9M8hlx2042IpyuKbA10ucMyuoDxnGWCz3Pz0o0PiJA0X3YZYgCDH7WKI2b5PeviZ1Fuj4rOyyZPmuI/pTeJvnwgWbM2GcnNokKrgu/ibW2Zg=,iv:2l7B1dco67HR9uPmCngpMIGklG/d0SBeN0kSoTeJ4Lo=,tag:Jft5rmPzi7/tCMZbUDObPw==,type:str]
     pgp: []
     unencrypted_suffix: _unencrypted
     version: 3.9.4
