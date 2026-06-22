@@ -465,11 +465,14 @@ ac-tg CMD:
 kind-tg MODULE CMD:
     terragrunt {{CMD}} --working-dir=deployments/terraform/live/local/{{MODULE}}
 
+kind-tg-init:
+    terragrunt run-all init --working-dir=deployments/terraform/live/local --terragrunt-non-interactive -reconfigure
+
 kind-tg-plan:
     terragrunt run-all plan --working-dir=deployments/terraform/live/local
 
 kind-tg-apply:
-    terragrunt run-all apply --working-dir=deployments/terraform/live/local
+    terragrunt run-all apply --working-dir=deployments/terraform/live/local --terragrunt-non-interactive
 
 kind-tg-destroy:
     terragrunt run-all destroy --working-dir=deployments/terraform/live/local
@@ -485,7 +488,7 @@ tg-fmt:
 
 kind-up:
     kind create cluster --config deployments/kind.yaml || true
-    terragrunt run-all apply --working-dir=deployments/terraform/live/local --auto-approve
+    terragrunt run-all apply --working-dir=deployments/terraform/live/local --auto-approve --terragrunt-non-interactive
     just kind-helm-deploy-all
 
 kind-down:

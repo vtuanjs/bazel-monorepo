@@ -29,6 +29,20 @@ just decrypt-env <service>    # apps/<service>/.env.enc → .env
 # Migrations (goose scripts; no Go migration code)
 just deps && just migrate <app>   # apps/<app>/sql/migration/ or apps/<app>/migrations/
 just deps && just seed <app>      # apps/<app>/sql/seed/
+
+# Terraform — always use just, never run terraform/terragrunt directly
+just kind-tg <module> <cmd>   # e.g. just kind-tg networking init
+just kind-tg-plan             # plan all local modules
+just kind-tg-apply            # apply all local modules
+just kind-tg-destroy          # destroy all local modules
+just kind-tg-validate         # validate all local modules
+just cloud-tg <module> <cmd>  # e.g. just cloud-tg iam plan
+just cloud-tg-plan            # plan all cloud modules
+just cloud-tg-apply           # apply all cloud modules
+just tg-fmt                   # format all HCL/Terraform files
+just encrypt-tf <path>        # encrypt secrets
+just decrypt-tf <path>        # decrypt secrets
+just edit-tf <path>           # edit encrypted secrets in-place
 ```
 
 ## Architecture
