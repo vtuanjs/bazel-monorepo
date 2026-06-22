@@ -7,8 +7,8 @@ import { useTranslations } from "next-intl";
 interface TableWithErrorProps<T> extends TableProps<T> {
   error?: { message: string } | null;
 }
-
-export function TableWithError<T extends object>({ error, ...tableProps }: TableWithErrorProps<T>) {
+    
+export function TableWithError<T extends object>({ error, scroll, ...tableProps }: TableWithErrorProps<T>) {
   const t = useTranslations("Common");
 
   return (
@@ -22,7 +22,7 @@ export function TableWithError<T extends object>({ error, ...tableProps }: Table
           style={{ marginBottom: 16 }}
         />
       ) : null}
-      <Table<T> {...tableProps} />
+      <Table<T> scroll={{ x: "max-content", ...scroll }} {...tableProps} />
     </>
   );
 }

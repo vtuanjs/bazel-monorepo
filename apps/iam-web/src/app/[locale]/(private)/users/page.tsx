@@ -99,7 +99,6 @@ export default function UsersPage() {
           rowClassName={freshRowClassName(pendingIds)}
           loading={isLoading || isFetching}
           onChange={onTableChange}
-          scroll={{ x: "max-content" }}
           pagination={{
             current: page,
             pageSize,
