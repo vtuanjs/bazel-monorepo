@@ -39,7 +39,7 @@ inputs = {
 
   repositories = [
     { name = "bazel", squad = "platform", permission = "admin" },
-    { name = "bazel", squad = "backend",  permission = "push" },
+    { name = "bazel", squad = "backend", permission = "push" },
   ]
 
   members = concat(
