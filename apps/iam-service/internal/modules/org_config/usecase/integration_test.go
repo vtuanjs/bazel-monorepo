@@ -68,7 +68,7 @@ func (s *OrgConfigSuite) SetupTest() {
 func (s *OrgConfigSuite) TestSetOrgConfig_Success() {
 	in := domain.SetOrgConfigInput{
 		OrgID: s.orgID,
-		Key:   s.configKey,
+		KeyID: s.configKey,
 		Value: "dark",
 	}
 
@@ -76,7 +76,7 @@ func (s *OrgConfigSuite) TestSetOrgConfig_Success() {
 
 	s.NoError(err)
 	s.Equal(in.OrgID, out.OrgID)
-	s.Equal(in.Key, out.KeyName)
+	s.Equal(in.KeyID, out.KeyName)
 	s.Equal(in.Value, out.Value)
 
 	// Verify the row was actually persisted — read columns straight from the
@@ -99,7 +99,7 @@ func (s *OrgConfigSuite) TestSetOrgConfig_Success() {
 func (s *OrgConfigSuite) TestSetOrgConfig_KeyNotFound() {
 	in := domain.SetOrgConfigInput{
 		OrgID: s.orgID,
-		Key:   "nonexistent-key",
+		KeyID: "nonexistent-key",
 		Value: "value",
 	}
 
@@ -111,7 +111,7 @@ func (s *OrgConfigSuite) TestSetOrgConfig_KeyNotFound() {
 func (s *OrgConfigSuite) TestDeleteOrgConfig_Success() {
 	_, err := s.cmd.SetOrgConfig(s.Ctx, domain.SetOrgConfigInput{
 		OrgID: s.orgID,
-		Key:   s.configKey,
+		KeyID: s.configKey,
 		Value: "dark",
 	})
 	s.Require().NoError(err)
@@ -152,7 +152,7 @@ func (s *OrgConfigSuite) TestDeleteOrgConfig_NotFound() {
 func (s *OrgConfigSuite) TestUpdateOrgConfig_OptimisticLock() {
 	created, err := s.cmd.SetOrgConfig(s.Ctx, domain.SetOrgConfigInput{
 		OrgID: s.orgID,
-		Key:   s.configKey,
+		KeyID: s.configKey,
 		Value: "dark",
 	})
 	s.Require().NoError(err)
@@ -182,7 +182,7 @@ func (s *OrgConfigSuite) TestListOrgConfigs_ReturnsWrittenConfig() {
 	// arrange — write a config through the command path (into the per-test tx)
 	_, err := s.cmd.SetOrgConfig(s.Ctx, domain.SetOrgConfigInput{
 		OrgID: s.orgID,
-		Key:   s.configKey,
+		KeyID: s.configKey,
 		Value: "dark",
 	})
 	s.Require().NoError(err)
