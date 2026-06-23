@@ -2,6 +2,7 @@ package domain
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"time"
 
@@ -13,7 +14,6 @@ import (
 type FieldType string
 
 const (
-	FieldTypeOrg    FieldType = "ORG"    // org reference (value is an org id string)
 	FieldTypeNumber FieldType = "NUMBER" // numeric comparisons
 	FieldTypeString FieldType = "STRING" // text comparisons
 	FieldTypeBool   FieldType = "BOOL"   // boolean equality
@@ -45,13 +45,43 @@ var OperatorsByType = map[FieldType][]Operator{
 	FieldTypeString: {OpEq, OpNeq, OpContains, OpStartsWith, OpEndsWith, OpIn},
 	FieldTypeBool:   {OpEq, OpNeq},
 	FieldTypeSelect: {OpEq, OpNeq, OpIn, OpNotIn},
-	FieldTypeOrg:    {OpEq, OpNeq, OpIn, OpNotIn},
 }
 
 // IsValidFieldType reports whether t is a known field type.
 func IsValidFieldType(t string) bool {
 	_, ok := OperatorsByType[FieldType(t)]
 	return ok
+}
+
+// ValidateFieldOptions validates that options are consistent with the field type.
+// SELECT requires a non-empty JSON array of {value, name} pairs with no blank values.
+// All other types must supply no options.
+func ValidateFieldOptions(fieldType string, options []byte) error {
+	if FieldType(fieldType) == FieldTypeSelect {
+		if len(options) == 0 {
+			return errs.NewValidationError("RULE_FIELD_OPTIONS_REQUIRED", "SELECT field requires at least one option", nil)
+		}
+		var opts []SelectOption
+		if err := json.Unmarshal(options, &opts); err != nil {
+			return errs.NewValidationError("RULE_FIELD_OPTIONS_INVALID", "options must be a JSON array of {value, name}", err)
+		}
+		if len(opts) == 0 {
+			return errs.NewValidationError("RULE_FIELD_OPTIONS_REQUIRED", "SELECT field requires at least one option", nil)
+		}
+		for i, o := range opts {
+			if o.Value == "" {
+				return errs.NewValidationError("RULE_FIELD_OPTION_VALUE_REQUIRED", fmt.Sprintf("option[%d]: value is required", i), nil)
+			}
+			if o.Name == "" {
+				return errs.NewValidationError("RULE_FIELD_OPTION_NAME_REQUIRED", fmt.Sprintf("option[%d]: name is required", i), nil)
+			}
+		}
+		return nil
+	}
+	if len(options) > 0 {
+		return errs.NewValidationError("RULE_FIELD_OPTIONS_NOT_ALLOWED", "options are only valid for SELECT fields", nil)
+	}
+	return nil
 }
 
 // operatorAllowed reports whether op is valid for field type t.
@@ -109,6 +139,9 @@ func NewRuleLabelField(in CreateRuleLabelFieldInput) (RuleLabelField, error) {
 	}
 	if in.Name == "" {
 		return RuleLabelField{}, errs.NewValidationError("RULE_FIELD_NAME_REQUIRED", "field name is required", nil)
+	}
+	if err := ValidateFieldOptions(in.FieldType, in.Options); err != nil {
+		return RuleLabelField{}, err
 	}
 	now := time.Now().UTC()
 	return RuleLabelField{
