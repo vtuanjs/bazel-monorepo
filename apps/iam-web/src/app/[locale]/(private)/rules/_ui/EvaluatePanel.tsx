@@ -3,6 +3,7 @@
 import { PlayCircleOutlined } from "@ant-design/icons";
 import type { EvaluateLabelResponse } from "@vtuanjsorg/api-client";
 import { Alert, Button, Form, Input, Space, Typography } from "antd";
+import { TenantSelect } from "./TenantSelect";
 import { useTranslations } from "next-intl";
 
 import { isValidStructText, valueToPretty } from "../_logic/value";
@@ -48,7 +49,7 @@ export function EvaluatePanel({
           label={tRules("TenantId")}
           extra={tRules("EvaluateTenantHint")}
         >
-          <Input placeholder={tRules("Global")} />
+          <TenantSelect />
         </Form.Item>
         <Form.Item
           name="facts"

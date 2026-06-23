@@ -5,6 +5,7 @@ import type {
   RuleMessage,
 } from "@vtuanjsorg/api-client";
 import { Form, Input, InputNumber, Modal, Segmented, Switch } from "antd";
+import { TenantSelect } from "./TenantSelect";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 
@@ -128,7 +129,7 @@ export function RuleFormModal({
           label={tRules("TenantId")}
           extra={tRules("TenantIdHint")}
         >
-          <Input placeholder={tRules("Global")} />
+          <TenantSelect />
         </Form.Item>
         <Form.Item
           name="priority"
