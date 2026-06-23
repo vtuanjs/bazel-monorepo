@@ -159,6 +159,42 @@ var proceduleRules = map[string][]constants.Role{
 	iamv1connect.OrgConfigServiceGetConfigProcedure: {
 		constants.RoleAdmin,
 	},
+	// RuleService — authoring (write + label reads) is admin-only; evaluation is
+	// open to internal services and the web/service secret keys.
+	iamv1connect.RuleServiceCreateRuleLabelProcedure:      {constants.RoleAdmin},
+	iamv1connect.RuleServiceUpdateRuleLabelProcedure:      {constants.RoleAdmin},
+	iamv1connect.RuleServiceDeleteRuleLabelProcedure:      {constants.RoleAdmin},
+	iamv1connect.RuleServiceCreateRuleProcedure:           {constants.RoleAdmin},
+	iamv1connect.RuleServiceUpdateRuleProcedure:           {constants.RoleAdmin},
+	iamv1connect.RuleServiceDeleteRuleProcedure:           {constants.RoleAdmin},
+	iamv1connect.RuleServiceCreateRuleLabelFieldProcedure: {constants.RoleAdmin},
+	iamv1connect.RuleServiceUpdateRuleLabelFieldProcedure: {constants.RoleAdmin},
+	iamv1connect.RuleServiceDeleteRuleLabelFieldProcedure: {constants.RoleAdmin},
+	iamv1connect.RuleServiceGetRuleLabelProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.RuleServiceListRuleLabelsProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.RuleServiceListRulesProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.RuleServiceListRuleLabelFieldsProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.RuleServiceListFieldOperatorsProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
+	iamv1connect.RuleServiceEvaluateLabelProcedure: {
+		constants.RoleAdmin,
+		constants.SecretWeb,
+		constants.SecretService,
+	},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that enforces
