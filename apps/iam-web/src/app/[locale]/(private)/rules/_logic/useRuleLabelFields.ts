@@ -21,7 +21,6 @@ import { jsToValue } from "./value";
 
 export interface FieldFormValues {
   key: string;
-  name: string;
   fieldType: string;
   required: boolean;
   sortOrder: number;
@@ -91,7 +90,6 @@ export function useRuleLabelFields(labelId: string) {
       await createMutation.mutateAsync({
         labelId,
         key: values.key,
-        name: values.name,
         fieldType: values.fieldType,
         options: optionsValue(values),
         required: values.required,
@@ -107,7 +105,6 @@ export function useRuleLabelFields(labelId: string) {
     async (id: string, values: FieldFormValues) => {
       await updateMutation.mutateAsync({
         id,
-        name: values.name,
         fieldType: values.fieldType,
         options: optionsValue(values),
         required: values.required,

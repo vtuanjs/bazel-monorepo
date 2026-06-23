@@ -18,10 +18,10 @@ import { useFreshOverrides } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
 
 import type { ClauseBuilderValue } from "../_ui/ClauseBuilder";
-import { jsToValue, parseFactsText } from "./value";
+import { jsToValue } from "./value";
 
 export interface RuleFormValues {
-  tenantId: string;
+  orgId: string;
   priority: number;
   outputExpr: string;
   enabled: boolean;
@@ -96,15 +96,11 @@ export function useRuleLabelDetail(labelId: string) {
   const deleteMutation = useMutation(RuleQuery.deleteRule, {
     onError: (err) => handleError(err),
   });
-  const evaluateMutation = useMutation(RuleQuery.evaluateLabel, {
-    onError: (err) => handleError(err),
-  });
-
   const createRule = useCallback(
     async (values: RuleFormValues) => {
       const res = await createMutation.mutateAsync({
         labelId,
-        tenantId: values.tenantId,
+        orgId: values.orgId,
         priority: values.priority,
         outputExpr: values.outputExpr,
         enabled: values.enabled,
@@ -122,7 +118,7 @@ export function useRuleLabelDetail(labelId: string) {
     async (id: string, values: RuleFormValues) => {
       const res = await updateMutation.mutateAsync({
         id,
-        tenantId: values.tenantId,
+        orgId: values.orgId,
         priority: values.priority,
         outputExpr: values.outputExpr,
         enabled: values.enabled,
@@ -146,18 +142,6 @@ export function useRuleLabelDetail(labelId: string) {
     [deleteMutation, invalidateRules, message, forget, t],
   );
 
-  const evaluate = useCallback(
-    async (tenantId: string, factsText: string) => {
-      if (!label) return undefined;
-      return evaluateMutation.mutateAsync({
-        labelKey: label.key,
-        tenantId,
-        facts: parseFactsText(factsText),
-      });
-    },
-    [evaluateMutation, label],
-  );
-
   return {
     label,
     isLoading: labelQuery.isLoading,
@@ -171,8 +155,5 @@ export function useRuleLabelDetail(labelId: string) {
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
-    evaluate,
-    evaluateResult: evaluateMutation.data,
-    isEvaluating: evaluateMutation.isPending,
   };
 }

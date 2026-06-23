@@ -5,7 +5,6 @@ export type FieldTypeId = (typeof FIELD_TYPES)[number];
 /** One allowed choice for a SELECT field, persisted in the field's options. */
 export interface SelectOption {
   value: string;
-  name: string;
 }
 
 

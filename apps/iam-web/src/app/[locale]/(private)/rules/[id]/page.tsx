@@ -63,9 +63,6 @@ export default function RuleLabelDetailPage({
     isCreating,
     isUpdating,
     isDeleting,
-    evaluate,
-    evaluateResult,
-    isEvaluating,
   } = useRuleLabelDetail(id);
 
   const {
@@ -80,6 +77,7 @@ export default function RuleLabelDetailPage({
     isDeleting: isFieldDeleting,
   } = useRuleLabelFields(id);
 
+  const [idExpanded, setIdExpanded] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<RuleMessage | null>(null);
   const [fieldModalOpen, setFieldModalOpen] = useState(false);
@@ -121,6 +119,8 @@ export default function RuleLabelDetailPage({
     onEdit: openEdit,
     onDelete: deleteRule,
     isDeleting,
+    idExpanded,
+    onToggleId: () => setIdExpanded((v) => !v),
   });
 
   const openCreateField = () => {
@@ -255,11 +255,7 @@ export default function RuleLabelDetailPage({
       </Card>
 
       <Card title={tRules("EvaluateTitle")}>
-        <EvaluatePanel
-          onEvaluate={evaluate}
-          result={evaluateResult}
-          isEvaluating={isEvaluating}
-        />
+        <EvaluatePanel labelKey={label?.key ?? ""} rules={rules} />
       </Card>
 
       <RuleFormModal
