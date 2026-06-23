@@ -10,6 +10,7 @@ export * from "./gen/iam/v1/health_pb";
 export * from "./gen/iam/v1/org_config_pb";
 export * from "./gen/iam/v1/organization_pb";
 export * from "./gen/iam/v1/role_pb";
+export * from "./gen/iam/v1/rule_pb";
 export * from "./gen/iam/v1/user_pb";
 export * from "./gen/shared/v1/pagination_pb";
 
@@ -22,4 +23,5 @@ export * as HealthQuery from "./gen/iam/v1/health-HealthService_connectquery";
 export * as OrgConfigQuery from "./gen/iam/v1/org_config-OrgConfigService_connectquery";
 export * as OrganizationQuery from "./gen/iam/v1/organization-OrganizationService_connectquery";
 export * as RoleQuery from "./gen/iam/v1/role-RoleService_connectquery";
+export * as RuleQuery from "./gen/iam/v1/rule-RuleService_connectquery";
 export * as UserQuery from "./gen/iam/v1/user-UserService_connectquery";

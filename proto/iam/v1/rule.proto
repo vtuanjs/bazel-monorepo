@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package iam.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+
+// RuleLabel is a named decision point (e.g. "shipping_fee") that groups an
+// ordered set of Rules. Evaluating a label runs its rules against a facts map
+// and returns the first matching rule's output (FIRST_MATCH).
+message RuleLabelMessage {
+  string                    id              = 1;
+  string                    key             = 2;  // unique stable key, e.g. shipping_fee
+  string                    name            = 3;
+  string                    description     = 4;
+  string                    result_strategy = 5;  // FIRST_MATCH
+  // Returned when no rule matches. Any JSON-able value (bool, number, string, object).
+  google.protobuf.Value     default_output  = 6;
+  google.protobuf.Timestamp created_at      = 7;
+  google.protobuf.Timestamp updated_at      = 8;
+}
+
+// RuleLabelField is one typed fact a label exposes to its rule builder. The
+// field_type constrains which operators and value shapes are valid for clauses
+// referencing it. key is the CEL variable name used in condition_expr.
+message RuleLabelFieldMessage {
+  string                    id         = 1;
+  string                    label_id   = 2;
+  string                    key        = 3;  // CEL fact variable, e.g. "price"
+  string                    name       = 4;  // display label
+  string                    field_type = 5;  // ORG | NUMBER | STRING | BOOL | SELECT
+  // SELECT: array of {value,label}; ORG: optional source hint. JSON-able.
+  google.protobuf.Value     options    = 6;
+  bool                      required   = 7;
+  int32                     sort_order = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+// RuleClause is one structured condition produced by the typed builder:
+// field (a label field key), op (an operator valid for that field's type), and
+// value (a JSON-able literal — number, string, bool, or array for in/not_in).
+message RuleClause {
+  string                field = 1;
+  string                op    = 2;  // = != > < >= <= contains starts_with ends_with in not_in
+  google.protobuf.Value value = 3;
+}
+
+// FieldTypeOperators lists the operators valid for a given field type. Returned
+// by ListFieldOperators so the builder can render the operator dropdown.
+message FieldTypeOperators {
+  string          field_type = 1;
+  repeated string operators  = 2;
+}
+
+// Rule is one entry under a label: a CEL condition and a CEL output expression.
+// tenant_id empty = global rule (applies to every tenant); set = tenant-only.
+message RuleMessage {
+  string                    id             = 1;
+  string                    label_id       = 2;
+  string                    tenant_id      = 3;  // empty = global
+  int32                     priority       = 4;  // lower evaluates first
+  string                    condition_expr = 5;  // CEL, must evaluate to bool
+  string                    output_expr    = 6;  // CEL, returns the rule output
+  bool                      enabled        = 7;
+  string                    description    = 8;
+  google.protobuf.Timestamp created_at     = 9;
+  google.protobuf.Timestamp updated_at     = 10;
+  // Structured clauses the builder produced; condition_expr is compiled from
+  // these. Empty when the rule was authored as raw CEL (advanced mode).
+  repeated RuleClause       clauses        = 11;
+  string                    clause_logic   = 12;  // AND | OR (how clauses combine)
+}
+
+service RuleService {
+  rpc CreateRuleLabel(CreateRuleLabelRequest) returns (CreateRuleLabelResponse);
+  rpc UpdateRuleLabel(UpdateRuleLabelRequest) returns (UpdateRuleLabelResponse);
+  rpc DeleteRuleLabel(DeleteRuleLabelRequest) returns (DeleteRuleLabelResponse);
+  rpc GetRuleLabel(GetRuleLabelRequest)       returns (GetRuleLabelResponse);
+  rpc ListRuleLabels(ListRuleLabelsRequest)   returns (ListRuleLabelsResponse);
+
+  rpc CreateRuleLabelField(CreateRuleLabelFieldRequest) returns (CreateRuleLabelFieldResponse);
+  rpc UpdateRuleLabelField(UpdateRuleLabelFieldRequest) returns (UpdateRuleLabelFieldResponse);
+  rpc DeleteRuleLabelField(DeleteRuleLabelFieldRequest) returns (DeleteRuleLabelFieldResponse);
+  rpc ListRuleLabelFields(ListRuleLabelFieldsRequest)   returns (ListRuleLabelFieldsResponse);
+
+  rpc CreateRule(CreateRuleRequest) returns (CreateRuleResponse);
+  rpc UpdateRule(UpdateRuleRequest) returns (UpdateRuleResponse);
+  rpc DeleteRule(DeleteRuleRequest) returns (DeleteRuleResponse);
+  rpc ListRules(ListRulesRequest)   returns (ListRulesResponse);
+
+  rpc EvaluateLabel(EvaluateLabelRequest) returns (EvaluateLabelResponse);
+
+  // ListFieldOperators returns the valid operators per field type so the
+  // builder UI can render type-appropriate operator choices.
+  rpc ListFieldOperators(ListFieldOperatorsRequest) returns (ListFieldOperatorsResponse);
+}
+
+message CreateRuleLabelRequest {
+  string                key            = 1;
+  string                name           = 2;
+  string                description    = 3;
+  string                result_strategy = 4;  // empty defaults to FIRST_MATCH
+  google.protobuf.Value default_output = 5;
+}
+message CreateRuleLabelResponse { RuleLabelMessage rule_label = 1; }
+
+message UpdateRuleLabelRequest {
+  string                id              = 1;
+  string                name            = 2;
+  string                description     = 3;
+  string                result_strategy = 4;
+  google.protobuf.Value default_output  = 5;
+}
+message UpdateRuleLabelResponse { RuleLabelMessage rule_label = 1; }
+
+message DeleteRuleLabelRequest  { string id = 1; }
+message DeleteRuleLabelResponse {}
+
+message GetRuleLabelRequest  { string id = 1; }
+message GetRuleLabelResponse { RuleLabelMessage rule_label = 1; }
+
+message ListRuleLabelsRequest  {}
+message ListRuleLabelsResponse { repeated RuleLabelMessage rule_labels = 1; }
+
+message CreateRuleLabelFieldRequest {
+  string                label_id   = 1;
+  string                key        = 2;
+  string                name       = 3;
+  string                field_type = 4;  // ORG | NUMBER | STRING | BOOL | SELECT
+  google.protobuf.Value options    = 5;
+  bool                  required   = 6;
+  int32                 sort_order = 7;
+}
+message CreateRuleLabelFieldResponse { RuleLabelFieldMessage field = 1; }
+
+message UpdateRuleLabelFieldRequest {
+  string                id         = 1;
+  string                name       = 2;
+  string                field_type = 3;
+  google.protobuf.Value options    = 4;
+  bool                  required   = 5;
+  int32                 sort_order = 6;
+}
+message UpdateRuleLabelFieldResponse { RuleLabelFieldMessage field = 1; }
+
+message DeleteRuleLabelFieldRequest  { string id = 1; }
+message DeleteRuleLabelFieldResponse {}
+
+message ListRuleLabelFieldsRequest  { string label_id = 1; }
+message ListRuleLabelFieldsResponse { repeated RuleLabelFieldMessage fields = 1; }
+
+message CreateRuleRequest {
+  string label_id       = 1;
+  string tenant_id      = 2;  // empty = global
+  int32  priority       = 3;
+  string condition_expr = 4;  // raw CEL; ignored when clauses is non-empty
+  string output_expr    = 5;
+  bool   enabled        = 6;
+  string description    = 7;
+  // When non-empty, the server validates these against the label's fields and
+  // compiles them into condition_expr. clause_logic defaults to AND.
+  repeated RuleClause clauses      = 8;
+  string              clause_logic = 9;
+}
+message CreateRuleResponse { RuleMessage rule = 1; }
+
+message UpdateRuleRequest {
+  string id             = 1;
+  string tenant_id      = 2;
+  int32  priority       = 3;
+  string condition_expr = 4;  // raw CEL; ignored when clauses is non-empty
+  string output_expr    = 5;
+  bool   enabled        = 6;
+  string description    = 7;
+  repeated RuleClause clauses      = 8;
+  string              clause_logic = 9;
+}
+message UpdateRuleResponse { RuleMessage rule = 1; }
+
+message DeleteRuleRequest  { string id = 1; }
+message DeleteRuleResponse {}
+
+message ListRulesRequest  { string label_id = 1; }
+message ListRulesResponse { repeated RuleMessage rules = 1; }
+
+// EvaluateLabel runs the rules under label_key for the calling tenant against
+// facts. The engine loads rules where tenant_id = tenant_id OR tenant_id IS NULL,
+// ordered by priority, and returns the first match's output (else default_output).
+message EvaluateLabelRequest {
+  string                 label_key = 1;
+  string                 tenant_id = 2;
+  google.protobuf.Struct facts     = 3;
+}
+message EvaluateLabelResponse {
+  bool                  matched = 1;
+  string                rule_id = 2;  // empty when matched=false (default_output)
+  google.protobuf.Value output  = 3;
+}
+
+message ListFieldOperatorsRequest  {}
+message ListFieldOperatorsResponse { repeated FieldTypeOperators field_operators = 1; }

@@ -9,6 +9,7 @@ go_library(
         "org_config.connect.go",
         "organization.connect.go",
         "role.connect.go",
+        "rule.connect.go",
         "user.connect.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect",

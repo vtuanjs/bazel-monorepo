@@ -11,12 +11,14 @@ proto_library(
         "org_config.proto",
         "organization.proto",
         "role.proto",
+        "rule.proto",
         "user.proto",
     ],
     strip_import_prefix = "/proto",
     visibility = ["//visibility:public"],
     deps = [
         "//proto/shared/v1:v1_proto",
+        "@protobuf//:struct_proto",
         "@protobuf//:timestamp_proto",
     ],
 )
