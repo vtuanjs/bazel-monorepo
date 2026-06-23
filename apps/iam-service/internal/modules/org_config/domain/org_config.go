@@ -2,12 +2,11 @@ package domain
 
 import "time"
 
-func NewOrgConfig(input SetOrgConfigInput, keyID string) OrgConfig {
+func NewOrgConfig(input SetOrgConfigInput) OrgConfig {
 	return OrgConfig{
-		OrgID:   input.OrgID,
-		KeyID:   keyID,
-		KeyName: input.Key,
-		Value:   input.Value,
+		OrgID: input.OrgID,
+		KeyID: input.KeyID,
+		Value: input.Value,
 	}
 }
 

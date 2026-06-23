@@ -2,13 +2,13 @@ package domain
 
 type SetOrgConfigInput struct {
 	OrgID string
-	Key   string // config_keys.name slug
+	KeyID string // config_keys.id UUID
 	Value string
 }
 
 type ListOrgConfigsInput struct {
 	OrgID *string
-	Key   *string
+	KeyID *string // config_keys.id UUID
 	Skip  int
 	Limit int
 }

@@ -4,8 +4,7 @@ package domain
 import "context"
 
 type OrgConfigRepository interface {
-	GetConfigKeyByName(ctx context.Context, name string) (*ConfigKey, error)
-	GetOrgConfigByKeyName(ctx context.Context, orgID, keyName string) (*OrgConfig, error)
+	GetOrgConfigByKeyID(ctx context.Context, orgID, keyID string) (*OrgConfig, error)
 	GetOrgConfigByID(ctx context.Context, id string) (*OrgConfig, error)
 	SaveOrgConfig(ctx context.Context, cfg OrgConfig) (*OrgConfig, error)
 	RetryUpdateOrgConfig(ctx context.Context, id string, mutateFn func(*OrgConfig) error) (*OrgConfig, error)
