@@ -388,6 +388,77 @@ CREATE TABLE public.roles (
 ALTER TABLE public.roles OWNER TO postgres;
 
 --
+-- Name: rule_label_fields; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.rule_label_fields (
+    id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    label_id text NOT NULL,
+    key text NOT NULL,
+    name text NOT NULL,
+    field_type text NOT NULL,
+    options jsonb,
+    required boolean DEFAULT false NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL
+);
+
+
+ALTER TABLE public.rule_label_fields OWNER TO postgres;
+
+--
+-- Name: rule_labels; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.rule_labels (
+    id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    key text NOT NULL,
+    name text NOT NULL,
+    description text,
+    result_strategy text DEFAULT 'FIRST_MATCH'::text NOT NULL,
+    default_output jsonb
+);
+
+
+ALTER TABLE public.rule_labels OWNER TO postgres;
+
+--
+-- Name: rules; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.rules (
+    id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    label_id text NOT NULL,
+    tenant_id text,
+    priority integer DEFAULT 0 NOT NULL,
+    condition_expr text NOT NULL,
+    output_expr text NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    description text,
+    clauses_json jsonb
+);
+
+
+ALTER TABLE public.rules OWNER TO postgres;
+
+--
 -- Name: tokens; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -631,6 +702,46 @@ ALTER TABLE ONLY public.roles
 
 
 --
+-- Name: rule_label_fields rule_label_fields_label_id_key_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_label_fields
+    ADD CONSTRAINT rule_label_fields_label_id_key_key UNIQUE (label_id, key);
+
+
+--
+-- Name: rule_label_fields rule_label_fields_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_label_fields
+    ADD CONSTRAINT rule_label_fields_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: rule_labels rule_labels_key_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_labels
+    ADD CONSTRAINT rule_labels_key_key UNIQUE (key);
+
+
+--
+-- Name: rule_labels rule_labels_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_labels
+    ADD CONSTRAINT rule_labels_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: rules rules_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rules
+    ADD CONSTRAINT rules_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: tokens tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -710,6 +821,20 @@ CREATE INDEX idx_outbox_events_created_at ON public.outbox_events USING btree (c
 --
 
 CREATE UNIQUE INDEX org_member_roles_member_role_active_key ON public.org_member_roles USING btree (org_member_id, role_id) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: rule_label_fields_label_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX rule_label_fields_label_idx ON public.rule_label_fields USING btree (label_id, sort_order) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: rules_label_enabled_priority_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX rules_label_enabled_priority_idx ON public.rules USING btree (label_id, enabled, priority) WHERE (deleted_at IS NULL);
 
 
 --
@@ -931,6 +1056,70 @@ ALTER TABLE ONLY public.roles
 
 ALTER TABLE ONLY public.roles
     ADD CONSTRAINT roles_updated_by_id_fkey FOREIGN KEY (updated_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: rule_label_fields rule_label_fields_created_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_label_fields
+    ADD CONSTRAINT rule_label_fields_created_by_id_fkey FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: rule_label_fields rule_label_fields_label_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_label_fields
+    ADD CONSTRAINT rule_label_fields_label_id_fkey FOREIGN KEY (label_id) REFERENCES public.rule_labels(id);
+
+
+--
+-- Name: rule_label_fields rule_label_fields_updated_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_label_fields
+    ADD CONSTRAINT rule_label_fields_updated_by_id_fkey FOREIGN KEY (updated_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: rule_labels rule_labels_created_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_labels
+    ADD CONSTRAINT rule_labels_created_by_id_fkey FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: rule_labels rule_labels_updated_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rule_labels
+    ADD CONSTRAINT rule_labels_updated_by_id_fkey FOREIGN KEY (updated_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: rules rules_created_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rules
+    ADD CONSTRAINT rules_created_by_id_fkey FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: rules rules_label_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rules
+    ADD CONSTRAINT rules_label_id_fkey FOREIGN KEY (label_id) REFERENCES public.rule_labels(id);
+
+
+--
+-- Name: rules rules_updated_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.rules
+    ADD CONSTRAINT rules_updated_by_id_fkey FOREIGN KEY (updated_by_id) REFERENCES public.users(id);
 
 
 --
