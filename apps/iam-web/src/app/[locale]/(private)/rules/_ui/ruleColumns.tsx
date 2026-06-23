@@ -1,6 +1,7 @@
 "use client";
 
 import type { RuleMessage } from "@vtuanjsorg/api-client";
+import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { Button, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ConfirmButton, StatusTag } from "@vtuanjsorg/ui";
@@ -12,6 +13,8 @@ interface BuildRuleColumnsArgs {
   onEdit: (rule: RuleMessage) => void;
   onDelete: (id: string) => void;
   isDeleting: boolean;
+  idExpanded: boolean;
+  onToggleId: () => void;
 }
 
 export function buildRuleColumns({
@@ -19,6 +22,8 @@ export function buildRuleColumns({
   onEdit,
   onDelete,
   isDeleting,
+  idExpanded,
+  onToggleId,
 }: BuildRuleColumnsArgs): ColumnsType<RuleMessage> {
   return [
     {
@@ -27,20 +32,40 @@ export function buildRuleColumns({
       key: "priority",
       width: 90,
       align: "center",
-      sorter: (a, b) => a.priority - b.priority,
-      defaultSortOrder: "ascend",
       render: (priority: number) => <Tag>{priority}</Tag>,
     },
     {
-      title: t("Rules.TenantId"),
-      dataIndex: "tenantId",
-      key: "tenantId",
+      title: (
+        <Space size={4}>
+          {t("Common.Id")}
+          <Button
+            type="text"
+            size="small"
+            icon={idExpanded ? <LeftOutlined /> : <RightOutlined />}
+            onClick={onToggleId}
+            style={{ fontSize: 10 }}
+          />
+        </Space>
+      ),
+      dataIndex: "id",
+      key: "id",
+      width: idExpanded ? 320 : 120,
+      render: idExpanded
+        ? (id: string) => <Typography.Text>{id}</Typography.Text>
+        : (id: string) => (
+            <Typography.Text ellipsis={{ tooltip: id }} style={{ maxWidth: 100 }}>
+              {id}
+            </Typography.Text>
+          ),
+    },
+    {
+      title: t("Rules.Org"),
+      dataIndex: "orgName",
+      key: "orgName",
       width: 140,
-      render: (tenantId: string) =>
-        tenantId ? (
-          <Typography.Text copyable={{ text: tenantId }} ellipsis>
-            {tenantId}
-          </Typography.Text>
+      render: (orgName: string) =>
+        orgName ? (
+          <Typography.Text ellipsis>{orgName}</Typography.Text>
         ) : (
           <Tag color="blue">{t("Rules.Global")}</Tag>
         ),
@@ -49,15 +74,23 @@ export function buildRuleColumns({
       title: t("Rules.ConditionExpr"),
       dataIndex: "conditionExpr",
       key: "conditionExpr",
-      ellipsis: true,
-      render: (expr: string) => <Typography.Text code>{expr}</Typography.Text>,
+      width: 300,
+      render: (expr: string) => (
+        <Typography.Text code ellipsis={{ tooltip: expr }} style={{ maxWidth: 300 }}>
+          {expr}
+        </Typography.Text>
+      ),
     },
     {
       title: t("Rules.OutputExpr"),
       dataIndex: "outputExpr",
       key: "outputExpr",
-      ellipsis: true,
-      render: (expr: string) => <Typography.Text code>{expr}</Typography.Text>,
+      width: 130,
+      render: (expr: string) => (
+        <Typography.Text code ellipsis={{ tooltip: expr }} style={{ maxWidth: 130 }}>
+          {expr}
+        </Typography.Text>
+      ),
     },
     {
       title: t("Common.Status"),

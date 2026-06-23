@@ -47,11 +47,6 @@ export function buildFieldColumns({
       render: (key: string) => <Typography.Text code>{key}</Typography.Text>,
     },
     {
-      title: t("Rules.FieldName"),
-      dataIndex: "name",
-      key: "name",
-    },
-    {
       title: t("Rules.FieldType"),
       dataIndex: "fieldType",
       key: "fieldType",
@@ -68,7 +63,7 @@ export function buildFieldColumns({
         return (
           <Space size={[0, 4]} wrap>
             {opts.map((o) => (
-              <Tag key={o.value}>{o.name || o.value}</Tag>
+              <Tag key={o.value}>{o.value}</Tag>
             ))}
           </Space>
         );

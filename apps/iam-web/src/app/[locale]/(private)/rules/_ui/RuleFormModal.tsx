@@ -4,10 +4,11 @@ import type {
   RuleLabelFieldMessage,
   RuleMessage,
 } from "@vtuanjsorg/api-client";
-import { Form, Input, InputNumber, Modal, Segmented, Switch } from "antd";
-import { TenantSelect } from "./TenantSelect";
+import { Form, Input, InputNumber, Modal, Segmented, Switch, Typography } from "antd";
+import { OrgSelect } from "./OrgSelect";
+import { CelGuideModal } from "./CelGuideModal";
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { RuleFormValues } from "../_logic/useRuleLabelDetail";
 import { isListOperator } from "../_logic/fieldTypes";
@@ -69,16 +70,33 @@ export function RuleFormModal({
   const tRules = useTranslations("Rules");
   const [form] = Form.useForm<RuleFormValues>();
   const [mode, setMode] = useState<"builder" | "advanced">("builder");
+  const [celGuideOpen, setCelGuideOpen] = useState(false);
   const isEdit = Boolean(rule);
+
+  // Derive mode before the open animation completes so the correct Form.Item
+  // (builder vs conditionExpr) is already mounted when afterOpenChange fires
+  // and calls setFieldsValue. Without this, the stale mode from the previous
+  // session causes conditionExpr Form.Item to be unmounted at the time
+  // setFieldsValue runs, and AntD (preserve={false}) discards the value.
+  useEffect(() => {
+    if (!open) return;
+    const nextMode = rule
+      ? rule.clauses.length > 0 ? "builder" : "advanced"
+      : fields.length > 0 ? "builder" : "advanced";
+    setMode(nextMode);
+  }, [open, rule, fields]);
+
+  const celLink = (
+    <Typography.Link onClick={() => setCelGuideOpen(true)}>CEL</Typography.Link>
+  );
 
   const handleAfterOpenChange = useCallback(
     (visible: boolean) => {
       if (!visible) return;
       if (rule) {
         const useBuilder = rule.clauses.length > 0;
-        setMode(useBuilder ? "builder" : "advanced");
         form.setFieldsValue({
-          tenantId: rule.tenantId,
+          orgId: rule.orgId,
           priority: rule.priority,
           conditionExpr: rule.conditionExpr,
           outputExpr: rule.outputExpr,
@@ -88,9 +106,8 @@ export function RuleFormModal({
           builder: useBuilder ? ruleToBuilder(rule) : EMPTY_BUILDER,
         });
       } else {
-        const initialMode = fields.length > 0 ? "builder" : "advanced";
         form.resetFields();
-        setMode(initialMode);
+        const initialMode = fields.length > 0 ? "builder" : "advanced";
         form.setFieldsValue({
           priority: 0,
           enabled: true,
@@ -125,11 +142,11 @@ export function RuleFormModal({
     >
       <Form form={form} layout="vertical" preserve={false}>
         <Form.Item
-          name="tenantId"
-          label={tRules("TenantId")}
-          extra={tRules("TenantIdHint")}
+          name="orgId"
+          label={tRules("OrgId")}
+          extra={tRules("OrgIdHint")}
         >
-          <TenantSelect />
+          <OrgSelect />
         </Form.Item>
         <Form.Item
           name="priority"
@@ -139,7 +156,10 @@ export function RuleFormModal({
           <InputNumber min={0} style={{ width: "100%" }} />
         </Form.Item>
 
-        <Form.Item label={tRules("ConditionExpr")} extra={tRules("BuilderHint")}>
+        <Form.Item
+          label={<span>{tRules("ConditionExprLabel")} ({celLink})</span>}
+          extra={tRules("BuilderHint")}
+        >
           <Segmented
             value={mode}
             onChange={(v) => {
@@ -192,7 +212,7 @@ export function RuleFormModal({
 
         <Form.Item
           name="outputExpr"
-          label={tRules("OutputExpr")}
+          label={<span>{tRules("OutputExprLabel")} ({celLink})</span>}
           extra={tRules("OutputExprHint")}
           rules={[{ required: true, message: tRules("OutputRequired") }]}
         >
@@ -209,6 +229,7 @@ export function RuleFormModal({
           <Input.TextArea rows={2} placeholder={tRules("Description")} />
         </Form.Item>
       </Form>
+      <CelGuideModal open={celGuideOpen} onClose={() => setCelGuideOpen(false)} />
     </Modal>
   );
 }

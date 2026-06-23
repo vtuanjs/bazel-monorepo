@@ -1,55 +1,126 @@
 "use client";
 
 import { PlayCircleOutlined } from "@ant-design/icons";
-import type { EvaluateLabelResponse } from "@vtuanjsorg/api-client";
-import { Alert, Button, Form, Input, Space, Typography } from "antd";
-import { TenantSelect } from "./TenantSelect";
+import type { EvaluateLabelResponse, RuleMessage } from "@vtuanjsorg/api-client";
+import { RuleQuery } from "@vtuanjsorg/api-client";
+import { useMutation } from "@connectrpc/connect-query";
+import { Alert, Button, Form, Input, Select, Space, Typography } from "antd";
+import { useState } from "react";
+import { OrgSelect } from "./OrgSelect";
 import { useTranslations } from "next-intl";
 
-import { isValidStructText, valueToPretty } from "../_logic/value";
+import type { JsonValue } from "@bufbuild/protobuf";
+
+import { useConnectError } from "@/lib/connect-error";
+import {
+  isValidStructText,
+  parseFactsText,
+  valueToPretty,
+  valueToJs,
+} from "../_logic/value";
 
 interface EvaluateFormValues {
-  tenantId: string;
+  orgId: string;
   facts: string;
 }
 
 interface EvaluatePanelProps {
-  onEvaluate: (tenantId: string, factsText: string) => void | Promise<unknown>;
-  result?: EvaluateLabelResponse;
-  isEvaluating: boolean;
+  labelKey: string;
+  rules?: RuleMessage[];
 }
 
-/**
- * EvaluatePanel is the rule-label tester: it runs EvaluateLabel against a facts
- * JSON object and shows whether a rule matched plus the returned output.
- */
-export function EvaluatePanel({
-  onEvaluate,
-  result,
-  isEvaluating,
-}: EvaluatePanelProps) {
+function adjustForOp(value: JsonValue | undefined, op: string): unknown {
+  if (value === null || value === undefined) return null;
+  if (op === ">" && typeof value === "number") return value + 1;
+  if (op === "<" && typeof value === "number") return value - 1;
+  if ((op === "in" || op === "not_in") && Array.isArray(value)) {
+    return (value as unknown[])[0] ?? null;
+  }
+  return value;
+}
+
+function buildExampleFromRule(rule: RuleMessage): Record<string, unknown> {
+  if (rule.clauses.length === 0) return {};
+  const facts: Record<string, unknown> = {};
+  for (const clause of rule.clauses) {
+    facts[clause.field] = adjustForOp(valueToJs(clause.value), clause.op);
+  }
+  return facts;
+}
+
+function conditionPreview(rule: RuleMessage): string {
+  const expr = rule.conditionExpr;
+  return expr.length > 45 ? expr.slice(0, 45) + "…" : expr;
+}
+
+export function EvaluatePanel({ labelKey, rules = [] }: EvaluatePanelProps) {
   const tRules = useTranslations("Rules");
+  const handleError = useConnectError();
   const [form] = Form.useForm<EvaluateFormValues>();
+  const [result, setResult] = useState<EvaluateLabelResponse | undefined>();
+  const [fillRuleId, setFillRuleId] = useState<string | undefined>();
+
+  const evaluateMutation = useMutation(RuleQuery.evaluateLabel, {
+    onSuccess: (data) => setResult(data),
+    onError: (err) => handleError(err),
+  });
 
   const handleRun = async () => {
     const values = await form.validateFields();
-    await onEvaluate(values.tenantId ?? "", values.facts ?? "");
+    await evaluateMutation.mutateAsync({
+      labelKey,
+      orgId: values.orgId ?? "",
+      facts: parseFactsText(values.facts ?? ""),
+    });
   };
+
+  const handleFillFromRule = (ruleId: string) => {
+    const rule = rules.find((r) => r.id === ruleId);
+    if (!rule) return;
+    form.setFieldsValue({
+      orgId: rule.orgId || undefined,
+      facts: JSON.stringify(buildExampleFromRule(rule), null, 2) || "{}",
+    });
+    setFillRuleId(undefined);
+  };
+
+  const ruleOptions = rules.map((rule) => ({
+    value: rule.id,
+    label: `P${rule.priority} · ${rule.orgName || rule.orgId || tRules("Global")} · ${conditionPreview(rule)}`,
+  }));
 
   return (
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
       <Form
         form={form}
         layout="vertical"
-        initialValues={{ tenantId: "", facts: "{}" }}
+        initialValues={{ orgId: "", facts: "{}" }}
         data-testid="rule-evaluate-form"
       >
+        {ruleOptions.length > 0 && (
+          <Form.Item label={tRules("FillFromRule")}>
+            <Select
+              value={fillRuleId}
+              onChange={handleFillFromRule}
+              placeholder={tRules("SelectRule")}
+              options={ruleOptions}
+              allowClear
+              showSearch
+              filterOption={(input, option) =>
+                String(option?.label ?? "")
+                  .toLowerCase()
+                  .includes(input.toLowerCase())
+              }
+              style={{ width: "100%" }}
+            />
+          </Form.Item>
+        )}
         <Form.Item
-          name="tenantId"
-          label={tRules("TenantId")}
-          extra={tRules("EvaluateTenantHint")}
+          name="orgId"
+          label={tRules("OrgId")}
+          extra={tRules("EvaluateOrgHint")}
         >
-          <TenantSelect />
+          <OrgSelect />
         </Form.Item>
         <Form.Item
           name="facts"
@@ -69,7 +140,7 @@ export function EvaluatePanel({
         <Button
           type="primary"
           icon={<PlayCircleOutlined />}
-          loading={isEvaluating}
+          loading={evaluateMutation.isPending}
           onClick={handleRun}
           data-testid="rule-evaluate-run"
         >
