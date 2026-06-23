@@ -5,7 +5,7 @@ import (
 	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
 )
 
-func orgConfigFromKeyNameRow(row ocdb.GetOrgConfigByKeyNameRow) domain.OrgConfig {
+func orgConfigFromKeyIDRow(row ocdb.GetOrgConfigByKeyIDRow) domain.OrgConfig {
 	return domain.OrgConfig{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
@@ -54,7 +54,7 @@ func configKeySummaryFromListRow(row ocdb.ListConfigKeysRow) domain.ConfigKeySum
 	}
 }
 
-func configKeySummaryFromGetRow(row ocdb.GetConfigKeyByNameWithCountRow) domain.ConfigKeySummary {
+func configKeySummaryFromGetByIDRow(row ocdb.GetConfigKeyByIDWithCountRow) domain.ConfigKeySummary {
 	return domain.ConfigKeySummary{
 		ID:              row.ID,
 		Name:            row.Name,
