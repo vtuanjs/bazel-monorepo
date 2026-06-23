@@ -444,7 +444,6 @@ func (h *Handler) ListFieldOperators(
 	_ *connect.Request[iamv1.ListFieldOperatorsRequest],
 ) (*connect.Response[iamv1.ListFieldOperatorsResponse], error) {
 	order := []domain.FieldType{
-		domain.FieldTypeOrg,
 		domain.FieldTypeNumber,
 		domain.FieldTypeString,
 		domain.FieldTypeBool,
