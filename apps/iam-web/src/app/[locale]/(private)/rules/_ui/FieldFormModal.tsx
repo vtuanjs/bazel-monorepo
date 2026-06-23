@@ -22,8 +22,6 @@ import { valueToJs } from "../_logic/value";
 /** Translated display label for a field type (literal keys for typed t). */
 function typeLabel(tRules: ReturnType<typeof useTranslations>, ft: string): string {
   switch (ft) {
-    case "ORG":
-      return tRules("TypeOrg");
     case "NUMBER":
       return tRules("TypeNumber");
     case "STRING":

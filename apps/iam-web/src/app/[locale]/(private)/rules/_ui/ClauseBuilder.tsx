@@ -228,7 +228,7 @@ function ClauseValueInput({ field, op, value, onChange }: ClauseValueInputProps)
     );
   }
 
-  // STRING and ORG: free text, or a tag list for in/not_in.
+  // STRING: free text, or a tag list for in/not_in.
   if (list) {
     return (
       <Select

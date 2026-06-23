@@ -20,8 +20,6 @@ interface BuildFieldColumnsArgs {
 /** Translated display label for a field type (literal keys for typed t). */
 function typeLabel(t: AppTranslations, ft: string): string {
   switch (ft) {
-    case "ORG":
-      return t("Rules.TypeOrg");
     case "NUMBER":
       return t("Rules.TypeNumber");
     case "STRING":
