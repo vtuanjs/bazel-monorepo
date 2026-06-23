@@ -4,6 +4,7 @@ import {
   ApiOutlined,
   ApartmentOutlined,
   AppstoreOutlined,
+  BranchesOutlined,
   DashboardOutlined,
   FlagOutlined,
   GlobalOutlined,
@@ -60,6 +61,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "organizations", href: "/organizations", labelKey: "Organizations", icon: <ApartmentOutlined /> },
   { key: "feature-flags", href: "/feature-flags", labelKey: "FeatureFlags", icon: <FlagOutlined /> },
   { key: "configs", href: "/configs", labelKey: "OrgConfigs", icon: <ApiOutlined /> },
+  { key: "rules", href: "/rules", labelKey: "Rules", icon: <BranchesOutlined /> },
   {
     key: "master-data",
     labelKey: "MasterData",
