@@ -32,6 +32,9 @@ import (
 	rolerepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository"
 	roletransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/transport"
 	roleusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/usecase"
+	rulerepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/repository"
+	ruletransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/transport"
+	ruleuc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/usecase"
 	tokenrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
 	usertransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/transport"
@@ -122,6 +125,7 @@ func main() {
 	orgPostgres := orgrepo.NewPostgres(pool)
 	featureFlagPostgres := featureflagrepo.NewPostgres(pool)
 	orgConfigPostgres := orgconfigrepo.NewPostgres(pool)
+	rulePostgres := rulerepo.NewPostgres(pool)
 
 	// ── Usecases ─────────────────────────────────────────────────
 	outboxEvents := eventstore.NewOutboxEvents()
@@ -137,6 +141,8 @@ func main() {
 	featureFlagQry := featureflaguc.NewQuery(pool)
 	orgConfigCmd := orgconfiguc.NewCommand(pool, orgConfigPostgres)
 	orgConfigQry := orgconfiguc.NewQuery(pool)
+	ruleCmd := ruleuc.NewCommand(rulePostgres)
+	ruleQry := ruleuc.NewQuery(pool)
 
 	// ── Audit log consumer ────────────────────────────────────────
 	if kafkaSubscriber != nil {
@@ -197,6 +203,10 @@ func main() {
 
 	// OrgConfigService
 	path, svc = iamv1connect.NewOrgConfigServiceHandler(orgconfigtransport.NewHandler(orgConfigCmd, orgConfigQry), opts...)
+	mux.Handle(path, svc)
+
+	// RuleService
+	path, svc = iamv1connect.NewRuleServiceHandler(ruletransport.NewHandler(ruleCmd, ruleQry), opts...)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,
