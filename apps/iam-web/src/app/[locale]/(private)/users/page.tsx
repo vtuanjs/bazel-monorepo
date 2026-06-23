@@ -5,7 +5,7 @@ import type { UserMessage } from "@vtuanjsorg/api-client";
 import { Button, Form, Input, Select } from "antd";
 import { useTranslations } from "next-intl";
 
-import { FilterForm, PageCard, TableWithError } from "@/components/common";
+import { FilterForm, PageCard, BaseTable } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
 
 import { useUsers } from "./_logic/useUsers";
@@ -91,7 +91,7 @@ export default function UsersPage() {
           </Form.Item>
         </FilterForm>
 
-        <TableWithError<UserMessage>
+        <BaseTable<UserMessage>
           rowKey="id"
           error={error}
           columns={columns}
