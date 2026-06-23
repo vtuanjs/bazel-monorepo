@@ -83,7 +83,6 @@ func listRuleLabelFieldsRowToOutput(row ruledb.ListRuleLabelFieldsRow) domain.Ru
 		Key:       row.Key,
 		FieldType: row.FieldType,
 		Options:   derefBytes(row.Options),
-		Required:  row.Required,
 		SortOrder: row.SortOrder,
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: ua,

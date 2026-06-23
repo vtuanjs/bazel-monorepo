@@ -90,7 +90,7 @@ func ruleRowToDomain(id, labelID string, orgID *string, priority int32, conditio
 	}
 }
 
-func fieldRowToDomain(id, labelID, key, fieldType string, options *[]byte, required bool, sortOrder int32, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time, version int32) domain.RuleLabelField {
+func fieldRowToDomain(id, labelID, key, fieldType string, options *[]byte, sortOrder int32, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time, version int32) domain.RuleLabelField {
 	var ua time.Time
 	if updatedAt != nil {
 		ua = *updatedAt
@@ -105,7 +105,6 @@ func fieldRowToDomain(id, labelID, key, fieldType string, options *[]byte, requi
 		Key:         key,
 		FieldType:   fieldType,
 		Options:     opts,
-		Required:    required,
 		SortOrder:   sortOrder,
 		CreatedByID: val.DerefStr(createdByID, ""),
 		UpdatedByID: val.DerefStr(updatedByID, ""),
@@ -278,7 +277,7 @@ func (r *ruleRepo) GetRuleLabelFieldByID(ctx context.Context, id string) (*domai
 	if row == nil {
 		return nil, errs.NewNotFoundError("RULE_FIELD_NOT_FOUND", "rule label field not found", nil)
 	}
-	res := fieldRowToDomain(row.ID, row.LabelID, row.Key, row.FieldType, row.Options, row.Required, row.SortOrder, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
+	res := fieldRowToDomain(row.ID, row.LabelID, row.Key, row.FieldType, row.Options, row.SortOrder, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	return &res, nil
 }
 
@@ -289,7 +288,6 @@ func (r *ruleRepo) InsertRuleLabelField(ctx context.Context, f *domain.RuleLabel
 		Key:         f.Key,
 		FieldType:   f.FieldType,
 		Options:     ptrBytes(f.Options),
-		Required:    f.Required,
 		SortOrder:   f.SortOrder,
 		CreatedByID: val.PtrStr(f.CreatedByID),
 		UpdatedByID: val.PtrStr(f.UpdatedByID),
@@ -301,7 +299,7 @@ func (r *ruleRepo) InsertRuleLabelField(ctx context.Context, f *domain.RuleLabel
 		}
 		return nil, err
 	}
-	res := fieldRowToDomain(row.ID, row.LabelID, row.Key, row.FieldType, row.Options, row.Required, row.SortOrder, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
+	res := fieldRowToDomain(row.ID, row.LabelID, row.Key, row.FieldType, row.Options, row.SortOrder, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	return &res, nil
 }
 
@@ -320,7 +318,6 @@ func (r *ruleRepo) RetryUpdateRuleLabelField(ctx context.Context, id string, mut
 			ID:          f.ID,
 			FieldType:   f.FieldType,
 			Options:     ptrBytes(f.Options),
-			Required:    f.Required,
 			SortOrder:   f.SortOrder,
 			UpdatedByID: val.PtrStr(f.UpdatedByID),
 			DeletedAt:   f.DeletedAt,
@@ -332,7 +329,7 @@ func (r *ruleRepo) RetryUpdateRuleLabelField(ctx context.Context, id string, mut
 			}
 			return err
 		}
-		res := fieldRowToDomain(updated.ID, updated.LabelID, updated.Key, updated.FieldType, updated.Options, updated.Required, updated.SortOrder, updated.CreatedByID, updated.UpdatedByID, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt, updated.Version)
+		res := fieldRowToDomain(updated.ID, updated.LabelID, updated.Key, updated.FieldType, updated.Options, updated.SortOrder, updated.CreatedByID, updated.UpdatedByID, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt, updated.Version)
 		result = &res
 		return nil
 	})
@@ -349,7 +346,7 @@ func (r *ruleRepo) ListRuleLabelFields(ctx context.Context, labelID string) ([]d
 	}
 	out := make([]domain.RuleLabelField, len(rows))
 	for i, row := range rows {
-		out[i] = fieldRowToDomain(row.ID, row.LabelID, row.Key, row.FieldType, row.Options, row.Required, row.SortOrder, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
+		out[i] = fieldRowToDomain(row.ID, row.LabelID, row.Key, row.FieldType, row.Options, row.SortOrder, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	}
 	return out, nil
 }
