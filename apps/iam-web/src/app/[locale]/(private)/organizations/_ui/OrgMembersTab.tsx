@@ -7,7 +7,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
-import { buildActionColumn, TableWithError } from "@/components/common";
+import { buildActionColumn, BaseTable } from "@/components/common";
 import { useFormModal } from "@/hooks";
 import { formatTimestamp } from "@/utils/format";
 
@@ -152,7 +152,7 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
         </Button>
       </Flex>
 
-      <TableWithError<OrgMemberMessage>
+      <BaseTable<OrgMemberMessage>
         rowKey="id"
         error={error}
         loading={isLoading}

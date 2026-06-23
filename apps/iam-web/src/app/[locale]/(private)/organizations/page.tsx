@@ -8,7 +8,7 @@ import { ConfirmButton, StatusTag } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { PageCard, TableWithError } from "@/components/common";
+import { PageCard, BaseTable } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
 import { formatTimestamp } from "@/utils/format";
@@ -151,7 +151,7 @@ export default function OrganizationsPage() {
         </Button>
       }
     >
-      <TableWithError<OrganizationMessage>
+      <BaseTable<OrganizationMessage>
         rowKey="id"
         error={error}
         loading={isLoading}
