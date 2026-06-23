@@ -81,7 +81,8 @@ func toRuleMsg(r *domain.RuleOutput) (*iamv1.RuleMessage, error) {
 	return &iamv1.RuleMessage{
 		Id:            r.ID,
 		LabelId:       r.LabelID,
-		TenantId:      r.TenantID,
+		OrgId:         r.OrgID,
+		OrgName:       r.OrgName,
 		Priority:      r.Priority,
 		ConditionExpr: r.ConditionExpr,
 		OutputExpr:    r.OutputExpr,
@@ -103,7 +104,6 @@ func toRuleLabelFieldMsg(f *domain.RuleLabelFieldOutput) (*iamv1.RuleLabelFieldM
 		Id:        f.ID,
 		LabelId:   f.LabelID,
 		Key:       f.Key,
-		Name:      f.Name,
 		FieldType: f.FieldType,
 		Options:   opts,
 		Required:  f.Required,
@@ -254,7 +254,7 @@ func (h *Handler) CreateRule(
 ) (*connect.Response[iamv1.CreateRuleResponse], error) {
 	out, err := h.cmd.CreateRule(ctx, domain.CreateRuleInput{
 		LabelID:       req.Msg.LabelId,
-		TenantID:      tenantPtr(req.Msg.TenantId),
+		OrgID:         tenantPtr(req.Msg.OrgId),
 		Priority:      req.Msg.Priority,
 		ConditionExpr: req.Msg.ConditionExpr,
 		Condition:     protoToCondition(req.Msg.Clauses, req.Msg.ClauseLogic),
@@ -278,7 +278,7 @@ func (h *Handler) UpdateRule(
 ) (*connect.Response[iamv1.UpdateRuleResponse], error) {
 	out, err := h.cmd.UpdateRule(ctx, domain.UpdateRuleInput{
 		ID:            req.Msg.Id,
-		TenantID:      tenantPtr(req.Msg.TenantId),
+		OrgID:         tenantPtr(req.Msg.OrgId),
 		Priority:      req.Msg.Priority,
 		ConditionExpr: req.Msg.ConditionExpr,
 		Condition:     protoToCondition(req.Msg.Clauses, req.Msg.ClauseLogic),
@@ -335,7 +335,7 @@ func (h *Handler) EvaluateLabel(
 	}
 	res, err := h.qry.EvaluateLabel(ctx, domain.EvaluateInput{
 		LabelKey: req.Msg.LabelKey,
-		TenantID: req.Msg.TenantId,
+		OrgID:    req.Msg.OrgId,
 		Facts:    facts,
 	})
 	if err != nil {
@@ -365,7 +365,6 @@ func (h *Handler) CreateRuleLabelField(
 	out, err := h.cmd.CreateRuleLabelField(ctx, domain.CreateRuleLabelFieldInput{
 		LabelID:   req.Msg.LabelId,
 		Key:       req.Msg.Key,
-		Name:      req.Msg.Name,
 		FieldType: req.Msg.FieldType,
 		Options:   opts,
 		Required:  req.Msg.Required,
@@ -391,7 +390,6 @@ func (h *Handler) UpdateRuleLabelField(
 	}
 	out, err := h.cmd.UpdateRuleLabelField(ctx, domain.UpdateRuleLabelFieldInput{
 		ID:        req.Msg.Id,
-		Name:      req.Msg.Name,
 		FieldType: req.Msg.FieldType,
 		Options:   opts,
 		Required:  req.Msg.Required,
