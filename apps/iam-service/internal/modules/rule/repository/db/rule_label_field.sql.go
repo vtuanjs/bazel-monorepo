@@ -13,7 +13,7 @@ import (
 )
 
 const getRuleLabelFieldByID = `-- name: GetRuleLabelFieldByID :one
-SELECT id, label_id, key, field_type, options, required, sort_order, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, label_id, key, field_type, options, sort_order, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM rule_label_fields
 WHERE id = $1
   AND deleted_at IS NULL
@@ -30,7 +30,6 @@ type GetRuleLabelFieldByIDRow struct {
 	Key         string
 	FieldType   string
 	Options     *[]byte
-	Required    bool
 	SortOrder   int32
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -51,7 +50,6 @@ func (q *Queries) GetRuleLabelFieldByID(ctx context.Context, db DBTX, arg GetRul
 		&i.Key,
 		&i.FieldType,
 		&i.Options,
-		&i.Required,
 		&i.SortOrder,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -67,7 +65,7 @@ func (q *Queries) GetRuleLabelFieldByID(ctx context.Context, db DBTX, arg GetRul
 }
 
 const listRuleLabelFields = `-- name: ListRuleLabelFields :many
-SELECT id, label_id, key, field_type, options, required, sort_order, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, label_id, key, field_type, options, sort_order, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM rule_label_fields
 WHERE label_id = $1
   AND deleted_at IS NULL
@@ -84,7 +82,6 @@ type ListRuleLabelFieldsRow struct {
 	Key         string
 	FieldType   string
 	Options     *[]byte
-	Required    bool
 	SortOrder   int32
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -111,7 +108,6 @@ func (q *Queries) ListRuleLabelFields(ctx context.Context, db DBTX, arg ListRule
 			&i.Key,
 			&i.FieldType,
 			&i.Options,
-			&i.Required,
 			&i.SortOrder,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -131,19 +127,18 @@ func (q *Queries) ListRuleLabelFields(ctx context.Context, db DBTX, arg ListRule
 }
 
 const saveRuleLabelField = `-- name: SaveRuleLabelField :one
-INSERT INTO rule_label_fields (id, label_id, key, field_type, options, required, sort_order, created_by_id, updated_by_id, deleted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO rule_label_fields (id, label_id, key, field_type, options, sort_order, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (id) DO UPDATE
 SET field_type    = EXCLUDED.field_type,
     options       = EXCLUDED.options,
-    required      = EXCLUDED.required,
     sort_order    = EXCLUDED.sort_order,
     updated_at    = now(),
     updated_by_id = EXCLUDED.updated_by_id,
     version       = rule_label_fields.version + 1,
     deleted_at    = EXCLUDED.deleted_at
 RETURNING
-    id, label_id, key, field_type, options, required, sort_order, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+    id, label_id, key, field_type, options, sort_order, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 `
 
 type SaveRuleLabelFieldParams struct {
@@ -152,7 +147,6 @@ type SaveRuleLabelFieldParams struct {
 	Key         string
 	FieldType   string
 	Options     *[]byte
-	Required    bool
 	SortOrder   int32
 	CreatedByID *string
 	UpdatedByID *string
@@ -165,7 +159,6 @@ type SaveRuleLabelFieldRow struct {
 	Key         string
 	FieldType   string
 	Options     *[]byte
-	Required    bool
 	SortOrder   int32
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -184,7 +177,6 @@ func (q *Queries) SaveRuleLabelField(ctx context.Context, db DBTX, arg SaveRuleL
 		arg.Key,
 		arg.FieldType,
 		arg.Options,
-		arg.Required,
 		arg.SortOrder,
 		arg.CreatedByID,
 		arg.UpdatedByID,
@@ -197,7 +189,6 @@ func (q *Queries) SaveRuleLabelField(ctx context.Context, db DBTX, arg SaveRuleL
 		&i.Key,
 		&i.FieldType,
 		&i.Options,
-		&i.Required,
 		&i.SortOrder,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -213,23 +204,21 @@ const updateRuleLabelField = `-- name: UpdateRuleLabelField :one
 UPDATE rule_label_fields
 SET field_type    = $2,
     options       = $3,
-    required      = $4,
-    sort_order    = $5,
+    sort_order    = $4,
     updated_at    = now(),
-    updated_by_id = $6,
-    deleted_at    = $7,
+    updated_by_id = $5,
+    deleted_at    = $6,
     version       = version + 1
 WHERE id = $1
-  AND version = $8
+  AND version = $7
 RETURNING
-    id, label_id, key, field_type, options, required, sort_order, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+    id, label_id, key, field_type, options, sort_order, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 `
 
 type UpdateRuleLabelFieldParams struct {
 	ID          string
 	FieldType   string
 	Options     *[]byte
-	Required    bool
 	SortOrder   int32
 	UpdatedByID *string
 	DeletedAt   *time.Time
@@ -242,7 +231,6 @@ type UpdateRuleLabelFieldRow struct {
 	Key         string
 	FieldType   string
 	Options     *[]byte
-	Required    bool
 	SortOrder   int32
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -260,7 +248,6 @@ func (q *Queries) UpdateRuleLabelField(ctx context.Context, db DBTX, arg UpdateR
 		arg.ID,
 		arg.FieldType,
 		arg.Options,
-		arg.Required,
 		arg.SortOrder,
 		arg.UpdatedByID,
 		arg.DeletedAt,
@@ -273,7 +260,6 @@ func (q *Queries) UpdateRuleLabelField(ctx context.Context, db DBTX, arg UpdateR
 		&i.Key,
 		&i.FieldType,
 		&i.Options,
-		&i.Required,
 		&i.SortOrder,
 		&i.CreatedAt,
 		&i.UpdatedAt,
