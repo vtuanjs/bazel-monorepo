@@ -20,7 +20,7 @@ type UpdateRuleLabelInput struct {
 
 type CreateRuleInput struct {
 	LabelID       string
-	TenantID      *string
+	OrgID         *string
 	Priority      int32
 	ConditionExpr string         // raw CEL; used only when Condition is nil (advanced mode)
 	Condition     *RuleCondition // structured clauses; compiled to ConditionExpr when set
@@ -31,7 +31,7 @@ type CreateRuleInput struct {
 
 type UpdateRuleInput struct {
 	ID            string
-	TenantID      *string
+	OrgID         *string
 	Priority      int32
 	ConditionExpr string
 	Condition     *RuleCondition
@@ -43,7 +43,6 @@ type UpdateRuleInput struct {
 type CreateRuleLabelFieldInput struct {
 	LabelID   string
 	Key       string
-	Name      string
 	FieldType string
 	Options   []byte
 	Required  bool
@@ -52,18 +51,17 @@ type CreateRuleLabelFieldInput struct {
 
 type UpdateRuleLabelFieldInput struct {
 	ID        string
-	Name      string
 	FieldType string
 	Options   []byte
 	Required  bool
 	SortOrder int32
 }
 
-// EvaluateInput carries the decision-point key, the calling tenant, and the
+// EvaluateInput carries the decision-point key, the calling org, and the
 // facts the rules are evaluated against.
 type EvaluateInput struct {
 	LabelKey string
-	TenantID string
+	OrgID    string
 	Facts    map[string]any
 }
 
@@ -89,7 +87,8 @@ type RuleLabelOutput struct {
 type RuleOutput struct {
 	ID            string    `json:"id"`
 	LabelID       string    `json:"label_id"`
-	TenantID      string    `json:"tenant_id"`
+	OrgID         string    `json:"org_id"`
+	OrgName       string    `json:"org_name"`
 	Priority      int32     `json:"priority"`
 	ConditionExpr string    `json:"condition_expr"`
 	OutputExpr    string    `json:"output_expr"`
@@ -104,7 +103,6 @@ type RuleLabelFieldOutput struct {
 	ID        string    `json:"id"`
 	LabelID   string    `json:"label_id"`
 	Key       string    `json:"key"`
-	Name      string    `json:"name"`
 	FieldType string    `json:"field_type"`
 	Options   []byte    `json:"options"`
 	Required  bool      `json:"required"`
@@ -118,7 +116,6 @@ func ToRuleLabelFieldOutput(f *RuleLabelField) *RuleLabelFieldOutput {
 		ID:        f.ID,
 		LabelID:   f.LabelID,
 		Key:       f.Key,
-		Name:      f.Name,
 		FieldType: f.FieldType,
 		Options:   f.Options,
 		Required:  f.Required,
@@ -142,14 +139,14 @@ func ToRuleLabelOutput(l *RuleLabel) *RuleLabelOutput {
 }
 
 func ToRuleOutput(r *Rule) *RuleOutput {
-	tenantID := ""
-	if r.TenantID != nil {
-		tenantID = *r.TenantID
+	orgID := ""
+	if r.OrgID != nil {
+		orgID = *r.OrgID
 	}
 	return &RuleOutput{
 		ID:            r.ID,
 		LabelID:       r.LabelID,
-		TenantID:      tenantID,
+		OrgID:         orgID,
 		Priority:      r.Priority,
 		ConditionExpr: r.ConditionExpr,
 		OutputExpr:    r.OutputExpr,

@@ -50,11 +50,11 @@ func NewRuleLabel(in CreateRuleLabelInput) RuleLabel {
 }
 
 // Rule is one entry under a label: a CEL condition guarding a CEL output.
-// TenantID nil = global rule (applies to every tenant); set = tenant-only.
+// OrgID nil = global rule (applies to every org); set = org-only.
 type Rule struct {
 	ID            string
 	LabelID       string
-	TenantID      *string
+	OrgID         *string
 	Priority      int32
 	ConditionExpr string
 	OutputExpr    string
@@ -76,7 +76,7 @@ func NewRule(in CreateRuleInput) Rule {
 	return Rule{
 		ID:            idutil.Uuidv7(),
 		LabelID:       in.LabelID,
-		TenantID:      in.TenantID,
+		OrgID:         in.OrgID,
 		Priority:      in.Priority,
 		ConditionExpr: in.ConditionExpr,
 		OutputExpr:    in.OutputExpr,

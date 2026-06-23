@@ -54,7 +54,7 @@ func IsValidFieldType(t string) bool {
 }
 
 // ValidateFieldOptions validates that options are consistent with the field type.
-// SELECT requires a non-empty JSON array of {value, name} pairs with no blank values.
+// SELECT requires a non-empty JSON array of {value} objects with no blank values.
 // All other types must supply no options.
 func ValidateFieldOptions(fieldType string, options []byte) error {
 	if FieldType(fieldType) == FieldTypeSelect {
@@ -63,7 +63,7 @@ func ValidateFieldOptions(fieldType string, options []byte) error {
 		}
 		var opts []SelectOption
 		if err := json.Unmarshal(options, &opts); err != nil {
-			return errs.NewValidationError("RULE_FIELD_OPTIONS_INVALID", "options must be a JSON array of {value, name}", err)
+			return errs.NewValidationError("RULE_FIELD_OPTIONS_INVALID", "options must be a JSON array of {value}", err)
 		}
 		if len(opts) == 0 {
 			return errs.NewValidationError("RULE_FIELD_OPTIONS_REQUIRED", "SELECT field requires at least one option", nil)
@@ -71,9 +71,6 @@ func ValidateFieldOptions(fieldType string, options []byte) error {
 		for i, o := range opts {
 			if o.Value == "" {
 				return errs.NewValidationError("RULE_FIELD_OPTION_VALUE_REQUIRED", fmt.Sprintf("option[%d]: value is required", i), nil)
-			}
-			if o.Name == "" {
-				return errs.NewValidationError("RULE_FIELD_OPTION_NAME_REQUIRED", fmt.Sprintf("option[%d]: name is required", i), nil)
 			}
 		}
 		return nil
@@ -92,7 +89,6 @@ func operatorAllowed(t FieldType, op Operator) bool {
 // SelectOption is one allowed choice for a SELECT field, stored in Options.
 type SelectOption struct {
 	Value string `json:"value"`
-	Name  string `json:"name"`
 }
 
 // RuleLabelField is one typed fact a label exposes to its rule builder.
@@ -100,7 +96,6 @@ type RuleLabelField struct {
 	ID          string
 	LabelID     string
 	Key         string
-	Name        string
 	FieldType   string
 	Options     []byte // raw JSON; SELECT: []SelectOption; nil otherwise
 	Required    bool
@@ -137,9 +132,6 @@ func NewRuleLabelField(in CreateRuleLabelFieldInput) (RuleLabelField, error) {
 	if in.Key == "" {
 		return RuleLabelField{}, errs.NewValidationError("RULE_FIELD_KEY_REQUIRED", "field key is required", nil)
 	}
-	if in.Name == "" {
-		return RuleLabelField{}, errs.NewValidationError("RULE_FIELD_NAME_REQUIRED", "field name is required", nil)
-	}
 	if err := ValidateFieldOptions(in.FieldType, in.Options); err != nil {
 		return RuleLabelField{}, err
 	}
@@ -148,7 +140,6 @@ func NewRuleLabelField(in CreateRuleLabelFieldInput) (RuleLabelField, error) {
 		ID:        idutil.Uuidv7(),
 		LabelID:   in.LabelID,
 		Key:       in.Key,
-		Name:      in.Name,
 		FieldType: in.FieldType,
 		Options:   in.Options,
 		Required:  in.Required,
