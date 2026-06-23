@@ -92,7 +92,7 @@ func (s *RuleSuite) TestEvaluate_TenantScopedFee() {
 
 	_, err = s.cmd.CreateRule(s.Ctx, domain.CreateRuleInput{
 		LabelID:       label.ID,
-		TenantID:      strPtr("org-A"),
+		OrgID:         strPtr("org-A"),
 		Priority:      10,
 		ConditionExpr: "price > total * 0.10",
 		OutputExpr:    "price * 0.02",
@@ -103,7 +103,7 @@ func (s *RuleSuite) TestEvaluate_TenantScopedFee() {
 	// org-A sees its tenant-scoped rule fire.
 	res, err := s.qry.EvaluateLabel(s.Ctx, domain.EvaluateInput{
 		LabelKey: "shipping_fee",
-		TenantID: "org-A",
+		OrgID:    "org-A",
 		Facts:    map[string]any{"price": 120.0, "total": 1000.0},
 	})
 	s.Require().NoError(err)
@@ -113,7 +113,7 @@ func (s *RuleSuite) TestEvaluate_TenantScopedFee() {
 	// A different tenant doesn't see org-A's rule → falls back to default.
 	res, err = s.qry.EvaluateLabel(s.Ctx, domain.EvaluateInput{
 		LabelKey: "shipping_fee",
-		TenantID: "org-B",
+		OrgID:    "org-B",
 		Facts:    map[string]any{"price": 120.0, "total": 1000.0},
 	})
 	s.Require().NoError(err)

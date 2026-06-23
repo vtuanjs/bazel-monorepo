@@ -50,7 +50,7 @@ func TestQuery_EvaluateLabel(t *testing.T) {
 		// arrange
 		s.mockQ.EXPECT().GetRuleLabelByKey(ctx, gomock.Any(), ruledb.GetRuleLabelByKeyParams{Key: "tier"}).
 			Return(&ruledb.GetRuleLabelByKeyRow{ID: "label-1", Key: "tier"}, nil)
-		s.mockQ.EXPECT().ListRulesForEval(ctx, gomock.Any(), ruledb.ListRulesForEvalParams{Key: "tier", TenantID: nil}).
+		s.mockQ.EXPECT().ListRulesForEval(ctx, gomock.Any(), ruledb.ListRulesForEvalParams{Key: "tier", OrgID: nil}).
 			Return([]ruledb.ListRulesForEvalRow{
 				{ID: "r1", ConditionExpr: "tenant == 'org-Z'", OutputExpr: "'first'"},
 				{ID: "r2", ConditionExpr: "tenant == 'org-A'", OutputExpr: "'second'"},
@@ -97,14 +97,14 @@ func TestQuery_EvaluateLabel(t *testing.T) {
 		tenant := "org-A"
 		s.mockQ.EXPECT().GetRuleLabelByKey(ctx, gomock.Any(), ruledb.GetRuleLabelByKeyParams{Key: "fee"}).
 			Return(&ruledb.GetRuleLabelByKeyRow{ID: "label-1", Key: "fee"}, nil)
-		s.mockQ.EXPECT().ListRulesForEval(ctx, gomock.Any(), ruledb.ListRulesForEvalParams{Key: "fee", TenantID: &tenant}).
+		s.mockQ.EXPECT().ListRulesForEval(ctx, gomock.Any(), ruledb.ListRulesForEvalParams{Key: "fee", OrgID: &tenant}).
 			Return([]ruledb.ListRulesForEvalRow{
 				{ID: "r1", ConditionExpr: "price > total * 0.10", OutputExpr: "price * 0.02"},
 			}, nil)
 		// act
 		res, err := s.sut.EvaluateLabel(ctx, domain.EvaluateInput{
 			LabelKey: "fee",
-			TenantID: "org-A",
+			OrgID:    "org-A",
 			Facts:    map[string]any{"price": 120.0, "total": 1000.0},
 		})
 		// assert
