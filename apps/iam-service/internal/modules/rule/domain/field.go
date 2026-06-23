@@ -98,7 +98,6 @@ type RuleLabelField struct {
 	Key         string
 	FieldType   string
 	Options     []byte // raw JSON; SELECT: []SelectOption; nil otherwise
-	Required    bool
 	SortOrder   int32
 	CreatedByID string
 	UpdatedByID string
@@ -142,7 +141,6 @@ func NewRuleLabelField(in CreateRuleLabelFieldInput) (RuleLabelField, error) {
 		Key:       in.Key,
 		FieldType: in.FieldType,
 		Options:   in.Options,
-		Required:  in.Required,
 		SortOrder: in.SortOrder,
 		CreatedAt: now,
 		UpdatedAt: now,

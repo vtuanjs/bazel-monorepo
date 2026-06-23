@@ -45,7 +45,6 @@ type CreateRuleLabelFieldInput struct {
 	Key       string
 	FieldType string
 	Options   []byte
-	Required  bool
 	SortOrder int32
 }
 
@@ -53,7 +52,6 @@ type UpdateRuleLabelFieldInput struct {
 	ID        string
 	FieldType string
 	Options   []byte
-	Required  bool
 	SortOrder int32
 }
 
@@ -105,7 +103,6 @@ type RuleLabelFieldOutput struct {
 	Key       string    `json:"key"`
 	FieldType string    `json:"field_type"`
 	Options   []byte    `json:"options"`
-	Required  bool      `json:"required"`
 	SortOrder int32     `json:"sort_order"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -118,7 +115,6 @@ func ToRuleLabelFieldOutput(f *RuleLabelField) *RuleLabelFieldOutput {
 		Key:       f.Key,
 		FieldType: f.FieldType,
 		Options:   f.Options,
-		Required:  f.Required,
 		SortOrder: f.SortOrder,
 		CreatedAt: f.CreatedAt,
 		UpdatedAt: f.UpdatedAt,
