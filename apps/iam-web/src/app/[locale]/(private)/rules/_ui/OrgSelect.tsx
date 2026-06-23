@@ -19,7 +19,7 @@ export function OrgSelect({ value, onChange, placeholder }: OrgSelectProps) {
   const tRules = useTranslations("Rules");
 
   const { data, isLoading } = useQuery(OrganizationQuery.listOrganizations, {
-    pagination: { page: 1, limit: 200, skip: 0, offset: "" },
+    pagination: { page: 1, limit: 200, skip: 0, cursor: "" },
   });
 
   const options = (data?.organizations ?? []).map((org) => ({

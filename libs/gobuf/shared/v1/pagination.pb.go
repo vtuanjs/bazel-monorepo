@@ -26,7 +26,7 @@ type PaginationRequest struct {
 	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
 	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
 	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	Offset        string                 `protobuf:"bytes,4,opt,name=offset,proto3" json:"offset,omitempty"`
+	Cursor        string                 `protobuf:"bytes,4,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -82,9 +82,9 @@ func (x *PaginationRequest) GetLimit() int32 {
 	return 0
 }
 
-func (x *PaginationRequest) GetOffset() string {
+func (x *PaginationRequest) GetCursor() string {
 	if x != nil {
-		return x.Offset
+		return x.Cursor
 	}
 	return ""
 }
@@ -94,7 +94,7 @@ type PaginationResponse struct {
 	Total         int32                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
 	Skip          int32                  `protobuf:"varint,2,opt,name=skip,proto3" json:"skip,omitempty"`
 	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	Offset        string                 `protobuf:"bytes,4,opt,name=offset,proto3" json:"offset,omitempty"`
+	Cursor        string                 `protobuf:"bytes,4,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -150,9 +150,9 @@ func (x *PaginationResponse) GetLimit() int32 {
 	return 0
 }
 
-func (x *PaginationResponse) GetOffset() string {
+func (x *PaginationResponse) GetCursor() string {
 	if x != nil {
-		return x.Offset
+		return x.Cursor
 	}
 	return ""
 }
@@ -166,12 +166,12 @@ const file_shared_v1_pagination_proto_rawDesc = "" +
 	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x14\n" +
 	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x04 \x01(\tR\x06offset\"l\n" +
+	"\x06cursor\x18\x04 \x01(\tR\x06cursor\"l\n" +
 	"\x12PaginationResponse\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x05R\x05total\x12\x12\n" +
 	"\x04skip\x18\x02 \x01(\x05R\x04skip\x12\x14\n" +
 	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x04 \x01(\tR\x06offsetB<Z:github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1;sharedb\x06proto3"
+	"\x06cursor\x18\x04 \x01(\tR\x06cursorB<Z:github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1;sharedb\x06proto3"
 
 var (
 	file_shared_v1_pagination_proto_rawDescOnce sync.Once

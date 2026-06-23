@@ -32,7 +32,7 @@ export function useConfigDetail(key: string) {
 
   const orgConfigsQuery = useQuery(
     OrgConfigQuery.listOrgConfigs,
-    { keyId: key, pagination: { page, limit: pageSize, skip: 0, offset: "" } },
+    { keyId: key, pagination: { page, limit: pageSize, skip: 0, cursor: "" } },
     { enabled: !!config },
   );
 

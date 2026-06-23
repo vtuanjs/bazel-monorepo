@@ -1,8 +1,10 @@
 "use client";
 
-import { Alert, Descriptions, Drawer, Spin, Tag } from "antd";
+import { CheckCircleOutlined, StopOutlined, UnlockOutlined } from "@ant-design/icons";
+import { Alert, Descriptions, Drawer, Space, Spin, Tag } from "antd";
 import { skipToken, useQuery } from "@connectrpc/connect-query";
 import { UserQuery } from "@vtuanjsorg/api-client";
+import { ConfirmButton } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
 
 import { formatTimestamp } from "@/utils/format";
@@ -11,14 +13,21 @@ interface UserDetailDrawerProps {
   userId: string | null;
   open: boolean;
   onClose: () => void;
+  actionPending: boolean;
+  onActivate: (id: string) => void;
+  onBlock: (id: string) => void;
+  onUnlock: (id: string) => void;
 }
 
-/**
- * UserDetailDrawer fetches a single user via UserQuery.getUser and shows its
- * full profile. The query is skipped (skipToken) until a userId is present so
- * it never fires with an empty id.
- */
-export function UserDetailDrawer({ userId, open, onClose }: UserDetailDrawerProps) {
+export function UserDetailDrawer({
+  userId,
+  open,
+  onClose,
+  actionPending,
+  onActivate,
+  onBlock,
+  onUnlock,
+}: UserDetailDrawerProps) {
   const t = useTranslations();
 
   const { data, isLoading, error } = useQuery(
@@ -28,6 +37,50 @@ export function UserDetailDrawer({ userId, open, onClose }: UserDetailDrawerProp
 
   const user = data?.user;
 
+  const footer = user ? (
+    <Space>
+      {!user.activated ? (
+        <ConfirmButton
+          type="primary"
+          ghost
+          icon={<CheckCircleOutlined />}
+          disabled={actionPending}
+          confirmTitle={t("Users.ActivateConfirm")}
+          okText={t("Common.Yes")}
+          cancelText={t("Common.No")}
+          onConfirm={() => { onActivate(user.id); onClose(); }}
+        >
+          {t("Users.Activate")}
+        </ConfirmButton>
+      ) : null}
+      {user.activated && !user.locked ? (
+        <ConfirmButton
+          danger
+          icon={<StopOutlined />}
+          disabled={actionPending}
+          confirmTitle={t("Users.BlockConfirm")}
+          okText={t("Common.Yes")}
+          cancelText={t("Common.No")}
+          onConfirm={() => { onBlock(user.id); onClose(); }}
+        >
+          {t("Users.Block")}
+        </ConfirmButton>
+      ) : null}
+      {user.locked ? (
+        <ConfirmButton
+          icon={<UnlockOutlined />}
+          disabled={actionPending}
+          confirmTitle={t("Users.UnlockConfirm")}
+          okText={t("Common.Yes")}
+          cancelText={t("Common.No")}
+          onConfirm={() => { onUnlock(user.id); onClose(); }}
+        >
+          {t("Users.Unlock")}
+        </ConfirmButton>
+      ) : null}
+    </Space>
+  ) : null;
+
   return (
     <Drawer
       open={open}
@@ -35,6 +88,7 @@ export function UserDetailDrawer({ userId, open, onClose }: UserDetailDrawerProp
       title={t("Users.UserDetail")}
       width={520}
       destroyOnHidden
+      footer={footer}
     >
       {isLoading ? (
         <div style={{ textAlign: "center", padding: 48 }}>

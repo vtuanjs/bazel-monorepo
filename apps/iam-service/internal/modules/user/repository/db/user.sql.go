@@ -27,7 +27,7 @@ WHERE
 var _countUsersDynQ = dynCompile(countUsers)
 
 type CountUsersParams struct {
-	Role      *InternalRole
+	Role      *UserRole
 	Activated *bool
 	Locked    *bool
 }
@@ -62,7 +62,7 @@ type GetUserByEmailRow struct {
 	ID                 string
 	Email              string
 	Password           string
-	Role               *InternalRole
+	Role               *UserRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -133,7 +133,7 @@ type GetUserByIDRow struct {
 	ID                 string
 	Email              string
 	Password           string
-	Role               *InternalRole
+	Role               *UserRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -205,7 +205,7 @@ LIMIT $5 OFFSET $4
 var _listUsersDynQ = dynCompile(listUsers)
 
 type ListUsersParams struct {
-	Role      *InternalRole
+	Role      *UserRole
 	Activated *bool
 	Locked    *bool
 	Off       int32
@@ -216,7 +216,7 @@ type ListUsersRow struct {
 	ID                 string
 	Email              string
 	Password           string
-	Role               *InternalRole
+	Role               *UserRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -316,7 +316,7 @@ type SaveUserParams struct {
 	ID                 string
 	Email              string
 	Password           string
-	Role               *InternalRole
+	Role               *UserRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -337,7 +337,7 @@ type SaveUserRow struct {
 	ID                 string
 	Email              string
 	Password           string
-	Role               *InternalRole
+	Role               *UserRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -437,7 +437,7 @@ RETURNING id, email, password, role, name, salutation, first_name, last_name, av
 type UpdateUserParams struct {
 	Email              string
 	Password           string
-	Role               *InternalRole
+	Role               *UserRole
 	Name               string
 	Salutation         *string
 	FirstName          *string
@@ -459,7 +459,7 @@ type UpdateUserRow struct {
 	ID                 string
 	Email              string
 	Password           string
-	Role               *InternalRole
+	Role               *UserRole
 	Name               string
 	Salutation         *string
 	FirstName          *string

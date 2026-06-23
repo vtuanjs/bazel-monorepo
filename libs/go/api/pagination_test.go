@@ -11,18 +11,18 @@ import (
 func TestPaginateRequest(t *testing.T) {
 	t.Parallel()
 
-	t.Run("return zero skip, default limit, and empty offset when nil", func(t *testing.T) {
-		skip, limit, offset := PaginateRequest(nil)
-		assert.Equal(t, 0, skip)
+	t.Run("return zero offset, default limit, and empty cursor when nil", func(t *testing.T) {
+		offset, limit, cursor := PaginateRequest(nil)
+		assert.Equal(t, 0, offset)
 		assert.Equal(t, 50, limit)
-		assert.Equal(t, "", offset)
+		assert.Equal(t, "", cursor)
 	})
 
-	t.Run("return zero skip and default limit when all fields zero", func(t *testing.T) {
-		skip, limit, offset := PaginateRequest(&shared.PaginationRequest{})
-		assert.Equal(t, 0, skip)
+	t.Run("return zero offset and default limit when all fields zero", func(t *testing.T) {
+		offset, limit, cursor := PaginateRequest(&shared.PaginationRequest{})
+		assert.Equal(t, 0, offset)
 		assert.Equal(t, 50, limit)
-		assert.Equal(t, "", offset)
+		assert.Equal(t, "", cursor)
 	})
 
 	t.Run("return skip directly when skip > 0", func(t *testing.T) {
@@ -43,20 +43,20 @@ func TestPaginateRequest(t *testing.T) {
 		assert.Equal(t, 10, limit)
 	})
 
-	t.Run("return offset from request", func(t *testing.T) {
-		_, _, offset := PaginateRequest(&shared.PaginationRequest{Offset: "cursor-abc"})
-		assert.Equal(t, "cursor-abc", offset)
+	t.Run("return cursor from request", func(t *testing.T) {
+		_, _, cursor := PaginateRequest(&shared.PaginationRequest{Cursor: "cursor-abc"})
+		assert.Equal(t, "cursor-abc", cursor)
 	})
 }
 
 func TestPaginationResponse(t *testing.T) {
 	t.Parallel()
 
-	t.Run("return proto with correct total, skip, limit, and offset", func(t *testing.T) {
+	t.Run("return proto with correct total, skip, limit, and cursor", func(t *testing.T) {
 		resp := PaginationResponse(100, 20, 10, "cursor-abc")
 		assert.Equal(t, int32(100), resp.Total)
 		assert.Equal(t, int32(20), resp.Skip)
 		assert.Equal(t, int32(10), resp.Limit)
-		assert.Equal(t, "cursor-abc", resp.Offset)
+		assert.Equal(t, "cursor-abc", resp.Cursor)
 	})
 }

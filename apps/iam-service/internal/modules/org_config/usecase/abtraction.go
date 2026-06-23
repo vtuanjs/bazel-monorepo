@@ -12,11 +12,12 @@ import (
 
 type command struct {
 	db   database.DB
+	q    ocdb.Querier
 	repo domain.OrgConfigRepository
 }
 
 func NewCommand(db database.DB, repo domain.OrgConfigRepository) *command {
-	return &command{db: db, repo: repo}
+	return &command{db: db, q: ocdb.New(), repo: repo}
 }
 
 func (c *command) getDB(ctx context.Context) database.DB {

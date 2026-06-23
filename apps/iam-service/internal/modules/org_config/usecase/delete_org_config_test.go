@@ -9,7 +9,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	mock_org_config_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain/mock"
+	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
+	mock_org_config_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -22,36 +25,40 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 	type testSuite struct {
 		sut      *command
 		mockRepo *mock_org_config_domain.MockOrgConfigRepository
+		mockDB   *mock_org_config_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_org_config_domain.NewMockOrgConfigRepository(ctrl)
+		mockDB := mock_org_config_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo},
+			sut:      &command{q: mockDB, repo: mockRepo},
 			mockRepo: mockRepo,
+			mockDB:   mockDB,
 		}
 	}
 
-	t.Run("return error when config not found", func(t *testing.T) {
+	t.Run("return not found error when config not found", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrgConfigByKeyID(ctx, "org-1", "key-missing").Return(nil, errors.New("not found"))
+		s.mockDB.EXPECT().GetOrgConfigByKeyName(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyNameParams{OrgID: "org-1", Name: "key-missing"}).
+			Return(nil, nil)
 		// act
 		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "key-missing")
 		// assert
 		assert.Nil(t, out)
-		assert.Error(t, err)
+		assert.True(t, errs.IsNotFoundError(err))
 	})
 
 	t.Run("return error when update fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		existing := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1"}
-		s.mockRepo.EXPECT().GetOrgConfigByKeyID(ctx, "org-1", "key-1").Return(existing, nil)
+		s.mockDB.EXPECT().GetOrgConfigByKeyName(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyNameParams{OrgID: "org-1", Name: "key-name"}).
+			Return(&ocdb.GetOrgConfigByKeyNameRow{ID: "cfg-1", OrgID: "org-1", KeyID: "key-uuid-1", KeyName: "key-name"}, nil)
 		s.mockRepo.EXPECT().RetryUpdateOrgConfig(ctx, "cfg-1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
-		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "key-1")
+		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "key-name")
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -61,22 +68,24 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		existing := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1"}
-		s.mockRepo.EXPECT().GetOrgConfigByKeyID(ctx, "org-1", "key-1").Return(existing, nil)
+		s.mockDB.EXPECT().GetOrgConfigByKeyName(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyNameParams{OrgID: "org-1", Name: "key-name"}).
+			Return(&ocdb.GetOrgConfigByKeyNameRow{ID: "cfg-1", OrgID: "org-1", KeyID: "key-uuid-1", KeyName: "key-name"}, nil)
 		s.mockRepo.EXPECT().RetryUpdateOrgConfig(ctx, "cfg-1", gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgConfig) error) (*domain.OrgConfig, error) {
-				cfg := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1"}
+				cfg := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-uuid-1"}
 				err := mutateFn(cfg)
 				assert.NoError(t, err)
 				assert.NotNil(t, cfg.DeletedAt)
 				assert.Equal(t, "actor-1", *cfg.UpdatedByID)
+				assert.Equal(t, "key-name", cfg.KeyName)
 				return cfg, nil
 			})
 		// act
-		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "key-1")
+		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "key-name")
 		// assert
 		assert.Nil(t, err)
 		assert.Equal(t, "cfg-1", out.ID)
 		assert.NotNil(t, out.DeletedAt)
+		assert.Equal(t, "key-name", out.KeyName)
 	})
 }

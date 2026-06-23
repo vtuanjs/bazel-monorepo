@@ -8,56 +8,56 @@ import (
 	"time"
 )
 
-type InternalRole string
+type UserRole string
 
 const (
-	InternalRoleINTERNALADMIN    InternalRole = "INTERNAL_ADMIN"
-	InternalRoleINTERNALVIEWER   InternalRole = "INTERNAL_VIEWER"
-	InternalRoleINTERNALOPERATOR InternalRole = "INTERNAL_OPERATOR"
-	InternalRoleUSER             InternalRole = "USER"
+	UserRoleINTERNALADMIN    UserRole = "INTERNAL_ADMIN"
+	UserRoleINTERNALVIEWER   UserRole = "INTERNAL_VIEWER"
+	UserRoleINTERNALOPERATOR UserRole = "INTERNAL_OPERATOR"
+	UserRoleUSER             UserRole = "USER"
 )
 
-func (e *InternalRole) Scan(src interface{}) error {
+func (e *UserRole) Scan(src interface{}) error {
 	switch s := src.(type) {
 	case []byte:
-		*e = InternalRole(s)
+		*e = UserRole(s)
 	case string:
-		*e = InternalRole(s)
+		*e = UserRole(s)
 	default:
-		return fmt.Errorf("unsupported scan type for InternalRole: %T", src)
+		return fmt.Errorf("unsupported scan type for UserRole: %T", src)
 	}
 	return nil
 }
 
-type NullInternalRole struct {
-	InternalRole InternalRole
-	Valid        bool // Valid is true if InternalRole is not NULL
+type NullUserRole struct {
+	UserRole UserRole
+	Valid    bool // Valid is true if UserRole is not NULL
 }
 
 // Scan implements the Scanner interface.
-func (ns *NullInternalRole) Scan(value interface{}) error {
+func (ns *NullUserRole) Scan(value interface{}) error {
 	if value == nil {
-		ns.InternalRole, ns.Valid = "", false
+		ns.UserRole, ns.Valid = "", false
 		return nil
 	}
 	ns.Valid = true
-	return ns.InternalRole.Scan(value)
+	return ns.UserRole.Scan(value)
 }
 
 // Value implements the driver Valuer interface.
-func (ns NullInternalRole) Value() (driver.Value, error) {
+func (ns NullUserRole) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.InternalRole), nil
+	return string(ns.UserRole), nil
 }
 
-func AllInternalRoleValues() []InternalRole {
-	return []InternalRole{
-		InternalRoleINTERNALADMIN,
-		InternalRoleINTERNALVIEWER,
-		InternalRoleINTERNALOPERATOR,
-		InternalRoleUSER,
+func AllUserRoleValues() []UserRole {
+	return []UserRole{
+		UserRoleINTERNALADMIN,
+		UserRoleINTERNALVIEWER,
+		UserRoleINTERNALOPERATOR,
+		UserRoleUSER,
 	}
 }
 

@@ -17,9 +17,13 @@ import (
 
 type FeatureFlagSuite struct {
 	testutil.DBSuite
-	cmd    *command
-	qry    *query
-	flagID string
+	cmd         *command
+	qry         *query
+	flagID      string
+	orgID1      string
+	orgID2      string
+	allowFlagID string
+	denyFlagID  string
 }
 
 func TestFeatureFlagSuite(t *testing.T) {
@@ -42,6 +46,21 @@ func (s *FeatureFlagSuite) SetupTest() {
 	)
 	s.Require().NoError(err)
 
+	// Inline orgs needed as valid FK targets for org associations.
+	s.orgID1 = "org-integ-1"
+	s.orgID2 = "org-integ-2"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO organizations (id, code, name, owner_id, created_by_id) VALUES ($1, 'INTEGORG1', 'Integ Org 1', 'actor-id', 'actor-id')`,
+		s.orgID1,
+	)
+	s.Require().NoError(err)
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO organizations (id, code, name, owner_id, created_by_id) VALUES ($1, 'INTEGORG2', 'Integ Org 2', 'actor-id', 'actor-id')`,
+		s.orgID2,
+	)
+	s.Require().NoError(err)
+
+	// Disabled flag — exercises the FlagDisabled and EmptyAllowlist paths.
 	s.flagID = "ff-integ-test-1"
 	_, err = s.Tx.Exec(s.Ctx,
 		`INSERT INTO feature_flags (id, name, enabled, inverse) VALUES ($1, $2, false, false)`,
@@ -53,6 +72,32 @@ func (s *FeatureFlagSuite) SetupTest() {
 	// IsFeatureEnabled false branch (enabled allowlist with nothing listed).
 	_, err = s.Tx.Exec(s.Ctx,
 		`INSERT INTO feature_flags (id, name, enabled, inverse) VALUES ('ff-integ-test-2', 'integ-test-flag-enabled', true, false)`,
+	)
+	s.Require().NoError(err)
+
+	// Allowlist flag: enabled=true, inverse=false — org-integ-1 is listed → enabled for it.
+	s.allowFlagID = "ff-integ-allow"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO feature_flags (id, name, enabled, inverse) VALUES ($1, 'integ-allow-flag', true, false)`,
+		s.allowFlagID,
+	)
+	s.Require().NoError(err)
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO feature_flag_orgs (feature_flag_id, org_id) VALUES ($1, $2)`,
+		s.allowFlagID, s.orgID1,
+	)
+	s.Require().NoError(err)
+
+	// Denylist flag: enabled=true, inverse=true — org-integ-2 is listed → disabled for it.
+	s.denyFlagID = "ff-integ-deny"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO feature_flags (id, name, enabled, inverse) VALUES ($1, 'integ-deny-flag', true, true)`,
+		s.denyFlagID,
+	)
+	s.Require().NoError(err)
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO feature_flag_orgs (feature_flag_id, org_id) VALUES ($1, $2)`,
+		s.denyFlagID, s.orgID2,
 	)
 	s.Require().NoError(err)
 
@@ -87,7 +132,7 @@ func (s *FeatureFlagSuite) TestUpdateFeatureFlag_Success() {
 		Description: "updated description",
 		Enabled:     true,
 		Inverse:     true,
-		OrgIDs:      []string{"org-alpha", "org-beta"},
+		OrgIDs:      []string{s.orgID1, s.orgID2},
 	}
 
 	out, err := s.cmd.UpdateFeatureFlag(s.Ctx, in)
@@ -116,7 +161,7 @@ func (s *FeatureFlagSuite) TestUpdateFeatureFlag_Success() {
 	s.Equal("actor-id", *updatedBy)
 
 	// The org list was synced to match input.OrgIDs.
-	s.ElementsMatch([]string{"org-alpha", "org-beta"}, s.orgIDsFor(s.flagID))
+	s.ElementsMatch([]string{s.orgID1, s.orgID2}, s.orgIDsFor(s.flagID))
 }
 
 // TestUpdateFeatureFlag_SyncsOrgs verifies the org list is reconciled to exactly
@@ -124,18 +169,18 @@ func (s *FeatureFlagSuite) TestUpdateFeatureFlag_Success() {
 func (s *FeatureFlagSuite) TestUpdateFeatureFlag_SyncsOrgs() {
 	_, err := s.cmd.UpdateFeatureFlag(s.Ctx, domain.UpdateFeatureFlagInput{
 		ID:     s.flagID,
-		OrgIDs: []string{"org-alpha", "org-beta"},
+		OrgIDs: []string{s.orgID1, s.orgID2},
 	})
 	s.Require().NoError(err)
-	s.Require().ElementsMatch([]string{"org-alpha", "org-beta"}, s.orgIDsFor(s.flagID))
+	s.Require().ElementsMatch([]string{s.orgID1, s.orgID2}, s.orgIDsFor(s.flagID))
 
-	// Second update drops org-alpha and adds org-gamma.
+	// Second update drops orgID1, keeping only orgID2.
 	_, err = s.cmd.UpdateFeatureFlag(s.Ctx, domain.UpdateFeatureFlagInput{
 		ID:     s.flagID,
-		OrgIDs: []string{"org-beta", "org-gamma"},
+		OrgIDs: []string{s.orgID2},
 	})
 	s.Require().NoError(err)
-	s.ElementsMatch([]string{"org-beta", "org-gamma"}, s.orgIDsFor(s.flagID))
+	s.ElementsMatch([]string{s.orgID2}, s.orgIDsFor(s.flagID))
 }
 
 func (s *FeatureFlagSuite) TestUpdateFeatureFlag_NotFound() {
@@ -152,7 +197,7 @@ func (s *FeatureFlagSuite) TestUpdateFeatureFlag_NotFound() {
 // ── GetFeatureFlag ─────────────────────────────────────────────────────────
 
 func (s *FeatureFlagSuite) TestGetFeatureFlag_ReturnsUpdatedFlag() {
-	// arrange — update the seeded flag through the command path (into the per-test tx)
+	// arrange — update the inline flag through the command path (into the per-test tx)
 	_, err := s.cmd.UpdateFeatureFlag(s.Ctx, domain.UpdateFeatureFlagInput{
 		ID:          s.flagID,
 		Description: "read-after-write",
@@ -199,7 +244,7 @@ func (s *FeatureFlagSuite) TestListFeatureFlags_DefaultLimitWhenZero() {
 }
 
 func (s *FeatureFlagSuite) TestListFeatureFlags_SkipBeyondTotal() {
-	out, err := s.qry.ListFeatureFlags(s.Ctx, domain.ListFeatureFlagsInput{Limit: 50, Skip: 10000})
+	out, err := s.qry.ListFeatureFlags(s.Ctx, domain.ListFeatureFlagsInput{Limit: 50, Offset: 10000})
 
 	s.NoError(err)
 	s.NotNil(out)
@@ -210,7 +255,7 @@ func (s *FeatureFlagSuite) TestListFeatureFlags_SkipBeyondTotal() {
 // ── AddFeatureFlagOrgs ─────────────────────────────────────────────────────
 
 func (s *FeatureFlagSuite) TestAddFeatureFlagOrgs_Success() {
-	orgIDs := []string{"org-alpha", "org-beta"}
+	orgIDs := []string{s.orgID1, s.orgID2}
 
 	out, err := s.cmd.AddFeatureFlagOrgs(s.Ctx, s.flagID, orgIDs)
 
@@ -224,26 +269,32 @@ func (s *FeatureFlagSuite) TestAddFeatureFlagOrgs_Success() {
 // ── RemoveFeatureFlagOrgs ──────────────────────────────────────────────────
 
 func (s *FeatureFlagSuite) TestRemoveFeatureFlagOrgs_Success() {
-	_, err := s.cmd.AddFeatureFlagOrgs(s.Ctx, s.flagID, []string{"org-alpha", "org-beta"})
+	_, err := s.cmd.AddFeatureFlagOrgs(s.Ctx, s.flagID, []string{s.orgID1, s.orgID2})
 	s.Require().NoError(err)
 
-	out, err := s.cmd.RemoveFeatureFlagOrgs(s.Ctx, s.flagID, []string{"org-alpha"})
+	out, err := s.cmd.RemoveFeatureFlagOrgs(s.Ctx, s.flagID, []string{s.orgID1})
 
 	s.NoError(err)
 	s.Equal(s.flagID, out.ID)
 
-	// Confirm org-alpha is gone and org-beta remains, read straight from the table.
-	s.ElementsMatch([]string{"org-beta"}, s.orgIDsFor(s.flagID))
+	// Confirm orgID1 is gone and orgID2 remains, read straight from the table.
+	s.ElementsMatch([]string{s.orgID2}, s.orgIDsFor(s.flagID))
 }
 
 // ── GetFeatureFlagOrgIDs ───────────────────────────────────────────────────
 
-func (s *FeatureFlagSuite) TestGetFeatureFlagOrgIDs_ReturnsSeedOrgs() {
-	// Seed data associates org-alpha and org-beta with ff-dark-mode.
-	ids, err := s.qry.GetFeatureFlagOrgIDs(s.Ctx, "ff-dark-mode")
+func (s *FeatureFlagSuite) TestGetFeatureFlagOrgIDs_ReturnsLinkedOrgs() {
+	// Link both orgs to the inline flag, then verify the query returns them.
+	_, err := s.Tx.Exec(s.Ctx,
+		`INSERT INTO feature_flag_orgs (feature_flag_id, org_id) VALUES ($1, $2), ($1, $3)`,
+		s.flagID, s.orgID1, s.orgID2,
+	)
+	s.Require().NoError(err)
+
+	ids, err := s.qry.GetFeatureFlagOrgIDs(s.Ctx, s.flagID)
 
 	s.NoError(err)
-	s.ElementsMatch([]string{"org-alpha", "org-beta"}, ids)
+	s.ElementsMatch([]string{s.orgID1, s.orgID2}, ids)
 }
 
 func (s *FeatureFlagSuite) TestGetFeatureFlagOrgIDs_EmptyForNewFlag() {
@@ -256,7 +307,7 @@ func (s *FeatureFlagSuite) TestGetFeatureFlagOrgIDs_EmptyForNewFlag() {
 // ── IsFeatureEnabled ───────────────────────────────────────────────────────
 
 func (s *FeatureFlagSuite) TestIsFeatureEnabled_FlagNotFound() {
-	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "NONEXISTENT_FLAG_NAME", "org-alpha")
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "NONEXISTENT_FLAG_NAME", s.orgID1)
 
 	s.NoError(err)
 	s.False(enabled)
@@ -264,39 +315,39 @@ func (s *FeatureFlagSuite) TestIsFeatureEnabled_FlagNotFound() {
 
 func (s *FeatureFlagSuite) TestIsFeatureEnabled_FlagDisabled() {
 	// ff-integ-test-1 (name: integ-test-flag) is enabled=false.
-	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-test-flag", "org-alpha")
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-test-flag", s.orgID1)
 
 	s.NoError(err)
 	s.False(enabled)
 }
 
 func (s *FeatureFlagSuite) TestIsFeatureEnabled_AllowlistOrgListed() {
-	// Seed: ff-dark-mode (enabled=true, inverse=false) has org-alpha listed → enabled.
-	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "DARK_MODE", "org-alpha")
+	// integ-allow-flag (enabled=true, inverse=false) has orgID1 listed → enabled.
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-allow-flag", s.orgID1)
 
 	s.NoError(err)
 	s.True(enabled)
 }
 
 func (s *FeatureFlagSuite) TestIsFeatureEnabled_AllowlistOrgNotListed() {
-	// ff-dark-mode (inverse=false): org-gamma is not in the allowlist → disabled.
-	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "DARK_MODE", "org-gamma")
+	// integ-allow-flag (inverse=false): orgID2 is not in the allowlist → disabled.
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-allow-flag", s.orgID2)
 
 	s.NoError(err)
 	s.False(enabled)
 }
 
 func (s *FeatureFlagSuite) TestIsFeatureEnabled_DenylistOrgListed() {
-	// Seed: ff-analytics (enabled=true, inverse=true) has org-delta listed → disabled.
-	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "ANALYTICS", "org-delta")
+	// integ-deny-flag (enabled=true, inverse=true) has orgID2 listed → disabled.
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-deny-flag", s.orgID2)
 
 	s.NoError(err)
 	s.False(enabled)
 }
 
 func (s *FeatureFlagSuite) TestIsFeatureEnabled_DenylistOrgNotListed() {
-	// ff-analytics (inverse=true): org-alpha is not denied → enabled.
-	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "ANALYTICS", "org-alpha")
+	// integ-deny-flag (inverse=true): orgID1 is not denied → enabled.
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-deny-flag", s.orgID1)
 
 	s.NoError(err)
 	s.True(enabled)
@@ -304,7 +355,7 @@ func (s *FeatureFlagSuite) TestIsFeatureEnabled_DenylistOrgNotListed() {
 
 func (s *FeatureFlagSuite) TestIsFeatureEnabled_EmptyAllowlist() {
 	// ff-integ-test-2: enabled=true, inverse=false, no orgs listed → disabled.
-	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-test-flag-enabled", "org-alpha")
+	enabled, err := s.qry.IsFeatureEnabled(s.Ctx, "integ-test-flag-enabled", s.orgID1)
 
 	s.NoError(err)
 	s.False(enabled)

@@ -5,7 +5,7 @@ import (
 	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
 )
 
-func orgConfigFromKeyIDRow(row ocdb.GetOrgConfigByKeyIDRow) domain.OrgConfig {
+func orgConfigFromKeyNameRow(row ocdb.GetOrgConfigByKeyNameRow) domain.OrgConfig {
 	return domain.OrgConfig{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,

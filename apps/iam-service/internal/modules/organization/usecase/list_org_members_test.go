@@ -34,7 +34,7 @@ func TestQuery_ListOrgMembers(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgMembersInput{OrgID: "org-1", Skip: 0, Limit: 10}
+		in := domain.ListOrgMembersInput{OrgID: "org-1", Offset: 0, Limit: 10}
 		s.mockDB.EXPECT().ListOrgMembers(ctx, gomock.Any(), orgdb.ListOrgMembersParams{OrgID: "org-1", Limit: 10, Offset: 0}).Return(nil, errors.New("db error"))
 		// act
 		rows, total, err := s.sut.ListOrgMembers(ctx, in)
@@ -48,7 +48,7 @@ func TestQuery_ListOrgMembers(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgMembersInput{OrgID: "org-1", Skip: 0, Limit: 10}
+		in := domain.ListOrgMembersInput{OrgID: "org-1", Offset: 0, Limit: 10}
 		s.mockDB.EXPECT().ListOrgMembers(ctx, gomock.Any(), orgdb.ListOrgMembersParams{OrgID: "org-1", Limit: 10, Offset: 0}).Return([]orgdb.OrgMember{{ID: "member-1"}}, nil)
 		s.mockDB.EXPECT().CountOrgMembers(ctx, gomock.Any(), orgdb.CountOrgMembersParams{OrgID: "org-1"}).Return(int64(0), errors.New("db error"))
 		// act
@@ -63,7 +63,7 @@ func TestQuery_ListOrgMembers(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgMembersInput{OrgID: "org-1", Skip: 0, Limit: 10}
+		in := domain.ListOrgMembersInput{OrgID: "org-1", Offset: 0, Limit: 10}
 		dbRows := []orgdb.OrgMember{{ID: "member-1", OrgID: "org-1"}}
 		s.mockDB.EXPECT().ListOrgMembers(ctx, gomock.Any(), orgdb.ListOrgMembersParams{OrgID: "org-1", Limit: 10, Offset: 0}).Return(dbRows, nil)
 		s.mockDB.EXPECT().CountOrgMembers(ctx, gomock.Any(), orgdb.CountOrgMembersParams{OrgID: "org-1"}).Return(int64(1), nil)
@@ -80,7 +80,7 @@ func TestQuery_ListOrgMembers(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgMembersInput{OrgID: "org-1", Skip: 0, Limit: 10}
+		in := domain.ListOrgMembersInput{OrgID: "org-1", Offset: 0, Limit: 10}
 		dbRows := []orgdb.OrgMember{{ID: "member-1", OrgID: "org-1"}}
 		s.mockDB.EXPECT().ListOrgMembers(ctx, gomock.Any(), orgdb.ListOrgMembersParams{OrgID: "org-1", Limit: 10, Offset: 0}).Return(dbRows, nil)
 		s.mockDB.EXPECT().CountOrgMembers(ctx, gomock.Any(), orgdb.CountOrgMembersParams{OrgID: "org-1"}).Return(int64(1), nil)

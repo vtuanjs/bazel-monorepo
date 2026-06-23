@@ -100,10 +100,7 @@ func TestPtrInt64(t *testing.T) {
 
 func TestDerefInt64(t *testing.T) {
 	v := int64(55)
-	if got := val.DerefInt64(&v, 0); got != 55 {
-		t.Fatalf("got %d, want 55", got)
-	}
-	if got := val.DerefInt64(nil, 55); got != 55 {
+	if got := val.DerefInt64(&v); got != 55 {
 		t.Fatalf("got %d, want 55", got)
 	}
 }
@@ -124,11 +121,8 @@ func TestPtrBool(t *testing.T) {
 
 func TestDerefBool(t *testing.T) {
 	v := true
-	if got := val.DerefBool(&v, false); !got {
+	if got := val.DerefBool(&v); !got {
 		t.Fatal("got false, want true")
-	}
-	if got := val.DerefBool(nil, true); !got {
-		t.Fatal("got false, want true (fallback)")
 	}
 }
 

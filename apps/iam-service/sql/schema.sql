@@ -32,10 +32,10 @@ COMMENT ON SCHEMA public IS 'standard public schema';
 
 
 --
--- Name: internal_role; Type: TYPE; Schema: public; Owner: postgres
+-- Name: user_role; Type: TYPE; Schema: public; Owner: postgres
 --
 
-CREATE TYPE public.internal_role AS ENUM (
+CREATE TYPE public.user_role AS ENUM (
     'INTERNAL_ADMIN',
     'INTERNAL_VIEWER',
     'INTERNAL_OPERATOR',
@@ -43,7 +43,7 @@ CREATE TYPE public.internal_role AS ENUM (
 );
 
 
-ALTER TYPE public.internal_role OWNER TO postgres;
+ALTER TYPE public.user_role OWNER TO postgres;
 
 --
 -- Name: uuid_generate_v7(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -504,7 +504,7 @@ CREATE TABLE public.users (
     version integer DEFAULT 0 NOT NULL,
     created_by_id text,
     updated_by_id text,
-    role public.internal_role,
+    role public.user_role,
     email text NOT NULL,
     password text NOT NULL,
     salutation text,

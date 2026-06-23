@@ -56,7 +56,7 @@ export function OrgPicker({
       ? {
           featureFlagId,
           percentage: 0,
-          pagination: { page, limit: PAGE_SIZE, skip: 0, offset: "" },
+          pagination: { page, limit: PAGE_SIZE, skip: 0, cursor: "" },
         }
       : skipToken;
 

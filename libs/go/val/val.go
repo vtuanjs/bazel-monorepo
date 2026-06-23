@@ -2,8 +2,6 @@ package val
 
 import (
 	"time"
-
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // Or returns the first non-zero value from the provided arguments.
@@ -52,9 +50,9 @@ func PtrInt64(v int64) *int64 {
 	return &v
 }
 
-func DerefInt64(v *int64, fallback int64) int64 {
+func DerefInt64(v *int64) int64 {
 	if v == nil {
-		return fallback
+		return 0
 	}
 	return *v
 }
@@ -66,9 +64,9 @@ func PtrBool(v bool) *bool {
 	return &v
 }
 
-func DerefBool(v *bool, fallback bool) bool {
+func DerefBool(v *bool) bool {
 	if v == nil {
-		return fallback
+		return false
 	}
 	return *v
 }
@@ -92,11 +90,4 @@ func TimeStr(v *time.Time) string {
 		return ""
 	}
 	return v.String()
-}
-
-func TimeProto(v *time.Time) *timestamppb.Timestamp {
-	if v == nil {
-		return nil
-	}
-	return timestamppb.New(*v)
 }

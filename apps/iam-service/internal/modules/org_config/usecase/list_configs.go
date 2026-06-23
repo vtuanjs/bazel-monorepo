@@ -14,7 +14,7 @@ func (q *query) ListConfigs(ctx context.Context, input domain.ListConfigsInput) 
 	}
 	rows, err := q.q.ListConfigKeys(ctx, q.getDB(ctx), ocdb.ListConfigKeysParams{
 		Limit:  limit,
-		Offset: int32(input.Skip),
+		Offset: int32(input.Offset),
 	})
 	if err != nil {
 		return nil, err

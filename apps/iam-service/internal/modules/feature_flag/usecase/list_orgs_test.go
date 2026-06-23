@@ -69,7 +69,7 @@ func TestQuery_ListOrgs(t *testing.T) {
 		s.mockQ.EXPECT().ListOrgsForFeatureFlag(ctx, gomock.Any(), ffdb.ListOrgsForFeatureFlagParams{FeatureFlagID: "f1", Limit: 10, Offset: 5}).
 			Return(rows, nil)
 		s.mockQ.EXPECT().CountOrgs(ctx, gomock.Any()).Return(int64(2), nil)
-		out, err := s.sut.ListOrgs(ctx, domain.ListOrgsInput{FeatureFlagID: "f1", Skip: 5, Limit: 10})
+		out, err := s.sut.ListOrgs(ctx, domain.ListOrgsInput{FeatureFlagID: "f1", Offset: 5, Limit: 10})
 		assert.NoError(t, err)
 		assert.Equal(t, 2, out.Total)
 		assert.Equal(t, []domain.OrgOption{

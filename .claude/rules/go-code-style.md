@@ -112,5 +112,6 @@ Prefer these over rolling your own (prefix `github.com/vtuanjsorg/monorepo/libs/
 
 - **errs**: all errors use `errs`; test with `IsCode`/`IsKey`, never message strings. Codes: `CodeValidationError, CodeNotFoundError, CodeUnauthorizedError, CodeForbiddenError, CodeDuplicateError, CodeConflictError, CodeTimeoutError, CodeInternalError, CodeTransactionError, CodeCancelledError, CodeAbortedError, CodeRetryableError`.
 - **cserver**: setters return a new ctx; getters return zero on miss (never panic).
+- **api** (proto helpers): use `api.TimeProto`, `api.StringValueToPtr`, `api.BoolValueToPtr`, `api.Int32ValueToPtr`, `api.Int64ValueToPtr` to convert between proto wrapper types and Go pointer types. These live in `libs/go/api/proto.go` — **never use `val.TimeProto`** (it does not exist).
 
 Canonical: each package's dir + doc comments under `libs/go/`.

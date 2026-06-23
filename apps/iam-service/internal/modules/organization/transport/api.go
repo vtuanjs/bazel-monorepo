@@ -37,7 +37,7 @@ func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 		Metadata:  val.DerefStr(o.Metadata, ""),
 		Address:   val.DerefStr(o.Address, ""),
 		OwnerId:   val.DerefStr(o.OwnerID, ""),
-		UpdatedAt: val.TimeProto(o.UpdatedAt),
+		UpdatedAt: api.NulableTimeToProto(o.UpdatedAt),
 	}
 }
 
@@ -48,7 +48,7 @@ func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
 		Name:        r.Name,
 		CreatedAt:   timestamppb.New(r.CreatedAt),
 		Description: val.DerefStr(r.Description, ""),
-		UpdatedAt:   val.TimeProto(r.UpdatedAt),
+		UpdatedAt:   api.NulableTimeToProto(r.UpdatedAt),
 	}
 }
 
@@ -62,8 +62,8 @@ func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
 		Disabled:      m.Disabled,
 		CreatedAt:     timestamppb.New(m.CreatedAt),
 		JobTitle:      val.DerefStr(m.JobTitle, ""),
-		IsMainContact: val.DerefBool(m.IsMainContact, false),
-		UpdatedAt:     val.TimeProto(m.UpdatedAt),
+		IsMainContact: val.DerefBool(m.IsMainContact),
+		UpdatedAt:     api.NulableTimeToProto(m.UpdatedAt),
 	}
 }
 
@@ -132,10 +132,10 @@ func (h *Handler) ListOrganizations(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrganizationsRequest],
 ) (*connect.Response[iamv1.ListOrganizationsResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	offset, limit, cursor := api.PaginateRequest(req.Msg.Pagination)
 	rows, total, err := h.qry.ListOrganizations(ctx, domain.ListOrganizationsInput{
-		Skip:  skip,
-		Limit: limit,
+		Offset: offset,
+		Limit:  limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -146,7 +146,7 @@ func (h *Handler) ListOrganizations(
 	}
 	return api.ResOK(&iamv1.ListOrganizationsResponse{
 		Organizations: msgs,
-		Pagination:    api.PaginationResponse(int(total), skip, limit, offset),
+		Pagination:    api.PaginationResponse(int(total), offset, limit, cursor),
 	})
 }
 
@@ -208,10 +208,10 @@ func (h *Handler) ListOrgRoles(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrgRolesRequest],
 ) (*connect.Response[iamv1.ListOrgRolesResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	offset, limit, cursor := api.PaginateRequest(req.Msg.Pagination)
 	rows, total, err := h.qry.ListOrgRoles(ctx, domain.ListOrgRolesInput{
-		Skip:  skip,
-		Limit: limit,
+		Offset: offset,
+		Limit:  limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -222,7 +222,7 @@ func (h *Handler) ListOrgRoles(
 	}
 	return api.ResOK(&iamv1.ListOrgRolesResponse{
 		Roles:      msgs,
-		Pagination: api.PaginationResponse(int(total), skip, limit, offset),
+		Pagination: api.PaginationResponse(int(total), offset, limit, cursor),
 	})
 }
 
@@ -288,11 +288,11 @@ func (h *Handler) ListOrgMembers(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrgMembersRequest],
 ) (*connect.Response[iamv1.ListOrgMembersResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	offset, limit, cursor := api.PaginateRequest(req.Msg.Pagination)
 	rows, total, err := h.qry.ListOrgMembers(ctx, domain.ListOrgMembersInput{
-		OrgID: req.Msg.OrgId,
-		Skip:  skip,
-		Limit: limit,
+		OrgID:  req.Msg.OrgId,
+		Offset: offset,
+		Limit:  limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -303,6 +303,6 @@ func (h *Handler) ListOrgMembers(
 	}
 	return api.ResOK(&iamv1.ListOrgMembersResponse{
 		Members:    msgs,
-		Pagination: api.PaginationResponse(int(total), skip, limit, offset),
+		Pagination: api.PaginationResponse(int(total), offset, limit, cursor),
 	})
 }

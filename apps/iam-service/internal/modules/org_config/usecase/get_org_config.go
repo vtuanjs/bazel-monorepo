@@ -9,13 +9,13 @@ import (
 )
 
 func (q *query) GetOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
-	row, err := q.q.GetOrgConfigByKeyID(ctx, q.getDB(ctx), ocdb.GetOrgConfigByKeyIDParams{OrgID: orgID, KeyID: key})
+	row, err := q.q.GetOrgConfigByKeyName(ctx, q.getDB(ctx), ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: key})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
 		return nil, errs.NewNotFoundError("ORG_CONFIG_NOT_FOUND", "org config not found", nil)
 	}
-	result := orgConfigFromKeyIDRow(*row)
+	result := orgConfigFromKeyNameRow(*row)
 	return &result, nil
 }

@@ -23,14 +23,14 @@ type ListInput struct {
 	Role      *string
 	Activated *bool
 	Locked    *bool
-	Skip      int
+	Offset    int
 	Limit     int
 }
 
 type UserOutput struct {
 	ID                 string
 	Email              string
-	Role               *string
+	Role               UserRole
 	Name               string
 	Salutation         string
 	FirstName          string

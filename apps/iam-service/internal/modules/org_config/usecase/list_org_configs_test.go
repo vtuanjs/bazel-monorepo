@@ -83,7 +83,7 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgConfigsInput{OrgID: ptr("org-1"), Limit: 10, Skip: 5}
+		in := domain.ListOrgConfigsInput{OrgID: ptr("org-1"), Limit: 10, Offset: 5}
 		rows := []ocdb.ListOrgConfigsRow{
 			{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", KeyName: "feature-x", Value: "true"},
 			{ID: "cfg-2", OrgID: "org-1", KeyID: "key-2", KeyName: "feature-y", Value: "false"},

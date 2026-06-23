@@ -7,7 +7,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
@@ -35,7 +34,7 @@ func toFeatureFlagMsg(f *domain.FeatureFlag, orgIDs []string) *iamv1.FeatureFlag
 		Inverse:   f.Inverse,
 		OrgIds:    orgIDs,
 		CreatedAt: timestamppb.New(f.CreatedAt),
-		UpdatedAt: val.TimeProto(f.UpdatedAt),
+		UpdatedAt: api.NulableTimeToProto(f.UpdatedAt),
 	}
 	if f.Description != nil {
 		msg.Description = *f.Description
@@ -93,10 +92,10 @@ func (h *Handler) ListFeatureFlags(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListFeatureFlagsRequest],
 ) (*connect.Response[iamv1.ListFeatureFlagsResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	offset, limit, cursor := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListFeatureFlags(ctx, domain.ListFeatureFlagsInput{
-		Skip:  skip,
-		Limit: limit,
+		Offset: offset,
+		Limit:  limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -111,7 +110,7 @@ func (h *Handler) ListFeatureFlags(
 	}
 	return api.ResOK(&iamv1.ListFeatureFlagsResponse{
 		FeatureFlags: msgs,
-		Pagination:   api.PaginationResponse(result.Total, skip, limit, offset),
+		Pagination:   api.PaginationResponse(result.Total, offset, limit, cursor),
 	})
 }
 
@@ -119,10 +118,10 @@ func (h *Handler) ListOrgs(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrgsRequest],
 ) (*connect.Response[iamv1.ListOrgsResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	offset, limit, cursor := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListOrgs(ctx, domain.ListOrgsInput{
 		FeatureFlagID: req.Msg.FeatureFlagId,
-		Skip:          skip,
+		Offset:        offset,
 		Limit:         limit,
 	})
 	if err != nil {
@@ -134,7 +133,7 @@ func (h *Handler) ListOrgs(
 	}
 	return api.ResOK(&iamv1.ListOrgsResponse{
 		Orgs:       orgs,
-		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
+		Pagination: api.PaginationResponse(result.Total, offset, limit, cursor),
 	})
 }
 

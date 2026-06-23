@@ -81,7 +81,7 @@ func TestQuery_ListAllOrgConfigs(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListAllOrgConfigsInput{Limit: 10, Skip: 5}
+		in := domain.ListAllOrgConfigsInput{Limit: 10, Offset: 5}
 		rows := []ocdb.ListAllOrgConfigsRow{
 			{OrgID: "org-1", KeyName: "THEME", Value: "dark"},
 			{OrgID: "org-2", KeyName: "LANG", Value: "en"},

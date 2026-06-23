@@ -34,7 +34,7 @@ func TestQuery_ListOrgRoles(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgRolesInput{Skip: 0, Limit: 10}
+		in := domain.ListOrgRolesInput{Offset: 0, Limit: 10}
 		s.mockDB.EXPECT().ListOrgRoles(ctx, gomock.Any(), orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return(nil, errors.New("db error"))
 		// act
 		rows, total, err := s.sut.ListOrgRoles(ctx, in)
@@ -48,7 +48,7 @@ func TestQuery_ListOrgRoles(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgRolesInput{Skip: 0, Limit: 10}
+		in := domain.ListOrgRolesInput{Offset: 0, Limit: 10}
 		s.mockDB.EXPECT().ListOrgRoles(ctx, gomock.Any(), orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return([]orgdb.Role{{ID: "role-1"}}, nil)
 		s.mockDB.EXPECT().CountOrgRoles(ctx, gomock.Any()).Return(int64(0), errors.New("db error"))
 		// act
@@ -63,7 +63,7 @@ func TestQuery_ListOrgRoles(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrgRolesInput{Skip: 0, Limit: 10}
+		in := domain.ListOrgRolesInput{Offset: 0, Limit: 10}
 		dbRows := []orgdb.Role{{ID: "role-1"}}
 		s.mockDB.EXPECT().ListOrgRoles(ctx, gomock.Any(), orgdb.ListOrgRolesParams{Limit: 10, Offset: 0}).Return(dbRows, nil)
 		s.mockDB.EXPECT().CountOrgRoles(ctx, gomock.Any()).Return(int64(1), nil)

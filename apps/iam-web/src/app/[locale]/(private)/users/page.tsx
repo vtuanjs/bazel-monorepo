@@ -33,6 +33,10 @@ export default function UsersPage() {
     resetFilter,
     detailUserId,
     closeDetail,
+    handleActivate,
+    handleBlock,
+    handleUnlock,
+    actionPending,
     registerOpen,
     openRegister,
     closeRegister,
@@ -119,6 +123,10 @@ export default function UsersPage() {
         userId={detailUserId}
         open={detailUserId !== null}
         onClose={closeDetail}
+        actionPending={actionPending}
+        onActivate={handleActivate}
+        onBlock={handleBlock}
+        onUnlock={handleUnlock}
       />
     </>
   );

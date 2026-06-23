@@ -5,7 +5,6 @@ go_library(
     srcs = ["val.go"],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/val",
     visibility = ["//visibility:public"],
-    deps = ["@org_golang_google_protobuf//types/known/timestamppb"],
 )
 
 go_test(

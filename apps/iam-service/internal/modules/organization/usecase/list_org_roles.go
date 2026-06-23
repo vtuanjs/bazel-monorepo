@@ -14,7 +14,7 @@ func (q *query) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput
 	}
 	rows, err := q.querier.ListOrgRoles(ctx, q.getDB(ctx), orgdb.ListOrgRolesParams{
 		Limit:  limit,
-		Offset: int32(input.Skip),
+		Offset: int32(input.Offset),
 	})
 	if err != nil {
 		return nil, 0, err

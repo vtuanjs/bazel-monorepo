@@ -9,7 +9,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	mock_org_config_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain/mock"
+	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
+	mock_org_config_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"go.uber.org/mock/gomock"
 )
 
@@ -22,20 +25,39 @@ func TestCommand_SetOrgConfig(t *testing.T) {
 	type testSuite struct {
 		sut      *command
 		mockRepo *mock_org_config_domain.MockOrgConfigRepository
+		mockDB   *mock_org_config_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_org_config_domain.NewMockOrgConfigRepository(ctrl)
+		mockDB := mock_org_config_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo},
+			sut:      &command{q: mockDB, repo: mockRepo},
 			mockRepo: mockRepo,
+			mockDB:   mockDB,
 		}
 	}
+
+	t.Run("return not found error when config key does not exist", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		in := domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "nonexistent-key", Value: "true"}
+		s.mockDB.EXPECT().GetConfigKeyByName(ctx, gomock.Any(), ocdb.GetConfigKeyByNameParams{Name: "nonexistent-key"}).
+			Return(nil, nil)
+		// act
+		out, err := s.sut.SetOrgConfig(ctx, in)
+		// assert
+		assert.Nil(t, out)
+		assert.True(t, errs.IsNotFoundError(err))
+	})
 
 	t.Run("return error when save fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "key-1", Value: "true"}
+		in := domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "key-name", Value: "true"}
+		s.mockDB.EXPECT().GetConfigKeyByName(ctx, gomock.Any(), ocdb.GetConfigKeyByNameParams{Name: "key-name"}).
+			Return(&ocdb.GetConfigKeyByNameRow{ID: "key-uuid-1", Name: "key-name"}, nil)
 		s.mockRepo.EXPECT().SaveOrgConfig(ctx, gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.SetOrgConfig(ctx, in)
@@ -48,12 +70,15 @@ func TestCommand_SetOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "key-1", Value: "true"}
-		saved := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", Value: "true"}
+		in := domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "key-name", Value: "true"}
+		s.mockDB.EXPECT().GetConfigKeyByName(ctx, gomock.Any(), ocdb.GetConfigKeyByNameParams{Name: "key-name"}).
+			Return(&ocdb.GetConfigKeyByNameRow{ID: "key-uuid-1", Name: "key-name"}, nil)
+		saved := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-uuid-1", KeyName: "key-name", Value: "true"}
 		s.mockRepo.EXPECT().SaveOrgConfig(ctx, gomock.Any()).
 			Do(func(_ context.Context, cfg domain.OrgConfig) {
 				assert.Equal(t, "org-1", cfg.OrgID)
-				assert.Equal(t, "key-1", cfg.KeyID)
+				assert.Equal(t, "key-uuid-1", cfg.KeyID)
+				assert.Equal(t, "key-name", cfg.KeyName)
 				assert.Equal(t, "true", cfg.Value)
 				assert.Equal(t, "actor-1", *cfg.CreatedByID)
 				assert.Equal(t, "actor-1", *cfg.UpdatedByID)

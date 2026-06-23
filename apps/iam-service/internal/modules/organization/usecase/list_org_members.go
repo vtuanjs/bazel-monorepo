@@ -15,7 +15,7 @@ func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersI
 	rows, err := q.querier.ListOrgMembers(ctx, q.getDB(ctx), orgdb.ListOrgMembersParams{
 		OrgID:  input.OrgID,
 		Limit:  limit,
-		Offset: int32(input.Skip),
+		Offset: int32(input.Offset),
 	})
 	if err != nil {
 		return nil, 0, err

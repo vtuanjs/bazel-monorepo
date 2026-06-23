@@ -206,8 +206,8 @@ func (s *UserSuite) TestList_FilterByRole() {
 	s.Greater(total, int64(0))
 	// Every returned user must carry the filtered role.
 	for _, u := range out {
-		s.Require().NotNil(u.Role)
-		s.Equal(role, *u.Role)
+		s.NotEmpty(u.Role)
+		s.Equal(domain.UserRole(role), u.Role)
 	}
 }
 
@@ -226,7 +226,7 @@ func (s *UserSuite) TestList_FilterByActivated() {
 
 func (s *UserSuite) TestList_Pagination() {
 	// Skip far beyond the total — the page is empty but the count is unaffected.
-	out, total, err := s.qry.List(s.Ctx, domain.ListInput{Limit: 50, Skip: 10000})
+	out, total, err := s.qry.List(s.Ctx, domain.ListInput{Limit: 50, Offset: 10000})
 
 	s.NoError(err)
 	s.Greater(total, int64(0))

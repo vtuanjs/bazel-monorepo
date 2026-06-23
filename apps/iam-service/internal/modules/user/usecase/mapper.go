@@ -6,19 +6,15 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func internalRoleToStr(r *userdb.InternalRole) *string {
-	if r == nil {
-		return nil
-	}
-	s := string(*r)
-	return &s
-}
-
 func getByIDRowToOutput(row userdb.GetUserByIDRow) *domain.UserOutput {
-	return &domain.UserOutput{
+	var role domain.UserRole
+	if row.Role != nil {
+		role = domain.UserRole(*row.Role)
+	}
+	out := domain.UserOutput{
 		ID:                 row.ID,
 		Email:              row.Email,
-		Role:               internalRoleToStr(row.Role),
+		Role:               role,
 		Name:               row.Name,
 		Salutation:         val.DerefStr(row.Salutation, ""),
 		FirstName:          val.DerefStr(row.FirstName, ""),
@@ -33,13 +29,18 @@ func getByIDRowToOutput(row userdb.GetUserByIDRow) *domain.UserOutput {
 		CreatedAt:          row.CreatedAt,
 		UpdatedAt:          row.UpdatedAt,
 	}
+	return &out
 }
 
 func listUsersRowToOutput(row userdb.ListUsersRow) domain.UserOutput {
+	var role domain.UserRole
+	if row.Role != nil {
+		role = domain.UserRole(*row.Role)
+	}
 	return domain.UserOutput{
 		ID:                 row.ID,
 		Email:              row.Email,
-		Role:               internalRoleToStr(row.Role),
+		Role:               role,
 		Name:               row.Name,
 		Salutation:         val.DerefStr(row.Salutation, ""),
 		FirstName:          val.DerefStr(row.FirstName, ""),

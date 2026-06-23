@@ -31,17 +31,13 @@ func (r *userRepo) getDB(ctx context.Context) database.DB {
 	return r.db
 }
 
-func internalRoleToStr(r *userdb.InternalRole) *string {
-	if r == nil {
-		return nil
-	}
-	s := string(*r)
-	return &s
+func ToDomainRole(r userdb.UserRole) domain.UserRole {
+	return domain.UserRole(r)
 }
 
-func rowToDomain(
+func RowToDomain(
 	id, email, password, name string,
-	role *userdb.InternalRole,
+	role *userdb.UserRole,
 	salutation, firstName, lastName, avatarURL *string,
 	lastLogin *time.Time,
 	changePassRequired, locked, activated bool,
@@ -51,11 +47,15 @@ func rowToDomain(
 	version int32,
 	createdByID, updatedByID *string,
 ) domain.User {
+	var domainRole domain.UserRole
+	if role != nil {
+		domainRole = ToDomainRole(*role)
+	}
 	return domain.User{
 		ID:                 id,
 		Email:              email,
 		Password:           password,
-		Role:               internalRoleToStr(role),
+		Role:               domainRole,
 		Name:               name,
 		Salutation:         val.DerefStr(salutation, ""),
 		FirstName:          val.DerefStr(firstName, ""),
@@ -76,7 +76,7 @@ func rowToDomain(
 	}
 }
 
-func userCodeToDomain(row userdb.UserCode) domain.UserCode {
+func UserCodeToDomain(row userdb.UserCode) domain.UserCode {
 	return domain.UserCode{
 		ID:        row.ID,
 		UserID:    row.UserID,
@@ -88,12 +88,8 @@ func userCodeToDomain(row userdb.UserCode) domain.UserCode {
 	}
 }
 
-func toInternalRole(role *string) *userdb.InternalRole {
-	if role == nil {
-		return nil
-	}
-	v := userdb.InternalRole(*role)
-	return &v
+func ToDBRole(role domain.UserRole) userdb.UserRole {
+	return userdb.UserRole(role)
 }
 
 func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, error) {
@@ -105,7 +101,7 @@ func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, er
 	if row == nil {
 		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}
-	result := rowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
+	result := RowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
 		row.Salutation, row.FirstName, row.LastName, row.AvatarUrl,
 		row.LastLogin, row.ChangePassRequired, row.Locked, row.Activated,
 		row.RefID, row.RefDescription, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
@@ -115,11 +111,12 @@ func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, er
 
 func (r *userRepo) InsertUser(ctx context.Context, u *domain.User) (*domain.User, error) {
 	db := r.getDB(ctx)
+	role := ToDBRole(u.Role)
 	row, err := r.q.SaveUser(ctx, db, userdb.SaveUserParams{
 		ID:                 u.ID,
 		Email:              u.Email,
 		Password:           u.Password,
-		Role:               toInternalRole(u.Role),
+		Role:               &role,
 		Name:               u.Name,
 		Salutation:         val.PtrStr(u.Salutation),
 		FirstName:          val.PtrStr(u.FirstName),
@@ -141,7 +138,7 @@ func (r *userRepo) InsertUser(ctx context.Context, u *domain.User) (*domain.User
 		}
 		return nil, err
 	}
-	result := rowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
+	result := RowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
 		row.Salutation, row.FirstName, row.LastName, row.AvatarUrl,
 		row.LastLogin, row.ChangePassRequired, row.Locked, row.Activated,
 		row.RefID, row.RefDescription, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
@@ -162,11 +159,12 @@ func (r *userRepo) RetryUpdateUser(ctx context.Context, id string, mutateFn func
 		}
 
 		txFromCtx := transaction.TxFromCtx(txCtx)
+		dbRole := ToDBRole(u.Role)
 		updated, err := r.q.UpdateUser(txCtx, txFromCtx, userdb.UpdateUserParams{
 			ID:                 u.ID,
 			Email:              u.Email,
 			Password:           u.Password,
-			Role:               toInternalRole(u.Role),
+			Role:               &dbRole,
 			Name:               u.Name,
 			Salutation:         val.PtrStr(u.Salutation),
 			FirstName:          val.PtrStr(u.FirstName),
@@ -195,7 +193,7 @@ func (r *userRepo) RetryUpdateUser(ctx context.Context, id string, mutateFn func
 			return err
 		}
 
-		mapper := rowToDomain(updated.ID, updated.Email, updated.Password, updated.Name, updated.Role,
+		mapper := RowToDomain(updated.ID, updated.Email, updated.Password, updated.Name, updated.Role,
 			updated.Salutation, updated.FirstName, updated.LastName, updated.AvatarUrl,
 			updated.LastLogin, updated.ChangePassRequired, updated.Locked, updated.Activated,
 			updated.RefID, updated.RefDescription, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt,
@@ -218,7 +216,7 @@ func (r *userRepo) FindByEmail(ctx context.Context, email string) (*domain.User,
 	if row == nil {
 		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}
-	result := rowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
+	result := RowToDomain(row.ID, row.Email, row.Password, row.Name, row.Role,
 		row.Salutation, row.FirstName, row.LastName, row.AvatarUrl,
 		row.LastLogin, row.ChangePassRequired, row.Locked, row.Activated,
 		row.RefID, row.RefDescription, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
@@ -250,7 +248,7 @@ func (r *userRepo) FindCode(ctx context.Context, code, kind string) (*domain.Use
 	if row == nil {
 		return nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "user code not found", nil)
 	}
-	uc := userCodeToDomain(*row)
+	uc := UserCodeToDomain(*row)
 	return &uc, nil
 }
 

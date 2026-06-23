@@ -7,7 +7,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
@@ -27,7 +26,7 @@ func NewHandler(cmd domain.UserCommandPort, qry domain.UserQueryPort) *Handler {
 func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
 	msg := &iamv1.UserMessage{
 		Id:                 u.ID,
-		Role:               val.DerefStr(u.Role, ""),
+		Role:               u.Role.String(),
 		Email:              u.Email,
 		Salutation:         u.Salutation,
 		FirstName:          u.FirstName,
@@ -40,7 +39,7 @@ func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
 		RefId:              u.RefID,
 		RefDescription:     u.RefDescription,
 		CreatedAt:          timestamppb.New(u.CreatedAt),
-		UpdatedAt:          val.TimeProto(u.UpdatedAt),
+		UpdatedAt:          api.NulableTimeToProto(u.UpdatedAt),
 	}
 	if u.LastLogin != nil {
 		msg.LastLogin = u.LastLogin.String()
@@ -139,17 +138,13 @@ func (h *Handler) ListUsers(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListUsersRequest],
 ) (*connect.Response[iamv1.ListUsersResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.GetPagination())
+	offset, limit, cursor := api.PaginateRequest(req.Msg.GetPagination())
 
-	in := domain.ListInput{Skip: skip, Limit: limit}
+	in := domain.ListInput{Offset: offset, Limit: limit}
 	if f := req.Msg.GetFilter(); f != nil {
-		activated := f.GetActivated()
-		locked := f.GetLocked()
-		if role := f.GetRole(); role != "" {
-			in.Role = &role
-		}
-		in.Activated = &activated
-		in.Locked = &locked
+		in.Activated = api.BoolValueToPtr(f.GetActivated())
+		in.Locked = api.BoolValueToPtr(f.GetLocked())
+		in.Role = api.StringValueToPtr(f.GetRole())
 	}
 
 	users, total, err := h.qry.List(ctx, in)
@@ -162,7 +157,7 @@ func (h *Handler) ListUsers(
 	}
 	return api.ResOK(&iamv1.ListUsersResponse{
 		Users:      msgs,
-		Pagination: api.PaginationResponse(int(total), skip, limit, offset),
+		Pagination: api.PaginationResponse(int(total), offset, limit, cursor),
 	})
 }
 

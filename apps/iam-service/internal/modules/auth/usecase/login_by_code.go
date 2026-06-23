@@ -35,7 +35,7 @@ func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.Log
 	}
 
 	var orgs []authdomain.OrgSummary
-	if val.DerefStr(u.Role, "") == string(constants.RoleUser) {
+	if string(u.Role) == string(constants.RoleUser) {
 		db := c.getDB(ctx)
 		rows, _ := c.orgq.ListOrganizationsByUserID(ctx, db, orgdb.ListOrganizationsByUserIDParams{UserID: u.ID})
 		orgs = make([]authdomain.OrgSummary, 0, len(rows))
@@ -55,7 +55,7 @@ func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.Log
 		Email:               u.Email,
 		Token:               pair.AccessToken,
 		Expired:             pair.AccessExpiry.UnixMilli(),
-		Role:                val.DerefStr(u.Role, ""),
+		Role:                string(u.Role),
 		ChangePassRequired:  u.ChangePassRequired,
 		RefreshToken:        pair.RefreshToken,
 		RefreshTokenExpired: pair.RefreshExpiry.UnixMilli(),

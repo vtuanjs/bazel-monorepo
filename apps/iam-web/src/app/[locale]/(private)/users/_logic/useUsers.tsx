@@ -186,13 +186,9 @@ export function useUsers() {
     () =>
       buildUserColumns({
         t,
-        actionPending,
-        onActivate: handleActivate,
-        onBlock: handleBlock,
-        onUnlock: handleUnlock,
         onView: (id) => setDetailUserId(id),
       }),
-    [t, actionPending, handleActivate, handleBlock, handleUnlock],
+    [t],
   );
 
   return {

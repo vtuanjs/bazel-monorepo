@@ -3,6 +3,7 @@
 package usecase
 
 import (
+	"fmt"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -18,8 +19,15 @@ import (
 
 type OrgSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd        *command
+	qry        *query
+	orgID      string // test org for reads, updates, member ops
+	emptyOrgID string // org with no members (for ListOrgMembers_Empty test)
+	roleID     string // test role
+	role2ID    string // second test role (for update member role swap)
+	userID     string // test user 1 (for member ops)
+	user2ID    string // test user 2 (for member ops)
+	user3ID    string // test user 3 (for member ops)
 }
 
 func TestOrgSuite(t *testing.T) {
@@ -36,25 +44,67 @@ func (s *OrgSuite) SetupSuite() {
 func (s *OrgSuite) SetupTest() {
 	s.DBSuite.SetupTest()
 
-	// Write paths set created_by_id/updated_by_id (FK → users), so the actor
-	// must exist. Insert it inline (committed seed users use different IDs).
 	_, err := s.Tx.Exec(s.Ctx,
 		`INSERT INTO users (id, email, password, name, activated) VALUES ('actor-id', 'actor@test.internal', 'placeholder', 'Actor', true)
 		 ON CONFLICT (id) DO NOTHING`,
 	)
 	s.Require().NoError(err)
 
+	// Two test orgs
+	s.orgID = "org-integ-test-1"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO organizations (id, code, name, owner_id, created_by_id) VALUES ($1, 'INTEGTEST1', 'Integ Test Org', 'actor-id', 'actor-id')`,
+		s.orgID,
+	)
+	s.Require().NoError(err)
+
+	s.emptyOrgID = "org-integ-test-2"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO organizations (id, code, name, owner_id, created_by_id) VALUES ($1, 'INTEGTEST2', 'Integ Test Org 2', 'actor-id', 'actor-id')`,
+		s.emptyOrgID,
+	)
+	s.Require().NoError(err)
+
+	// Two test roles
+	s.roleID = "role-integ-test-1"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO roles (id, name, "group", created_by_id) VALUES ($1, 'Integ Test Role 1', 'ENGINEERING', 'actor-id')`,
+		s.roleID,
+	)
+	s.Require().NoError(err)
+
+	s.role2ID = "role-integ-test-2"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO roles (id, name, "group", created_by_id) VALUES ($1, 'Integ Test Role 2', 'ENGINEERING', 'actor-id')`,
+		s.role2ID,
+	)
+	s.Require().NoError(err)
+
+	// Three test users for member operations
+	s.userID = "user-integ-1"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO users (id, email, password, name, activated) VALUES ($1, 'user-integ-1@test.internal', 'placeholder', 'User One', true)`,
+		s.userID,
+	)
+	s.Require().NoError(err)
+
+	s.user2ID = "user-integ-2"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO users (id, email, password, name, activated) VALUES ($1, 'user-integ-2@test.internal', 'placeholder', 'User Two', true)`,
+		s.user2ID,
+	)
+	s.Require().NoError(err)
+
+	s.user3ID = "user-integ-3"
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO users (id, email, password, name, activated) VALUES ($1, 'user-integ-3@test.internal', 'placeholder', 'User Three', true)`,
+		s.user3ID,
+	)
+	s.Require().NoError(err)
+
 	repo := orgrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo)
 	s.qry = NewQuery(s.Pool)
-}
-
-// userIDByEmail reads a seed user's ID through s.Tx so it observes the same
-// (committed) seed rows visible inside the per-test transaction.
-func (s *OrgSuite) userIDByEmail(email string) string {
-	var id string
-	s.Require().NoError(s.Tx.QueryRow(s.Ctx, `SELECT id FROM users WHERE email = $1`, email).Scan(&id))
-	return id
 }
 
 // ── CreateOrganization ─────────────────────────────────────────────────────
@@ -113,8 +163,8 @@ func (s *OrgSuite) TestCreateOrganization_Success() {
 }
 
 func (s *OrgSuite) TestCreateOrganization_DuplicateCode() {
-	// Seed organization org-alpha already owns code "ALPHA".
-	_, err := s.cmd.CreateOrganization(s.Ctx, domain.CreateOrganizationInput{Code: "ALPHA", Name: "Clashing Org"})
+	// "INTEGTEST1" was inserted in SetupTest — reusing it must trigger a duplicate error.
+	_, err := s.cmd.CreateOrganization(s.Ctx, domain.CreateOrganizationInput{Code: "INTEGTEST1", Name: "Clashing Org"})
 
 	s.True(errs.IsDuplicateError(err))
 }
@@ -203,14 +253,13 @@ func (s *OrgSuite) TestDeleteOrganization_NotFound() {
 
 // ── GetOrganization ────────────────────────────────────────────────────────
 
-func (s *OrgSuite) TestGetOrganization_ReturnsSeedOrg() {
-	// Seed organization org-alpha (code ALPHA, name "Alpha Corporation").
-	out, err := s.qry.GetOrganization(s.Ctx, "org-alpha")
+func (s *OrgSuite) TestGetOrganization_ReturnsCreatedOrg() {
+	out, err := s.qry.GetOrganization(s.Ctx, s.orgID)
 
 	s.NoError(err)
-	s.Equal("org-alpha", out.ID)
-	s.Equal("ALPHA", out.Code)
-	s.Equal("Alpha Corporation", out.Name)
+	s.Equal(s.orgID, out.ID)
+	s.Equal("INTEGTEST1", out.Code)
+	s.Equal("Integ Test Org", out.Name)
 }
 
 func (s *OrgSuite) TestGetOrganization_NotFound() {
@@ -221,12 +270,12 @@ func (s *OrgSuite) TestGetOrganization_NotFound() {
 
 // ── ListOrganizations ──────────────────────────────────────────────────────
 
-func (s *OrgSuite) TestListOrganizations_ReturnsSeedOrgs() {
-	// Seed provides 10 organizations (org-alpha..org-kappa).
+func (s *OrgSuite) TestListOrganizations_ReturnsCreatedOrgs() {
+	// SetupTest inserts 2 organizations (s.orgID and s.emptyOrgID).
 	items, total, err := s.qry.ListOrganizations(s.Ctx, domain.ListOrganizationsInput{Limit: 100})
 
 	s.NoError(err)
-	s.GreaterOrEqual(total, int64(10))
+	s.GreaterOrEqual(total, int64(2))
 	s.NotEmpty(items)
 }
 
@@ -240,7 +289,7 @@ func (s *OrgSuite) TestListOrganizations_DefaultLimitWhenZero() {
 }
 
 func (s *OrgSuite) TestListOrganizations_SkipBeyondTotal() {
-	items, total, err := s.qry.ListOrganizations(s.Ctx, domain.ListOrganizationsInput{Limit: 50, Skip: 10000})
+	items, total, err := s.qry.ListOrganizations(s.Ctx, domain.ListOrganizationsInput{Limit: 50, Offset: 10000})
 
 	s.NoError(err)
 	s.Greater(total, int64(0))
@@ -282,8 +331,8 @@ func (s *OrgSuite) TestCreateOrgRole_Success() {
 }
 
 func (s *OrgSuite) TestCreateOrgRole_DuplicateName() {
-	// Seed role "Developer" already exists (roles.name is unique).
-	_, err := s.cmd.CreateOrgRole(s.Ctx, domain.CreateOrgRoleInput{Name: "Developer", Group: "ENGINEERING"})
+	// "Integ Test Role 1" was inserted in SetupTest — reusing the name must trigger a duplicate error.
+	_, err := s.cmd.CreateOrgRole(s.Ctx, domain.CreateOrgRoleInput{Name: "Integ Test Role 1", Group: "ENGINEERING"})
 
 	s.True(errs.IsDuplicateError(err))
 }
@@ -346,7 +395,7 @@ func (s *OrgSuite) TestDeleteOrgRole_Success() {
 	s.Require().NoError(err)
 
 	// orgID is ignored by DeleteOrgRole; only roleID is used.
-	out, err := s.cmd.DeleteOrgRole(s.Ctx, "org-alpha", roleID)
+	out, err := s.cmd.DeleteOrgRole(s.Ctx, s.orgID, roleID)
 
 	s.NoError(err)
 	s.Equal(roleID, out.ID)
@@ -359,43 +408,42 @@ func (s *OrgSuite) TestDeleteOrgRole_Success() {
 }
 
 func (s *OrgSuite) TestDeleteOrgRole_NotFound() {
-	_, err := s.cmd.DeleteOrgRole(s.Ctx, "org-alpha", "nonexistent-role-id")
+	_, err := s.cmd.DeleteOrgRole(s.Ctx, s.orgID, "nonexistent-role-id")
 
 	s.True(errs.IsNotFoundError(err))
 }
 
 // ── GetOrgRole ─────────────────────────────────────────────────────────────
 
-func (s *OrgSuite) TestGetOrgRole_ReturnsSeedRole() {
-	// Seed role role-developer (name "Developer", group "ENGINEERING").
-	// orgID is ignored; only roleID is used.
-	out, err := s.qry.GetOrgRole(s.Ctx, "org-alpha", "role-developer")
+func (s *OrgSuite) TestGetOrgRole_ReturnsCreatedRole() {
+	// orgID is ignored by GetOrgRole; only roleID is used.
+	out, err := s.qry.GetOrgRole(s.Ctx, s.orgID, s.roleID)
 
 	s.NoError(err)
-	s.Equal("role-developer", out.ID)
-	s.Equal("Developer", out.Name)
+	s.Equal(s.roleID, out.ID)
+	s.Equal("Integ Test Role 1", out.Name)
 	s.Equal("ENGINEERING", out.Group)
 }
 
 func (s *OrgSuite) TestGetOrgRole_NotFound() {
-	_, err := s.qry.GetOrgRole(s.Ctx, "org-alpha", "nonexistent-role-id")
+	_, err := s.qry.GetOrgRole(s.Ctx, s.orgID, "nonexistent-role-id")
 
 	s.True(errs.IsNotFoundError(err))
 }
 
 // ── ListOrgRoles ───────────────────────────────────────────────────────────
 
-func (s *OrgSuite) TestListOrgRoles_ReturnsSeedRoles() {
-	// Seed provides 10 roles (role-org-admin..role-data-analyst).
+func (s *OrgSuite) TestListOrgRoles_ReturnsCreatedRoles() {
+	// SetupTest inserts 2 roles (s.roleID and s.role2ID).
 	items, total, err := s.qry.ListOrgRoles(s.Ctx, domain.ListOrgRolesInput{Limit: 100})
 
 	s.NoError(err)
-	s.GreaterOrEqual(total, int64(10))
+	s.GreaterOrEqual(total, int64(2))
 	s.NotEmpty(items)
 }
 
 func (s *OrgSuite) TestListOrgRoles_SkipBeyondTotal() {
-	items, total, err := s.qry.ListOrgRoles(s.Ctx, domain.ListOrgRolesInput{Limit: 50, Skip: 10000})
+	items, total, err := s.qry.ListOrgRoles(s.Ctx, domain.ListOrgRolesInput{Limit: 50, Offset: 10000})
 
 	s.NoError(err)
 	s.Greater(total, int64(0))
@@ -405,13 +453,10 @@ func (s *OrgSuite) TestListOrgRoles_SkipBeyondTotal() {
 // ── CreateOrgMember ────────────────────────────────────────────────────────
 
 func (s *OrgSuite) TestCreateOrgMember_Success() {
-	// org-kappa has no seed members; charlie is a seed user; role-developer is a seed role.
-	charlieID := s.userIDByEmail("charlie@vtuan.js")
-
 	in := domain.CreateOrgMemberInput{
-		OrgID:         "org-kappa",
-		UserID:        charlieID,
-		RoleIDs:       []string{"role-developer"},
+		OrgID:         s.orgID,
+		UserID:        s.userID,
+		RoleIDs:       []string{s.roleID},
 		JobTitle:      "Integration Engineer",
 		IsMainContact: true,
 	}
@@ -420,9 +465,9 @@ func (s *OrgSuite) TestCreateOrgMember_Success() {
 
 	s.NoError(err)
 	s.NotEmpty(out.ID)
-	s.Equal("org-kappa", out.OrgID)
-	s.Equal(charlieID, out.UserID)
-	s.Equal([]string{"role-developer"}, out.RoleIDs)
+	s.Equal(s.orgID, out.OrgID)
+	s.Equal(s.userID, out.UserID)
+	s.Equal([]string{s.roleID}, out.RoleIDs)
 
 	// Verify the persisted membership row.
 	var (
@@ -436,8 +481,8 @@ func (s *OrgSuite) TestCreateOrgMember_Success() {
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
 		`SELECT org_id, user_id, job_title, is_main_contact, disabled, created_by_id FROM org_members WHERE id = $1`, out.ID,
 	).Scan(&orgID, &userID, &jobTitle, &isMainContact, &disabled, &createdBy))
-	s.Equal("org-kappa", orgID)
-	s.Equal(charlieID, userID)
+	s.Equal(s.orgID, orgID)
+	s.Equal(s.userID, userID)
 	s.Require().NotNil(jobTitle)
 	s.Equal("Integration Engineer", *jobTitle)
 	s.Require().NotNil(isMainContact)
@@ -451,46 +496,48 @@ func (s *OrgSuite) TestCreateOrgMember_Success() {
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
 		`SELECT role_id FROM org_member_roles WHERE org_member_id = $1 AND deleted_at IS NULL`, out.ID,
 	).Scan(&roleID))
-	s.Equal("role-developer", roleID)
+	s.Equal(s.roleID, roleID)
 }
 
 func (s *OrgSuite) TestCreateOrgMember_DuplicateUserInOrg() {
-	// Seed: alice@vtuan.js is already a member of org-alpha
-	// (org_members has a unique (user_id, org_id) constraint).
-	aliceID := s.userIDByEmail("alice@vtuan.js")
-
+	// Add s.userID to s.orgID first, then try adding the same user again.
 	_, err := s.cmd.CreateOrgMember(s.Ctx, domain.CreateOrgMemberInput{
-		OrgID:   "org-alpha",
-		UserID:  aliceID,
-		RoleIDs: []string{"role-developer"},
+		OrgID:   s.orgID,
+		UserID:  s.userID,
+		RoleIDs: []string{s.roleID},
 	})
+	s.Require().NoError(err)
 
+	_, err = s.cmd.CreateOrgMember(s.Ctx, domain.CreateOrgMemberInput{
+		OrgID:   s.orgID,
+		UserID:  s.userID,
+		RoleIDs: []string{s.roleID},
+	})
 	s.True(errs.IsDuplicateError(err))
 }
 
 // ── UpdateOrgMember ────────────────────────────────────────────────────────
 
 func (s *OrgSuite) TestUpdateOrgMember_Success() {
-	// Insert a test-owned membership to update.
+	// Insert a test-owned membership to update (use s.user2ID to avoid conflicts with other tests).
 	const memberID = "member-update-target"
-	frankID := s.userIDByEmail("frank@vtuan.js")
 	_, err := s.Tx.Exec(s.Ctx,
 		`INSERT INTO org_members (id, org_id, user_id, disabled, job_title, is_main_contact, created_by_id)
-		 VALUES ($1, 'org-kappa', $2, false, 'Junior', false, 'actor-id')`,
-		memberID, frankID,
+		 VALUES ($1, $2, $3, false, 'Junior', false, 'actor-id')`,
+		memberID, s.orgID, s.user2ID,
 	)
 	s.Require().NoError(err)
 	_, err = s.Tx.Exec(s.Ctx,
 		`INSERT INTO org_member_roles (id, org_member_id, role_id, created_by_id)
-		 VALUES ('omr-update-target', $1, 'role-developer', 'actor-id')`,
-		memberID,
+		 VALUES ('omr-update-target', $1, $2, 'actor-id')`,
+		memberID, s.roleID,
 	)
 	s.Require().NoError(err)
 
 	in := domain.UpdateOrgMemberInput{
-		OrgID:         "org-kappa",
+		OrgID:         s.orgID,
 		MemberID:      memberID,
-		RoleIDs:       []string{"role-manager"},
+		RoleIDs:       []string{s.role2ID},
 		JobTitle:      "Senior",
 		IsMainContact: true,
 	}
@@ -499,7 +546,7 @@ func (s *OrgSuite) TestUpdateOrgMember_Success() {
 
 	s.NoError(err)
 	s.Equal(memberID, out.ID)
-	s.Equal([]string{"role-manager"}, out.RoleIDs)
+	s.Equal([]string{s.role2ID}, out.RoleIDs)
 
 	var (
 		jobTitle      *string
@@ -516,26 +563,26 @@ func (s *OrgSuite) TestUpdateOrgMember_Success() {
 	s.Require().NotNil(updatedBy)
 	s.Equal("actor-id", *updatedBy)
 
-	// The junction now reflects exactly the new role set: role-manager active,
-	// role-developer soft-deleted.
+	// The junction now reflects exactly the new role set: role2ID active,
+	// roleID soft-deleted.
 	var activeRole string
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
 		`SELECT role_id FROM org_member_roles WHERE org_member_id = $1 AND deleted_at IS NULL`, memberID,
 	).Scan(&activeRole))
-	s.Equal("role-manager", activeRole)
+	s.Equal(s.role2ID, activeRole)
 
-	var developerDeletedAt *time.Time
+	var role1DeletedAt *time.Time
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT deleted_at FROM org_member_roles WHERE org_member_id = $1 AND role_id = 'role-developer'`, memberID,
-	).Scan(&developerDeletedAt))
-	s.Require().NotNil(developerDeletedAt)
+		`SELECT deleted_at FROM org_member_roles WHERE org_member_id = $1 AND role_id = $2`, memberID, s.roleID,
+	).Scan(&role1DeletedAt))
+	s.Require().NotNil(role1DeletedAt)
 }
 
 func (s *OrgSuite) TestUpdateOrgMember_NotFound() {
 	_, err := s.cmd.UpdateOrgMember(s.Ctx, domain.UpdateOrgMemberInput{
-		OrgID:    "org-kappa",
+		OrgID:    s.orgID,
 		MemberID: "nonexistent-member-id",
-		RoleIDs:  []string{"role-developer"},
+		RoleIDs:  []string{s.roleID},
 	})
 
 	s.True(errs.IsNotFoundError(err))
@@ -545,16 +592,15 @@ func (s *OrgSuite) TestUpdateOrgMember_NotFound() {
 
 func (s *OrgSuite) TestDeleteOrgMember_Success() {
 	const memberID = "member-delete-target"
-	eveID := s.userIDByEmail("eve@vtuan.js")
 	_, err := s.Tx.Exec(s.Ctx,
 		`INSERT INTO org_members (id, org_id, user_id, disabled, created_by_id)
-		 VALUES ($1, 'org-kappa', $2, false, 'actor-id')`,
-		memberID, eveID,
+		 VALUES ($1, $2, $3, false, 'actor-id')`,
+		memberID, s.orgID, s.user3ID,
 	)
 	s.Require().NoError(err)
 
 	// orgID is ignored by DeleteOrgMember; only memberID is used.
-	out, err := s.cmd.DeleteOrgMember(s.Ctx, "org-kappa", memberID)
+	out, err := s.cmd.DeleteOrgMember(s.Ctx, s.orgID, memberID)
 
 	s.NoError(err)
 	s.Equal(memberID, out.ID)
@@ -567,50 +613,59 @@ func (s *OrgSuite) TestDeleteOrgMember_Success() {
 }
 
 func (s *OrgSuite) TestDeleteOrgMember_NotFound() {
-	_, err := s.cmd.DeleteOrgMember(s.Ctx, "org-kappa", "nonexistent-member-id")
+	_, err := s.cmd.DeleteOrgMember(s.Ctx, s.orgID, "nonexistent-member-id")
 
 	s.True(errs.IsNotFoundError(err))
 }
 
 // ── GetOrgMember ───────────────────────────────────────────────────────────
 
-func (s *OrgSuite) TestGetOrgMember_ReturnsSeedMember() {
-	// Seed: alice@vtuan.js is a developer in org-alpha. GetOrgMember matches on
-	// both member id and org id, so load the seed membership's id first.
-	aliceID := s.userIDByEmail("alice@vtuan.js")
-	var memberID string
-	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT id FROM org_members WHERE org_id = 'org-alpha' AND user_id = $1`, aliceID,
-	).Scan(&memberID))
+func (s *OrgSuite) TestGetOrgMember_ReturnsCreatedMember() {
+	const memberID = "member-read-target"
+	_, err := s.Tx.Exec(s.Ctx,
+		`INSERT INTO org_members (id, org_id, user_id, disabled, created_by_id)
+		 VALUES ($1, $2, $3, false, 'actor-id')`,
+		memberID, s.orgID, s.userID,
+	)
+	s.Require().NoError(err)
 
-	out, err := s.qry.GetOrgMember(s.Ctx, "org-alpha", memberID)
+	out, err := s.qry.GetOrgMember(s.Ctx, s.orgID, memberID)
 
 	s.NoError(err)
 	s.Equal(memberID, out.ID)
-	s.Equal("org-alpha", out.OrgID)
-	s.Equal(aliceID, out.UserID)
+	s.Equal(s.orgID, out.OrgID)
+	s.Equal(s.userID, out.UserID)
 }
 
 func (s *OrgSuite) TestGetOrgMember_NotFound() {
-	_, err := s.qry.GetOrgMember(s.Ctx, "org-alpha", "nonexistent-member-id")
+	_, err := s.qry.GetOrgMember(s.Ctx, s.orgID, "nonexistent-member-id")
 
 	s.True(errs.IsNotFoundError(err))
 }
 
 // ── ListOrgMembers ─────────────────────────────────────────────────────────
 
-func (s *OrgSuite) TestListOrgMembers_ReturnsSeedMembers() {
-	// Seed: org-alpha has 3 members (internal.admin, alice, bob).
-	items, total, err := s.qry.ListOrgMembers(s.Ctx, domain.ListOrgMembersInput{OrgID: "org-alpha", Limit: 100})
+func (s *OrgSuite) TestListOrgMembers_ReturnsCreatedMembers() {
+	// Create 2 members inline for s.orgID.
+	for i, uid := range []string{s.userID, s.user2ID} {
+		_, err := s.Tx.Exec(s.Ctx,
+			`INSERT INTO org_members (id, org_id, user_id, disabled, created_by_id)
+			 VALUES ($1, $2, $3, false, 'actor-id')`,
+			fmt.Sprintf("member-list-%d", i+1), s.orgID, uid,
+		)
+		s.Require().NoError(err)
+	}
+
+	items, total, err := s.qry.ListOrgMembers(s.Ctx, domain.ListOrgMembersInput{OrgID: s.orgID, Limit: 100})
 
 	s.NoError(err)
-	s.GreaterOrEqual(total, int64(3))
-	s.NotEmpty(items)
+	s.Equal(int64(2), total)
+	s.Len(items, 2)
 }
 
 func (s *OrgSuite) TestListOrgMembers_EmptyForOrgWithoutMembers() {
-	// org-kappa has no seed members.
-	items, total, err := s.qry.ListOrgMembers(s.Ctx, domain.ListOrgMembersInput{OrgID: "org-kappa", Limit: 100})
+	// s.emptyOrgID was created in SetupTest with no members.
+	items, total, err := s.qry.ListOrgMembers(s.Ctx, domain.ListOrgMembersInput{OrgID: s.emptyOrgID, Limit: 100})
 
 	s.NoError(err)
 	s.Equal(int64(0), total)

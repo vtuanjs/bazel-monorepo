@@ -2,15 +2,15 @@ package domain
 
 type SetOrgConfigInput struct {
 	OrgID string
-	KeyID string // config_keys.id UUID
+	KeyID string // config_keys.name (resolved to UUID internally)
 	Value string
 }
 
 type ListOrgConfigsInput struct {
-	OrgID *string
-	KeyID *string // config_keys.id UUID
-	Skip  int
-	Limit int
+	OrgID  *string
+	KeyID  *string // config_keys.id UUID
+	Offset int
+	Limit  int
 }
 
 type ListOrgConfigsResult struct {
@@ -19,8 +19,8 @@ type ListOrgConfigsResult struct {
 }
 
 type ListAllOrgConfigsInput struct {
-	Skip  int
-	Limit int
+	Offset int
+	Limit  int
 }
 
 // OrgConfigEntry is the minimal config projection (no id/version/timestamps)
@@ -44,8 +44,8 @@ type ConfigKeySummary struct {
 }
 
 type ListConfigsInput struct {
-	Skip  int
-	Limit int
+	Offset int
+	Limit  int
 }
 
 type ListConfigsResult struct {

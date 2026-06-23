@@ -33,7 +33,7 @@ export function useFeatureFlags() {
   const [editing, setEditing] = useState<FeatureFlagMessage | null>(null);
 
   const listQuery = useQuery(FeatureFlagQuery.listFeatureFlags, {
-    pagination: { page, limit: pageSize, skip: 0, offset: "" },
+    pagination: { page, limit: pageSize, skip: 0, cursor: "" },
   });
 
   const listedFlags: FeatureFlagMessage[] = useMemo(

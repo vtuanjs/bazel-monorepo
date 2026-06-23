@@ -17,7 +17,7 @@ func (q *query) ListOrgs(ctx context.Context, input domain.ListOrgsInput) (*doma
 	rows, err := q.q.ListOrgsForFeatureFlag(ctx, q.getDB(ctx), ffdb.ListOrgsForFeatureFlagParams{
 		FeatureFlagID: input.FeatureFlagID,
 		Limit:         limit,
-		Offset:        int32(input.Skip),
+		Offset:        int32(input.Offset),
 	})
 	if err != nil {
 		return nil, err

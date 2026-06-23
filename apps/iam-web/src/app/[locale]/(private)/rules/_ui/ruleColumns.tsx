@@ -65,7 +65,7 @@ export function buildRuleColumns({
       width: 140,
       render: (orgName: string) =>
         orgName ? (
-          <Typography.Text code ellipsis={{ tooltip: orgName }} style={{ maxWidth: 140 }}>
+          <Typography.Text   ellipsis={{ tooltip: orgName }} style={{ maxWidth: 140 }}>
             {orgName}
           </Typography.Text>
         ) : (

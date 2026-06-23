@@ -198,15 +198,18 @@ func (s *OrgConfigSuite) TestListOrgConfigs_ReturnsWrittenConfig() {
 	s.Equal("dark", res.Items[0].Value)
 }
 
-// TestGetOrgConfig_ReturnsSeedConfig is a pure read against committed seed data
-// (no inline write), demonstrating the seed-over-inline rule. Seed 001 links
-// org-alpha to cfg-max-members (MAX_MEMBERS_PER_ORG) with value "100"; that row
-// is committed before the per-test tx begins, so it is visible here.
-func (s *OrgConfigSuite) TestGetOrgConfig_ReturnsSeedConfig() {
-	out, err := s.qry.GetOrgConfig(s.Ctx, "org-alpha", "MAX_MEMBERS_PER_ORG")
+func (s *OrgConfigSuite) TestGetOrgConfig_ReturnsWrittenConfig() {
+	_, err := s.cmd.SetOrgConfig(s.Ctx, domain.SetOrgConfigInput{
+		OrgID: s.orgID,
+		KeyID: s.configKey,
+		Value: "dark",
+	})
+	s.Require().NoError(err)
+
+	out, err := s.qry.GetOrgConfig(s.Ctx, s.orgID, s.configKey)
 
 	s.NoError(err)
-	s.Equal("org-alpha", out.OrgID)
-	s.Equal("MAX_MEMBERS_PER_ORG", out.KeyName)
-	s.Equal("100", out.Value)
+	s.Equal(s.orgID, out.OrgID)
+	s.Equal(s.configKey, out.KeyName)
+	s.Equal("dark", out.Value)
 }

@@ -44,7 +44,7 @@ export function useOrganizations() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const listQuery = useQuery(OrganizationQuery.listOrganizations, {
-    pagination: { page, limit: pageSize, skip: 0, offset: "" },
+    pagination: { page, limit: pageSize, skip: 0, cursor: "" },
   });
 
   const listedOrgs: OrganizationMessage[] = useMemo(

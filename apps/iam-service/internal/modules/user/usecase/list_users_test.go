@@ -60,7 +60,7 @@ func TestQuery_List(t *testing.T) {
 		rows := []userdb.ListUsersRow{{ID: "u1"}, {ID: "u2"}}
 		s.mockQ.EXPECT().ListUsers(ctx, gomock.Any(), userdb.ListUsersParams{Off: 5, Lmt: 20}).Return(rows, nil)
 		s.mockQ.EXPECT().CountUsers(ctx, gomock.Any(), userdb.CountUsersParams{}).Return(int64(2), nil)
-		out, total, err := s.sut.List(ctx, domain.ListInput{Limit: 20, Skip: 5})
+		out, total, err := s.sut.List(ctx, domain.ListInput{Limit: 20, Offset: 5})
 		assert.Nil(t, err)
 		assert.Equal(t, int64(2), total)
 		assert.Len(t, out, 2)

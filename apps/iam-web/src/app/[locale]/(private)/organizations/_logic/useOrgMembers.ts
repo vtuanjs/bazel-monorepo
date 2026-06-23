@@ -46,7 +46,7 @@ export function useOrgMembers(orgId: string) {
 
   const listQuery = useQuery(OrganizationQuery.listOrgMembers, {
     orgId,
-    pagination: { page, limit: pageSize, skip: 0, offset: "" },
+    pagination: { page, limit: pageSize, skip: 0, cursor: "" },
   });
 
   const members: OrgMemberMessage[] = useMemo(

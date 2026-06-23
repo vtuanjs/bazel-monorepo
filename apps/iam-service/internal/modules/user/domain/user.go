@@ -6,11 +6,24 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
+type UserRole string
+
+const (
+	RoleInternalAdmin    UserRole = "INTERNAL_ADMIN"
+	RoleInternalViewer   UserRole = "INTERNAL_VIEWER"
+	RoleInternalOperator UserRole = "INTERNAL_OPERATOR"
+	RoleUser             UserRole = "USER"
+)
+
+func (r UserRole) String() string {
+	return string(r)
+}
+
 type User struct {
 	ID                 string
 	Email              string
 	Password           string // bcrypt hash
-	Role               *string
+	Role               UserRole
 	Name               string
 	Salutation         string
 	FirstName          string

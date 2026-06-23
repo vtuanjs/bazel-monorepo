@@ -11,6 +11,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -860,10 +861,10 @@ func (x *ChangePasswordResponse) GetUser() *UserMessage {
 }
 
 type UserFilter struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Role          string                 `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
-	Activated     bool                   `protobuf:"varint,2,opt,name=activated,proto3" json:"activated,omitempty"`
-	Locked        bool                   `protobuf:"varint,3,opt,name=locked,proto3" json:"locked,omitempty"`
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Role          *wrapperspb.StringValue `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	Activated     *wrapperspb.BoolValue   `protobuf:"bytes,2,opt,name=activated,proto3" json:"activated,omitempty"`
+	Locked        *wrapperspb.BoolValue   `protobuf:"bytes,3,opt,name=locked,proto3" json:"locked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -898,25 +899,25 @@ func (*UserFilter) Descriptor() ([]byte, []int) {
 	return file_iam_v1_user_proto_rawDescGZIP(), []int{15}
 }
 
-func (x *UserFilter) GetRole() string {
+func (x *UserFilter) GetRole() *wrapperspb.StringValue {
 	if x != nil {
 		return x.Role
 	}
-	return ""
+	return nil
 }
 
-func (x *UserFilter) GetActivated() bool {
+func (x *UserFilter) GetActivated() *wrapperspb.BoolValue {
 	if x != nil {
 		return x.Activated
 	}
-	return false
+	return nil
 }
 
-func (x *UserFilter) GetLocked() bool {
+func (x *UserFilter) GetLocked() *wrapperspb.BoolValue {
 	if x != nil {
 		return x.Locked
 	}
-	return false
+	return nil
 }
 
 type ListUsersRequest struct {
@@ -1379,7 +1380,7 @@ var File_iam_v1_user_proto protoreflect.FileDescriptor
 
 const file_iam_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x11iam/v1/user.proto\x12\x06iam.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ashared/v1/pagination.proto\"\x93\x04\n" +
+	"\x11iam/v1/user.proto\x12\x06iam.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1ashared/v1/pagination.proto\"\x93\x04\n" +
 	"\vUserMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
@@ -1442,12 +1443,12 @@ const file_iam_v1_user_proto_rawDesc = "" +
 	"\fold_password\x18\x01 \x01(\tR\voldPassword\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"A\n" +
 	"\x16ChangePasswordResponse\x12'\n" +
-	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\"V\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\"\xac\x01\n" +
 	"\n" +
-	"UserFilter\x12\x12\n" +
-	"\x04role\x18\x01 \x01(\tR\x04role\x12\x1c\n" +
-	"\tactivated\x18\x02 \x01(\bR\tactivated\x12\x16\n" +
-	"\x06locked\x18\x03 \x01(\bR\x06locked\"|\n" +
+	"UserFilter\x120\n" +
+	"\x04role\x18\x01 \x01(\v2\x1c.google.protobuf.StringValueR\x04role\x128\n" +
+	"\tactivated\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\tactivated\x122\n" +
+	"\x06locked\x18\x03 \x01(\v2\x1a.google.protobuf.BoolValueR\x06locked\"|\n" +
 	"\x10ListUsersRequest\x12*\n" +
 	"\x06filter\x18\x01 \x01(\v2\x12.iam.v1.UserFilterR\x06filter\x12<\n" +
 	"\n" +
@@ -1530,8 +1531,10 @@ var file_iam_v1_user_proto_goTypes = []any{
 	(*UnlockUserRequest)(nil),          // 24: iam.v1.UnlockUserRequest
 	(*UnlockUserResponse)(nil),         // 25: iam.v1.UnlockUserResponse
 	(*timestamppb.Timestamp)(nil),      // 26: google.protobuf.Timestamp
-	(*v1.PaginationRequest)(nil),       // 27: shared.v1.PaginationRequest
-	(*v1.PaginationResponse)(nil),      // 28: shared.v1.PaginationResponse
+	(*wrapperspb.StringValue)(nil),     // 27: google.protobuf.StringValue
+	(*wrapperspb.BoolValue)(nil),       // 28: google.protobuf.BoolValue
+	(*v1.PaginationRequest)(nil),       // 29: shared.v1.PaginationRequest
+	(*v1.PaginationResponse)(nil),      // 30: shared.v1.PaginationResponse
 }
 var file_iam_v1_user_proto_depIdxs = []int32{
 	26, // 0: iam.v1.UserMessage.created_at:type_name -> google.protobuf.Timestamp
@@ -1542,43 +1545,46 @@ var file_iam_v1_user_proto_depIdxs = []int32{
 	0,  // 5: iam.v1.ResetPasswordResponse.user:type_name -> iam.v1.UserMessage
 	0,  // 6: iam.v1.GetCurrentUserResponse.user:type_name -> iam.v1.UserMessage
 	0,  // 7: iam.v1.ChangePasswordResponse.user:type_name -> iam.v1.UserMessage
-	15, // 8: iam.v1.ListUsersRequest.filter:type_name -> iam.v1.UserFilter
-	27, // 9: iam.v1.ListUsersRequest.pagination:type_name -> shared.v1.PaginationRequest
-	0,  // 10: iam.v1.ListUsersResponse.users:type_name -> iam.v1.UserMessage
-	28, // 11: iam.v1.ListUsersResponse.pagination:type_name -> shared.v1.PaginationResponse
-	0,  // 12: iam.v1.GetUserResponse.user:type_name -> iam.v1.UserMessage
-	0,  // 13: iam.v1.ActivateUserResponse.user:type_name -> iam.v1.UserMessage
-	0,  // 14: iam.v1.BlockUserResponse.user:type_name -> iam.v1.UserMessage
-	0,  // 15: iam.v1.UnlockUserResponse.user:type_name -> iam.v1.UserMessage
-	1,  // 16: iam.v1.UserService.RegisterUser:input_type -> iam.v1.RegisterUserRequest
-	3,  // 17: iam.v1.UserService.VerifyEmail:input_type -> iam.v1.VerifyEmailRequest
-	5,  // 18: iam.v1.UserService.ResendVerification:input_type -> iam.v1.ResendVerificationRequest
-	7,  // 19: iam.v1.UserService.ForgotPassword:input_type -> iam.v1.ForgotPasswordRequest
-	9,  // 20: iam.v1.UserService.ResetPassword:input_type -> iam.v1.ResetPasswordRequest
-	11, // 21: iam.v1.UserService.GetCurrentUser:input_type -> iam.v1.GetCurrentUserRequest
-	13, // 22: iam.v1.UserService.ChangePassword:input_type -> iam.v1.ChangePasswordRequest
-	16, // 23: iam.v1.UserService.ListUsers:input_type -> iam.v1.ListUsersRequest
-	18, // 24: iam.v1.UserService.GetUser:input_type -> iam.v1.GetUserRequest
-	20, // 25: iam.v1.UserService.ActivateUser:input_type -> iam.v1.ActivateUserRequest
-	22, // 26: iam.v1.UserService.BlockUser:input_type -> iam.v1.BlockUserRequest
-	24, // 27: iam.v1.UserService.UnlockUser:input_type -> iam.v1.UnlockUserRequest
-	2,  // 28: iam.v1.UserService.RegisterUser:output_type -> iam.v1.RegisterUserResponse
-	4,  // 29: iam.v1.UserService.VerifyEmail:output_type -> iam.v1.VerifyEmailResponse
-	6,  // 30: iam.v1.UserService.ResendVerification:output_type -> iam.v1.ResendVerificationResponse
-	8,  // 31: iam.v1.UserService.ForgotPassword:output_type -> iam.v1.ForgotPasswordResponse
-	10, // 32: iam.v1.UserService.ResetPassword:output_type -> iam.v1.ResetPasswordResponse
-	12, // 33: iam.v1.UserService.GetCurrentUser:output_type -> iam.v1.GetCurrentUserResponse
-	14, // 34: iam.v1.UserService.ChangePassword:output_type -> iam.v1.ChangePasswordResponse
-	17, // 35: iam.v1.UserService.ListUsers:output_type -> iam.v1.ListUsersResponse
-	19, // 36: iam.v1.UserService.GetUser:output_type -> iam.v1.GetUserResponse
-	21, // 37: iam.v1.UserService.ActivateUser:output_type -> iam.v1.ActivateUserResponse
-	23, // 38: iam.v1.UserService.BlockUser:output_type -> iam.v1.BlockUserResponse
-	25, // 39: iam.v1.UserService.UnlockUser:output_type -> iam.v1.UnlockUserResponse
-	28, // [28:40] is the sub-list for method output_type
-	16, // [16:28] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	27, // 8: iam.v1.UserFilter.role:type_name -> google.protobuf.StringValue
+	28, // 9: iam.v1.UserFilter.activated:type_name -> google.protobuf.BoolValue
+	28, // 10: iam.v1.UserFilter.locked:type_name -> google.protobuf.BoolValue
+	15, // 11: iam.v1.ListUsersRequest.filter:type_name -> iam.v1.UserFilter
+	29, // 12: iam.v1.ListUsersRequest.pagination:type_name -> shared.v1.PaginationRequest
+	0,  // 13: iam.v1.ListUsersResponse.users:type_name -> iam.v1.UserMessage
+	30, // 14: iam.v1.ListUsersResponse.pagination:type_name -> shared.v1.PaginationResponse
+	0,  // 15: iam.v1.GetUserResponse.user:type_name -> iam.v1.UserMessage
+	0,  // 16: iam.v1.ActivateUserResponse.user:type_name -> iam.v1.UserMessage
+	0,  // 17: iam.v1.BlockUserResponse.user:type_name -> iam.v1.UserMessage
+	0,  // 18: iam.v1.UnlockUserResponse.user:type_name -> iam.v1.UserMessage
+	1,  // 19: iam.v1.UserService.RegisterUser:input_type -> iam.v1.RegisterUserRequest
+	3,  // 20: iam.v1.UserService.VerifyEmail:input_type -> iam.v1.VerifyEmailRequest
+	5,  // 21: iam.v1.UserService.ResendVerification:input_type -> iam.v1.ResendVerificationRequest
+	7,  // 22: iam.v1.UserService.ForgotPassword:input_type -> iam.v1.ForgotPasswordRequest
+	9,  // 23: iam.v1.UserService.ResetPassword:input_type -> iam.v1.ResetPasswordRequest
+	11, // 24: iam.v1.UserService.GetCurrentUser:input_type -> iam.v1.GetCurrentUserRequest
+	13, // 25: iam.v1.UserService.ChangePassword:input_type -> iam.v1.ChangePasswordRequest
+	16, // 26: iam.v1.UserService.ListUsers:input_type -> iam.v1.ListUsersRequest
+	18, // 27: iam.v1.UserService.GetUser:input_type -> iam.v1.GetUserRequest
+	20, // 28: iam.v1.UserService.ActivateUser:input_type -> iam.v1.ActivateUserRequest
+	22, // 29: iam.v1.UserService.BlockUser:input_type -> iam.v1.BlockUserRequest
+	24, // 30: iam.v1.UserService.UnlockUser:input_type -> iam.v1.UnlockUserRequest
+	2,  // 31: iam.v1.UserService.RegisterUser:output_type -> iam.v1.RegisterUserResponse
+	4,  // 32: iam.v1.UserService.VerifyEmail:output_type -> iam.v1.VerifyEmailResponse
+	6,  // 33: iam.v1.UserService.ResendVerification:output_type -> iam.v1.ResendVerificationResponse
+	8,  // 34: iam.v1.UserService.ForgotPassword:output_type -> iam.v1.ForgotPasswordResponse
+	10, // 35: iam.v1.UserService.ResetPassword:output_type -> iam.v1.ResetPasswordResponse
+	12, // 36: iam.v1.UserService.GetCurrentUser:output_type -> iam.v1.GetCurrentUserResponse
+	14, // 37: iam.v1.UserService.ChangePassword:output_type -> iam.v1.ChangePasswordResponse
+	17, // 38: iam.v1.UserService.ListUsers:output_type -> iam.v1.ListUsersResponse
+	19, // 39: iam.v1.UserService.GetUser:output_type -> iam.v1.GetUserResponse
+	21, // 40: iam.v1.UserService.ActivateUser:output_type -> iam.v1.ActivateUserResponse
+	23, // 41: iam.v1.UserService.BlockUser:output_type -> iam.v1.BlockUserResponse
+	25, // 42: iam.v1.UserService.UnlockUser:output_type -> iam.v1.UnlockUserResponse
+	31, // [31:43] is the sub-list for method output_type
+	19, // [19:31] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_user_proto_init() }

@@ -15,7 +15,7 @@ export function useConfigList() {
   const { page, pageSize, onPaginationChange } = useListPageState(PAGE_SIZE);
 
   const listQuery = useQuery(OrgConfigQuery.listConfigs, {
-    pagination: { page, limit: pageSize, skip: 0, offset: "" },
+    pagination: { page, limit: pageSize, skip: 0, cursor: "" },
   });
 
   const configs: ConfigKeyMessage[] = useMemo(

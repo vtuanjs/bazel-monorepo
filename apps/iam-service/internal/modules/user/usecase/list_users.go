@@ -12,16 +12,16 @@ func (q *query) List(ctx context.Context, in domain.ListInput) ([]domain.UserOut
 	if limit < 1 || limit > 100 {
 		limit = 50
 	}
-	var role *userdb.InternalRole
+	var role *userdb.UserRole
 	if in.Role != nil {
-		v := userdb.InternalRole(*in.Role)
+		v := userdb.UserRole(*in.Role)
 		role = &v
 	}
 	rows, err := q.q.ListUsers(ctx, q.getDB(ctx), userdb.ListUsersParams{
 		Role:      role,
 		Activated: in.Activated,
 		Locked:    in.Locked,
-		Off:       int32(in.Skip),
+		Off:       int32(in.Offset),
 		Lmt:       int32(limit),
 	})
 	if err != nil {

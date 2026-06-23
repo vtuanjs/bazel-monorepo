@@ -34,7 +34,7 @@ func TestQuery_ListOrganizations(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrganizationsInput{Skip: 0, Limit: 10}
+		in := domain.ListOrganizationsInput{Offset: 0, Limit: 10}
 		s.mockDB.EXPECT().ListOrganizations(ctx, gomock.Any(), orgdb.ListOrganizationsParams{Limit: 10, Offset: 0}).Return(nil, errors.New("db error"))
 		// act
 		rows, total, err := s.sut.ListOrganizations(ctx, in)
@@ -48,7 +48,7 @@ func TestQuery_ListOrganizations(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrganizationsInput{Skip: 0, Limit: 10}
+		in := domain.ListOrganizationsInput{Offset: 0, Limit: 10}
 		s.mockDB.EXPECT().ListOrganizations(ctx, gomock.Any(), orgdb.ListOrganizationsParams{Limit: 10, Offset: 0}).Return([]orgdb.Organization{{ID: "org-1"}}, nil)
 		s.mockDB.EXPECT().CountOrganizations(ctx, gomock.Any()).Return(int64(0), errors.New("db error"))
 		// act
@@ -63,7 +63,7 @@ func TestQuery_ListOrganizations(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.ListOrganizationsInput{Skip: 0, Limit: 10}
+		in := domain.ListOrganizationsInput{Offset: 0, Limit: 10}
 		dbRows := []orgdb.Organization{{ID: "org-1"}, {ID: "org-2"}}
 		s.mockDB.EXPECT().ListOrganizations(ctx, gomock.Any(), orgdb.ListOrganizationsParams{Limit: 10, Offset: 0}).Return(dbRows, nil)
 		s.mockDB.EXPECT().CountOrganizations(ctx, gomock.Any()).Return(int64(2), nil)

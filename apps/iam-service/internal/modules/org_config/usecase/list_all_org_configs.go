@@ -14,7 +14,7 @@ func (q *query) ListAllOrgConfigs(ctx context.Context, input domain.ListAllOrgCo
 	}
 	rows, err := q.q.ListAllOrgConfigs(ctx, q.getDB(ctx), ocdb.ListAllOrgConfigsParams{
 		Limit:  limit,
-		Offset: int32(input.Skip),
+		Offset: int32(input.Offset),
 	})
 	if err != nil {
 		return nil, err

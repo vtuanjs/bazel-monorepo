@@ -19,6 +19,7 @@ func (c *command) RegisterUser(ctx context.Context, in domain.CreateInput) (*dom
 	}
 	u := domain.New(in.Email, hashed, in.Name, in.FirstName, in.LastName)
 	u.Salutation = in.Salutation
+	u.Role = domain.RoleUser
 	// Self-registration: there is no authenticated actor, so created_by_id /
 	// updated_by_id stay empty (persisted as NULL).
 

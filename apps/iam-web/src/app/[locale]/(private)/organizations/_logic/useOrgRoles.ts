@@ -38,7 +38,7 @@ export function useOrgRoles(orgId: string) {
 
   const listQuery = useQuery(OrganizationQuery.listOrgRoles, {
     orgId,
-    pagination: { page, limit: pageSize, skip: 0, offset: "" },
+    pagination: { page, limit: pageSize, skip: 0, cursor: "" },
   });
 
   const roles: OrgRoleMessage[] = useMemo(

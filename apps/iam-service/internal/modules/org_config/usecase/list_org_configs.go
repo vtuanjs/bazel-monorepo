@@ -16,7 +16,7 @@ func (q *query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsI
 		OrgID: input.OrgID,
 		KeyID: input.KeyID,
 		Lmt:   limit,
-		Off:   int32(input.Skip),
+		Off:   int32(input.Offset),
 	})
 	if err != nil {
 		return nil, err

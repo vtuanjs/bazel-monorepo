@@ -14,7 +14,7 @@ func (q *query) ListOrganizations(ctx context.Context, input domain.ListOrganiza
 	}
 	rows, err := q.querier.ListOrganizations(ctx, q.getDB(ctx), orgdb.ListOrganizationsParams{
 		Limit:  limit,
-		Offset: int32(input.Skip),
+		Offset: int32(input.Offset),
 	})
 	if err != nil {
 		return nil, 0, err

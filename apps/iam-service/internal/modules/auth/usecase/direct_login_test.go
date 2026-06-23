@@ -77,8 +77,7 @@ func TestCommand_DirectLogin(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		role := "ADMIN"
-		u := &userdomain.User{ID: "u1", Email: "user@test.com", Name: "Alice", Password: hashedPassword, Activated: true, Role: &role}
+		u := &userdomain.User{ID: "u1", Email: "user@test.com", Name: "Alice", Password: hashedPassword, Activated: true, Role: "ADMIN"}
 		s.mockUsers.EXPECT().FindByEmail(ctx, "user@test.com").Return(u, nil)
 		s.mockTokens.EXPECT().SaveToken(ctx, gomock.Any()).Return(nil).AnyTimes()
 		// act

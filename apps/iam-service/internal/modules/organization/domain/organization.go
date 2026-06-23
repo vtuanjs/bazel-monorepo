@@ -143,19 +143,19 @@ type UpdateOrgMemberInput struct {
 }
 
 type ListOrganizationsInput struct {
-	Skip  int
-	Limit int
+	Offset int
+	Limit  int
 }
 
 type ListOrgRolesInput struct {
-	Skip  int
-	Limit int
+	Offset int
+	Limit  int
 }
 
 type ListOrgMembersInput struct {
-	OrgID string
-	Skip  int
-	Limit int
+	OrgID  string
+	Offset int
+	Limit  int
 }
 
 func (r *OrgRole) ValidateDelete() error {

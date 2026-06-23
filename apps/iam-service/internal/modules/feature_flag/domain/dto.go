@@ -11,8 +11,8 @@ type UpdateFeatureFlagInput struct {
 }
 
 type ListFeatureFlagsInput struct {
-	Skip  int
-	Limit int
+	Offset int
+	Limit  int
 }
 
 type ListFeatureFlagsResult struct {
@@ -22,7 +22,7 @@ type ListFeatureFlagsResult struct {
 
 type ListOrgsInput struct {
 	FeatureFlagID string
-	Skip          int
+	Offset        int
 	Limit         int
 }
 

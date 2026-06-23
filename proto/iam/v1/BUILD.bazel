@@ -20,6 +20,7 @@ proto_library(
         "//proto/shared/v1:v1_proto",
         "@protobuf//:struct_proto",
         "@protobuf//:timestamp_proto",
+        "@protobuf//:wrappers_proto",
     ],
 )
 

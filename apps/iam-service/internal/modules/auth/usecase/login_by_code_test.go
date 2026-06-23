@@ -15,7 +15,6 @@ import (
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
-	"github.com/vtuanjsorg/monorepo/libs/go/val"
 	"go.uber.org/mock/gomock"
 )
 
@@ -97,8 +96,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		uc := &userdomain.UserCode{ID: "uc1", UserID: "u1", ExpiresAt: time.Now().Add(time.Hour)}
-		roleUser := val.PtrStr(string(constants.RoleUser))
-		u := &userdomain.User{ID: "u1", Name: "Alice", Email: "alice@example.com", Role: roleUser}
+		u := &userdomain.User{ID: "u1", Name: "Alice", Email: "alice@example.com", Role: userdomain.UserRole(constants.RoleUser)}
 		logoURL := "https://example.com/logo.png"
 		orgs := []orgdb.Organization{
 			{ID: "org1", Name: "Org One", Code: "ORG1", LogoUrl: &logoURL},
@@ -125,8 +123,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		uc := &userdomain.UserCode{ID: "uc2", UserID: "u2", ExpiresAt: time.Now().Add(time.Hour)}
-		roleUser := val.PtrStr(string(constants.RoleUser))
-		u := &userdomain.User{ID: "u2", Role: roleUser}
+		u := &userdomain.User{ID: "u2", Role: userdomain.UserRole(constants.RoleUser)}
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code2", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc2").Return(nil)
 		s.mockUsers.EXPECT().GetUserByID(ctx, "u2").Return(u, nil)
@@ -144,8 +141,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		// arrange
 		s := newSuite(ctrl)
 		uc := &userdomain.UserCode{ID: "uc3", UserID: "u3", ExpiresAt: time.Now().Add(time.Hour)}
-		roleUser := val.PtrStr(string(constants.RoleUser))
-		u := &userdomain.User{ID: "u3", Role: roleUser}
+		u := &userdomain.User{ID: "u3", Role: userdomain.UserRole(constants.RoleUser)}
 		s.mockUsers.EXPECT().FindCode(ctx, "valid-code3", userdomain.CodeKindLoginCode).Return(uc, nil)
 		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc3").Return(nil)
 		s.mockUsers.EXPECT().GetUserByID(ctx, "u3").Return(u, nil)

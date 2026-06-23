@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shared/v1/pagination.proto.
  */
 export const file_shared_v1_pagination: GenFile = /*@__PURE__*/
-  fileDesc("ChpzaGFyZWQvdjEvcGFnaW5hdGlvbi5wcm90bxIJc2hhcmVkLnYxIk4KEVBhZ2luYXRpb25SZXF1ZXN0EgwKBHNraXAYASABKAUSDAoEcGFnZRgCIAEoBRINCgVsaW1pdBgDIAEoBRIOCgZvZmZzZXQYBCABKAkiUAoSUGFnaW5hdGlvblJlc3BvbnNlEg0KBXRvdGFsGAEgASgFEgwKBHNraXAYAiABKAUSDQoFbGltaXQYAyABKAUSDgoGb2Zmc2V0GAQgASgJQjxaOmdpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvYnVmL3NoYXJlZC92MTtzaGFyZWRiBnByb3RvMw");
+  fileDesc("ChpzaGFyZWQvdjEvcGFnaW5hdGlvbi5wcm90bxIJc2hhcmVkLnYxIk4KEVBhZ2luYXRpb25SZXF1ZXN0EgwKBHNraXAYASABKAUSDAoEcGFnZRgCIAEoBRINCgVsaW1pdBgDIAEoBRIOCgZjdXJzb3IYBCABKAkiUAoSUGFnaW5hdGlvblJlc3BvbnNlEg0KBXRvdGFsGAEgASgFEgwKBHNraXAYAiABKAUSDQoFbGltaXQYAyABKAUSDgoGY3Vyc29yGAQgASgJQjxaOmdpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvYnVmL3NoYXJlZC92MTtzaGFyZWRiBnByb3RvMw");
 
 /**
  * @generated from message shared.v1.PaginationRequest
@@ -32,9 +32,9 @@ export type PaginationRequest = Message<"shared.v1.PaginationRequest"> & {
   limit: number;
 
   /**
-   * @generated from field: string offset = 4;
+   * @generated from field: string cursor = 4;
    */
-  offset: string;
+  cursor: string;
 };
 
 /**
@@ -64,9 +64,9 @@ export type PaginationResponse = Message<"shared.v1.PaginationResponse"> & {
   limit: number;
 
   /**
-   * @generated from field: string offset = 4;
+   * @generated from field: string cursor = 4;
    */
-  offset: string;
+  cursor: string;
 };
 
 /**

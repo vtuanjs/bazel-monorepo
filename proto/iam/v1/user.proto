@@ -5,6 +5,7 @@ package iam.v1;
 option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1";
 
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
 import "shared/v1/pagination.proto";
 
 message UserMessage {
@@ -103,9 +104,9 @@ message ChangePasswordResponse {
 }
 
 message UserFilter {
-  string role      = 1;
-  bool   activated = 2;
-  bool   locked    = 3;
+  google.protobuf.StringValue role      = 1;
+  google.protobuf.BoolValue   activated = 2;
+  google.protobuf.BoolValue   locked    = 3;
 }
 
 message ListUsersRequest {

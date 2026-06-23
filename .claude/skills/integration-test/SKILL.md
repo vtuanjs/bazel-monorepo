@@ -53,7 +53,7 @@ Wire **only** the fields the target method actually uses; leave others nil.
 
 ### 4. Create integration_test.go (if new)
 
-The shared `testutil.DBSuite` at `apps/iam-service/internal/testutil/suite.go` handles pool/tx/context lifecycle. Embed it — do not copy the lifecycle methods.
+The shared `testutil.DBSuite` at `libs/go/testutil/suite.go` handles pool/tx/context lifecycle. Embed it — do not copy the lifecycle methods.
 
 ```go
 //go:build integration
@@ -65,15 +65,16 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/testutil"
 	domain      "<module-domain-import-path>"
 	<module>repo "<module-repo-import-path>"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type <Module>Suite struct {
 	testutil.DBSuite
 	cmd *command // omit if module has no command
 	qry *query   // omit if module has no query
+	// declare fixture IDs here (populated in SetupTest)
 }
 
 func Test<Module>Suite(t *testing.T) {
@@ -83,9 +84,18 @@ func Test<Module>Suite(t *testing.T) {
 func (s *<Module>Suite) SetupTest() {
 	s.DBSuite.SetupTest() // initializes s.Tx and s.Ctx — must be first
 
-	// Wire everything with s.Pool. Writes (repo/command) and reads (query) both
-	// pick up the per-test tx from the context via getDB, so they share one
-	// rolled-back transaction — including read-after-write assertions.
+	// actor-id is set by DBSuite.SetupTest via SetAuthClaims.
+	// Insert the FK row so write paths can set created_by_id.
+	_, err := s.Tx.Exec(s.Ctx,
+		`INSERT INTO users (id, email, password, name, activated)
+		 VALUES ('actor-id', 'actor@test.internal', 'placeholder', 'Actor', true)
+		 ON CONFLICT (id) DO NOTHING`,
+	)
+	s.Require().NoError(err)
+
+	// Insert all fixtures the suite's tests share (IDs, FK rows, etc.).
+	// Every row is rolled back automatically at TearDownTest.
+
 	repo := <module>repo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo)
 	s.qry = NewQuery(s.Pool)
@@ -99,35 +109,65 @@ Rules:
 - Wire deps with `s.Pool` (command, repo, **and** query). `getDB(ctx)` picks the per-test tx up from the context on both the read and write paths, so all SQL runs inside the rolled-back transaction.
 - One suite struct per module, not per usecase.
 
-### 5. Add test methods to the suite
+### 5. Insert all test data inline — never use seed
+
+All fixtures must live inside `SetupTest` (shared across tests) or at the top of the individual test method (test-specific). **Do not reference seed row IDs, emails, or names.**
+
+```go
+// SetupTest: shared fixture
+s.orgID = "org-integ-test-1"
+_, err = s.Tx.Exec(s.Ctx,
+    `INSERT INTO organizations (id, code, name, owner_id, created_by_id)
+     VALUES ($1, 'INTEGTEST1', 'Integ Test Org', 'actor-id', 'actor-id')`,
+    s.orgID,
+)
+s.Require().NoError(err)
+
+// Individual test: test-specific fixture
+func (s *FooSuite) TestFoo_DuplicateCode() {
+    _, err := s.Tx.Exec(s.Ctx,
+        `INSERT INTO organizations (id, code, name, owner_id, created_by_id)
+         VALUES ('org-clash', 'CLASH', 'Clash Org', 'actor-id', 'actor-id')`,
+    )
+    s.Require().NoError(err)
+    // now try to create another org with code 'CLASH' and assert duplicate error
+}
+```
+
+### 6. Add test methods to the suite
 
 Append inside the same file, one method per usecase behavior:
 
 ```go
 func (s *<Module>Suite) Test<Method>_<Condition>() {
-	// arrange
+	// arrange — insert test-specific fixtures here if needed
 	in := domain.<InputType>{
-		// TODO: fill in input fields
+		// fill in input fields using fixture IDs from SetupTest
 	}
 
 	// act
 	out, err := s.cmd.<Method>(s.Ctx, in)
 
-	// assert
+	// assert — return value
 	s.NoError(err)
 	s.NotEmpty(out.ID)
+
+	// assert — DB state (mandatory for write paths)
+	var col string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT col FROM table WHERE id = $1`, out.ID,
+	).Scan(&col))
+	s.Equal("expected", col)
 }
 ```
 
 Naming: `Test<Method>_Success`, `Test<Method>_DuplicateName`, etc.
 
-Leave input values as `"TODO: ..."` when the exact value is context-dependent — the user fills them in before running.
-
-### 6. Run
+### 7. Run
 
 ```bash
 # must be running first
-just deps && just migrate iam-service && just seed iam-service
+just deps && just migrate iam-service
 
 # run the suite
 go test -tags=integration \

@@ -203,4 +203,11 @@ DELETE FROM config_keys        WHERE id LIKE 'cfg-%';
 DELETE FROM roles              WHERE id LIKE 'role-%';
 DELETE FROM user_codes;
 DELETE FROM tokens;
+DELETE FROM refresh_tokens;
+DELETE FROM audit_logs;
+DELETE FROM outbox_events;
+DELETE FROM processed_events;
+UPDATE users SET created_by_id = NULL, updated_by_id = NULL
+    WHERE created_by_id IN (SELECT id FROM users WHERE email LIKE '%@vtuan.js')
+       OR updated_by_id IN (SELECT id FROM users WHERE email LIKE '%@vtuan.js');
 DELETE FROM users              WHERE email LIKE '%@vtuan.js';

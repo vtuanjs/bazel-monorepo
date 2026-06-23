@@ -8,7 +8,6 @@ import (
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
-	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 type tokenPairResult struct {
@@ -21,7 +20,7 @@ type tokenPairResult struct {
 func (c *command) issueTokenPair(ctx context.Context, u *userdomain.User) (*tokenPairResult, error) {
 	return c.issueTokenPairFromInput(ctx, sharedjwt.AccessTokenInput{
 		UserID: u.ID,
-		Role:   val.DerefStr(u.Role, ""),
+		Role:   string(u.Role),
 	})
 }
 

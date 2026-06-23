@@ -14,7 +14,7 @@ func (q *query) ListFeatureFlags(ctx context.Context, input domain.ListFeatureFl
 	}
 	rows, err := q.q.ListFeatureFlags(ctx, q.getDB(ctx), ffdb.ListFeatureFlagsParams{
 		Limit:  limit,
-		Offset: int32(input.Skip),
+		Offset: int32(input.Offset),
 	})
 	if err != nil {
 		return nil, err

@@ -4,6 +4,7 @@ go_library(
     name = "api",
     srcs = [
         "pagination.go",
+        "proto.go",
         "response.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/api",
@@ -12,6 +13,8 @@ go_library(
         "//libs/go/errs",
         "//libs/gobuf/shared/v1:shared",
         "@com_connectrpc_connect//:connect",
+        "@org_golang_google_protobuf//types/known/timestamppb",
+        "@org_golang_google_protobuf//types/known/wrapperspb",
     ],
 )
 

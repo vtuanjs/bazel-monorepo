@@ -8,7 +8,6 @@ go_library(
     deps = [
         "//apps/iam-service/internal/modules/feature_flag/domain",
         "//libs/go/api",
-        "//libs/go/val",
         "//libs/gobuf/iam/v1:iam",
         "//libs/gobuf/iam/v1/iamv1connect",
         "@com_connectrpc_connect//:connect",

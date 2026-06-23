@@ -7,7 +7,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
@@ -32,7 +31,7 @@ func toOrgConfigMsg(c *domain.OrgConfig) *iamv1.OrgConfigMessage {
 		KeyId:     c.KeyID,
 		Value:     c.Value,
 		CreatedAt: timestamppb.New(c.CreatedAt),
-		UpdatedAt: val.TimeProto(c.UpdatedAt),
+		UpdatedAt: api.NulableTimeToProto(c.UpdatedAt),
 	}
 }
 
@@ -87,12 +86,12 @@ func (h *Handler) ListOrgConfigs(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListOrgConfigsRequest],
 ) (*connect.Response[iamv1.ListOrgConfigsResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	offset, limit, cursor := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListOrgConfigs(ctx, domain.ListOrgConfigsInput{
-		OrgID: req.Msg.OrgId,
-		KeyID: req.Msg.KeyId,
-		Skip:  skip,
-		Limit: limit,
+		OrgID:  req.Msg.OrgId,
+		KeyID:  req.Msg.KeyId,
+		Offset: offset,
+		Limit:  limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -103,7 +102,7 @@ func (h *Handler) ListOrgConfigs(
 	}
 	return api.ResOK(&iamv1.ListOrgConfigsResponse{
 		Configs:    msgs,
-		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
+		Pagination: api.PaginationResponse(result.Total, offset, limit, cursor),
 	})
 }
 
@@ -123,10 +122,10 @@ func (h *Handler) ListConfigs(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListConfigsRequest],
 ) (*connect.Response[iamv1.ListConfigsResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	offset, limit, cursor := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListConfigs(ctx, domain.ListConfigsInput{
-		Skip:  skip,
-		Limit: limit,
+		Offset: offset,
+		Limit:  limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -137,7 +136,7 @@ func (h *Handler) ListConfigs(
 	}
 	return api.ResOK(&iamv1.ListConfigsResponse{
 		Configs:    msgs,
-		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
+		Pagination: api.PaginationResponse(result.Total, offset, limit, cursor),
 	})
 }
 
@@ -156,10 +155,10 @@ func (h *Handler) ListAllOrgConfigs(
 	ctx context.Context,
 	req *connect.Request[iamv1.ListAllOrgConfigsRequest],
 ) (*connect.Response[iamv1.ListAllOrgConfigsResponse], error) {
-	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
+	offset, limit, cursor := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListAllOrgConfigs(ctx, domain.ListAllOrgConfigsInput{
-		Skip:  skip,
-		Limit: limit,
+		Offset: offset,
+		Limit:  limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -170,6 +169,6 @@ func (h *Handler) ListAllOrgConfigs(
 	}
 	return api.ResOK(&iamv1.ListAllOrgConfigsResponse{
 		Configs:    msgs,
-		Pagination: api.PaginationResponse(result.Total, skip, limit, offset),
+		Pagination: api.PaginationResponse(result.Total, offset, limit, cursor),
 	})
 }

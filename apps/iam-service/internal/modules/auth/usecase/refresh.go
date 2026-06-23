@@ -9,7 +9,6 @@ import (
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
-	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*authdomain.GenerateTokenOutput, error) {
@@ -51,7 +50,7 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 		}
 		tokenInput.OrgRoles = roleNames
 	} else {
-		tokenInput.Role = val.DerefStr(u.Role, "")
+		tokenInput.Role = string(u.Role)
 	}
 
 	access, err := sharedjwt.GenerateAccessToken(c.jwt, tokenInput)

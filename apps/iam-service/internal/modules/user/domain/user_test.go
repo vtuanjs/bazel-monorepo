@@ -50,15 +50,15 @@ func TestToOutput(t *testing.T) {
 	t.Parallel()
 
 	t.Run("map all user fields to output", func(t *testing.T) {
-		role := "ADMIN"
+		role := RoleInternalAdmin
 		u := &User{
-			ID: "u1", Email: "bob@example.com", Role: &role,
+			ID: "u1", Email: "bob@example.com", Role: role,
 			Name: "Bob", Activated: true, Locked: false,
 		}
 		out := ToOutput(u)
 		assert.Equal(t, "u1", out.ID)
 		assert.Equal(t, "bob@example.com", out.Email)
-		assert.Equal(t, &role, out.Role)
+		assert.Equal(t, role, out.Role)
 		assert.Equal(t, "Bob", out.Name)
 		assert.True(t, out.Activated)
 		assert.False(t, out.Locked)

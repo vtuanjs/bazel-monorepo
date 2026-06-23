@@ -4,17 +4,17 @@ import (
 	shared "github.com/vtuanjsorg/monorepo/libs/gobuf/shared/v1"
 )
 
-// PaginateRequest extracts skip, limit, and offset from a PaginationRequest.
+// PaginateRequest extracts skip, limit, and cursor from a PaginationRequest.
 // Skip can be set directly or derived from page number.
 // Limit defaults to 50 when not set or ≤ 0.
-func PaginateRequest(p *shared.PaginationRequest) (skip, limit int, offset string) {
+func PaginateRequest(p *shared.PaginationRequest) (offset, limit int, cursor string) {
 	if p != nil {
 		limit = int(p.Limit)
-		offset = p.Offset
+		cursor = p.Cursor
 		if p.Skip > 0 {
-			skip = int(p.Skip)
+			offset = int(p.Skip)
 		} else if p.Page > 1 {
-			skip = int(p.Page-1) * limit
+			offset = int(p.Page-1) * limit
 		}
 	}
 	if limit <= 0 {
@@ -24,11 +24,11 @@ func PaginateRequest(p *shared.PaginationRequest) (skip, limit int, offset strin
 }
 
 // PaginationResponse builds a PaginationResponse proto message.
-func PaginationResponse(total, skip, limit int, offset string) *shared.PaginationResponse {
+func PaginationResponse(total, skip, limit int, cursor string) *shared.PaginationResponse {
 	return &shared.PaginationResponse{
 		Total:  int32(total),
 		Skip:   int32(skip),
 		Limit:  int32(limit),
-		Offset: offset,
+		Cursor: cursor,
 	}
 }
