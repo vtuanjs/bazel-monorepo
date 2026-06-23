@@ -11,7 +11,7 @@ import (
 )
 
 func (c *command) DeleteOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
-	cfg, err := c.repo.GetOrgConfigByKeyName(ctx, orgID, key)
+	cfg, err := c.repo.GetOrgConfigByKeyID(ctx, orgID, key)
 	if err != nil {
 		return nil, err
 	}
@@ -19,7 +19,6 @@ func (c *command) DeleteOrgConfig(ctx context.Context, orgID, key string) (*doma
 		now := time.Now().UTC()
 		c.DeletedAt = &now
 		c.UpdatedByID = val.PtrStr(cserver.UserIDFromCtx(ctx))
-		c.KeyName = key
 		return nil
 	})
 }

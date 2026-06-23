@@ -9,11 +9,7 @@ import (
 )
 
 func (c *command) SetOrgConfig(ctx context.Context, input domain.SetOrgConfigInput) (*domain.OrgConfig, error) {
-	key, err := c.repo.GetConfigKeyByName(ctx, input.Key)
-	if err != nil {
-		return nil, err
-	}
-	cfg := domain.NewOrgConfig(input, key.ID)
+	cfg := domain.NewOrgConfig(input)
 	actorID := cserver.UserIDFromCtx(ctx)
 	cfg.CreatedByID = val.PtrStr(actorID)
 	cfg.UpdatedByID = val.PtrStr(actorID)

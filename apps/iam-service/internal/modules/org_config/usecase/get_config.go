@@ -9,13 +9,13 @@ import (
 )
 
 func (q *query) GetConfig(ctx context.Context, key string) (*domain.ConfigKeySummary, error) {
-	row, err := q.q.GetConfigKeyByNameWithCount(ctx, q.getDB(ctx), ocdb.GetConfigKeyByNameWithCountParams{Name: key})
+	row, err := q.q.GetConfigKeyByIDWithCount(ctx, q.getDB(ctx), ocdb.GetConfigKeyByIDWithCountParams{ID: key})
 	if err != nil {
 		return nil, err
 	}
 	if row == nil {
 		return nil, errs.NewNotFoundError("CONFIG_KEY_NOT_FOUND", "config key not found", nil)
 	}
-	result := configKeySummaryFromGetRow(*row)
+	result := configKeySummaryFromGetByIDRow(*row)
 	return &result, nil
 }
