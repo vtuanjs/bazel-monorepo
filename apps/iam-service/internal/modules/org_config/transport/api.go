@@ -29,7 +29,7 @@ func toOrgConfigMsg(c *domain.OrgConfig) *iamv1.OrgConfigMessage {
 	return &iamv1.OrgConfigMessage{
 		Id:        c.ID,
 		OrgId:     c.OrgID,
-		KeyId:     c.KeyName,
+		KeyId:     c.KeyID,
 		Value:     c.Value,
 		CreatedAt: timestamppb.New(c.CreatedAt),
 		UpdatedAt: val.TimeProto(c.UpdatedAt),
@@ -52,7 +52,7 @@ func (h *Handler) SetOrgConfig(
 ) (*connect.Response[iamv1.SetOrgConfigResponse], error) {
 	cfg, err := h.cmd.SetOrgConfig(ctx, domain.SetOrgConfigInput{
 		OrgID: req.Msg.OrgId,
-		Key:   req.Msg.KeyId,
+		KeyID: req.Msg.KeyId,
 		Value: req.Msg.Value,
 	})
 	if err != nil {
@@ -90,7 +90,7 @@ func (h *Handler) ListOrgConfigs(
 	skip, limit, offset := api.PaginateRequest(req.Msg.Pagination)
 	result, err := h.qry.ListOrgConfigs(ctx, domain.ListOrgConfigsInput{
 		OrgID: req.Msg.OrgId,
-		Key:   req.Msg.KeyId,
+		KeyID: req.Msg.KeyId,
 		Skip:  skip,
 		Limit: limit,
 	})
