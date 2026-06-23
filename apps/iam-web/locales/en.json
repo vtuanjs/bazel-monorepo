@@ -43,7 +43,8 @@
     "Inactive": "Inactive",
     "Success": "Success",
     "Error": "An error has occurred",
-    "Id": "ID"
+    "Id": "ID",
+    "Key": "Key"
   },
   "Auth": {
     "WelcomeBack": "Welcome back",

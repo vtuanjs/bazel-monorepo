@@ -43,7 +43,8 @@
     "Inactive": "Ngưng hoạt động",
     "Success": "Thành công",
     "Error": "Đã có lỗi xảy ra",
-    "Id": "ID"
+    "Id": "ID",
+    "Key": "Khóa"
   },
   "Auth": {
     "WelcomeBack": "Chào mừng trở lại",
