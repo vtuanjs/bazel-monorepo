@@ -204,3 +204,9 @@ Styling rules:
 - Apps never import other apps — cross-app calls go through proto-defined Connect-RPC.
 - TS ↔ Go cross-language imports forbidden; contracts live in `proto/`.
 - Never read or edit `BUILD.bazel` by hand — Gazelle-managed. After Go import changes elsewhere, run `bazel run //:gazelle`.
+
+## Known issues
+
+Non-obvious traps and their fixes live in [`KNOWING_ISSUE.md`](./KNOWING_ISSUE.md). Read it before debugging weird AntD/form behaviour. Currently documented:
+
+- **AntD `Form.List` comes up empty on edit when conditionally mounted** — `setFieldsValue`/`initialValues` lose a race against a state-gated `{cond && <Form.List/>}`. Fix: manage the array in `useState`, or mount the list unconditionally and hide it with CSS. (See `_ui/FieldFormModal.tsx`.)
