@@ -16,8 +16,8 @@ type Querier interface {
 	ListRuleLabelFields(ctx context.Context, db DBTX, arg ListRuleLabelFieldsParams) ([]ListRuleLabelFieldsRow, error)
 	ListRuleLabels(ctx context.Context, db DBTX) ([]ListRuleLabelsRow, error)
 	ListRulesByLabel(ctx context.Context, db DBTX, arg ListRulesByLabelParams) ([]ListRulesByLabelRow, error)
-	// Loads enabled rules for a label key applicable to the calling tenant: global
-	// rules (tenant_id IS NULL) plus rules owned by @tenant_id, in priority order.
+	// Loads enabled rules for a label key applicable to the calling org: global
+	// rules (org_id IS NULL) plus rules owned by @org_id, in priority order.
 	ListRulesForEval(ctx context.Context, db DBTX, arg ListRulesForEvalParams) ([]ListRulesForEvalRow, error)
 	SaveRule(ctx context.Context, db DBTX, arg SaveRuleParams) (*SaveRuleRow, error)
 	SaveRuleLabel(ctx context.Context, db DBTX, arg SaveRuleLabelParams) (*SaveRuleLabelRow, error)
