@@ -36,10 +36,10 @@ func TestOrgConfigHandler_SetOrgConfig(t *testing.T) {
 	t.Run("return error when command fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().SetOrgConfig(ctx, domain.SetOrgConfigInput{OrgID: "org-1", Key: "THEME", Value: "dark"}).
+		s.mockCmd.EXPECT().SetOrgConfig(ctx, domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "key-1", Value: "dark"}).
 			Return(nil, errors.New("db error"))
 		// act
-		resp, err := s.sut.SetOrgConfig(ctx, connect.NewRequest(&iamv1.SetOrgConfigRequest{OrgId: "org-1", KeyId: "THEME", Value: "dark"}))
+		resp, err := s.sut.SetOrgConfig(ctx, connect.NewRequest(&iamv1.SetOrgConfigRequest{OrgId: "org-1", KeyId: "key-1", Value: "dark"}))
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -49,15 +49,15 @@ func TestOrgConfigHandler_SetOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		out := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "THEME", Value: "dark", CreatedAt: now}
-		s.mockCmd.EXPECT().SetOrgConfig(ctx, domain.SetOrgConfigInput{OrgID: "org-1", Key: "THEME", Value: "dark"}).
+		out := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", Value: "dark", CreatedAt: now}
+		s.mockCmd.EXPECT().SetOrgConfig(ctx, domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "key-1", Value: "dark"}).
 			Return(out, nil)
 		// act
-		resp, err := s.sut.SetOrgConfig(ctx, connect.NewRequest(&iamv1.SetOrgConfigRequest{OrgId: "org-1", KeyId: "THEME", Value: "dark"}))
+		resp, err := s.sut.SetOrgConfig(ctx, connect.NewRequest(&iamv1.SetOrgConfigRequest{OrgId: "org-1", KeyId: "key-1", Value: "dark"}))
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "cfg-1", resp.Msg.Config.Id)
-		assert.Equal(t, "THEME", resp.Msg.Config.KeyId)
+		assert.Equal(t, "key-1", resp.Msg.Config.KeyId)
 		assert.Equal(t, "dark", resp.Msg.Config.Value)
 	})
 }
@@ -93,7 +93,7 @@ func TestOrgConfigHandler_DeleteOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		out := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "THEME", Value: "dark", CreatedAt: now}
+		out := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", Value: "dark", CreatedAt: now}
 		s.mockCmd.EXPECT().DeleteOrgConfig(ctx, "org-1", "THEME").Return(out, nil)
 		// act
 		resp, err := s.sut.DeleteOrgConfig(ctx, connect.NewRequest(&iamv1.DeleteOrgConfigRequest{OrgId: "org-1", KeyId: "THEME"}))
@@ -134,13 +134,14 @@ func TestOrgConfigHandler_GetOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		out := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "THEME", Value: "dark", CreatedAt: now}
-		s.mockQry.EXPECT().GetOrgConfig(ctx, "org-1", "THEME").Return(out, nil)
+		out := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", Value: "dark", CreatedAt: now}
+		s.mockQry.EXPECT().GetOrgConfig(ctx, "org-1", "key-1").Return(out, nil)
 		// act
-		resp, err := s.sut.GetOrgConfig(ctx, connect.NewRequest(&iamv1.GetOrgConfigRequest{OrgId: "org-1", KeyId: "THEME"}))
+		resp, err := s.sut.GetOrgConfig(ctx, connect.NewRequest(&iamv1.GetOrgConfigRequest{OrgId: "org-1", KeyId: "key-1"}))
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "cfg-1", resp.Msg.Config.Id)
+		assert.Equal(t, "key-1", resp.Msg.Config.KeyId)
 		assert.Equal(t, "dark", resp.Msg.Config.Value)
 	})
 }
@@ -178,8 +179,8 @@ func TestOrgConfigHandler_ListOrgConfigs(t *testing.T) {
 		now := time.Now()
 		result := &domain.ListOrgConfigsResult{
 			Items: []domain.OrgConfig{
-				{ID: "cfg-1", OrgID: "org-1", KeyName: "THEME", Value: "dark", CreatedAt: now},
-				{ID: "cfg-2", OrgID: "org-1", KeyName: "LANG", Value: "en", CreatedAt: now},
+				{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", Value: "dark", CreatedAt: now},
+				{ID: "cfg-2", OrgID: "org-1", KeyID: "key-2", Value: "en", CreatedAt: now},
 			},
 			Total: 2,
 		}
