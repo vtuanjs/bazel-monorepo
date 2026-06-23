@@ -10,7 +10,7 @@ import (
 	"github.com/google/cel-go/cel"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain"
 )
 
 // ruleEngine compiles and evaluates CEL condition/output expressions. Facts are
@@ -18,36 +18,19 @@ import (
 // CEL variable, so expressions reference facts directly (e.g. `tenant in ['A']`,
 // `price > total * 0.10`). Compiled environments and programs are cached.
 type ruleEngine struct {
-	baseEnv  *cel.Env // no declared vars; used for write-time syntax validation
 	envCache sync.Map // factsSignature -> *cel.Env
 	prgCache sync.Map // factsSignature + "|" + expr -> cel.Program
 }
 
 func newRuleEngine() *ruleEngine {
-	base, err := cel.NewEnv()
-	if err != nil {
-		// cel.NewEnv with no options does not fail in practice.
-		panic(fmt.Sprintf("rule engine: base env: %v", err))
-	}
-	return &ruleEngine{baseEnv: base}
+	return &ruleEngine{}
 }
 
-// validate checks that condition and output parse as CEL. Full type-checking
-// happens at evaluation time, once the fact variables are known.
+// validate checks that condition and output parse as CEL. It delegates to
+// domain.ValidateExpressions so the write path and the refdata seeder share a
+// single validation implementation.
 func (e *ruleEngine) validate(condition, output string) error {
-	if strings.TrimSpace(condition) == "" {
-		return errs.NewValidationError("RULE_CONDITION_REQUIRED", "rule condition is required", nil)
-	}
-	if strings.TrimSpace(output) == "" {
-		return errs.NewValidationError("RULE_OUTPUT_REQUIRED", "rule output is required", nil)
-	}
-	if _, iss := e.baseEnv.Parse(condition); iss != nil && iss.Err() != nil {
-		return errs.NewValidationError("RULE_CONDITION_INVALID", fmt.Sprintf("invalid condition expression: %v", iss.Err()), nil)
-	}
-	if _, iss := e.baseEnv.Parse(output); iss != nil && iss.Err() != nil {
-		return errs.NewValidationError("RULE_OUTPUT_INVALID", fmt.Sprintf("invalid output expression: %v", iss.Err()), nil)
-	}
-	return nil
+	return domain.ValidateExpressions(condition, output)
 }
 
 func factsSignature(facts map[string]any) string {
