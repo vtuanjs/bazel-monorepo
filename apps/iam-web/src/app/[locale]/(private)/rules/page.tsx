@@ -6,7 +6,7 @@ import { Button, Typography } from "antd";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { PageCard, TableWithError } from "@/components/common";
+import { PageCard, BaseTable } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
 
 import {
@@ -84,7 +84,7 @@ export default function RulesPage() {
         {tRules("Subtitle")}
       </Typography.Paragraph>
 
-      <TableWithError<RuleLabelMessage>
+      <BaseTable<RuleLabelMessage>
         rowKey="id"
         error={error}
         loading={isLoading}

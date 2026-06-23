@@ -19,7 +19,7 @@ import { ErrorResult } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
 import { use, useState } from "react";
 
-import { TableWithError } from "@/components/common";
+import { BaseTable } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
 import { formatTimestamp } from "@/utils/format";
@@ -219,7 +219,7 @@ export default function RuleLabelDetailPage({
           </Button>
         }
       >
-        <TableWithError<RuleLabelFieldMessage>
+        <BaseTable<RuleLabelFieldMessage>
           rowKey="id"
           loading={isFieldsLoading}
           columns={fieldColumns}
@@ -243,7 +243,7 @@ export default function RuleLabelDetailPage({
           </Button>
         }
       >
-        <TableWithError<RuleMessage>
+        <BaseTable<RuleMessage>
           rowKey="id"
           loading={isRulesLoading}
           columns={columns}
