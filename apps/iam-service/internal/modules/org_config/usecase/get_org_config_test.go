@@ -34,10 +34,10 @@ func TestQuery_GetOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockDB.EXPECT().GetOrgConfigByKeyName(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyNameParams{OrgID: "org-1", Name: "feature-x"}).
+		s.mockDB.EXPECT().GetOrgConfigByKeyID(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyIDParams{OrgID: "org-1", KeyID: "key-1"}).
 			Return(nil, errors.New("db error"))
 		// act
-		out, err := s.sut.GetOrgConfig(ctx, "org-1", "feature-x")
+		out, err := s.sut.GetOrgConfig(ctx, "org-1", "key-1")
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -47,10 +47,10 @@ func TestQuery_GetOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockDB.EXPECT().GetOrgConfigByKeyName(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyNameParams{OrgID: "org-1", Name: "missing-key"}).
+		s.mockDB.EXPECT().GetOrgConfigByKeyID(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyIDParams{OrgID: "org-1", KeyID: "key-missing"}).
 			Return(nil, nil)
 		// act
-		out, err := s.sut.GetOrgConfig(ctx, "org-1", "missing-key")
+		out, err := s.sut.GetOrgConfig(ctx, "org-1", "key-missing")
 		// assert
 		assert.Nil(t, out)
 		assert.True(t, errs.IsNotFoundError(err))
@@ -60,20 +60,21 @@ func TestQuery_GetOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		row := &ocdb.GetOrgConfigByKeyNameRow{
+		row := &ocdb.GetOrgConfigByKeyIDRow{
 			ID:      "cfg-1",
 			OrgID:   "org-1",
 			KeyID:   "key-1",
 			KeyName: "feature-x",
 			Value:   "true",
 		}
-		s.mockDB.EXPECT().GetOrgConfigByKeyName(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyNameParams{OrgID: "org-1", Name: "feature-x"}).
+		s.mockDB.EXPECT().GetOrgConfigByKeyID(ctx, gomock.Any(), ocdb.GetOrgConfigByKeyIDParams{OrgID: "org-1", KeyID: "key-1"}).
 			Return(row, nil)
 		// act
-		out, err := s.sut.GetOrgConfig(ctx, "org-1", "feature-x")
+		out, err := s.sut.GetOrgConfig(ctx, "org-1", "key-1")
 		// assert
 		assert.Nil(t, err)
 		assert.Equal(t, "cfg-1", out.ID)
+		assert.Equal(t, "key-1", out.KeyID)
 		assert.Equal(t, "feature-x", out.KeyName)
 		assert.Equal(t, "true", out.Value)
 	})

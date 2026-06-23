@@ -31,26 +31,11 @@ func TestCommand_SetOrgConfig(t *testing.T) {
 		}
 	}
 
-	t.Run("return error when config key not found", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		// arrange
-		s := newSuite(ctrl)
-		in := domain.SetOrgConfigInput{OrgID: "org-1", Key: "unknown-key", Value: "val"}
-		s.mockRepo.EXPECT().GetConfigKeyByName(ctx, "unknown-key").Return(nil, errors.New("not found"))
-		// act
-		out, err := s.sut.SetOrgConfig(ctx, in)
-		// assert
-		assert.Nil(t, out)
-		assert.Error(t, err)
-	})
-
 	t.Run("return error when save fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.SetOrgConfigInput{OrgID: "org-1", Key: "feature-x", Value: "true"}
-		key := &domain.ConfigKey{ID: "key-1", Name: "feature-x"}
-		s.mockRepo.EXPECT().GetConfigKeyByName(ctx, "feature-x").Return(key, nil)
+		in := domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "key-1", Value: "true"}
 		s.mockRepo.EXPECT().SaveOrgConfig(ctx, gomock.Any()).Return(nil, errors.New("db error"))
 		// act
 		out, err := s.sut.SetOrgConfig(ctx, in)
@@ -63,15 +48,12 @@ func TestCommand_SetOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.SetOrgConfigInput{OrgID: "org-1", Key: "feature-x", Value: "true"}
-		key := &domain.ConfigKey{ID: "key-1", Name: "feature-x"}
-		saved := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", KeyName: "feature-x", Value: "true"}
-		s.mockRepo.EXPECT().GetConfigKeyByName(ctx, "feature-x").Return(key, nil)
+		in := domain.SetOrgConfigInput{OrgID: "org-1", KeyID: "key-1", Value: "true"}
+		saved := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1", Value: "true"}
 		s.mockRepo.EXPECT().SaveOrgConfig(ctx, gomock.Any()).
 			Do(func(_ context.Context, cfg domain.OrgConfig) {
 				assert.Equal(t, "org-1", cfg.OrgID)
 				assert.Equal(t, "key-1", cfg.KeyID)
-				assert.Equal(t, "feature-x", cfg.KeyName)
 				assert.Equal(t, "true", cfg.Value)
 				assert.Equal(t, "actor-1", *cfg.CreatedByID)
 				assert.Equal(t, "actor-1", *cfg.UpdatedByID)

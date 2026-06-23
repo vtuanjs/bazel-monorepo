@@ -35,9 +35,9 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockRepo.EXPECT().GetOrgConfigByKeyName(ctx, "org-1", "missing-key").Return(nil, errors.New("not found"))
+		s.mockRepo.EXPECT().GetOrgConfigByKeyID(ctx, "org-1", "key-missing").Return(nil, errors.New("not found"))
 		// act
-		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "missing-key")
+		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "key-missing")
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -47,11 +47,11 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		existing := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "feature-x"}
-		s.mockRepo.EXPECT().GetOrgConfigByKeyName(ctx, "org-1", "feature-x").Return(existing, nil)
+		existing := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1"}
+		s.mockRepo.EXPECT().GetOrgConfigByKeyID(ctx, "org-1", "key-1").Return(existing, nil)
 		s.mockRepo.EXPECT().RetryUpdateOrgConfig(ctx, "cfg-1", gomock.Any()).Return(nil, errors.New("db error"))
 		// act
-		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "feature-x")
+		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "key-1")
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -61,20 +61,19 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		existing := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "feature-x"}
-		s.mockRepo.EXPECT().GetOrgConfigByKeyName(ctx, "org-1", "feature-x").Return(existing, nil)
+		existing := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1"}
+		s.mockRepo.EXPECT().GetOrgConfigByKeyID(ctx, "org-1", "key-1").Return(existing, nil)
 		s.mockRepo.EXPECT().RetryUpdateOrgConfig(ctx, "cfg-1", gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, mutateFn func(*domain.OrgConfig) error) (*domain.OrgConfig, error) {
-				cfg := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyName: "feature-x"}
+				cfg := &domain.OrgConfig{ID: "cfg-1", OrgID: "org-1", KeyID: "key-1"}
 				err := mutateFn(cfg)
 				assert.NoError(t, err)
 				assert.NotNil(t, cfg.DeletedAt)
 				assert.Equal(t, "actor-1", *cfg.UpdatedByID)
-				assert.Equal(t, "feature-x", cfg.KeyName)
 				return cfg, nil
 			})
 		// act
-		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "feature-x")
+		out, err := s.sut.DeleteOrgConfig(ctx, "org-1", "key-1")
 		// assert
 		assert.Nil(t, err)
 		assert.Equal(t, "cfg-1", out.ID)
