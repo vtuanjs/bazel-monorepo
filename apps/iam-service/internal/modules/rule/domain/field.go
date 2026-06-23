@@ -62,7 +62,7 @@ func operatorAllowed(t FieldType, op Operator) bool {
 // SelectOption is one allowed choice for a SELECT field, stored in Options.
 type SelectOption struct {
 	Value string `json:"value"`
-	Label string `json:"label"`
+	Name  string `json:"name"`
 }
 
 // RuleLabelField is one typed fact a label exposes to its rule builder.
