@@ -101,6 +101,21 @@ func (mr *MockQuerierMockRecorder) GetConfigKeyByID(ctx, arg1, arg any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigKeyByID", reflect.TypeOf((*MockQuerier)(nil).GetConfigKeyByID), ctx, arg1, arg)
 }
 
+// GetConfigKeyByIDWithCount mocks base method.
+func (m *MockQuerier) GetConfigKeyByIDWithCount(ctx context.Context, arg1 db.DBTX, arg db.GetConfigKeyByIDWithCountParams) (*db.GetConfigKeyByIDWithCountRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetConfigKeyByIDWithCount", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.GetConfigKeyByIDWithCountRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetConfigKeyByIDWithCount indicates an expected call of GetConfigKeyByIDWithCount.
+func (mr *MockQuerierMockRecorder) GetConfigKeyByIDWithCount(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigKeyByIDWithCount", reflect.TypeOf((*MockQuerier)(nil).GetConfigKeyByIDWithCount), ctx, arg1, arg)
+}
+
 // GetConfigKeyByName mocks base method.
 func (m *MockQuerier) GetConfigKeyByName(ctx context.Context, arg1 db.DBTX, arg db.GetConfigKeyByNameParams) (*db.GetConfigKeyByNameRow, error) {
 	m.ctrl.T.Helper()
