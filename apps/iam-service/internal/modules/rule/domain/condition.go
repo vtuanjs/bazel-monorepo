@@ -138,7 +138,7 @@ func scalarLiteral(field RuleLabelField, value any, idx int) (string, error) {
 			return "", clauseValueErr(idx, field, "a boolean")
 		}
 		return strconv.FormatBool(b), nil
-	case FieldTypeString, FieldTypeOrg:
+	case FieldTypeString:
 		s, ok := value.(string)
 		if !ok {
 			return "", clauseValueErr(idx, field, "a string")
