@@ -33,11 +33,17 @@ export const authInterceptor: Interceptor = (next) => async (req) => {
       // refreshAccessToken returns null only on a genuine auth rejection (dead
       // session → log out). A transient failure rethrows: surface it without
       // destroying the session so the next attempt can recover.
-      const refreshed = await refreshAccessToken();
-      if (!refreshed) {
+      try {
+        const refreshed = await refreshAccessToken();
+        if (!refreshed) {
+          forceLogout();
+          throw new ConnectError("session expired", Code.Unauthenticated);
+        }
+      } catch (err) {
         forceLogout();
-        throw new ConnectError("session expired", Code.Unauthenticated);
+        throw new ConnectError("general auth failure", Code.Unauthenticated, {}, [], err);
       }
+      
     }
     const token = getToken();
     if (token) {
