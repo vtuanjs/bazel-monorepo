@@ -44,6 +44,8 @@ Quick reference:
 
 **[observable/README.md](observable/README.md)** — local observability stack: metrics (Prometheus), traces (Jaeger), logs (Loki + Alloy), unified in Grafana
 
+**[glossary/iam.md](glossary/iam.md)** — IAM domain vocabulary: identity, auth & tokens, organizations, feature flags, org configs, and the rules engine
+
 ---
 
 ## SDKs
