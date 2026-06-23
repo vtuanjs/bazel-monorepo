@@ -139,16 +139,11 @@ export function RuleFormModal({
           <InputNumber min={0} style={{ width: "100%" }} />
         </Form.Item>
 
-        <Form.Item name="mode" hidden>
-          <Input />
-        </Form.Item>
         <Form.Item label={tRules("ConditionExpr")} extra={tRules("BuilderHint")}>
           <Segmented
             value={mode}
             onChange={(v) => {
-              const m = v as "builder" | "advanced";
-              setMode(m);
-              form.setFieldValue("mode", m);
+              setMode(v as "builder" | "advanced");
             }}
             options={[
               { label: tRules("Builder"), value: "builder" },
