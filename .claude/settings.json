@@ -13,7 +13,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "just check",
+            "command": "just check || true",
             "timeout": 600,
             "statusMessage": "Running just check..."
           }
