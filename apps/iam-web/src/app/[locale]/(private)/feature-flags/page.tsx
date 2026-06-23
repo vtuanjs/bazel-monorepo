@@ -1,11 +1,9 @@
 "use client";
 
 import type { FeatureFlagMessage } from "@vtuanjsorg/api-client";
-import { Table } from "antd";
-import { ErrorResult } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
 
-import { PageCard } from "@/components/common";
+import { BaseTable, PageCard } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
 
 import { useFeatureFlags } from "./_logic/useFeatureFlags";
@@ -32,10 +30,6 @@ export default function FeatureFlagsPage() {
 
   usePageMeta("feature-flags", [{ title: t("Nav.FeatureFlags") }]);
 
-  if (error) {
-    return <ErrorResult error={error} title={t("Common.Error")} />;
-  }
-
   const columns = buildFeatureFlagColumns({
     t,
     onEdit: openEdit,
@@ -43,8 +37,9 @@ export default function FeatureFlagsPage() {
 
   return (
     <PageCard title={t("Nav.FeatureFlags")} data-testid="feature-flags-page">
-      <Table<FeatureFlagMessage>
+      <BaseTable<FeatureFlagMessage>
         rowKey="id"
+        error={error}
         loading={isLoading}
         columns={columns}
         dataSource={featureFlags}
