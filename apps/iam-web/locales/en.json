@@ -282,7 +282,6 @@
     "FieldKeyRequired": "Key is required.",
     "FieldType": "Type",
     "FieldTypeRequired": "Type is required.",
-    "FieldRequired": "Required",
     "FieldSortOrder": "Order",
     "FieldOptions": "Options",
     "FieldOptionsHint": "Allowed choices for a SELECT field.",

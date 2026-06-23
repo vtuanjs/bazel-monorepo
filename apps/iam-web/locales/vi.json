@@ -282,7 +282,6 @@
     "FieldKeyRequired": "Khóa là bắt buộc.",
     "FieldType": "Kiểu",
     "FieldTypeRequired": "Kiểu là bắt buộc.",
-    "FieldRequired": "Bắt buộc",
     "FieldSortOrder": "Thứ tự",
     "FieldOptions": "Lựa chọn",
     "FieldOptionsHint": "Các giá trị cho phép của trường SELECT.",
