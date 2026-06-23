@@ -141,7 +141,7 @@ FROM org_configs oc
 JOIN config_keys ck ON ck.id = oc.key_id
 WHERE 1 = 1
   AND oc.org_id = @org_id -- :if @org_id
-  AND ck.name = @key_name -- :if @key_name
+  AND oc.key_id = @key_id -- :if @key_id
   AND oc.deleted_at IS NULL
 ORDER BY oc.created_at DESC
 LIMIT @lmt OFFSET @off;
@@ -152,7 +152,7 @@ FROM org_configs oc
 JOIN config_keys ck ON ck.id = oc.key_id
 WHERE 1 = 1
   AND oc.org_id = @org_id -- :if @org_id
-  AND ck.name = @key_name -- :if @key_name
+  AND oc.key_id = @key_id -- :if @key_id
   AND oc.deleted_at IS NULL;
 
 -- name: ListAllOrgConfigs :many
@@ -198,6 +198,19 @@ SELECT
 FROM config_keys ck
 LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL
 WHERE ck.name = $1
+  AND ck.deleted_at IS NULL
+GROUP BY ck.id
+LIMIT 1;
+
+-- name: GetConfigKeyByIDWithCount :one
+SELECT
+    ck.id,
+    ck.name,
+    ck.description,
+    COUNT(oc.id)::int AS total_org_configs
+FROM config_keys ck
+LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL
+WHERE ck.id = $1
   AND ck.deleted_at IS NULL
 GROUP BY ck.id
 LIMIT 1;
