@@ -54,21 +54,21 @@ FROM org_configs oc
 JOIN config_keys ck ON ck.id = oc.key_id
 WHERE 1 = 1
   AND oc.org_id = $1 -- :if $1
-  AND ck.name = $2 -- :if $2
+  AND oc.key_id = $2 -- :if $2
   AND oc.deleted_at IS NULL
 `
 
 var _countOrgConfigsDynQ = dynCompile(countOrgConfigs)
 
 type CountOrgConfigsParams struct {
-	OrgID   *string
-	KeyName *string
+	OrgID *string
+	KeyID *string
 }
 
 func (q *Queries) CountOrgConfigs(ctx context.Context, db DBTX, arg CountOrgConfigsParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.CountOrgConfigs")
 	defer span.End()
-	dynQuery, dynArgs := _countOrgConfigsDynQ.Build([]any{arg.OrgID, arg.KeyName})
+	dynQuery, dynArgs := _countOrgConfigsDynQ.Build([]any{arg.OrgID, arg.KeyID})
 	row := db.QueryRow(ctx, dynQuery, dynArgs...)
 	var count int64
 	err := row.Scan(&count)
@@ -105,6 +105,48 @@ func (q *Queries) GetConfigKeyByID(ctx context.Context, db DBTX, arg GetConfigKe
 	row := db.QueryRow(ctx, getConfigKeyByID, arg.ID)
 	var i GetConfigKeyByIDRow
 	err := row.Scan(&i.ID, &i.Name, &i.Description)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
+const getConfigKeyByIDWithCount = `-- name: GetConfigKeyByIDWithCount :one
+SELECT
+    ck.id,
+    ck.name,
+    ck.description,
+    COUNT(oc.id)::int AS total_org_configs
+FROM config_keys ck
+LEFT JOIN org_configs oc ON oc.key_id = ck.id AND oc.deleted_at IS NULL
+WHERE ck.id = $1
+  AND ck.deleted_at IS NULL
+GROUP BY ck.id
+LIMIT 1
+`
+
+type GetConfigKeyByIDWithCountParams struct {
+	ID string
+}
+
+type GetConfigKeyByIDWithCountRow struct {
+	ID              string
+	Name            string
+	Description     *string
+	TotalOrgConfigs int32
+}
+
+func (q *Queries) GetConfigKeyByIDWithCount(ctx context.Context, db DBTX, arg GetConfigKeyByIDWithCountParams) (*GetConfigKeyByIDWithCountRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.GetConfigKeyByIDWithCount")
+	defer span.End()
+	row := db.QueryRow(ctx, getConfigKeyByIDWithCount, arg.ID)
+	var i GetConfigKeyByIDWithCountRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.TotalOrgConfigs,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -477,7 +519,7 @@ FROM org_configs oc
 JOIN config_keys ck ON ck.id = oc.key_id
 WHERE 1 = 1
   AND oc.org_id = $1 -- :if $1
-  AND ck.name = $2 -- :if $2
+  AND oc.key_id = $2 -- :if $2
   AND oc.deleted_at IS NULL
 ORDER BY oc.created_at DESC
 LIMIT $4 OFFSET $3
@@ -486,10 +528,10 @@ LIMIT $4 OFFSET $3
 var _listOrgConfigsDynQ = dynCompile(listOrgConfigs)
 
 type ListOrgConfigsParams struct {
-	OrgID   *string
-	KeyName *string
-	Off     int32
-	Lmt     int32
+	OrgID *string
+	KeyID *string
+	Off   int32
+	Lmt   int32
 }
 
 type ListOrgConfigsRow struct {
@@ -509,7 +551,7 @@ type ListOrgConfigsRow struct {
 func (q *Queries) ListOrgConfigs(ctx context.Context, db DBTX, arg ListOrgConfigsParams) ([]ListOrgConfigsRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "OrgConfigQuerier.ListOrgConfigs")
 	defer span.End()
-	dynQuery, dynArgs := _listOrgConfigsDynQ.Build([]any{arg.OrgID, arg.KeyName, arg.Off, arg.Lmt})
+	dynQuery, dynArgs := _listOrgConfigsDynQ.Build([]any{arg.OrgID, arg.KeyID, arg.Off, arg.Lmt})
 	rows, err := db.Query(ctx, dynQuery, dynArgs...)
 	if err != nil {
 		return nil, err

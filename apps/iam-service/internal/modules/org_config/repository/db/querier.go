@@ -13,6 +13,7 @@ type Querier interface {
 	CountConfigKeys(ctx context.Context, db DBTX) (int64, error)
 	CountOrgConfigs(ctx context.Context, db DBTX, arg CountOrgConfigsParams) (int64, error)
 	GetConfigKeyByID(ctx context.Context, db DBTX, arg GetConfigKeyByIDParams) (*GetConfigKeyByIDRow, error)
+	GetConfigKeyByIDWithCount(ctx context.Context, db DBTX, arg GetConfigKeyByIDWithCountParams) (*GetConfigKeyByIDWithCountRow, error)
 	GetConfigKeyByName(ctx context.Context, db DBTX, arg GetConfigKeyByNameParams) (*GetConfigKeyByNameRow, error)
 	GetConfigKeyByNameWithCount(ctx context.Context, db DBTX, arg GetConfigKeyByNameWithCountParams) (*GetConfigKeyByNameWithCountRow, error)
 	// Base-table read by PK (no JOIN, so KeyName is not selected). Reused as the
