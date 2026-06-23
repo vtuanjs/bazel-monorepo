@@ -17,7 +17,7 @@ func (c *command) UpdateRule(ctx context.Context, in domain.UpdateRuleInput) (*d
 		if err := c.engine.validate(expr, in.OutputExpr); err != nil {
 			return err
 		}
-		r.TenantID = in.TenantID
+		r.OrgID = in.OrgID
 		r.Priority = in.Priority
 		r.ConditionExpr = expr
 		r.Clauses = clauses

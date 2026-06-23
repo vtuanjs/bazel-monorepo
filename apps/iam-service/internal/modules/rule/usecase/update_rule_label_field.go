@@ -17,7 +17,6 @@ func (c *command) UpdateRuleLabelField(ctx context.Context, in domain.UpdateRule
 		return nil, err
 	}
 	result, err := c.repo.RetryUpdateRuleLabelField(ctx, in.ID, func(f *domain.RuleLabelField) error {
-		f.Name = in.Name
 		f.FieldType = in.FieldType
 		f.Options = in.Options
 		f.Required = in.Required

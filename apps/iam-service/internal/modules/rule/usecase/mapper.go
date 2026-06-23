@@ -52,14 +52,15 @@ func listRulesByLabelRowToOutput(row ruledb.ListRulesByLabelRow) domain.RuleOutp
 	if row.UpdatedAt != nil {
 		ua = *row.UpdatedAt
 	}
-	tenantID := ""
-	if row.TenantID != nil {
-		tenantID = *row.TenantID
+	orgID := ""
+	if row.OrgID != nil {
+		orgID = *row.OrgID
 	}
 	return domain.RuleOutput{
 		ID:            row.ID,
 		LabelID:       row.LabelID,
-		TenantID:      tenantID,
+		OrgID:         orgID,
+		OrgName:       row.OrgName,
 		Priority:      row.Priority,
 		ConditionExpr: row.ConditionExpr,
 		OutputExpr:    row.OutputExpr,
@@ -80,7 +81,6 @@ func listRuleLabelFieldsRowToOutput(row ruledb.ListRuleLabelFieldsRow) domain.Ru
 		ID:        row.ID,
 		LabelID:   row.LabelID,
 		Key:       row.Key,
-		Name:      row.Name,
 		FieldType: row.FieldType,
 		Options:   derefBytes(row.Options),
 		Required:  row.Required,

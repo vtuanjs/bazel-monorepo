@@ -22,13 +22,13 @@ func (q *query) EvaluateLabel(ctx context.Context, in domain.EvaluateInput) (*do
 		return nil, errs.NewNotFoundError("RULE_LABEL_NOT_FOUND", "rule label not found", nil)
 	}
 
-	var tenant *string
-	if in.TenantID != "" {
-		tenant = &in.TenantID
+	var org *string
+	if in.OrgID != "" {
+		org = &in.OrgID
 	}
 	rows, err := q.q.ListRulesForEval(ctx, q.getDB(ctx), ruledb.ListRulesForEvalParams{
-		Key:      in.LabelKey,
-		TenantID: tenant,
+		Key:   in.LabelKey,
+		OrgID: org,
 	})
 	if err != nil {
 		return nil, err
