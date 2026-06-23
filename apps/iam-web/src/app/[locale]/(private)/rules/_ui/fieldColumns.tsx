@@ -70,14 +70,6 @@ export function buildFieldColumns({
       },
     },
     {
-      title: t("Rules.FieldRequired"),
-      dataIndex: "required",
-      key: "required",
-      width: 100,
-      align: "center",
-      render: (required: boolean) => (required ? <Tag color="blue">✓</Tag> : "-"),
-    },
-    {
       title: t("Common.Actions"),
       key: "actions",
       width: 160,

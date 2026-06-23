@@ -65,7 +65,9 @@ export function buildRuleColumns({
       width: 140,
       render: (orgName: string) =>
         orgName ? (
-          <Typography.Text ellipsis>{orgName}</Typography.Text>
+          <Typography.Text code ellipsis={{ tooltip: orgName }} style={{ maxWidth: 140 }}>
+            {orgName}
+          </Typography.Text>
         ) : (
           <Tag color="blue">{t("Rules.Global")}</Tag>
         ),

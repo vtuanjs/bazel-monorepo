@@ -10,7 +10,6 @@ import {
   Modal,
   Select,
   Space,
-  Switch,
 } from "antd";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
@@ -46,8 +45,7 @@ interface FieldFormModalProps {
 
 /**
  * FieldFormModal creates/edits a label's typed field: key (immutable on edit),
- * display label, type, required flag, sort order, and — for SELECT — the list
- * of allowed options.
+ * type, sort order, and — for SELECT — the list of allowed options.
  *
  * Options are managed as separate React state rather than via Form.List because
  * AntD Form.List does not reliably populate sub-field values when setFieldsValue
@@ -78,7 +76,6 @@ export function FieldFormModal({
         form.setFieldsValue({
           key: field.key,
           fieldType: field.fieldType,
-          required: field.required,
           sortOrder: field.sortOrder,
         });
       } else {
@@ -86,7 +83,7 @@ export function FieldFormModal({
         setFieldType("STRING");
         setOptions([]);
         setOptionsError("");
-        form.setFieldsValue({ fieldType: "STRING", required: false, sortOrder: 0 });
+        form.setFieldsValue({ fieldType: "STRING", sortOrder: 0 });
       }
     },
     [field, form],
@@ -178,18 +175,9 @@ export function FieldFormModal({
           </Form.Item>
         )}
 
-        <Space size="large">
-          <Form.Item
-            name="required"
-            label={tRules("FieldRequired")}
-            valuePropName="checked"
-          >
-            <Switch />
-          </Form.Item>
-          <Form.Item name="sortOrder" label={tRules("FieldSortOrder")}>
-            <InputNumber min={0} />
-          </Form.Item>
-        </Space>
+        <Form.Item name="sortOrder" label={tRules("FieldSortOrder")}>
+          <InputNumber min={0} />
+        </Form.Item>
       </Form>
     </Modal>
   );

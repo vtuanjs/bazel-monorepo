@@ -22,7 +22,6 @@ import { jsToValue } from "./value";
 export interface FieldFormValues {
   key: string;
   fieldType: string;
-  required: boolean;
   sortOrder: number;
   options: SelectOption[];
 }
@@ -92,7 +91,6 @@ export function useRuleLabelFields(labelId: string) {
         key: values.key,
         fieldType: values.fieldType,
         options: optionsValue(values),
-        required: values.required,
         sortOrder: values.sortOrder,
       });
       message.success(t("FieldCreated"));
@@ -107,7 +105,6 @@ export function useRuleLabelFields(labelId: string) {
         id,
         fieldType: values.fieldType,
         options: optionsValue(values),
-        required: values.required,
         sortOrder: values.sortOrder,
       });
       message.success(t("FieldUpdated"));

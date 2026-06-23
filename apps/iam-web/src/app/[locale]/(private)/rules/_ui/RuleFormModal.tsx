@@ -109,7 +109,7 @@ export function RuleFormModal({
         form.resetFields();
         const initialMode = fields.length > 0 ? "builder" : "advanced";
         form.setFieldsValue({
-          priority: 0,
+          priority: 50,
           enabled: true,
           mode: initialMode,
           builder: EMPTY_BUILDER,

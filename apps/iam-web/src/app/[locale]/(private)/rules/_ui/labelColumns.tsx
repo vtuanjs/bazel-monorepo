@@ -61,7 +61,7 @@ export function buildLabelColumns({
     {
       title: t("Rules.UpdatedAt"),
       key: "updatedAt",
-      width: 180,
+      width: 200,
       render: (_, record) => formatTimestamp(record.updatedAt),
     },
     {
