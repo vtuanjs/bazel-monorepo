@@ -42,7 +42,8 @@
     "Active": "Hoạt động",
     "Inactive": "Ngưng hoạt động",
     "Success": "Thành công",
-    "Error": "Đã có lỗi xảy ra"
+    "Error": "Đã có lỗi xảy ra",
+    "Id": "ID"
   },
   "Auth": {
     "WelcomeBack": "Chào mừng trở lại",
@@ -244,13 +245,16 @@
     "RuleDeleted": "Đã xóa quy tắc.",
     "Priority": "Độ ưu tiên",
     "PriorityHint": "Giá trị nhỏ hơn được đánh giá trước.",
-    "TenantId": "Tenant",
-    "TenantIdHint": "Để trống cho quy tắc toàn cục áp dụng mọi tenant.",
+    "OrgId": "Tổ chức",
+    "OrgIdHint": "Để trống cho quy tắc toàn cục áp dụng mọi tổ chức.",
+    "Org": "Tổ chức",
     "Global": "Toàn cục",
     "ConditionExpr": "Điều kiện (CEL)",
+    "ConditionExprLabel": "Điều kiện",
     "ConditionExprHint": "Biểu thức CEL phải trả về kiểu boolean.",
     "ConditionRequired": "Điều kiện là bắt buộc.",
     "OutputExpr": "Kết quả (CEL)",
+    "OutputExprLabel": "Kết quả",
     "OutputExprHint": "Biểu thức CEL trả về kết quả của quy tắc.",
     "OutputRequired": "Kết quả là bắt buộc.",
     "Enabled": "Bật",
@@ -259,7 +263,7 @@
     "EvaluateTitle": "Thử đánh giá",
     "Facts": "Dữ kiện (JSON)",
     "FactsHint": "Đối tượng JSON chứa dữ kiện để đánh giá quy tắc.",
-    "EvaluateTenantHint": "Tenant dùng để đánh giá (trống = chỉ toàn cục).",
+    "EvaluateOrgHint": "Tổ chức dùng để đánh giá (trống = chỉ toàn cục).",
     "RunEvaluate": "Chạy",
     "Matched": "Khớp",
     "NoMatch": "Không quy tắc nào khớp — trả về kết quả mặc định.",
@@ -276,8 +280,6 @@
     "FieldKey": "Khóa",
     "FieldKeyHint": "Biến dữ kiện dùng trong điều kiện, ví dụ price.",
     "FieldKeyRequired": "Khóa là bắt buộc.",
-    "FieldName": "Tên",
-    "FieldNameRequired": "Tên là bắt buộc.",
     "FieldType": "Kiểu",
     "FieldTypeRequired": "Kiểu là bắt buộc.",
     "FieldRequired": "Bắt buộc",
@@ -285,7 +287,6 @@
     "FieldOptions": "Lựa chọn",
     "FieldOptionsHint": "Các giá trị cho phép của trường SELECT.",
     "OptionValue": "Giá trị",
-    "OptionName": "Tên",
     "AddOption": "Thêm lựa chọn",
     "OptionsRequired": "Thêm ít nhất một lựa chọn.",
     "TypeNumber": "Số",
@@ -304,6 +305,8 @@
     "ClauseValue": "Giá trị",
     "ClauseRequired": "Thêm ít nhất một điều kiện.",
     "ValueRequired": "Giá trị là bắt buộc.",
-    "CompiledCondition": "Điều kiện đã biên dịch"
+    "CompiledCondition": "Điều kiện đã biên dịch",
+    "FillFromRule": "Điền từ quy tắc",
+    "SelectRule": "Chọn quy tắc để tự điền tổ chức và dữ kiện…"
   }
 }

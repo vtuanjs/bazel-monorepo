@@ -42,7 +42,8 @@
     "Active": "Active",
     "Inactive": "Inactive",
     "Success": "Success",
-    "Error": "An error has occurred"
+    "Error": "An error has occurred",
+    "Id": "ID"
   },
   "Auth": {
     "WelcomeBack": "Welcome back",
@@ -244,13 +245,16 @@
     "RuleDeleted": "Rule deleted.",
     "Priority": "Priority",
     "PriorityHint": "Lower values evaluate first.",
-    "TenantId": "Tenant",
-    "TenantIdHint": "Leave empty for a global rule applied to every tenant.",
+    "OrgId": "Organization",
+    "OrgIdHint": "Leave empty for a global rule applied to every organization.",
+    "Org": "Organization",
     "Global": "Global",
     "ConditionExpr": "Condition (CEL)",
+    "ConditionExprLabel": "Condition",
     "ConditionExprHint": "CEL expression that must evaluate to a boolean.",
     "ConditionRequired": "Condition is required.",
     "OutputExpr": "Output (CEL)",
+    "OutputExprLabel": "Output",
     "OutputExprHint": "CEL expression returning the rule output.",
     "OutputRequired": "Output is required.",
     "Enabled": "Enabled",
@@ -259,7 +263,7 @@
     "EvaluateTitle": "Test evaluation",
     "Facts": "Facts (JSON)",
     "FactsHint": "JSON object of facts the rules are evaluated against.",
-    "EvaluateTenantHint": "Tenant to evaluate as (empty = global only).",
+    "EvaluateOrgHint": "Organization to evaluate as (empty = global only).",
     "RunEvaluate": "Run",
     "Matched": "Matched",
     "NoMatch": "No rule matched — default output returned.",
@@ -276,8 +280,6 @@
     "FieldKey": "Key",
     "FieldKeyHint": "Fact variable used in conditions, e.g. price.",
     "FieldKeyRequired": "Key is required.",
-    "FieldName": "Name",
-    "FieldNameRequired": "Name is required.",
     "FieldType": "Type",
     "FieldTypeRequired": "Type is required.",
     "FieldRequired": "Required",
@@ -285,7 +287,6 @@
     "FieldOptions": "Options",
     "FieldOptionsHint": "Allowed choices for a SELECT field.",
     "OptionValue": "Value",
-    "OptionName": "Name",
     "AddOption": "Add option",
     "OptionsRequired": "Add at least one option.",
     "TypeNumber": "Number",
@@ -304,6 +305,8 @@
     "ClauseValue": "Value",
     "ClauseRequired": "Add at least one condition.",
     "ValueRequired": "Value is required.",
-    "CompiledCondition": "Compiled condition"
+    "CompiledCondition": "Compiled condition",
+    "FillFromRule": "Fill from rule",
+    "SelectRule": "Select a rule to auto-fill org and facts…"
   }
 }
