@@ -50,6 +50,10 @@ interface FieldFormModalProps {
  * FieldFormModal creates/edits a label's typed field: key (immutable on edit),
  * display label, type, required flag, sort order, and — for SELECT — the list
  * of allowed options.
+ *
+ * Options are managed as separate React state rather than via Form.List because
+ * AntD Form.List does not reliably populate sub-field values when setFieldsValue
+ * or initialValues is used while the items are not yet mounted.
  */
 export function FieldFormModal({
   open,
@@ -60,8 +64,10 @@ export function FieldFormModal({
 }: FieldFormModalProps) {
   const t = useTranslations("Common");
   const tRules = useTranslations("Rules");
-  const [form] = Form.useForm<FieldFormValues>();
+  const [form] = Form.useForm<Omit<FieldFormValues, "options">>();
   const [fieldType, setFieldType] = useState<string>("STRING");
+  const [options, setOptions] = useState<SelectOption[]>([]);
+  const [optionsError, setOptionsError] = useState<string>("");
   const isEdit = Boolean(field);
 
   const handleAfterOpenChange = useCallback(
@@ -70,23 +76,20 @@ export function FieldFormModal({
       if (field) {
         const opts = (valueToJs(field.options) as SelectOption[] | undefined) ?? [];
         setFieldType(field.fieldType);
+        setOptions(opts);
         form.setFieldsValue({
           key: field.key,
           name: field.name,
           fieldType: field.fieldType,
           required: field.required,
           sortOrder: field.sortOrder,
-          options: opts,
         });
       } else {
         form.resetFields();
         setFieldType("STRING");
-        form.setFieldsValue({
-          fieldType: "STRING",
-          required: false,
-          sortOrder: 0,
-          options: [],
-        });
+        setOptions([]);
+        setOptionsError("");
+        form.setFieldsValue({ fieldType: "STRING", required: false, sortOrder: 0 });
       }
     },
     [field, form],
@@ -94,8 +97,24 @@ export function FieldFormModal({
 
   const handleOk = async () => {
     const values = await form.validateFields();
-    await onSubmit({ ...values, options: values.options ?? [] });
+    if (values.fieldType === "SELECT") {
+      if (options.length === 0) {
+        setOptionsError(tRules("OptionsRequired"));
+        return;
+      }
+      if (options.some((o) => !o.value.trim())) {
+        setOptionsError(tRules("OptionValue"));
+        return;
+      }
+    }
+    setOptionsError("");
+    await onSubmit({ ...values, options });
   };
+
+  const addOption = () => setOptions((prev) => [...prev, { value: "", label: "" }]);
+  const removeOption = (i: number) => setOptions((prev) => prev.filter((_, idx) => idx !== i));
+  const updateOption = (i: number, key: keyof SelectOption, val: string) =>
+    setOptions((prev) => prev.map((o, idx) => (idx === i ? { ...o, [key]: val } : o)));
 
   return (
     <Modal
@@ -133,7 +152,10 @@ export function FieldFormModal({
           rules={[{ required: true, message: tRules("FieldTypeRequired") }]}
         >
           <Select
-            onChange={(v) => setFieldType(v)}
+            onChange={(v) => {
+              setFieldType(v);
+              setOptionsError("");
+            }}
             options={FIELD_TYPES.map((ft) => ({
               value: ft,
               label: typeLabel(tRules, ft),
@@ -142,49 +164,33 @@ export function FieldFormModal({
         </Form.Item>
 
         {fieldType === "SELECT" && (
-          <Form.List
-            name="options"
-            rules={[
-              {
-                validator: async (_, value: SelectOption[]) => {
-                  if (!value || value.length === 0) {
-                    return Promise.reject(new Error(tRules("OptionsRequired")));
-                  }
-                },
-              },
-            ]}
+          <Form.Item
+            label={tRules("FieldOptions")}
+            extra={tRules("FieldOptionsHint")}
+            validateStatus={optionsError ? "error" : ""}
+            help={optionsError || undefined}
           >
-            {(fields, { add, remove }, { errors }) => (
-              <Form.Item label={tRules("FieldOptions")} extra={tRules("FieldOptionsHint")}>
-                <Space direction="vertical" style={{ width: "100%" }}>
-                  {fields.map((f) => (
-                    <Space key={f.key} align="baseline">
-                      <Form.Item
-                        name={[f.name, "value"]}
-                        noStyle
-                        rules={[{ required: true, message: tRules("OptionValue") }]}
-                      >
-                        <Input placeholder={tRules("OptionValue")} />
-                      </Form.Item>
-                      <Form.Item name={[f.name, "label"]} noStyle>
-                        <Input placeholder={tRules("OptionLabel")} />
-                      </Form.Item>
-                      <MinusCircleOutlined onClick={() => remove(f.name)} />
-                    </Space>
-                  ))}
-                  <Button
-                    type="dashed"
-                    onClick={() => add({ value: "", label: "" })}
-                    icon={<PlusOutlined />}
-                    block
-                  >
-                    {tRules("AddOption")}
-                  </Button>
-                  <Form.ErrorList errors={errors} />
+            <Space direction="vertical" style={{ width: "100%" }}>
+              {options.map((opt, i) => (
+                <Space key={i} align="baseline">
+                  <Input
+                    placeholder={tRules("OptionValue")}
+                    value={opt.value}
+                    onChange={(e) => updateOption(i, "value", e.target.value)}
+                  />
+                  <Input
+                    placeholder={tRules("OptionLabel")}
+                    value={opt.label}
+                    onChange={(e) => updateOption(i, "label", e.target.value)}
+                  />
+                  <MinusCircleOutlined onClick={() => removeOption(i)} />
                 </Space>
-              </Form.Item>
-            )}
-          </Form.List>
+              ))}
+              <Button type="dashed" onClick={addOption} icon={<PlusOutlined />} block>
+                {tRules("AddOption")}
+              </Button>
+            </Space>
+          </Form.Item>
         )}
 
         <Space size="large">
