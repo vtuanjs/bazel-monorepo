@@ -106,7 +106,6 @@ func toRuleLabelFieldMsg(f *domain.RuleLabelFieldOutput) (*iamv1.RuleLabelFieldM
 		Key:       f.Key,
 		FieldType: f.FieldType,
 		Options:   opts,
-		Required:  f.Required,
 		SortOrder: f.SortOrder,
 		CreatedAt: timestamppb.New(f.CreatedAt),
 		UpdatedAt: timestamppb.New(f.UpdatedAt),
@@ -367,7 +366,6 @@ func (h *Handler) CreateRuleLabelField(
 		Key:       req.Msg.Key,
 		FieldType: req.Msg.FieldType,
 		Options:   opts,
-		Required:  req.Msg.Required,
 		SortOrder: req.Msg.SortOrder,
 	})
 	if err != nil {
@@ -392,7 +390,6 @@ func (h *Handler) UpdateRuleLabelField(
 		ID:        req.Msg.Id,
 		FieldType: req.Msg.FieldType,
 		Options:   opts,
-		Required:  req.Msg.Required,
 		SortOrder: req.Msg.SortOrder,
 	})
 	if err != nil {
