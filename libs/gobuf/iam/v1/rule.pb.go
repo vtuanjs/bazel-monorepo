@@ -139,8 +139,9 @@ type RuleLabelFieldMessage struct {
 	Name      string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                            // no longer used
 	FieldType string `protobuf:"bytes,5,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
 	// SELECT: array of {value}. JSON-able.
-	Options       *structpb.Value        `protobuf:"bytes,6,opt,name=options,proto3" json:"options,omitempty"`
-	Required      bool                   `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"`
+	Options *structpb.Value `protobuf:"bytes,6,opt,name=options,proto3" json:"options,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	Required      bool                   `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"` // unused; always false
 	SortOrder     int32                  `protobuf:"varint,8,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
@@ -221,6 +222,7 @@ func (x *RuleLabelFieldMessage) GetOptions() *structpb.Value {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *RuleLabelFieldMessage) GetRequired() bool {
 	if x != nil {
 		return x.Required
@@ -1013,11 +1015,12 @@ type CreateRuleLabelFieldRequest struct {
 	LabelId string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
 	Key     string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
 	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
-	Name          string          `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                            // no longer used
-	FieldType     string          `protobuf:"bytes,4,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
-	Options       *structpb.Value `protobuf:"bytes,5,opt,name=options,proto3" json:"options,omitempty"`
-	Required      bool            `protobuf:"varint,6,opt,name=required,proto3" json:"required,omitempty"`
-	SortOrder     int32           `protobuf:"varint,7,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	Name      string          `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                            // no longer used
+	FieldType string          `protobuf:"bytes,4,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
+	Options   *structpb.Value `protobuf:"bytes,5,opt,name=options,proto3" json:"options,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	Required      bool  `protobuf:"varint,6,opt,name=required,proto3" json:"required,omitempty"` // unused
+	SortOrder     int32 `protobuf:"varint,7,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1088,6 +1091,7 @@ func (x *CreateRuleLabelFieldRequest) GetOptions() *structpb.Value {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *CreateRuleLabelFieldRequest) GetRequired() bool {
 	if x != nil {
 		return x.Required
@@ -1150,11 +1154,12 @@ type UpdateRuleLabelFieldRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
-	Name          string          `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"` // no longer used
-	FieldType     string          `protobuf:"bytes,3,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"`
-	Options       *structpb.Value `protobuf:"bytes,4,opt,name=options,proto3" json:"options,omitempty"`
-	Required      bool            `protobuf:"varint,5,opt,name=required,proto3" json:"required,omitempty"`
-	SortOrder     int32           `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	Name      string          `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"` // no longer used
+	FieldType string          `protobuf:"bytes,3,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"`
+	Options   *structpb.Value `protobuf:"bytes,4,opt,name=options,proto3" json:"options,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	Required      bool  `protobuf:"varint,5,opt,name=required,proto3" json:"required,omitempty"` // unused
+	SortOrder     int32 `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1218,6 +1223,7 @@ func (x *UpdateRuleLabelFieldRequest) GetOptions() *structpb.Value {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *UpdateRuleLabelFieldRequest) GetRequired() bool {
 	if x != nil {
 		return x.Required
@@ -2166,7 +2172,7 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xee\x02\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xf2\x02\n" +
 	"\x15RuleLabelFieldMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\blabel_id\x18\x02 \x01(\tR\alabelId\x12\x10\n" +
@@ -2174,8 +2180,8 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\x04name\x18\x04 \x01(\tB\x02\x18\x01R\x04name\x12\x1d\n" +
 	"\n" +
 	"field_type\x18\x05 \x01(\tR\tfieldType\x120\n" +
-	"\aoptions\x18\x06 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1a\n" +
-	"\brequired\x18\a \x01(\bR\brequired\x12\x1d\n" +
+	"\aoptions\x18\x06 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1e\n" +
+	"\brequired\x18\a \x01(\bB\x02\x18\x01R\brequired\x12\x1d\n" +
 	"\n" +
 	"sort_order\x18\b \x01(\x05R\tsortOrder\x129\n" +
 	"\n" +
@@ -2240,26 +2246,26 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\x15ListRuleLabelsRequest\"S\n" +
 	"\x16ListRuleLabelsResponse\x129\n" +
 	"\vrule_labels\x18\x01 \x03(\v2\x18.iam.v1.RuleLabelMessageR\n" +
-	"ruleLabels\"\xee\x01\n" +
+	"ruleLabels\"\xf2\x01\n" +
 	"\x1bCreateRuleLabelFieldRequest\x12\x19\n" +
 	"\blabel_id\x18\x01 \x01(\tR\alabelId\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12\x16\n" +
 	"\x04name\x18\x03 \x01(\tB\x02\x18\x01R\x04name\x12\x1d\n" +
 	"\n" +
 	"field_type\x18\x04 \x01(\tR\tfieldType\x120\n" +
-	"\aoptions\x18\x05 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1a\n" +
-	"\brequired\x18\x06 \x01(\bR\brequired\x12\x1d\n" +
+	"\aoptions\x18\x05 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1e\n" +
+	"\brequired\x18\x06 \x01(\bB\x02\x18\x01R\brequired\x12\x1d\n" +
 	"\n" +
 	"sort_order\x18\a \x01(\x05R\tsortOrder\"S\n" +
 	"\x1cCreateRuleLabelFieldResponse\x123\n" +
-	"\x05field\x18\x01 \x01(\v2\x1d.iam.v1.RuleLabelFieldMessageR\x05field\"\xd1\x01\n" +
+	"\x05field\x18\x01 \x01(\v2\x1d.iam.v1.RuleLabelFieldMessageR\x05field\"\xd5\x01\n" +
 	"\x1bUpdateRuleLabelFieldRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x04name\x18\x02 \x01(\tB\x02\x18\x01R\x04name\x12\x1d\n" +
 	"\n" +
 	"field_type\x18\x03 \x01(\tR\tfieldType\x120\n" +
-	"\aoptions\x18\x04 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1a\n" +
-	"\brequired\x18\x05 \x01(\bR\brequired\x12\x1d\n" +
+	"\aoptions\x18\x04 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1e\n" +
+	"\brequired\x18\x05 \x01(\bB\x02\x18\x01R\brequired\x12\x1d\n" +
 	"\n" +
 	"sort_order\x18\x06 \x01(\x05R\tsortOrder\"S\n" +
 	"\x1cUpdateRuleLabelFieldResponse\x123\n" +
