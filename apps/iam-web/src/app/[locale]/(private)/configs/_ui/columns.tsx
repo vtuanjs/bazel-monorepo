@@ -17,10 +17,22 @@ export function buildConfigColumns({
 }: BuildColumnsArgs): TableProps<ConfigKeyMessage>["columns"] {
   return [
     {
+      title: t("OrgConfigs.Key"),
+      dataIndex: "id",
+      key: "id",
+      render: (id: string, config) => (
+        <Link href={`/configs/${config.id}`}>
+          <Typography.Text code>{id}</Typography.Text>
+        </Link>
+      ),
+    },
+    {
       title: t("OrgConfigs.Name"),
       dataIndex: "name",
       key: "name",
-      render: (name: string) => <Typography.Text code>{name}</Typography.Text>,
+      render: (name: string, config) => (
+        <Link href={`/configs/${config.id}`}> {name}</Link>
+      ),
     },
     {
       title: t("OrgConfigs.Description"),
@@ -43,7 +55,7 @@ export function buildConfigColumns({
       key: "actions",
       width: 100,
       render: (_, config) => (
-        <Link href={`/configs/${config.name}`}>
+        <Link href={`/configs/${config.id}`}>
           <Button
             size="small"
             icon={<EyeOutlined />}
