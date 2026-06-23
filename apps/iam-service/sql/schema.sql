@@ -403,7 +403,6 @@ CREATE TABLE public.rule_label_fields (
     key text NOT NULL,
     field_type text NOT NULL,
     options jsonb,
-    required boolean DEFAULT false NOT NULL,
     sort_order integer DEFAULT 0 NOT NULL
 );
 
