@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "condition.go",
         "dto.go",
+        "expression.go",
         "field.go",
         "repository.go",
         "rule.go",
@@ -15,6 +16,7 @@ go_library(
     deps = [
         "//libs/go/errs",
         "//libs/go/idutil",
+        "@com_github_google_cel_go//cel:go_default_library",
     ],
 )
 
