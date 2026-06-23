@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "refdata_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/cmd/refdata",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//apps/iam-service/internal/config",
+        "//apps/iam-service/refdata",
+        "//libs/go/database",
+    ],
+)
+
+go_binary(
+    name = "refdata",
+    embed = [":refdata_lib"],
+    visibility = ["//visibility:public"],
+)
