@@ -31,14 +31,6 @@ func (r *ocRepo) getDB(ctx context.Context) database.DB {
 
 // ── mappers ────────────────────────────────────────────────────────
 
-func toConfigKeyDomain(row ocdb.GetConfigKeyByNameRow) domain.ConfigKey {
-	return domain.ConfigKey{
-		ID:          row.ID,
-		Name:        row.Name,
-		Description: row.Description,
-	}
-}
-
 // orgConfigRowToDomain maps a base org_configs row (no JOIN, so KeyName is not
 // selected) into the domain aggregate. Shared by GetOrgConfigByID,
 // UpdateOrgConfig (CAS RETURNING) and SaveOrgConfig — KeyName is supplied
@@ -61,24 +53,11 @@ func orgConfigRowToDomain(id string, createdAt time.Time, updatedAt, deletedAt *
 
 // ── Repository implementation ──────────────────────────────────────
 
-func (r *ocRepo) GetConfigKeyByName(ctx context.Context, name string) (*domain.ConfigKey, error) {
+// GetOrgConfigByKeyID resolves a live config by its (org_id, key_id) FK pair
+// via the JOIN query, so the returned aggregate carries KeyName.
+func (r *ocRepo) GetOrgConfigByKeyID(ctx context.Context, orgID, keyID string) (*domain.OrgConfig, error) {
 	db := r.getDB(ctx)
-	row, err := r.q.GetConfigKeyByName(ctx, db, ocdb.GetConfigKeyByNameParams{Name: name})
-	if err != nil {
-		return nil, err
-	}
-	if row == nil {
-		return nil, errs.NewNotFoundError("CONFIG_KEY_NOT_FOUND", "config key not found", nil)
-	}
-	result := toConfigKeyDomain(*row)
-	return &result, nil
-}
-
-// GetOrgConfigByKeyName resolves a live config by its (org, key-name) business
-// key via the JOIN query, so the returned aggregate carries KeyName.
-func (r *ocRepo) GetOrgConfigByKeyName(ctx context.Context, orgID, keyName string) (*domain.OrgConfig, error) {
-	db := r.getDB(ctx)
-	row, err := r.q.GetOrgConfigByKeyName(ctx, db, ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: keyName})
+	row, err := r.q.GetOrgConfigByKeyID(ctx, db, ocdb.GetOrgConfigByKeyIDParams{OrgID: orgID, KeyID: keyID})
 	if err != nil {
 		return nil, err
 	}
