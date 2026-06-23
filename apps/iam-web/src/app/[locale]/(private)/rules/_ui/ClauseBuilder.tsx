@@ -124,19 +124,19 @@ export function ClauseBuilder({
         return (
           <Flex key={idx} gap="small" align="start" data-testid="clause-row">
             <Select
-              style={{ minWidth: 150 }}
+              style={{ width: 180, flexShrink: 0 }}
               value={clause.field || undefined}
               onChange={(v) => onFieldChange(idx, v)}
               placeholder={tRules("ClauseField")}
               options={fields.map((f) => ({ value: f.key, label: f.name }))}
             />
             <Select
-              style={{ minWidth: 120 }}
+              style={{ width: 140, flexShrink: 0 }}
               value={clause.op}
               onChange={(v) => onOpChange(idx, v)}
               options={ops.map((op) => ({ value: op, label: op }))}
             />
-            <div style={{ flex: 1 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <ClauseValueInput
                 field={field}
                 op={clause.op}
@@ -214,7 +214,7 @@ function ClauseValueInput({ field, op, value, onChange }: ClauseValueInputProps)
   if (field.fieldType === "SELECT") {
     const opts = fieldOptions(field).map((o) => ({
       value: o.value,
-      label: o.label || o.value,
+      label: o.name || o.value,
     }));
     return (
       <Select

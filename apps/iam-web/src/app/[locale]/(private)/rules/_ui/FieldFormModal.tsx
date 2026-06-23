@@ -111,7 +111,7 @@ export function FieldFormModal({
     await onSubmit({ ...values, options });
   };
 
-  const addOption = () => setOptions((prev) => [...prev, { value: "", label: "" }]);
+  const addOption = () => setOptions((prev) => [...prev, { value: "", name: "" }]);
   const removeOption = (i: number) => setOptions((prev) => prev.filter((_, idx) => idx !== i));
   const updateOption = (i: number, key: keyof SelectOption, val: string) =>
     setOptions((prev) => prev.map((o, idx) => (idx === i ? { ...o, [key]: val } : o)));
@@ -179,9 +179,9 @@ export function FieldFormModal({
                     onChange={(e) => updateOption(i, "value", e.target.value)}
                   />
                   <Input
-                    placeholder={tRules("OptionLabel")}
-                    value={opt.label}
-                    onChange={(e) => updateOption(i, "label", e.target.value)}
+                    placeholder={tRules("OptionName")}
+                    value={opt.name}
+                    onChange={(e) => updateOption(i, "name", e.target.value)}
                   />
                   <MinusCircleOutlined onClick={() => removeOption(i)} />
                 </Space>

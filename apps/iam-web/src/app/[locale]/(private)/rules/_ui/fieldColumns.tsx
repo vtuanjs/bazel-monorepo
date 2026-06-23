@@ -70,7 +70,7 @@ export function buildFieldColumns({
         return (
           <Space size={[0, 4]} wrap>
             {opts.map((o) => (
-              <Tag key={o.value}>{o.label || o.value}</Tag>
+              <Tag key={o.value}>{o.name || o.value}</Tag>
             ))}
           </Space>
         );
