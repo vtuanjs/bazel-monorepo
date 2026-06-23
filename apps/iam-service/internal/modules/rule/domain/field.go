@@ -1,0 +1,126 @@
+package domain
+
+import (
+	"encoding/json"
+	"slices"
+	"time"
+
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
+)
+
+// FieldType constrains which operators and value shapes a label field accepts.
+type FieldType string
+
+const (
+	FieldTypeOrg    FieldType = "ORG"    // org reference (value is an org id string)
+	FieldTypeNumber FieldType = "NUMBER" // numeric comparisons
+	FieldTypeString FieldType = "STRING" // text comparisons
+	FieldTypeBool   FieldType = "BOOL"   // boolean equality
+	FieldTypeSelect FieldType = "SELECT" // value constrained to a fixed option set
+)
+
+// Operator is a comparison token the builder offers for a clause. Each operator
+// is valid only for certain field types (see OperatorsByType).
+type Operator string
+
+const (
+	OpEq         Operator = "="
+	OpNeq        Operator = "!="
+	OpGt         Operator = ">"
+	OpLt         Operator = "<"
+	OpGte        Operator = ">="
+	OpLte        Operator = "<="
+	OpContains   Operator = "contains"
+	OpStartsWith Operator = "starts_with"
+	OpEndsWith   Operator = "ends_with"
+	OpIn         Operator = "in"
+	OpNotIn      Operator = "not_in"
+)
+
+// OperatorsByType is the source of truth for which operators each field type
+// allows. The UI reads it (ListFieldOperators) and the server enforces it.
+var OperatorsByType = map[FieldType][]Operator{
+	FieldTypeNumber: {OpEq, OpNeq, OpGt, OpLt, OpGte, OpLte},
+	FieldTypeString: {OpEq, OpNeq, OpContains, OpStartsWith, OpEndsWith, OpIn},
+	FieldTypeBool:   {OpEq, OpNeq},
+	FieldTypeSelect: {OpEq, OpNeq, OpIn, OpNotIn},
+	FieldTypeOrg:    {OpEq, OpNeq, OpIn, OpNotIn},
+}
+
+// IsValidFieldType reports whether t is a known field type.
+func IsValidFieldType(t string) bool {
+	_, ok := OperatorsByType[FieldType(t)]
+	return ok
+}
+
+// operatorAllowed reports whether op is valid for field type t.
+func operatorAllowed(t FieldType, op Operator) bool {
+	return slices.Contains(OperatorsByType[t], op)
+}
+
+// SelectOption is one allowed choice for a SELECT field, stored in Options.
+type SelectOption struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+// RuleLabelField is one typed fact a label exposes to its rule builder.
+type RuleLabelField struct {
+	ID          string
+	LabelID     string
+	Key         string
+	Name        string
+	FieldType   string
+	Options     []byte // raw JSON; SELECT: []SelectOption; nil otherwise
+	Required    bool
+	SortOrder   int32
+	CreatedByID string
+	UpdatedByID string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   *time.Time
+	Version     int32
+}
+
+// selectValues returns the allowed values of a SELECT field; empty for others.
+func (f *RuleLabelField) selectValues() (map[string]struct{}, error) {
+	if FieldType(f.FieldType) != FieldTypeSelect || len(f.Options) == 0 {
+		return nil, nil
+	}
+	var opts []SelectOption
+	if err := json.Unmarshal(f.Options, &opts); err != nil {
+		return nil, errs.NewInternalError("RULE_FIELD_OPTIONS_INVALID", "stored field options are not valid JSON", err)
+	}
+	set := make(map[string]struct{}, len(opts))
+	for _, o := range opts {
+		set[o.Value] = struct{}{}
+	}
+	return set, nil
+}
+
+// NewRuleLabelField builds a fresh field aggregate. Version is DB-managed.
+func NewRuleLabelField(in CreateRuleLabelFieldInput) (RuleLabelField, error) {
+	if !IsValidFieldType(in.FieldType) {
+		return RuleLabelField{}, errs.NewValidationError("RULE_FIELD_TYPE_INVALID", "unknown field type: "+in.FieldType, nil)
+	}
+	if in.Key == "" {
+		return RuleLabelField{}, errs.NewValidationError("RULE_FIELD_KEY_REQUIRED", "field key is required", nil)
+	}
+	if in.Name == "" {
+		return RuleLabelField{}, errs.NewValidationError("RULE_FIELD_NAME_REQUIRED", "field name is required", nil)
+	}
+	now := time.Now().UTC()
+	return RuleLabelField{
+		ID:        idutil.Uuidv7(),
+		LabelID:   in.LabelID,
+		Key:       in.Key,
+		Name:      in.Name,
+		FieldType: in.FieldType,
+		Options:   in.Options,
+		Required:  in.Required,
+		SortOrder: in.SortOrder,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}, nil
+}

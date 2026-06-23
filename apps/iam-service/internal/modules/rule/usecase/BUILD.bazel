@@ -1,0 +1,58 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abtraction.go",
+        "create_rule.go",
+        "create_rule_label.go",
+        "create_rule_label_field.go",
+        "delete_rule.go",
+        "delete_rule_label.go",
+        "delete_rule_label_field.go",
+        "engine.go",
+        "evaluate.go",
+        "get_rule_label.go",
+        "list_rule_label_fields.go",
+        "list_rule_labels.go",
+        "list_rules.go",
+        "mapper.go",
+        "update_rule.go",
+        "update_rule_label.go",
+        "update_rule_label_field.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/usecase",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = [
+        "//apps/iam-service/internal/modules/rule/domain",
+        "//apps/iam-service/internal/modules/rule/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+        "@com_github_google_cel_go//cel:go_default_library",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "create_rule_label_test.go",
+        "create_rule_test.go",
+        "engine_test.go",
+        "evaluate_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/iam-service/internal/modules/rule/domain",
+        "//apps/iam-service/internal/modules/rule/domain/mock",
+        "//apps/iam-service/internal/modules/rule/repository/db",
+        "//apps/iam-service/internal/modules/rule/repository/mock",
+        "//libs/go/errs",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_uber_go_mock//gomock",
+    ],
+)

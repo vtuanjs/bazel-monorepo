@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "repository",
+    srcs = ["postgres.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/repository",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = [
+        "//apps/iam-service/internal/modules/rule/domain",
+        "//apps/iam-service/internal/modules/rule/repository/db",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)

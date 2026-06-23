@@ -1,0 +1,29 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "domain",
+    srcs = [
+        "condition.go",
+        "dto.go",
+        "field.go",
+        "repository.go",
+        "rule.go",
+        "usecase.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain",
+    visibility = ["//apps/iam-service:__subpackages__"],
+    deps = [
+        "//libs/go/errs",
+        "//libs/go/idutil",
+    ],
+)
+
+go_test(
+    name = "domain_test",
+    srcs = ["condition_test.go"],
+    embed = [":domain"],
+    deps = [
+        "//libs/go/errs",
+        "@com_github_stretchr_testify//assert",
+    ],
+)
