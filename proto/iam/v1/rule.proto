@@ -29,9 +29,9 @@ message RuleLabelFieldMessage {
   string                    id         = 1;
   string                    label_id   = 2;
   string                    key        = 3;  // CEL fact variable, e.g. "price"
-  string                    name       = 4;  // display label
+  string                    name       = 4 [deprecated = true];  // no longer used
   string                    field_type = 5;  // NUMBER | STRING | BOOL | SELECT
-  // SELECT: array of {value,name}. JSON-able.
+  // SELECT: array of {value}. JSON-able.
   google.protobuf.Value     options    = 6;
   bool                      required   = 7;
   int32                     sort_order = 8;
@@ -56,11 +56,11 @@ message FieldTypeOperators {
 }
 
 // Rule is one entry under a label: a CEL condition and a CEL output expression.
-// tenant_id empty = global rule (applies to every tenant); set = tenant-only.
+// org_id empty = global rule (applies to every org); set = org-only.
 message RuleMessage {
   string                    id             = 1;
   string                    label_id       = 2;
-  string                    tenant_id      = 3;  // empty = global
+  string                    tenant_id      = 3 [deprecated = true];  // use org_id
   int32                     priority       = 4;  // lower evaluates first
   string                    condition_expr = 5;  // CEL, must evaluate to bool
   string                    output_expr    = 6;  // CEL, returns the rule output
@@ -72,6 +72,8 @@ message RuleMessage {
   // these. Empty when the rule was authored as raw CEL (advanced mode).
   repeated RuleClause       clauses        = 11;
   string                    clause_logic   = 12;  // AND | OR (how clauses combine)
+  string                    org_id         = 13;  // empty = global; replaces tenant_id
+  string                    org_name       = 14;  // display name of the org (populated by ListRules)
 }
 
 service RuleService {
@@ -128,7 +130,7 @@ message ListRuleLabelsResponse { repeated RuleLabelMessage rule_labels = 1; }
 message CreateRuleLabelFieldRequest {
   string                label_id   = 1;
   string                key        = 2;
-  string                name       = 3;
+  string                name       = 3 [deprecated = true];  // no longer used
   string                field_type = 4;  // NUMBER | STRING | BOOL | SELECT
   google.protobuf.Value options    = 5;
   bool                  required   = 6;
@@ -138,7 +140,7 @@ message CreateRuleLabelFieldResponse { RuleLabelFieldMessage field = 1; }
 
 message UpdateRuleLabelFieldRequest {
   string                id         = 1;
-  string                name       = 2;
+  string                name       = 2 [deprecated = true];  // no longer used
   string                field_type = 3;
   google.protobuf.Value options    = 4;
   bool                  required   = 5;
@@ -154,7 +156,7 @@ message ListRuleLabelFieldsResponse { repeated RuleLabelFieldMessage fields = 1;
 
 message CreateRuleRequest {
   string label_id       = 1;
-  string tenant_id      = 2;  // empty = global
+  string tenant_id      = 2 [deprecated = true];  // use org_id
   int32  priority       = 3;
   string condition_expr = 4;  // raw CEL; ignored when clauses is non-empty
   string output_expr    = 5;
@@ -164,12 +166,13 @@ message CreateRuleRequest {
   // compiles them into condition_expr. clause_logic defaults to AND.
   repeated RuleClause clauses      = 8;
   string              clause_logic = 9;
+  string              org_id       = 10;  // empty = global; replaces tenant_id
 }
 message CreateRuleResponse { RuleMessage rule = 1; }
 
 message UpdateRuleRequest {
   string id             = 1;
-  string tenant_id      = 2;
+  string tenant_id      = 2 [deprecated = true];  // use org_id
   int32  priority       = 3;
   string condition_expr = 4;  // raw CEL; ignored when clauses is non-empty
   string output_expr    = 5;
@@ -177,6 +180,7 @@ message UpdateRuleRequest {
   string description    = 7;
   repeated RuleClause clauses      = 8;
   string              clause_logic = 9;
+  string              org_id       = 10;  // empty = global; replaces tenant_id
 }
 message UpdateRuleResponse { RuleMessage rule = 1; }
 
@@ -186,13 +190,14 @@ message DeleteRuleResponse {}
 message ListRulesRequest  { string label_id = 1; }
 message ListRulesResponse { repeated RuleMessage rules = 1; }
 
-// EvaluateLabel runs the rules under label_key for the calling tenant against
-// facts. The engine loads rules where tenant_id = tenant_id OR tenant_id IS NULL,
+// EvaluateLabel runs the rules under label_key for the calling org against
+// facts. The engine loads rules where org_id = org_id OR org_id IS NULL,
 // ordered by priority, and returns the first match's output (else default_output).
 message EvaluateLabelRequest {
   string                 label_key = 1;
-  string                 tenant_id = 2;
+  string                 tenant_id = 2 [deprecated = true];  // use org_id
   google.protobuf.Struct facts     = 3;
+  string                 org_id    = 4;  // replaces tenant_id
 }
 message EvaluateLabelResponse {
   bool                  matched = 1;

@@ -131,13 +131,14 @@ func (x *RuleLabelMessage) GetUpdatedAt() *timestamppb.Timestamp {
 // field_type constrains which operators and value shapes are valid for clauses
 // referencing it. key is the CEL variable name used in condition_expr.
 type RuleLabelFieldMessage struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	LabelId   string                 `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
-	Key       string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`                              // CEL fact variable, e.g. "price"
-	Name      string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                            // display label
-	FieldType string                 `protobuf:"bytes,5,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
-	// SELECT: array of {value,name}. JSON-able.
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	LabelId string                 `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	Key     string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"` // CEL fact variable, e.g. "price"
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	Name      string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                            // no longer used
+	FieldType string `protobuf:"bytes,5,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
+	// SELECT: array of {value}. JSON-able.
 	Options       *structpb.Value        `protobuf:"bytes,6,opt,name=options,proto3" json:"options,omitempty"`
 	Required      bool                   `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"`
 	SortOrder     int32                  `protobuf:"varint,8,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
@@ -198,6 +199,7 @@ func (x *RuleLabelFieldMessage) GetKey() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *RuleLabelFieldMessage) GetName() string {
 	if x != nil {
 		return x.Name
@@ -365,12 +367,13 @@ func (x *FieldTypeOperators) GetOperators() []string {
 }
 
 // Rule is one entry under a label: a CEL condition and a CEL output expression.
-// tenant_id empty = global rule (applies to every tenant); set = tenant-only.
+// org_id empty = global rule (applies to every org); set = org-only.
 type RuleMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	LabelId       string                 `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
-	TenantId      string                 `protobuf:"bytes,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`                // empty = global
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	LabelId string                 `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	TenantId      string                 `protobuf:"bytes,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`                // use org_id
 	Priority      int32                  `protobuf:"varint,4,opt,name=priority,proto3" json:"priority,omitempty"`                               // lower evaluates first
 	ConditionExpr string                 `protobuf:"bytes,5,opt,name=condition_expr,json=conditionExpr,proto3" json:"condition_expr,omitempty"` // CEL, must evaluate to bool
 	OutputExpr    string                 `protobuf:"bytes,6,opt,name=output_expr,json=outputExpr,proto3" json:"output_expr,omitempty"`          // CEL, returns the rule output
@@ -382,6 +385,8 @@ type RuleMessage struct {
 	// these. Empty when the rule was authored as raw CEL (advanced mode).
 	Clauses       []*RuleClause `protobuf:"bytes,11,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	ClauseLogic   string        `protobuf:"bytes,12,opt,name=clause_logic,json=clauseLogic,proto3" json:"clause_logic,omitempty"` // AND | OR (how clauses combine)
+	OrgId         string        `protobuf:"bytes,13,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`                   // empty = global; replaces tenant_id
+	OrgName       string        `protobuf:"bytes,14,opt,name=org_name,json=orgName,proto3" json:"org_name,omitempty"`             // display name of the org (populated by ListRules)
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -430,6 +435,7 @@ func (x *RuleMessage) GetLabelId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *RuleMessage) GetTenantId() string {
 	if x != nil {
 		return x.TenantId
@@ -496,6 +502,20 @@ func (x *RuleMessage) GetClauses() []*RuleClause {
 func (x *RuleMessage) GetClauseLogic() string {
 	if x != nil {
 		return x.ClauseLogic
+	}
+	return ""
+}
+
+func (x *RuleMessage) GetOrgId() string {
+	if x != nil {
+		return x.OrgId
+	}
+	return ""
+}
+
+func (x *RuleMessage) GetOrgName() string {
+	if x != nil {
+		return x.OrgName
 	}
 	return ""
 }
@@ -989,14 +1009,15 @@ func (x *ListRuleLabelsResponse) GetRuleLabels() []*RuleLabelMessage {
 }
 
 type CreateRuleLabelFieldRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	LabelId       string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	FieldType     string                 `protobuf:"bytes,4,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
-	Options       *structpb.Value        `protobuf:"bytes,5,opt,name=options,proto3" json:"options,omitempty"`
-	Required      bool                   `protobuf:"varint,6,opt,name=required,proto3" json:"required,omitempty"`
-	SortOrder     int32                  `protobuf:"varint,7,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	LabelId string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	Key     string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	Name          string          `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                            // no longer used
+	FieldType     string          `protobuf:"bytes,4,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
+	Options       *structpb.Value `protobuf:"bytes,5,opt,name=options,proto3" json:"options,omitempty"`
+	Required      bool            `protobuf:"varint,6,opt,name=required,proto3" json:"required,omitempty"`
+	SortOrder     int32           `protobuf:"varint,7,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1045,6 +1066,7 @@ func (x *CreateRuleLabelFieldRequest) GetKey() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *CreateRuleLabelFieldRequest) GetName() string {
 	if x != nil {
 		return x.Name
@@ -1125,13 +1147,14 @@ func (x *CreateRuleLabelFieldResponse) GetField() *RuleLabelFieldMessage {
 }
 
 type UpdateRuleLabelFieldRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	FieldType     string                 `protobuf:"bytes,3,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"`
-	Options       *structpb.Value        `protobuf:"bytes,4,opt,name=options,proto3" json:"options,omitempty"`
-	Required      bool                   `protobuf:"varint,5,opt,name=required,proto3" json:"required,omitempty"`
-	SortOrder     int32                  `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	Name          string          `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"` // no longer used
+	FieldType     string          `protobuf:"bytes,3,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"`
+	Options       *structpb.Value `protobuf:"bytes,4,opt,name=options,proto3" json:"options,omitempty"`
+	Required      bool            `protobuf:"varint,5,opt,name=required,proto3" json:"required,omitempty"`
+	SortOrder     int32           `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1173,6 +1196,7 @@ func (x *UpdateRuleLabelFieldRequest) GetId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *UpdateRuleLabelFieldRequest) GetName() string {
 	if x != nil {
 		return x.Name
@@ -1421,18 +1445,20 @@ func (x *ListRuleLabelFieldsResponse) GetFields() []*RuleLabelFieldMessage {
 }
 
 type CreateRuleRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	LabelId       string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
-	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // empty = global
-	Priority      int32                  `protobuf:"varint,3,opt,name=priority,proto3" json:"priority,omitempty"`
-	ConditionExpr string                 `protobuf:"bytes,4,opt,name=condition_expr,json=conditionExpr,proto3" json:"condition_expr,omitempty"` // raw CEL; ignored when clauses is non-empty
-	OutputExpr    string                 `protobuf:"bytes,5,opt,name=output_expr,json=outputExpr,proto3" json:"output_expr,omitempty"`
-	Enabled       bool                   `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	Description   string                 `protobuf:"bytes,7,opt,name=description,proto3" json:"description,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	LabelId string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	TenantId      string `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // use org_id
+	Priority      int32  `protobuf:"varint,3,opt,name=priority,proto3" json:"priority,omitempty"`
+	ConditionExpr string `protobuf:"bytes,4,opt,name=condition_expr,json=conditionExpr,proto3" json:"condition_expr,omitempty"` // raw CEL; ignored when clauses is non-empty
+	OutputExpr    string `protobuf:"bytes,5,opt,name=output_expr,json=outputExpr,proto3" json:"output_expr,omitempty"`
+	Enabled       bool   `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Description   string `protobuf:"bytes,7,opt,name=description,proto3" json:"description,omitempty"`
 	// When non-empty, the server validates these against the label's fields and
 	// compiles them into condition_expr. clause_logic defaults to AND.
 	Clauses       []*RuleClause `protobuf:"bytes,8,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	ClauseLogic   string        `protobuf:"bytes,9,opt,name=clause_logic,json=clauseLogic,proto3" json:"clause_logic,omitempty"`
+	OrgId         string        `protobuf:"bytes,10,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"` // empty = global; replaces tenant_id
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1474,6 +1500,7 @@ func (x *CreateRuleRequest) GetLabelId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *CreateRuleRequest) GetTenantId() string {
 	if x != nil {
 		return x.TenantId
@@ -1530,6 +1557,13 @@ func (x *CreateRuleRequest) GetClauseLogic() string {
 	return ""
 }
 
+func (x *CreateRuleRequest) GetOrgId() string {
+	if x != nil {
+		return x.OrgId
+	}
+	return ""
+}
+
 type CreateRuleResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Rule          *RuleMessage           `protobuf:"bytes,1,opt,name=rule,proto3" json:"rule,omitempty"`
@@ -1575,16 +1609,18 @@ func (x *CreateRuleResponse) GetRule() *RuleMessage {
 }
 
 type UpdateRuleRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	Priority      int32                  `protobuf:"varint,3,opt,name=priority,proto3" json:"priority,omitempty"`
-	ConditionExpr string                 `protobuf:"bytes,4,opt,name=condition_expr,json=conditionExpr,proto3" json:"condition_expr,omitempty"` // raw CEL; ignored when clauses is non-empty
-	OutputExpr    string                 `protobuf:"bytes,5,opt,name=output_expr,json=outputExpr,proto3" json:"output_expr,omitempty"`
-	Enabled       bool                   `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	Description   string                 `protobuf:"bytes,7,opt,name=description,proto3" json:"description,omitempty"`
-	Clauses       []*RuleClause          `protobuf:"bytes,8,rep,name=clauses,proto3" json:"clauses,omitempty"`
-	ClauseLogic   string                 `protobuf:"bytes,9,opt,name=clause_logic,json=clauseLogic,proto3" json:"clause_logic,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	TenantId      string        `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // use org_id
+	Priority      int32         `protobuf:"varint,3,opt,name=priority,proto3" json:"priority,omitempty"`
+	ConditionExpr string        `protobuf:"bytes,4,opt,name=condition_expr,json=conditionExpr,proto3" json:"condition_expr,omitempty"` // raw CEL; ignored when clauses is non-empty
+	OutputExpr    string        `protobuf:"bytes,5,opt,name=output_expr,json=outputExpr,proto3" json:"output_expr,omitempty"`
+	Enabled       bool          `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Description   string        `protobuf:"bytes,7,opt,name=description,proto3" json:"description,omitempty"`
+	Clauses       []*RuleClause `protobuf:"bytes,8,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	ClauseLogic   string        `protobuf:"bytes,9,opt,name=clause_logic,json=clauseLogic,proto3" json:"clause_logic,omitempty"`
+	OrgId         string        `protobuf:"bytes,10,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"` // empty = global; replaces tenant_id
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1626,6 +1662,7 @@ func (x *UpdateRuleRequest) GetId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *UpdateRuleRequest) GetTenantId() string {
 	if x != nil {
 		return x.TenantId
@@ -1678,6 +1715,13 @@ func (x *UpdateRuleRequest) GetClauses() []*RuleClause {
 func (x *UpdateRuleRequest) GetClauseLogic() string {
 	if x != nil {
 		return x.ClauseLogic
+	}
+	return ""
+}
+
+func (x *UpdateRuleRequest) GetOrgId() string {
+	if x != nil {
+		return x.OrgId
 	}
 	return ""
 }
@@ -1894,14 +1938,16 @@ func (x *ListRulesResponse) GetRules() []*RuleMessage {
 	return nil
 }
 
-// EvaluateLabel runs the rules under label_key for the calling tenant against
-// facts. The engine loads rules where tenant_id = tenant_id OR tenant_id IS NULL,
+// EvaluateLabel runs the rules under label_key for the calling org against
+// facts. The engine loads rules where org_id = org_id OR org_id IS NULL,
 // ordered by priority, and returns the first match's output (else default_output).
 type EvaluateLabelRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	LabelKey      string                 `protobuf:"bytes,1,opt,name=label_key,json=labelKey,proto3" json:"label_key,omitempty"`
-	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	Facts         *structpb.Struct       `protobuf:"bytes,3,opt,name=facts,proto3" json:"facts,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	LabelKey string                 `protobuf:"bytes,1,opt,name=label_key,json=labelKey,proto3" json:"label_key,omitempty"`
+	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
+	TenantId      string           `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // use org_id
+	Facts         *structpb.Struct `protobuf:"bytes,3,opt,name=facts,proto3" json:"facts,omitempty"`
+	OrgId         string           `protobuf:"bytes,4,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"` // replaces tenant_id
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1943,6 +1989,7 @@ func (x *EvaluateLabelRequest) GetLabelKey() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 func (x *EvaluateLabelRequest) GetTenantId() string {
 	if x != nil {
 		return x.TenantId
@@ -1955,6 +2002,13 @@ func (x *EvaluateLabelRequest) GetFacts() *structpb.Struct {
 		return x.Facts
 	}
 	return nil
+}
+
+func (x *EvaluateLabelRequest) GetOrgId() string {
+	if x != nil {
+		return x.OrgId
+	}
+	return ""
 }
 
 type EvaluateLabelResponse struct {
@@ -2112,12 +2166,12 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xea\x02\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xee\x02\n" +
 	"\x15RuleLabelFieldMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\blabel_id\x18\x02 \x01(\tR\alabelId\x12\x10\n" +
-	"\x03key\x18\x03 \x01(\tR\x03key\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1d\n" +
+	"\x03key\x18\x03 \x01(\tR\x03key\x12\x16\n" +
+	"\x04name\x18\x04 \x01(\tB\x02\x18\x01R\x04name\x12\x1d\n" +
 	"\n" +
 	"field_type\x18\x05 \x01(\tR\tfieldType\x120\n" +
 	"\aoptions\x18\x06 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1a\n" +
@@ -2137,11 +2191,11 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\x12FieldTypeOperators\x12\x1d\n" +
 	"\n" +
 	"field_type\x18\x01 \x01(\tR\tfieldType\x12\x1c\n" +
-	"\toperators\x18\x02 \x03(\tR\toperators\"\xbc\x03\n" +
+	"\toperators\x18\x02 \x03(\tR\toperators\"\xf2\x03\n" +
 	"\vRuleMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
-	"\blabel_id\x18\x02 \x01(\tR\alabelId\x12\x1b\n" +
-	"\ttenant_id\x18\x03 \x01(\tR\btenantId\x12\x1a\n" +
+	"\blabel_id\x18\x02 \x01(\tR\alabelId\x12\x1f\n" +
+	"\ttenant_id\x18\x03 \x01(\tB\x02\x18\x01R\btenantId\x12\x1a\n" +
 	"\bpriority\x18\x04 \x01(\x05R\bpriority\x12%\n" +
 	"\x0econdition_expr\x18\x05 \x01(\tR\rconditionExpr\x12\x1f\n" +
 	"\voutput_expr\x18\x06 \x01(\tR\n" +
@@ -2154,7 +2208,9 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12,\n" +
 	"\aclauses\x18\v \x03(\v2\x12.iam.v1.RuleClauseR\aclauses\x12!\n" +
-	"\fclause_logic\x18\f \x01(\tR\vclauseLogic\"\xc8\x01\n" +
+	"\fclause_logic\x18\f \x01(\tR\vclauseLogic\x12\x15\n" +
+	"\x06org_id\x18\r \x01(\tR\x05orgId\x12\x19\n" +
+	"\borg_name\x18\x0e \x01(\tR\aorgName\"\xc8\x01\n" +
 	"\x16CreateRuleLabelRequest\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -2184,11 +2240,11 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\x15ListRuleLabelsRequest\"S\n" +
 	"\x16ListRuleLabelsResponse\x129\n" +
 	"\vrule_labels\x18\x01 \x03(\v2\x18.iam.v1.RuleLabelMessageR\n" +
-	"ruleLabels\"\xea\x01\n" +
+	"ruleLabels\"\xee\x01\n" +
 	"\x1bCreateRuleLabelFieldRequest\x12\x19\n" +
 	"\blabel_id\x18\x01 \x01(\tR\alabelId\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\tR\x03key\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1d\n" +
+	"\x03key\x18\x02 \x01(\tR\x03key\x12\x16\n" +
+	"\x04name\x18\x03 \x01(\tB\x02\x18\x01R\x04name\x12\x1d\n" +
 	"\n" +
 	"field_type\x18\x04 \x01(\tR\tfieldType\x120\n" +
 	"\aoptions\x18\x05 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1a\n" +
@@ -2196,10 +2252,10 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\n" +
 	"sort_order\x18\a \x01(\x05R\tsortOrder\"S\n" +
 	"\x1cCreateRuleLabelFieldResponse\x123\n" +
-	"\x05field\x18\x01 \x01(\v2\x1d.iam.v1.RuleLabelFieldMessageR\x05field\"\xcd\x01\n" +
+	"\x05field\x18\x01 \x01(\v2\x1d.iam.v1.RuleLabelFieldMessageR\x05field\"\xd1\x01\n" +
 	"\x1bUpdateRuleLabelFieldRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x04name\x18\x02 \x01(\tB\x02\x18\x01R\x04name\x12\x1d\n" +
 	"\n" +
 	"field_type\x18\x03 \x01(\tR\tfieldType\x120\n" +
 	"\aoptions\x18\x04 \x01(\v2\x16.google.protobuf.ValueR\aoptions\x12\x1a\n" +
@@ -2214,10 +2270,10 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\x1aListRuleLabelFieldsRequest\x12\x19\n" +
 	"\blabel_id\x18\x01 \x01(\tR\alabelId\"T\n" +
 	"\x1bListRuleLabelFieldsResponse\x125\n" +
-	"\x06fields\x18\x01 \x03(\v2\x1d.iam.v1.RuleLabelFieldMessageR\x06fields\"\xbc\x02\n" +
+	"\x06fields\x18\x01 \x03(\v2\x1d.iam.v1.RuleLabelFieldMessageR\x06fields\"\xd7\x02\n" +
 	"\x11CreateRuleRequest\x12\x19\n" +
-	"\blabel_id\x18\x01 \x01(\tR\alabelId\x12\x1b\n" +
-	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x1a\n" +
+	"\blabel_id\x18\x01 \x01(\tR\alabelId\x12\x1f\n" +
+	"\ttenant_id\x18\x02 \x01(\tB\x02\x18\x01R\btenantId\x12\x1a\n" +
 	"\bpriority\x18\x03 \x01(\x05R\bpriority\x12%\n" +
 	"\x0econdition_expr\x18\x04 \x01(\tR\rconditionExpr\x12\x1f\n" +
 	"\voutput_expr\x18\x05 \x01(\tR\n" +
@@ -2225,12 +2281,14 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\aenabled\x18\x06 \x01(\bR\aenabled\x12 \n" +
 	"\vdescription\x18\a \x01(\tR\vdescription\x12,\n" +
 	"\aclauses\x18\b \x03(\v2\x12.iam.v1.RuleClauseR\aclauses\x12!\n" +
-	"\fclause_logic\x18\t \x01(\tR\vclauseLogic\"=\n" +
+	"\fclause_logic\x18\t \x01(\tR\vclauseLogic\x12\x15\n" +
+	"\x06org_id\x18\n" +
+	" \x01(\tR\x05orgId\"=\n" +
 	"\x12CreateRuleResponse\x12'\n" +
-	"\x04rule\x18\x01 \x01(\v2\x13.iam.v1.RuleMessageR\x04rule\"\xb1\x02\n" +
+	"\x04rule\x18\x01 \x01(\v2\x13.iam.v1.RuleMessageR\x04rule\"\xcc\x02\n" +
 	"\x11UpdateRuleRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
-	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x1a\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
+	"\ttenant_id\x18\x02 \x01(\tB\x02\x18\x01R\btenantId\x12\x1a\n" +
 	"\bpriority\x18\x03 \x01(\x05R\bpriority\x12%\n" +
 	"\x0econdition_expr\x18\x04 \x01(\tR\rconditionExpr\x12\x1f\n" +
 	"\voutput_expr\x18\x05 \x01(\tR\n" +
@@ -2238,7 +2296,9 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\aenabled\x18\x06 \x01(\bR\aenabled\x12 \n" +
 	"\vdescription\x18\a \x01(\tR\vdescription\x12,\n" +
 	"\aclauses\x18\b \x03(\v2\x12.iam.v1.RuleClauseR\aclauses\x12!\n" +
-	"\fclause_logic\x18\t \x01(\tR\vclauseLogic\"=\n" +
+	"\fclause_logic\x18\t \x01(\tR\vclauseLogic\x12\x15\n" +
+	"\x06org_id\x18\n" +
+	" \x01(\tR\x05orgId\"=\n" +
 	"\x12UpdateRuleResponse\x12'\n" +
 	"\x04rule\x18\x01 \x01(\v2\x13.iam.v1.RuleMessageR\x04rule\"#\n" +
 	"\x11DeleteRuleRequest\x12\x0e\n" +
@@ -2247,11 +2307,12 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\x10ListRulesRequest\x12\x19\n" +
 	"\blabel_id\x18\x01 \x01(\tR\alabelId\">\n" +
 	"\x11ListRulesResponse\x12)\n" +
-	"\x05rules\x18\x01 \x03(\v2\x13.iam.v1.RuleMessageR\x05rules\"\x7f\n" +
+	"\x05rules\x18\x01 \x03(\v2\x13.iam.v1.RuleMessageR\x05rules\"\x9a\x01\n" +
 	"\x14EvaluateLabelRequest\x12\x1b\n" +
-	"\tlabel_key\x18\x01 \x01(\tR\blabelKey\x12\x1b\n" +
-	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12-\n" +
-	"\x05facts\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x05facts\"z\n" +
+	"\tlabel_key\x18\x01 \x01(\tR\blabelKey\x12\x1f\n" +
+	"\ttenant_id\x18\x02 \x01(\tB\x02\x18\x01R\btenantId\x12-\n" +
+	"\x05facts\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x05facts\x12\x15\n" +
+	"\x06org_id\x18\x04 \x01(\tR\x05orgId\"z\n" +
 	"\x15EvaluateLabelResponse\x12\x18\n" +
 	"\amatched\x18\x01 \x01(\bR\amatched\x12\x17\n" +
 	"\arule_id\x18\x02 \x01(\tR\x06ruleId\x12.\n" +
