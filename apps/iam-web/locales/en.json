@@ -288,7 +288,6 @@
     "OptionName": "Name",
     "AddOption": "Add option",
     "OptionsRequired": "Add at least one option.",
-    "TypeOrg": "Organization",
     "TypeNumber": "Number",
     "TypeString": "Text",
     "TypeBool": "Boolean",
