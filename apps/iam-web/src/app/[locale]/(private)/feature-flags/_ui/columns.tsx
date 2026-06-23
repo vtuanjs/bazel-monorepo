@@ -18,6 +18,12 @@ export function buildFeatureFlagColumns({
 }: BuildColumnsArgs): TableProps<FeatureFlagMessage>["columns"] {
   return [
     {
+      title: t("Common.Key"),
+      dataIndex: "id",
+      key: "id",
+      render: (id: string) => <Typography.Text strong>{id}</Typography.Text>,
+    },
+    {
       title: t("Common.Name"),
       dataIndex: "name",
       key: "name",
