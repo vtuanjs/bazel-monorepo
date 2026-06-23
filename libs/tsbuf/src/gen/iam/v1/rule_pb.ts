@@ -116,7 +116,7 @@ export type RuleLabelFieldMessage = Message<"iam.v1.RuleLabelFieldMessage"> & {
   fieldType: string;
 
   /**
-   * SELECT: array of {value,label}; ORG: optional source hint. JSON-able.
+   * SELECT: array of {value,name}; ORG: optional source hint. JSON-able.
    *
    * @generated from field: google.protobuf.Value options = 6;
    */

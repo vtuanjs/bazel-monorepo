@@ -31,7 +31,7 @@ message RuleLabelFieldMessage {
   string                    key        = 3;  // CEL fact variable, e.g. "price"
   string                    name       = 4;  // display label
   string                    field_type = 5;  // ORG | NUMBER | STRING | BOOL | SELECT
-  // SELECT: array of {value,label}; ORG: optional source hint. JSON-able.
+  // SELECT: array of {value,name}; ORG: optional source hint. JSON-able.
   google.protobuf.Value     options    = 6;
   bool                      required   = 7;
   int32                     sort_order = 8;

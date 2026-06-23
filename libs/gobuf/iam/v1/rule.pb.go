@@ -137,7 +137,7 @@ type RuleLabelFieldMessage struct {
 	Key       string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`                              // CEL fact variable, e.g. "price"
 	Name      string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                            // display label
 	FieldType string                 `protobuf:"bytes,5,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // ORG | NUMBER | STRING | BOOL | SELECT
-	// SELECT: array of {value,label}; ORG: optional source hint. JSON-able.
+	// SELECT: array of {value,name}; ORG: optional source hint. JSON-able.
 	Options       *structpb.Value        `protobuf:"bytes,6,opt,name=options,proto3" json:"options,omitempty"`
 	Required      bool                   `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"`
 	SortOrder     int32                  `protobuf:"varint,8,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
