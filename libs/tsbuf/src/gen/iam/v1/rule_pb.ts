@@ -109,14 +109,14 @@ export type RuleLabelFieldMessage = Message<"iam.v1.RuleLabelFieldMessage"> & {
   name: string;
 
   /**
-   * ORG | NUMBER | STRING | BOOL | SELECT
+   * NUMBER | STRING | BOOL | SELECT
    *
    * @generated from field: string field_type = 5;
    */
   fieldType: string;
 
   /**
-   * SELECT: array of {value,name}; ORG: optional source hint. JSON-able.
+   * SELECT: array of {value,name}. JSON-able.
    *
    * @generated from field: google.protobuf.Value options = 6;
    */
@@ -520,7 +520,7 @@ export type CreateRuleLabelFieldRequest = Message<"iam.v1.CreateRuleLabelFieldRe
   name: string;
 
   /**
-   * ORG | NUMBER | STRING | BOOL | SELECT
+   * NUMBER | STRING | BOOL | SELECT
    *
    * @generated from field: string field_type = 4;
    */

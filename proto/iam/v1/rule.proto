@@ -30,8 +30,8 @@ message RuleLabelFieldMessage {
   string                    label_id   = 2;
   string                    key        = 3;  // CEL fact variable, e.g. "price"
   string                    name       = 4;  // display label
-  string                    field_type = 5;  // ORG | NUMBER | STRING | BOOL | SELECT
-  // SELECT: array of {value,name}; ORG: optional source hint. JSON-able.
+  string                    field_type = 5;  // NUMBER | STRING | BOOL | SELECT
+  // SELECT: array of {value,name}. JSON-able.
   google.protobuf.Value     options    = 6;
   bool                      required   = 7;
   int32                     sort_order = 8;
@@ -129,7 +129,7 @@ message CreateRuleLabelFieldRequest {
   string                label_id   = 1;
   string                key        = 2;
   string                name       = 3;
-  string                field_type = 4;  // ORG | NUMBER | STRING | BOOL | SELECT
+  string                field_type = 4;  // NUMBER | STRING | BOOL | SELECT
   google.protobuf.Value options    = 5;
   bool                  required   = 6;
   int32                 sort_order = 7;

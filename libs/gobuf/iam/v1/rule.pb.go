@@ -136,8 +136,8 @@ type RuleLabelFieldMessage struct {
 	LabelId   string                 `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
 	Key       string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`                              // CEL fact variable, e.g. "price"
 	Name      string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                            // display label
-	FieldType string                 `protobuf:"bytes,5,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // ORG | NUMBER | STRING | BOOL | SELECT
-	// SELECT: array of {value,name}; ORG: optional source hint. JSON-able.
+	FieldType string                 `protobuf:"bytes,5,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
+	// SELECT: array of {value,name}. JSON-able.
 	Options       *structpb.Value        `protobuf:"bytes,6,opt,name=options,proto3" json:"options,omitempty"`
 	Required      bool                   `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"`
 	SortOrder     int32                  `protobuf:"varint,8,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
@@ -993,7 +993,7 @@ type CreateRuleLabelFieldRequest struct {
 	LabelId       string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
 	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
 	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	FieldType     string                 `protobuf:"bytes,4,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // ORG | NUMBER | STRING | BOOL | SELECT
+	FieldType     string                 `protobuf:"bytes,4,opt,name=field_type,json=fieldType,proto3" json:"field_type,omitempty"` // NUMBER | STRING | BOOL | SELECT
 	Options       *structpb.Value        `protobuf:"bytes,5,opt,name=options,proto3" json:"options,omitempty"`
 	Required      bool                   `protobuf:"varint,6,opt,name=required,proto3" json:"required,omitempty"`
 	SortOrder     int32                  `protobuf:"varint,7,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
