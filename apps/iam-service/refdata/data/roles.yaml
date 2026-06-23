@@ -1,0 +1,20 @@
+# roles — global role catalog, seeded by the refdata command after deploy.
+#
+# Upsert by `id` (see config_keys.yaml for the full contract). `id` is a stable
+# slug and the conflict key; `name` is UPPERCASE by convention and `group`
+# buckets related roles.
+roles:
+  - id: internal_admin
+    name: INTERNAL_ADMIN
+    group: INTERNAL
+    description: Full administrative access across all organizations.
+
+  - id: org_admin
+    name: ORG_ADMIN
+    group: ORGANIZATION
+    description: Administrative access scoped to a single organization.
+
+  - id: org_member
+    name: ORG_MEMBER
+    group: ORGANIZATION
+    description: Standard member access within an organization.

@@ -1,0 +1,27 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "refdata",
+    srcs = ["refdata.go"],
+    embedsrcs = [
+        "data/feature_flags.yaml",
+        "data/roles.yaml",
+        "data/configs.yaml",
+        "data/rules.yaml",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/refdata",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/iam-service/internal/modules/rule/domain",
+        "//apps/iam-service/refdata/repository/db",
+        "//libs/go/database",
+        "//libs/go/transaction",
+        "@in_gopkg_yaml_v3//:yaml_v3",
+    ],
+)
+
+go_test(
+    name = "refdata_test",
+    srcs = ["refdata_test.go"],
+    embed = [":refdata"],
+)

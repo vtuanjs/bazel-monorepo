@@ -1,0 +1,26 @@
+# feature_flags — global feature-flag catalog, seeded by the refdata command after deploy.
+#
+# Upsert by `id` (see config_keys.yaml for the full contract). `id` is a stable
+# slug and the conflict key. `enabled` defaults to false and `inverse` to true
+# when omitted (matching the DB column defaults).
+#
+# `org_codes` (optional) enables the flag for specific organizations: each code
+# is resolved to an org id by joining organizations.code, then a row is added to
+# feature_flag_orgs. Codes are environment-specific runtime data — a code that
+# doesn't exist in the target environment is skipped (logged), not an error.
+# Links are only added, never removed.
+feature_flags:
+  - id: new_billing_flow
+    name: new_billing_flow
+    description: Route checkout through the redesigned billing pipeline.
+    enabled: false
+    inverse: true
+    org_codes:
+      - ALPHA
+      - BETA
+
+  - id: maintenance_mode
+    name: maintenance_mode
+    description: Serve a maintenance banner and reject mutating requests.
+    enabled: false
+    inverse: true

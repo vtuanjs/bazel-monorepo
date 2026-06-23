@@ -1,0 +1,25 @@
+# configs — global config-key catalog (+ optional per-org values), seeded by
+# the refdata command after deploy.
+#
+# Upsert by `key_id`: on re-run only name + description are synced; behavioral
+# data is owned by the API/UI afterwards. `key_id` is a stable slug and the
+# conflict key — never rename or reuse it. Environment differences are
+# controlled by the deployed git branch, not by separate per-env files.
+#
+# `values` (optional) sets per-org values for this key: each entry pairs an
+# `org_code` with a `value`, resolved to an org id by joining organizations.code
+# and written to org_configs. Values are insert-only — seeded once, then owned
+# by the API/UI. A code absent in the target environment is skipped (logged).
+configs:
+  - key_id: max_login_attempts
+    name: max_login_attempts
+    description: Maximum failed login attempts before an account is locked.
+    values:
+      - org_code: ALPHA
+        value: "5"
+      - org_code: BETA
+        value: "10"
+
+  - key_id: session_idle_timeout_minutes
+    name: session_idle_timeout_minutes
+    description: Minutes of inactivity before a session is invalidated.
