@@ -103,7 +103,8 @@ func dynCompile(annotatedSQL string) *dynCompiledQuery {
 		}
 
 		// Unconditional line: accumulate into the static buffer.
-		staticBuf.WriteString(sep + line)
+		staticBuf.WriteString(sep)
+		staticBuf.WriteString(line)
 	}
 
 	flushStatic()
@@ -371,7 +372,7 @@ func dynArgActive(arg any) bool {
 	}
 	v := reflect.ValueOf(arg)
 	switch v.Kind() {
-	case reflect.Ptr, reflect.Interface:
+	case reflect.Ptr, reflect.Interface, reflect.Slice:
 		return !v.IsNil()
 	default:
 		return true

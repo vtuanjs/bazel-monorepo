@@ -99,3 +99,8 @@ WHERE
     AND activated = @activated -- :if @activated
     AND locked = @locked -- :if @locked
     AND TRUE;
+
+
+-- name: BatchDeleteUser :batchexec
+DELETE FROM users
+WHERE id = $1;

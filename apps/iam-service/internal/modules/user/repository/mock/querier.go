@@ -41,6 +41,20 @@ func (m *MockQuerier) EXPECT() *MockQuerierMockRecorder {
 	return m.recorder
 }
 
+// BatchDeleteUser mocks base method.
+func (m *MockQuerier) BatchDeleteUser(ctx context.Context, arg1 db.DBTX, arg []db.BatchDeleteUserParams) *db.BatchDeleteUserBatchResults {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BatchDeleteUser", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.BatchDeleteUserBatchResults)
+	return ret0
+}
+
+// BatchDeleteUser indicates an expected call of BatchDeleteUser.
+func (mr *MockQuerierMockRecorder) BatchDeleteUser(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchDeleteUser", reflect.TypeOf((*MockQuerier)(nil).BatchDeleteUser), ctx, arg1, arg)
+}
+
 // CountUsers mocks base method.
 func (m *MockQuerier) CountUsers(ctx context.Context, arg1 db.DBTX, arg db.CountUsersParams) (int64, error) {
 	m.ctrl.T.Helper()

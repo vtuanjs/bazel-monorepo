@@ -9,6 +9,7 @@ import (
 )
 
 type Querier interface {
+	BatchDeleteUser(ctx context.Context, db DBTX, arg []BatchDeleteUserParams) *BatchDeleteUserBatchResults
 	CountUsers(ctx context.Context, db DBTX, arg CountUsersParams) (int64, error)
 	FindUserCode(ctx context.Context, db DBTX, arg FindUserCodeParams) (*UserCode, error)
 	GetUserByEmail(ctx context.Context, db DBTX, arg GetUserByEmailParams) (*GetUserByEmailRow, error)
