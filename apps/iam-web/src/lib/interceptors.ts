@@ -40,8 +40,18 @@ export const authInterceptor: Interceptor = (next) => async (req) => {
           throw new ConnectError("session expired", Code.Unauthenticated);
         }
       } catch (err) {
+        // Transient failures (network issues, server unavailable, timeouts) —
+        // rethrow without destroying the session so the next attempt can recover.
+        if (
+          err instanceof ConnectError &&
+          (err.code === Code.Unavailable || err.code === Code.DeadlineExceeded)
+        ) {
+          throw err;
+        }
         forceLogout();
-        throw new ConnectError("general auth failure", Code.Unauthenticated, {}, [], err);
+        throw err instanceof ConnectError
+          ? err
+          : new ConnectError("general auth failure", Code.Unauthenticated, {}, [], err);
       }
       
     }
