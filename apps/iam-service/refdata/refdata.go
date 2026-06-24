@@ -21,12 +21,14 @@ import (
 	"fmt"
 	"log"
 	"reflect"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
 	ruledomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain"
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/refdata/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
+	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
@@ -65,8 +67,12 @@ type role struct {
 	Description *string `yaml:"description"`
 }
 
+// rule_labels and rule_label_fields are idempotent by their business key, not
+// by id: the API/UI creates them with app-generated UUID ids the YAML can't
+// control, but key is stable and uniquely constrained. So labels/fields carry
+// no id here — the loader generates one for new rows (preserved on key
+// conflict) and children reference their parent label by key.
 type ruleLabel struct {
-	ID             string           `yaml:"id"`
 	Key            string           `yaml:"key"`
 	Name           string           `yaml:"name"`
 	Description    *string          `yaml:"description"`
@@ -77,7 +83,6 @@ type ruleLabel struct {
 }
 
 type ruleLabelField struct {
-	ID        string `yaml:"id"`
 	Key       string `yaml:"key"`
 	FieldType string `yaml:"field_type"`
 	Options   any    `yaml:"options"`
@@ -85,14 +90,39 @@ type ruleLabelField struct {
 }
 
 type ruleInstance struct {
-	ID            string  `yaml:"id"`
-	OrgCode       string  `yaml:"org_code"` // optional; empty → global rule (NULL org_id)
-	Priority      int32   `yaml:"priority"`
-	ConditionExpr string  `yaml:"condition_expr"`
-	OutputExpr    string  `yaml:"output_expr"`
-	Enabled       *bool   `yaml:"enabled"`
-	Description   *string `yaml:"description"`
-	Clauses       any     `yaml:"clauses"`
+	ID            string         `yaml:"id"`
+	OrgCode       string         `yaml:"org_code"` // optional; empty → global rule (NULL org_id)
+	Priority      int32          `yaml:"priority"`
+	ConditionExpr string         `yaml:"condition_expr"` // raw CEL; used only when condition is unset
+	Condition     *ruleCondition `yaml:"condition"`      // structured clauses; compiled to condition_expr + clauses_json
+	OutputExpr    string         `yaml:"output_expr"`
+	Enabled       *bool          `yaml:"enabled"`
+	Description   *string        `yaml:"description"`
+}
+
+// ruleCondition mirrors ruledomain.RuleCondition: a flat list of clauses joined
+// by a single logic operator. When set on a rule, it is validated against the
+// label's fields and compiled to the CEL condition_expr (same path the API/UI
+// builder uses), and stored verbatim as clauses_json.
+type ruleCondition struct {
+	Logic   string       `yaml:"logic"`
+	Clauses []ruleClause `yaml:"clauses"`
+}
+
+type ruleClause struct {
+	Field string `yaml:"field"`
+	Op    string `yaml:"op"`
+	Value any    `yaml:"value"`
+}
+
+// toDomain maps the YAML form to the shared domain type so validation and
+// compilation reuse the rule module's single source of truth.
+func (rc ruleCondition) toDomain() ruledomain.RuleCondition {
+	clauses := make([]ruledomain.RuleClause, len(rc.Clauses))
+	for i, cl := range rc.Clauses {
+		clauses[i] = ruledomain.RuleClause{Field: cl.Field, Op: cl.Op, Value: cl.Value}
+	}
+	return ruledomain.RuleCondition{Logic: rc.Logic, Clauses: clauses}
 }
 
 // catalogs holds every parsed YAML file. Loading is split from inserting so the
@@ -150,8 +180,8 @@ type ruleLabelRow struct {
 }
 
 type ruleLabelFieldRow struct {
-	ID        string `json:"id"`
-	LabelID   string `json:"label_id"`
+	ID        string `json:"id"`        // app-generated UUID; used only for new rows
+	LabelKey  string `json:"label_key"` // resolved to the parent label_id via JOIN
 	Key       string `json:"key"`
 	FieldType string `json:"field_type"`
 	Options   any    `json:"options"`
@@ -159,15 +189,15 @@ type ruleLabelFieldRow struct {
 }
 
 type ruleRow struct {
-	ID            string  `json:"id"`
-	LabelID       string  `json:"label_id"`
-	OrgID         *string `json:"org_id"` // nil → global rule (SQL NULL)
-	Priority      int32   `json:"priority"`
-	ConditionExpr string  `json:"condition_expr"`
-	OutputExpr    string  `json:"output_expr"`
-	Enabled       bool    `json:"enabled"`
-	Description   *string `json:"description"`
-	ClausesJSON   any     `json:"clauses_json"`
+	ID            string          `json:"id"`
+	LabelKey      string          `json:"label_key"` // resolved to the parent label_id via JOIN
+	OrgID         *string         `json:"org_id"`    // nil → global rule (SQL NULL)
+	Priority      int32           `json:"priority"`
+	ConditionExpr string          `json:"condition_expr"`
+	OutputExpr    string          `json:"output_expr"`
+	Enabled       bool            `json:"enabled"`
+	Description   *string         `json:"description"`
+	ClausesJSON   json.RawMessage `json:"clauses_json"` // nil → JSON null → SQL NULL (raw-CEL rule)
 }
 
 // Run loads, validates, then applies every embedded catalog inside a single
@@ -249,42 +279,56 @@ func (c *catalogs) validate() error {
 	if err := requireUniqueIDs("role", roleIDs(c.Roles)); err != nil {
 		return err
 	}
-	if err := requireUniqueIDs("label", ruleLabelIDs(c.Labels)); err != nil {
+	// Labels are idempotent by key (uniquely constrained), so keys must be
+	// unique and non-empty here.
+	if err := requireUniqueIDs("label", ruleLabelKeys(c.Labels)); err != nil {
 		return err
 	}
-	// Field ids are a global PK, so they must be unique across every label.
-	// Field type + options are validated with the rule domain (the same checks
-	// the API enforces) so a bad field can't break rule evaluation later.
-	fieldIDs := make([]string, 0)
+	// Field keys are unique per label (the (label_id, key) constraint), so they
+	// must be unique within a label but may repeat across labels. Field type +
+	// options are validated with the rule domain (the same checks the API
+	// enforces) so a bad field can't break rule evaluation later.
 	for _, rl := range c.Labels {
+		fieldKeys := make([]string, 0, len(rl.Fields))
 		for _, f := range rl.Fields {
-			fieldIDs = append(fieldIDs, f.ID)
+			fieldKeys = append(fieldKeys, f.Key)
 			if !ruledomain.IsValidFieldType(f.FieldType) {
-				return fmt.Errorf("label %q field %q: invalid field_type %q", rl.ID, f.ID, f.FieldType)
+				return fmt.Errorf("label %q field %q: invalid field_type %q", rl.Key, f.Key, f.FieldType)
 			}
 			var optionsJSON []byte
 			if f.Options != nil {
 				b, err := json.Marshal(f.Options)
 				if err != nil {
-					return fmt.Errorf("label %q field %q: marshal options: %w", rl.ID, f.ID, err)
+					return fmt.Errorf("label %q field %q: marshal options: %w", rl.Key, f.Key, err)
 				}
 				optionsJSON = b
 			}
 			if err := ruledomain.ValidateFieldOptions(f.FieldType, optionsJSON); err != nil {
-				return fmt.Errorf("label %q field %q: %w", rl.ID, f.ID, err)
+				return fmt.Errorf("label %q field %q: %w", rl.Key, f.Key, err)
 			}
 		}
+		if err := requireUniqueIDs("label "+rl.Key+" field", fieldKeys); err != nil {
+			return err
+		}
 	}
-	if err := requireUniqueIDs("label field", fieldIDs); err != nil {
-		return err
-	}
-	// Rule ids are a global PK; condition/output are validated by the shared
-	// domain.ValidateExpressions (the same check the rule engine runs).
+	// Rule ids are a global PK (a rule has no natural business key). A structured
+	// condition is compiled against the label's fields (same builder the API/UI
+	// uses); a raw condition_expr is used as-is. Either way the resulting
+	// condition + output are validated by the shared domain.ValidateExpressions
+	// (the same check the rule engine runs).
 	ruleIDs := make([]string, 0)
 	for _, rl := range c.Labels {
+		fm, err := rl.domainFields()
+		if err != nil {
+			return fmt.Errorf("label %q: %w", rl.Key, err)
+		}
 		for _, r := range rl.Rules {
 			ruleIDs = append(ruleIDs, r.ID)
-			if err := ruledomain.ValidateExpressions(r.ConditionExpr, r.OutputExpr); err != nil {
+			expr, _, err := r.resolveCondition(fm)
+			if err != nil {
+				return fmt.Errorf("rule %q: %w", r.ID, err)
+			}
+			if err := ruledomain.ValidateExpressions(expr, r.OutputExpr); err != nil {
 				return fmt.Errorf("rule %q: %w", r.ID, err)
 			}
 		}
@@ -300,6 +344,11 @@ func (c *catalogs) validate() error {
 // single JSONB array. Order respects FKs: parents before children.
 func (c *catalogs) insert(ctx context.Context, tx database.DBTX, q db.Querier) error {
 	orgByCode, err := c.resolveOrgCodes(ctx, tx, q)
+	if err != nil {
+		return err
+	}
+
+	ruleRows, err := c.ruleRows(orgByCode)
 	if err != nil {
 		return err
 	}
@@ -330,7 +379,7 @@ func (c *catalogs) insert(ctx context.Context, tx database.DBTX, q db.Querier) e
 		{"rule_label_fields", c.ruleLabelFieldRows(), func(r []byte) error {
 			return q.InsertRuleLabelFields(ctx, tx, db.InsertRuleLabelFieldsParams{Rows: r})
 		}},
-		{"rules", c.ruleRows(orgByCode), func(r []byte) error {
+		{"rules", ruleRows, func(r []byte) error {
 			return q.InsertRules(ctx, tx, db.InsertRulesParams{Rows: r})
 		}},
 	}
@@ -476,7 +525,7 @@ func (c *catalogs) ruleLabelRows() []ruleLabelRow {
 			strategy = defaultResultStrategy
 		}
 		rows[i] = ruleLabelRow{
-			ID:             rl.ID,
+			ID:             idutil.Uuidv7(),
 			Key:            rl.Key,
 			Name:           rl.Name,
 			Description:    rl.Description,
@@ -490,11 +539,12 @@ func (c *catalogs) ruleLabelRows() []ruleLabelRow {
 func (c *catalogs) ruleLabelFieldRows() []ruleLabelFieldRow {
 	var rows []ruleLabelFieldRow
 	for _, rl := range c.Labels {
-		// Fields take their label_id from the enclosing label.
+		// Fields reference the enclosing label by key (resolved to label_id via
+		// JOIN at insert time); the loader mints a fresh UUID for new rows.
 		for _, f := range rl.Fields {
 			rows = append(rows, ruleLabelFieldRow{
-				ID:        f.ID,
-				LabelID:   rl.ID,
+				ID:        idutil.Uuidv7(),
+				LabelKey:  rl.Key,
 				Key:       f.Key,
 				FieldType: f.FieldType,
 				Options:   f.Options,
@@ -505,11 +555,15 @@ func (c *catalogs) ruleLabelFieldRows() []ruleLabelFieldRow {
 	return rows
 }
 
-func (c *catalogs) ruleRows(orgByCode map[string]string) []ruleRow {
+func (c *catalogs) ruleRows(orgByCode map[string]string) ([]ruleRow, error) {
 	var rows []ruleRow
 	for _, rl := range c.Labels {
-		// Rules take their label_id from the enclosing label; org_code (if any)
-		// is resolved to org_id, NULL means a global rule.
+		fm, err := rl.domainFields()
+		if err != nil {
+			return nil, fmt.Errorf("label %q: %w", rl.Key, err)
+		}
+		// Rules reference the enclosing label by key (resolved to label_id via
+		// JOIN); org_code (if any) is resolved to org_id, NULL means a global rule.
 		for _, r := range rl.Rules {
 			var orgID *string
 			if r.OrgCode != "" {
@@ -520,20 +574,66 @@ func (c *catalogs) ruleRows(orgByCode map[string]string) []ruleRow {
 				}
 				orgID = &id
 			}
+			expr, clausesJSON, err := r.resolveCondition(fm)
+			if err != nil {
+				return nil, fmt.Errorf("rule %q: %w", r.ID, err)
+			}
 			rows = append(rows, ruleRow{
 				ID:            r.ID,
-				LabelID:       rl.ID,
+				LabelKey:      rl.Key,
 				OrgID:         orgID,
 				Priority:      r.Priority,
-				ConditionExpr: r.ConditionExpr,
+				ConditionExpr: expr,
 				OutputExpr:    r.OutputExpr,
 				Enabled:       defaultBool(r.Enabled, true),
 				Description:   r.Description,
-				ClausesJSON:   r.Clauses,
+				ClausesJSON:   clausesJSON,
 			})
 		}
 	}
-	return rows
+	return rows, nil
+}
+
+// domainFields builds the field map (keyed by field key) used to validate and
+// compile a label's structured rule conditions — the same map the rule write
+// path passes to RuleCondition.ValidateAndCompile.
+func (rl ruleLabel) domainFields() (map[string]ruledomain.RuleLabelField, error) {
+	fm := make(map[string]ruledomain.RuleLabelField, len(rl.Fields))
+	for _, f := range rl.Fields {
+		var optionsJSON []byte
+		if f.Options != nil {
+			b, err := json.Marshal(f.Options)
+			if err != nil {
+				return nil, fmt.Errorf("field %q: marshal options: %w", f.Key, err)
+			}
+			optionsJSON = b
+		}
+		fm[f.Key] = ruledomain.RuleLabelField{Key: f.Key, FieldType: f.FieldType, Options: optionsJSON}
+	}
+	return fm, nil
+}
+
+// resolveCondition mirrors the rule write path: a structured `condition` is
+// validated against the label's fields and compiled to a CEL condition_expr
+// (the structured form is persisted as clauses_json); otherwise the raw
+// condition_expr is used verbatim with no clauses. Setting both is rejected.
+func (r ruleInstance) resolveCondition(fields map[string]ruledomain.RuleLabelField) (expr string, clausesJSON json.RawMessage, err error) {
+	if r.Condition == nil {
+		return r.ConditionExpr, nil, nil
+	}
+	if strings.TrimSpace(r.ConditionExpr) != "" {
+		return "", nil, fmt.Errorf("set either condition_expr or condition, not both")
+	}
+	cond := r.Condition.toDomain()
+	expr, err = cond.ValidateAndCompile(fields)
+	if err != nil {
+		return "", nil, err
+	}
+	raw, err := cond.JSON()
+	if err != nil {
+		return "", nil, err
+	}
+	return expr, raw, nil
 }
 
 func parseYAML(name string, out any) error {
@@ -591,12 +691,12 @@ func roleIDs(in []role) []string {
 	return ids
 }
 
-func ruleLabelIDs(in []ruleLabel) []string {
-	ids := make([]string, len(in))
+func ruleLabelKeys(in []ruleLabel) []string {
+	keys := make([]string, len(in))
 	for i, v := range in {
-		ids[i] = v.ID
+		keys[i] = v.Key
 	}
-	return ids
+	return keys
 }
 
 func defaultBool(v *bool, def bool) bool {
