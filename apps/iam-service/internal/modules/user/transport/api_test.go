@@ -12,6 +12,9 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
+	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
+	mock_user_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
@@ -258,6 +261,34 @@ func TestUserHandler_GetCurrentUser(t *testing.T) {
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "user-1", resp.Msg.User.Id)
+	})
+
+	t.Run("return user with org info and org_roles when org_id provided", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockCmd := mock_user_domain.NewMockUserCommandPort(ctrl)
+		mockQry := mock_user_domain.NewMockUserQueryPort(ctrl)
+		mockQ := mock_user_repo.NewMockQuerier(ctrl)
+
+		sut := &Handler{cmd: mockCmd, qry: mockQry, q: mockQ}
+
+		now := time.Now()
+		out := &domain.UserOutput{ID: "user-1", Email: "user@example.com", CreatedAt: now}
+		logoURL := "https://example.com/logo.png"
+		orgRow := &userdb.GetOrgByIDRow{ID: "org-1", Name: "Acme", Code: "ACME", LogoUrl: &logoURL}
+
+		orgCtx := cserver.SetOrgContext(ctx, "org-1", "ACME", []string{"ADMIN", "MEMBER"})
+		mockQry.EXPECT().GetCurrentUser(orgCtx).Return(out, nil)
+		mockQ.EXPECT().GetOrgByID(orgCtx, gomock.Any(), userdb.GetOrgByIDParams{ID: "org-1"}).Return(orgRow, nil)
+		// act
+		resp, err := sut.GetCurrentUser(orgCtx, connect.NewRequest(&iamv1.GetCurrentUserRequest{OrgId: "org-1"}))
+		// assert
+		assert.NoError(t, err)
+		assert.Equal(t, "user-1", resp.Msg.User.Id)
+		assert.Equal(t, "org-1", resp.Msg.Org.Id)
+		assert.Equal(t, "Acme", resp.Msg.Org.Name)
+		assert.Equal(t, "ACME", resp.Msg.Org.Code)
+		assert.Equal(t, "https://example.com/logo.png", resp.Msg.Org.LogoUrl)
+		assert.Equal(t, []string{"ADMIN", "MEMBER"}, resp.Msg.OrgRoles)
 	})
 }
 
