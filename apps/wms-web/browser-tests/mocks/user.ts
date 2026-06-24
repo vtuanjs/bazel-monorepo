@@ -8,9 +8,6 @@ export const mockGetCurrentUserResponse: MessageInitShape<
     id: "user-e2e",
     email: "e2e@example.com",
     name: "E2E User",
-    role: "USER",
-    activated: true,
-    locked: false,
     changePassRequired: false,
   },
   org: {
@@ -18,5 +15,5 @@ export const mockGetCurrentUserResponse: MessageInitShape<
     name: "E2E Organization",
     code: "E2E",
   },
-  orgRoles: ["Developer"],
+  orgRoles: [{ id: "role-e2e", name: "Developer", group: "default" }],
 };

@@ -31,7 +31,7 @@ export default function DashboardPage() {
           </Descriptions.Item>
           <Descriptions.Item label={t("Roles")}>
             {roles.length > 0
-              ? roles.map((role) => <Tag key={role}>{role}</Tag>)
+              ? roles.map((role) => <Tag key={role.id}>{role.name}</Tag>)
               : "-"}
           </Descriptions.Item>
         </Descriptions>
