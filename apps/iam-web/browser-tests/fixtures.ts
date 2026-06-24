@@ -11,11 +11,15 @@ import { test as base, expect, type Page } from "@playwright/test";
  *   test fails (auto fixture) — this is the signal the agent reads to debug.
  */
 
-const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "*",
-};
+function corsHeaders(request: { headers(): Record<string, string> }): Record<string, string> {
+  const origin = request.headers()["origin"] || "*";
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Connect-Protocol-Version",
+    "Access-Control-Allow-Credentials": "true",
+  };
+}
 
 /**
  * stubConnect fulfills a Connect-RPC unary call with `body` as proto3-JSON.
@@ -33,15 +37,16 @@ export async function stubConnect(
   body: unknown = {},
 ): Promise<void> {
   await page.route(`**/${methodPath}`, async (route) => {
+    const headers = corsHeaders(route.request());
     if (route.request().method() === "OPTIONS") {
-      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      await route.fulfill({ status: 204, headers });
       return;
     }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      headers: CORS_HEADERS,
-      body: JSON.stringify(body),
+      headers,
+      body: JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? String(v) : v)),
     });
   });
 }
@@ -103,6 +108,17 @@ export const test = base.extend<Fixtures>({
     await page.addInitScript((expires) => {
       window.localStorage.setItem("iam_session_expires", expires as string);
     }, expiresMs);
+
+    // The in-memory access token is empty after a page load, so the
+    // authInterceptor will call GenerateToken to mint one from the refresh
+    // cookie. Stub that RPC so it succeeds without a real backend.
+    const nowMs = Date.now();
+    await stubConnect(page, "iam.v1.AuthService/GenerateToken", {
+      accessToken: mintToken(),
+      accessTokenExpiresAt: String(nowMs + 3600 * 1000),
+      refreshTokenExpiresAt: String(nowMs + 7 * 86400 * 1000),
+    });
+
     await use(page);
   },
 });

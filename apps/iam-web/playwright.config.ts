@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// iam-web dev server (see package.json `dev` → `next dev -p 3008`).
-const PORT = 3008;
+// iam-web dev server (see package.json `dev` → `next dev -p 3000`).
+const PORT = 3000;
 const BASE_URL = `http://localhost:${PORT}`;
 
 /**
