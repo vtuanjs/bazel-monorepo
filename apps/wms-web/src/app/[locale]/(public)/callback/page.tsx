@@ -90,6 +90,10 @@ function CallbackExchange() {
       setToken(res.token);
       setTokenExpires(res.expired);
       setSessionExpires(res.refreshTokenExpired);
+      if (res.orgs.length === 0) {
+        router.replace(routes.accessDenied);
+        return;
+      }
       if (res.orgs.length === 1) {
         pickOrg(res.orgs[0]);
         return;
