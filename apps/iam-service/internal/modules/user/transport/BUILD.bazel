@@ -7,7 +7,10 @@ go_library(
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
         "//apps/iam-service/internal/modules/user/domain",
+        "//apps/iam-service/internal/modules/user/repository/db",
         "//libs/go/api",
+        "//libs/go/cserver",
+        "//libs/go/database",
         "//libs/gobuf/iam/v1:iam",
         "@com_connectrpc_connect//:connect",
         "@org_golang_google_protobuf//types/known/timestamppb",
@@ -21,6 +24,9 @@ go_test(
     deps = [
         "//apps/iam-service/internal/modules/user/domain",
         "//apps/iam-service/internal/modules/user/domain/mock",
+        "//apps/iam-service/internal/modules/user/repository/db",
+        "//apps/iam-service/internal/modules/user/repository/mock",
+        "//libs/go/cserver",
         "//libs/gobuf/iam/v1:iam",
         "@com_connectrpc_connect//:connect",
         "@com_github_stretchr_testify//assert",

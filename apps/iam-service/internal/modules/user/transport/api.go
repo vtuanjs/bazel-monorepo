@@ -7,20 +7,25 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
+	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 type Handler struct {
 	cmd domain.UserCommandPort
 	qry domain.UserQueryPort
+	q   userdb.Querier
+	db  database.DB
 }
 
 // var _ iamv1connect.UserServiceHandler = (*Handler)(nil) // restored once connect file updated
 
-func NewHandler(cmd domain.UserCommandPort, qry domain.UserQueryPort) *Handler {
-	return &Handler{cmd: cmd, qry: qry}
+func NewHandler(cmd domain.UserCommandPort, qry domain.UserQueryPort, q userdb.Querier, db database.DB) *Handler {
+	return &Handler{cmd: cmd, qry: qry, q: q, db: db}
 }
 
 func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
@@ -45,6 +50,19 @@ func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
 		msg.LastLogin = u.LastLogin.String()
 	}
 	return msg
+}
+
+func toCurrentUserInfo(u *domain.UserOutput) *iamv1.CurrentUserInfo {
+	return &iamv1.CurrentUserInfo{
+		Id:                 u.ID,
+		Email:              u.Email,
+		Salutation:         u.Salutation,
+		FirstName:          u.FirstName,
+		LastName:           u.LastName,
+		Name:               u.Name,
+		AvatarUrl:          u.AvatarURL,
+		ChangePassRequired: u.ChangePassRequired,
+	}
 }
 
 // ── Public RPCs ────────────────────────────────────────────────────
@@ -118,7 +136,29 @@ func (h *Handler) GetCurrentUser(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&iamv1.GetCurrentUserResponse{User: toUserMsg(out)})
+
+	resp := &iamv1.GetCurrentUserResponse{User: toCurrentUserInfo(out)}
+
+	if orgID := req.Msg.GetOrgId(); orgID != "" {
+		row, err := h.q.GetOrgByID(ctx, h.db, userdb.GetOrgByIDParams{ID: orgID})
+		if err != nil {
+			return nil, api.NewRPCError(err)
+		}
+		if row != nil {
+			org := &iamv1.OrgInfo{
+				Id:   row.ID,
+				Name: row.Name,
+				Code: row.Code,
+			}
+			if row.LogoUrl != nil {
+				org.LogoUrl = *row.LogoUrl
+			}
+			resp.Org = org
+		}
+		resp.OrgRoles = cserver.OrgRolesFromCtx(ctx)
+	}
+
+	return api.ResOK(resp)
 }
 
 func (h *Handler) ChangePassword(
