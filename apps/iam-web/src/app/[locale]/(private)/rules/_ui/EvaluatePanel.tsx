@@ -13,6 +13,7 @@ import type { JsonValue } from "@bufbuild/protobuf";
 
 import { useConnectError } from "@/lib/connect-error";
 import {
+  buildFactsFromExpr,
   isValidStructText,
   parseFactsText,
   valueToPretty,
@@ -40,7 +41,11 @@ function adjustForOp(value: JsonValue | undefined, op: string): unknown {
 }
 
 function buildExampleFromRule(rule: RuleMessage): Record<string, unknown> {
-  if (rule.clauses.length === 0) return {};
+  // Advanced (CEL) rules carry no structured clauses — derive the example from
+  // the raw condition expression instead.
+  if (rule.clauses.length === 0) {
+    return buildFactsFromExpr(rule.conditionExpr);
+  }
   const facts: Record<string, unknown> = {};
   for (const clause of rule.clauses) {
     facts[clause.field] = adjustForOp(valueToJs(clause.value), clause.op);

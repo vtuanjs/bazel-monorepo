@@ -74,3 +74,77 @@ export function isValidStructText(text: string): boolean {
     return false;
   }
 }
+
+/** Parse a CEL scalar literal (number, single/double-quoted string, bool) to a
+ *  JS value; `undefined` when it isn't a recognizable literal (e.g. an
+ *  identifier or sub-expression on the right-hand side). */
+function parseCelLiteral(raw: string): unknown {
+  const t = raw.trim();
+  if (t === "true") return true;
+  if (t === "false") return false;
+  if (/^-?\d+(?:\.\d+)?$/.test(t)) return Number(t);
+  const str = t.match(/^'((?:[^'\\]|\\.)*)'$/) ?? t.match(/^"((?:[^"\\]|\\.)*)"$/);
+  if (str) return str[1].replace(/\\(.)/g, "$1");
+  return undefined;
+}
+
+/** Nudge a literal so the generated fact actually satisfies its comparison
+ *  (e.g. `amount > 1000000` → 1000001), mirroring the structured-clause path. */
+function adjustLiteralForOp(value: unknown, op: string): unknown {
+  if (typeof value === "number") {
+    if (op === ">") return value + 1;
+    if (op === "<") return value - 1;
+  }
+  return value;
+}
+
+/** Assign `value` at a dotted path (`cart.total` → `{ cart: { total } }`). */
+function setPath(
+  target: Record<string, unknown>,
+  path: string,
+  value: unknown,
+): void {
+  const parts = path.split(".");
+  let cur = target;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const k = parts[i];
+    if (typeof cur[k] !== "object" || cur[k] === null) cur[k] = {};
+    cur = cur[k] as Record<string, unknown>;
+  }
+  cur[parts[parts.length - 1]] = value;
+}
+
+// `field <op> <literal>` — op precedence-ordered so `>=`/`<=` win over `>`/`<`.
+const CMP_RE =
+  /([A-Za-z_]\w*(?:\.\w+)*)\s*(>=|<=|==|!=|>|<)\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?|true|false)/g;
+// `field in [ ... ]` — pick the first list element as the example.
+const IN_RE = /([A-Za-z_]\w*(?:\.\w+)*)\s+in\s+\[([^\]]*)\]/g;
+
+/**
+ * Best-effort example facts from a raw CEL condition (Advanced mode rules carry
+ * no structured clauses). Extracts `field <op> literal` and `field in [...]`
+ * patterns and produces a fact per referenced field, nudged so the example
+ * satisfies the condition. Field-to-field or function comparisons it can't turn
+ * into a literal are skipped; the result may be empty.
+ */
+export function buildFactsFromExpr(expr: string): Record<string, unknown> {
+  const facts: Record<string, unknown> = {};
+  if (!expr?.trim()) return facts;
+
+  for (const m of expr.matchAll(CMP_RE)) {
+    const [, field, op, rawLit] = m;
+    const lit = parseCelLiteral(rawLit);
+    if (lit === undefined) continue;
+    setPath(facts, field, adjustLiteralForOp(lit, op));
+  }
+
+  for (const m of expr.matchAll(IN_RE)) {
+    const [, field, body] = m;
+    const first = body.split(",")[0]?.trim();
+    if (!first) continue;
+    const lit = parseCelLiteral(first);
+    if (lit !== undefined) setPath(facts, field, lit);
+  }
+
+  return facts;
+}
