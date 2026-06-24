@@ -276,9 +276,17 @@ func TestUserHandler_GetCurrentUser(t *testing.T) {
 		logoURL := "https://example.com/logo.png"
 		orgRow := &userdb.GetOrgByIDRow{ID: "org-1", Name: "Acme", Code: "ACME", LogoUrl: &logoURL}
 
-		orgCtx := cserver.SetOrgContext(ctx, "org-1", "ACME", []string{"ADMIN", "MEMBER"})
+		orgCtx := cserver.SetAuthClaims(ctx, "user-1", "jti", "")
+		orgCtx = cserver.SetOrgContext(orgCtx, "org-1", "ACME", []string{"ADMIN", "MEMBER"})
 		mockQry.EXPECT().GetCurrentUser(orgCtx).Return(out, nil)
 		mockQ.EXPECT().GetOrgByID(orgCtx, gomock.Any(), userdb.GetOrgByIDParams{ID: "org-1"}).Return(orgRow, nil)
+		mockQ.EXPECT().ListOrgRolesByUserAndOrg(orgCtx, gomock.Any(), userdb.ListOrgRolesByUserAndOrgParams{
+			UserID: "user-1",
+			OrgID:  "org-1",
+		}).Return([]userdb.ListOrgRolesByUserAndOrgRow{
+			{ID: "role-1", Name: "ADMIN", Group: "admin"},
+			{ID: "role-2", Name: "MEMBER", Group: "default"},
+		}, nil)
 		// act
 		resp, err := sut.GetCurrentUser(orgCtx, connect.NewRequest(&iamv1.GetCurrentUserRequest{OrgId: "org-1"}))
 		// assert
@@ -288,7 +296,13 @@ func TestUserHandler_GetCurrentUser(t *testing.T) {
 		assert.Equal(t, "Acme", resp.Msg.Org.Name)
 		assert.Equal(t, "ACME", resp.Msg.Org.Code)
 		assert.Equal(t, "https://example.com/logo.png", resp.Msg.Org.LogoUrl)
-		assert.Equal(t, []string{"ADMIN", "MEMBER"}, resp.Msg.OrgRoles)
+		assert.Len(t, resp.Msg.OrgRoles, 2)
+		assert.Equal(t, "role-1", resp.Msg.OrgRoles[0].Id)
+		assert.Equal(t, "ADMIN", resp.Msg.OrgRoles[0].Name)
+		assert.Equal(t, "admin", resp.Msg.OrgRoles[0].Group)
+		assert.Equal(t, "role-2", resp.Msg.OrgRoles[1].Id)
+		assert.Equal(t, "MEMBER", resp.Msg.OrgRoles[1].Name)
+		assert.Equal(t, "default", resp.Msg.OrgRoles[1].Group)
 	})
 }
 

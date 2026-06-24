@@ -28,14 +28,20 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 	if err != nil {
 		return nil, errs.NewNotFoundError("USER_NOT_FOUND", "user not found", nil)
 	}
+	if u.Locked {
+		return nil, errs.NewForbiddenError("USER_ACCOUNT_BLOCKED", "account is blocked", nil)
+	}
+	if !u.IsActive() {
+		return nil, errs.NewForbiddenError("USER_ACCOUNT_NOT_ACTIVE", "account is not active", nil)
+	}
 
 	tokenInput := sharedjwt.AccessTokenInput{
 		UserID:  parsed.UserID,
+		Role:    parsed.Role,
 		OrgID:   parsed.OrgID,
 		OrgCode: parsed.OrgCode,
 	}
 	if parsed.OrgID != "" {
-		// Re-fetch the current org role so role changes take effect on next refresh.
 		db := c.getDB(ctx)
 		member, err := c.orgq.GetOrgMemberByUserAndOrg(ctx, db, orgdb.GetOrgMemberByUserAndOrgParams{
 			UserID: parsed.UserID,
@@ -44,13 +50,11 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 		if err != nil || member == nil {
 			return nil, errs.NewForbiddenError("ORG_MEMBER_NOT_FOUND", "not a member of this organization", nil)
 		}
-		roleNames, err := c.orgq.ListRoleNamesByMember(ctx, db, orgdb.ListRoleNamesByMemberParams{OrgMemberID: member.ID})
+		roleIDs, err := c.orgq.ListRoleIDsByMember(ctx, db, orgdb.ListRoleIDsByMemberParams{OrgMemberID: member.ID})
 		if err != nil {
-			return nil, fmt.Errorf("list org role names: %w", err)
+			return nil, fmt.Errorf("list org role ids: %w", err)
 		}
-		tokenInput.OrgRoles = roleNames
-	} else {
-		tokenInput.Role = string(u.Role)
+		tokenInput.OrgRoles = roleIDs
 	}
 
 	access, err := sharedjwt.GenerateAccessToken(c.jwt, tokenInput)
@@ -59,6 +63,7 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 	}
 	refresh, err := sharedjwt.GenerateRefreshToken(c.jwt, sharedjwt.AccessTokenInput{
 		UserID:  tokenInput.UserID,
+		Role:    tokenInput.Role,
 		OrgID:   tokenInput.OrgID,
 		OrgCode: tokenInput.OrgCode,
 	})
