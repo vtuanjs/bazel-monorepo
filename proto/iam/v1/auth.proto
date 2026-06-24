@@ -4,6 +4,8 @@ package iam.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1";
 
+import "iam/v1/common.proto";
+
 message CurrentDeviceMessage {
   string id       = 1;
   string name     = 2;
@@ -33,12 +35,6 @@ message LoginResponse {
 
 message LoginByCodeRequest {
   string code = 1;
-}
-message OrgInfo {
-  string id       = 1;
-  string name     = 2;
-  string code     = 3;
-  string logo_url = 4;
 }
 message LoginByCodeResponse {
   string id                    = 1;

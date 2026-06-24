@@ -6,6 +6,8 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp, file_google_protobuf_wrappers } from "@bufbuild/protobuf/wkt";
+import type { OrgInfo } from "./common_pb";
+import { file_iam_v1_common } from "./common_pb";
 import type { PaginationRequest, PaginationResponse } from "../../shared/v1/pagination_pb";
 import { file_shared_v1_pagination } from "../../shared/v1/pagination_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -14,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file iam/v1/user.proto.
  */
 export const file_iam_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("ChFpYW0vdjEvdXNlci5wcm90bxIGaWFtLnYxIvECCgtVc2VyTWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRyb2xlGAIgASgJEg0KBWVtYWlsGAMgASgJEhIKCnNhbHV0YXRpb24YBCABKAkSEgoKZmlyc3RfbmFtZRgFIAEoCRIRCglsYXN0X25hbWUYBiABKAkSDAoEbmFtZRgHIAEoCRISCgphdmF0YXJfdXJsGAggASgJEhwKFGNoYW5nZV9wYXNzX3JlcXVpcmVkGAkgASgIEg4KBmxvY2tlZBgKIAEoCBIRCglhY3RpdmF0ZWQYCyABKAgSDgoGcmVmX2lkGAwgASgJEhcKD3JlZl9kZXNjcmlwdGlvbhgNIAEoCRISCgpsYXN0X2xvZ2luGA4gASgJEi4KCmNyZWF0ZWRfYXQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYECABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIn8KE1JlZ2lzdGVyVXNlclJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSDAoEbmFtZRgDIAEoCRISCgpzYWx1dGF0aW9uGAQgASgJEhIKCmZpcnN0X25hbWUYBSABKAkSEQoJbGFzdF9uYW1lGAYgASgJIjkKFFJlZ2lzdGVyVXNlclJlc3BvbnNlEiEKBHVzZXIYASABKAsyEy5pYW0udjEuVXNlck1lc3NhZ2UiIgoSVmVyaWZ5RW1haWxSZXF1ZXN0EgwKBGNvZGUYASABKAkiOAoTVmVyaWZ5RW1haWxSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIi0KGVJlc2VuZFZlcmlmaWNhdGlvblJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkiLQoaUmVzZW5kVmVyaWZpY2F0aW9uUmVzcG9uc2USDwoHbWVzc2FnZRgBIAEoCSIpChVGb3Jnb3RQYXNzd29yZFJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkiOwoWRm9yZ290UGFzc3dvcmRSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIjoKFFJlc2V0UGFzc3dvcmRSZXF1ZXN0EgwKBGNvZGUYASABKAkSFAoMbmV3X3Bhc3N3b3JkGAIgASgJIjoKFVJlc2V0UGFzc3dvcmRSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIicKFUdldEN1cnJlbnRVc2VyUmVxdWVzdBIOCgZvcmdfaWQYAiABKAkiOwoWR2V0Q3VycmVudFVzZXJSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIkMKFUNoYW5nZVBhc3N3b3JkUmVxdWVzdBIUCgxvbGRfcGFzc3dvcmQYASABKAkSFAoMbmV3X3Bhc3N3b3JkGAIgASgJIjsKFkNoYW5nZVBhc3N3b3JkUmVzcG9uc2USIQoEdXNlchgBIAEoCzITLmlhbS52MS5Vc2VyTWVzc2FnZSKTAQoKVXNlckZpbHRlchIqCgRyb2xlGAEgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEi0KCWFjdGl2YXRlZBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5Cb29sVmFsdWUSKgoGbG9ja2VkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLkJvb2xWYWx1ZSJoChBMaXN0VXNlcnNSZXF1ZXN0EiIKBmZpbHRlchgBIAEoCzISLmlhbS52MS5Vc2VyRmlsdGVyEjAKCnBhZ2luYXRpb24YAiABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3QiagoRTGlzdFVzZXJzUmVzcG9uc2USIgoFdXNlcnMYASADKAsyEy5pYW0udjEuVXNlck1lc3NhZ2USMQoKcGFnaW5hdGlvbhgCIAEoCzIdLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVzcG9uc2UiHAoOR2V0VXNlclJlcXVlc3QSCgoCaWQYASABKAkiNAoPR2V0VXNlclJlc3BvbnNlEiEKBHVzZXIYASABKAsyEy5pYW0udjEuVXNlck1lc3NhZ2UiIQoTQWN0aXZhdGVVc2VyUmVxdWVzdBIKCgJpZBgBIAEoCSI5ChRBY3RpdmF0ZVVzZXJSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIh4KEEJsb2NrVXNlclJlcXVlc3QSCgoCaWQYASABKAkiNgoRQmxvY2tVc2VyUmVzcG9uc2USIQoEdXNlchgBIAEoCzITLmlhbS52MS5Vc2VyTWVzc2FnZSIfChFVbmxvY2tVc2VyUmVxdWVzdBIKCgJpZBgBIAEoCSI3ChJVbmxvY2tVc2VyUmVzcG9uc2USIQoEdXNlchgBIAEoCzITLmlhbS52MS5Vc2VyTWVzc2FnZTKmBwoLVXNlclNlcnZpY2USSwoMUmVnaXN0ZXJVc2VyEhsuaWFtLnYxLlJlZ2lzdGVyVXNlclJlcXVlc3QaHC5pYW0udjEuUmVnaXN0ZXJVc2VyUmVzcG9uc2UiABJICgtWZXJpZnlFbWFpbBIaLmlhbS52MS5WZXJpZnlFbWFpbFJlcXVlc3QaGy5pYW0udjEuVmVyaWZ5RW1haWxSZXNwb25zZSIAEl0KElJlc2VuZFZlcmlmaWNhdGlvbhIhLmlhbS52MS5SZXNlbmRWZXJpZmljYXRpb25SZXF1ZXN0GiIuaWFtLnYxLlJlc2VuZFZlcmlmaWNhdGlvblJlc3BvbnNlIgASUQoORm9yZ290UGFzc3dvcmQSHS5pYW0udjEuRm9yZ290UGFzc3dvcmRSZXF1ZXN0Gh4uaWFtLnYxLkZvcmdvdFBhc3N3b3JkUmVzcG9uc2UiABJOCg1SZXNldFBhc3N3b3JkEhwuaWFtLnYxLlJlc2V0UGFzc3dvcmRSZXF1ZXN0Gh0uaWFtLnYxLlJlc2V0UGFzc3dvcmRSZXNwb25zZSIAElEKDkdldEN1cnJlbnRVc2VyEh0uaWFtLnYxLkdldEN1cnJlbnRVc2VyUmVxdWVzdBoeLmlhbS52MS5HZXRDdXJyZW50VXNlclJlc3BvbnNlIgASUQoOQ2hhbmdlUGFzc3dvcmQSHS5pYW0udjEuQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0Gh4uaWFtLnYxLkNoYW5nZVBhc3N3b3JkUmVzcG9uc2UiABJCCglMaXN0VXNlcnMSGC5pYW0udjEuTGlzdFVzZXJzUmVxdWVzdBoZLmlhbS52MS5MaXN0VXNlcnNSZXNwb25zZSIAEjwKB0dldFVzZXISFi5pYW0udjEuR2V0VXNlclJlcXVlc3QaFy5pYW0udjEuR2V0VXNlclJlc3BvbnNlIgASSwoMQWN0aXZhdGVVc2VyEhsuaWFtLnYxLkFjdGl2YXRlVXNlclJlcXVlc3QaHC5pYW0udjEuQWN0aXZhdGVVc2VyUmVzcG9uc2UiABJCCglCbG9ja1VzZXISGC5pYW0udjEuQmxvY2tVc2VyUmVxdWVzdBoZLmlhbS52MS5CbG9ja1VzZXJSZXNwb25zZSIAEkUKClVubG9ja1VzZXISGS5pYW0udjEuVW5sb2NrVXNlclJlcXVlc3QaGi5pYW0udjEuVW5sb2NrVXNlclJlc3BvbnNlIgBCOFo2Z2l0aHViLmNvbS92dHVhbmpzb3JnL21vbm9yZXBvL2xpYnMvZ29idWYvaWFtL3YxO2lhbXYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_google_protobuf_wrappers, file_shared_v1_pagination]);
+  fileDesc("ChFpYW0vdjEvdXNlci5wcm90bxIGaWFtLnYxIvECCgtVc2VyTWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRyb2xlGAIgASgJEg0KBWVtYWlsGAMgASgJEhIKCnNhbHV0YXRpb24YBCABKAkSEgoKZmlyc3RfbmFtZRgFIAEoCRIRCglsYXN0X25hbWUYBiABKAkSDAoEbmFtZRgHIAEoCRISCgphdmF0YXJfdXJsGAggASgJEhwKFGNoYW5nZV9wYXNzX3JlcXVpcmVkGAkgASgIEg4KBmxvY2tlZBgKIAEoCBIRCglhY3RpdmF0ZWQYCyABKAgSDgoGcmVmX2lkGAwgASgJEhcKD3JlZl9kZXNjcmlwdGlvbhgNIAEoCRISCgpsYXN0X2xvZ2luGA4gASgJEi4KCmNyZWF0ZWRfYXQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYECABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIn8KE1JlZ2lzdGVyVXNlclJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSDAoEbmFtZRgDIAEoCRISCgpzYWx1dGF0aW9uGAQgASgJEhIKCmZpcnN0X25hbWUYBSABKAkSEQoJbGFzdF9uYW1lGAYgASgJIjkKFFJlZ2lzdGVyVXNlclJlc3BvbnNlEiEKBHVzZXIYASABKAsyEy5pYW0udjEuVXNlck1lc3NhZ2UiIgoSVmVyaWZ5RW1haWxSZXF1ZXN0EgwKBGNvZGUYASABKAkiOAoTVmVyaWZ5RW1haWxSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIi0KGVJlc2VuZFZlcmlmaWNhdGlvblJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkiLQoaUmVzZW5kVmVyaWZpY2F0aW9uUmVzcG9uc2USDwoHbWVzc2FnZRgBIAEoCSIpChVGb3Jnb3RQYXNzd29yZFJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkiOwoWRm9yZ290UGFzc3dvcmRSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIjoKFFJlc2V0UGFzc3dvcmRSZXF1ZXN0EgwKBGNvZGUYASABKAkSFAoMbmV3X3Bhc3N3b3JkGAIgASgJIjoKFVJlc2V0UGFzc3dvcmRSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIicKFUdldEN1cnJlbnRVc2VyUmVxdWVzdBIOCgZvcmdfaWQYAiABKAkipwEKD0N1cnJlbnRVc2VySW5mbxIKCgJpZBgBIAEoCRINCgVlbWFpbBgCIAEoCRISCgpzYWx1dGF0aW9uGAMgASgJEhIKCmZpcnN0X25hbWUYBCABKAkSEQoJbGFzdF9uYW1lGAUgASgJEgwKBG5hbWUYBiABKAkSEgoKYXZhdGFyX3VybBgHIAEoCRIcChRjaGFuZ2VfcGFzc19yZXF1aXJlZBgIIAEoCCJwChZHZXRDdXJyZW50VXNlclJlc3BvbnNlEiUKBHVzZXIYASABKAsyFy5pYW0udjEuQ3VycmVudFVzZXJJbmZvEhwKA29yZxgCIAEoCzIPLmlhbS52MS5PcmdJbmZvEhEKCW9yZ19yb2xlcxgDIAMoCSJDChVDaGFuZ2VQYXNzd29yZFJlcXVlc3QSFAoMb2xkX3Bhc3N3b3JkGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSI7ChZDaGFuZ2VQYXNzd29yZFJlc3BvbnNlEiEKBHVzZXIYASABKAsyEy5pYW0udjEuVXNlck1lc3NhZ2UikwEKClVzZXJGaWx0ZXISKgoEcm9sZRgBIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRItCglhY3RpdmF0ZWQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuQm9vbFZhbHVlEioKBmxvY2tlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5Cb29sVmFsdWUiaAoQTGlzdFVzZXJzUmVxdWVzdBIiCgZmaWx0ZXIYASABKAsyEi5pYW0udjEuVXNlckZpbHRlchIwCgpwYWdpbmF0aW9uGAIgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0ImoKEUxpc3RVc2Vyc1Jlc3BvbnNlEiIKBXVzZXJzGAEgAygLMhMuaWFtLnYxLlVzZXJNZXNzYWdlEjEKCnBhZ2luYXRpb24YAiABKAsyHS5zaGFyZWQudjEuUGFnaW5hdGlvblJlc3BvbnNlIhwKDkdldFVzZXJSZXF1ZXN0EgoKAmlkGAEgASgJIjQKD0dldFVzZXJSZXNwb25zZRIhCgR1c2VyGAEgASgLMhMuaWFtLnYxLlVzZXJNZXNzYWdlIiEKE0FjdGl2YXRlVXNlclJlcXVlc3QSCgoCaWQYASABKAkiOQoUQWN0aXZhdGVVc2VyUmVzcG9uc2USIQoEdXNlchgBIAEoCzITLmlhbS52MS5Vc2VyTWVzc2FnZSIeChBCbG9ja1VzZXJSZXF1ZXN0EgoKAmlkGAEgASgJIjYKEUJsb2NrVXNlclJlc3BvbnNlEiEKBHVzZXIYASABKAsyEy5pYW0udjEuVXNlck1lc3NhZ2UiHwoRVW5sb2NrVXNlclJlcXVlc3QSCgoCaWQYASABKAkiNwoSVW5sb2NrVXNlclJlc3BvbnNlEiEKBHVzZXIYASABKAsyEy5pYW0udjEuVXNlck1lc3NhZ2UypgcKC1VzZXJTZXJ2aWNlEksKDFJlZ2lzdGVyVXNlchIbLmlhbS52MS5SZWdpc3RlclVzZXJSZXF1ZXN0GhwuaWFtLnYxLlJlZ2lzdGVyVXNlclJlc3BvbnNlIgASSAoLVmVyaWZ5RW1haWwSGi5pYW0udjEuVmVyaWZ5RW1haWxSZXF1ZXN0GhsuaWFtLnYxLlZlcmlmeUVtYWlsUmVzcG9uc2UiABJdChJSZXNlbmRWZXJpZmljYXRpb24SIS5pYW0udjEuUmVzZW5kVmVyaWZpY2F0aW9uUmVxdWVzdBoiLmlhbS52MS5SZXNlbmRWZXJpZmljYXRpb25SZXNwb25zZSIAElEKDkZvcmdvdFBhc3N3b3JkEh0uaWFtLnYxLkZvcmdvdFBhc3N3b3JkUmVxdWVzdBoeLmlhbS52MS5Gb3Jnb3RQYXNzd29yZFJlc3BvbnNlIgASTgoNUmVzZXRQYXNzd29yZBIcLmlhbS52MS5SZXNldFBhc3N3b3JkUmVxdWVzdBodLmlhbS52MS5SZXNldFBhc3N3b3JkUmVzcG9uc2UiABJRCg5HZXRDdXJyZW50VXNlchIdLmlhbS52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaHi5pYW0udjEuR2V0Q3VycmVudFVzZXJSZXNwb25zZSIAElEKDkNoYW5nZVBhc3N3b3JkEh0uaWFtLnYxLkNoYW5nZVBhc3N3b3JkUmVxdWVzdBoeLmlhbS52MS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNlIgASQgoJTGlzdFVzZXJzEhguaWFtLnYxLkxpc3RVc2Vyc1JlcXVlc3QaGS5pYW0udjEuTGlzdFVzZXJzUmVzcG9uc2UiABI8CgdHZXRVc2VyEhYuaWFtLnYxLkdldFVzZXJSZXF1ZXN0GhcuaWFtLnYxLkdldFVzZXJSZXNwb25zZSIAEksKDEFjdGl2YXRlVXNlchIbLmlhbS52MS5BY3RpdmF0ZVVzZXJSZXF1ZXN0GhwuaWFtLnYxLkFjdGl2YXRlVXNlclJlc3BvbnNlIgASQgoJQmxvY2tVc2VyEhguaWFtLnYxLkJsb2NrVXNlclJlcXVlc3QaGS5pYW0udjEuQmxvY2tVc2VyUmVzcG9uc2UiABJFCgpVbmxvY2tVc2VyEhkuaWFtLnYxLlVubG9ja1VzZXJSZXF1ZXN0GhouaWFtLnYxLlVubG9ja1VzZXJSZXNwb25zZSIAQjhaNmdpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvYnVmL2lhbS92MTtpYW12MWIGcHJvdG8z", [file_google_protobuf_timestamp, file_google_protobuf_wrappers, file_iam_v1_common, file_shared_v1_pagination]);
 
 /**
  * @generated from message iam.v1.UserMessage
@@ -326,13 +328,75 @@ export const GetCurrentUserRequestSchema: GenMessage<GetCurrentUserRequest> = /*
   messageDesc(file_iam_v1_user, 11);
 
 /**
+ * @generated from message iam.v1.CurrentUserInfo
+ */
+export type CurrentUserInfo = Message<"iam.v1.CurrentUserInfo"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string email = 2;
+   */
+  email: string;
+
+  /**
+   * @generated from field: string salutation = 3;
+   */
+  salutation: string;
+
+  /**
+   * @generated from field: string first_name = 4;
+   */
+  firstName: string;
+
+  /**
+   * @generated from field: string last_name = 5;
+   */
+  lastName: string;
+
+  /**
+   * @generated from field: string name = 6;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string avatar_url = 7;
+   */
+  avatarUrl: string;
+
+  /**
+   * @generated from field: bool change_pass_required = 8;
+   */
+  changePassRequired: boolean;
+};
+
+/**
+ * Describes the message iam.v1.CurrentUserInfo.
+ * Use `create(CurrentUserInfoSchema)` to create a new message.
+ */
+export const CurrentUserInfoSchema: GenMessage<CurrentUserInfo> = /*@__PURE__*/
+  messageDesc(file_iam_v1_user, 12);
+
+/**
  * @generated from message iam.v1.GetCurrentUserResponse
  */
 export type GetCurrentUserResponse = Message<"iam.v1.GetCurrentUserResponse"> & {
   /**
-   * @generated from field: iam.v1.UserMessage user = 1;
+   * @generated from field: iam.v1.CurrentUserInfo user = 1;
    */
-  user?: UserMessage | undefined;
+  user?: CurrentUserInfo | undefined;
+
+  /**
+   * @generated from field: iam.v1.OrgInfo org = 2;
+   */
+  org?: OrgInfo | undefined;
+
+  /**
+   * @generated from field: repeated string org_roles = 3;
+   */
+  orgRoles: string[];
 };
 
 /**
@@ -340,7 +404,7 @@ export type GetCurrentUserResponse = Message<"iam.v1.GetCurrentUserResponse"> & 
  * Use `create(GetCurrentUserResponseSchema)` to create a new message.
  */
 export const GetCurrentUserResponseSchema: GenMessage<GetCurrentUserResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 12);
+  messageDesc(file_iam_v1_user, 13);
 
 /**
  * @generated from message iam.v1.ChangePasswordRequest
@@ -362,7 +426,7 @@ export type ChangePasswordRequest = Message<"iam.v1.ChangePasswordRequest"> & {
  * Use `create(ChangePasswordRequestSchema)` to create a new message.
  */
 export const ChangePasswordRequestSchema: GenMessage<ChangePasswordRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 13);
+  messageDesc(file_iam_v1_user, 14);
 
 /**
  * @generated from message iam.v1.ChangePasswordResponse
@@ -379,7 +443,7 @@ export type ChangePasswordResponse = Message<"iam.v1.ChangePasswordResponse"> & 
  * Use `create(ChangePasswordResponseSchema)` to create a new message.
  */
 export const ChangePasswordResponseSchema: GenMessage<ChangePasswordResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 14);
+  messageDesc(file_iam_v1_user, 15);
 
 /**
  * @generated from message iam.v1.UserFilter
@@ -406,7 +470,7 @@ export type UserFilter = Message<"iam.v1.UserFilter"> & {
  * Use `create(UserFilterSchema)` to create a new message.
  */
 export const UserFilterSchema: GenMessage<UserFilter> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 15);
+  messageDesc(file_iam_v1_user, 16);
 
 /**
  * @generated from message iam.v1.ListUsersRequest
@@ -428,7 +492,7 @@ export type ListUsersRequest = Message<"iam.v1.ListUsersRequest"> & {
  * Use `create(ListUsersRequestSchema)` to create a new message.
  */
 export const ListUsersRequestSchema: GenMessage<ListUsersRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 16);
+  messageDesc(file_iam_v1_user, 17);
 
 /**
  * @generated from message iam.v1.ListUsersResponse
@@ -450,7 +514,7 @@ export type ListUsersResponse = Message<"iam.v1.ListUsersResponse"> & {
  * Use `create(ListUsersResponseSchema)` to create a new message.
  */
 export const ListUsersResponseSchema: GenMessage<ListUsersResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 17);
+  messageDesc(file_iam_v1_user, 18);
 
 /**
  * @generated from message iam.v1.GetUserRequest
@@ -467,7 +531,7 @@ export type GetUserRequest = Message<"iam.v1.GetUserRequest"> & {
  * Use `create(GetUserRequestSchema)` to create a new message.
  */
 export const GetUserRequestSchema: GenMessage<GetUserRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 18);
+  messageDesc(file_iam_v1_user, 19);
 
 /**
  * @generated from message iam.v1.GetUserResponse
@@ -484,7 +548,7 @@ export type GetUserResponse = Message<"iam.v1.GetUserResponse"> & {
  * Use `create(GetUserResponseSchema)` to create a new message.
  */
 export const GetUserResponseSchema: GenMessage<GetUserResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 19);
+  messageDesc(file_iam_v1_user, 20);
 
 /**
  * @generated from message iam.v1.ActivateUserRequest
@@ -501,7 +565,7 @@ export type ActivateUserRequest = Message<"iam.v1.ActivateUserRequest"> & {
  * Use `create(ActivateUserRequestSchema)` to create a new message.
  */
 export const ActivateUserRequestSchema: GenMessage<ActivateUserRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 20);
+  messageDesc(file_iam_v1_user, 21);
 
 /**
  * @generated from message iam.v1.ActivateUserResponse
@@ -518,7 +582,7 @@ export type ActivateUserResponse = Message<"iam.v1.ActivateUserResponse"> & {
  * Use `create(ActivateUserResponseSchema)` to create a new message.
  */
 export const ActivateUserResponseSchema: GenMessage<ActivateUserResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 21);
+  messageDesc(file_iam_v1_user, 22);
 
 /**
  * @generated from message iam.v1.BlockUserRequest
@@ -535,7 +599,7 @@ export type BlockUserRequest = Message<"iam.v1.BlockUserRequest"> & {
  * Use `create(BlockUserRequestSchema)` to create a new message.
  */
 export const BlockUserRequestSchema: GenMessage<BlockUserRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 22);
+  messageDesc(file_iam_v1_user, 23);
 
 /**
  * @generated from message iam.v1.BlockUserResponse
@@ -552,7 +616,7 @@ export type BlockUserResponse = Message<"iam.v1.BlockUserResponse"> & {
  * Use `create(BlockUserResponseSchema)` to create a new message.
  */
 export const BlockUserResponseSchema: GenMessage<BlockUserResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 23);
+  messageDesc(file_iam_v1_user, 24);
 
 /**
  * @generated from message iam.v1.UnlockUserRequest
@@ -569,7 +633,7 @@ export type UnlockUserRequest = Message<"iam.v1.UnlockUserRequest"> & {
  * Use `create(UnlockUserRequestSchema)` to create a new message.
  */
 export const UnlockUserRequestSchema: GenMessage<UnlockUserRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 24);
+  messageDesc(file_iam_v1_user, 25);
 
 /**
  * @generated from message iam.v1.UnlockUserResponse
@@ -586,7 +650,7 @@ export type UnlockUserResponse = Message<"iam.v1.UnlockUserResponse"> & {
  * Use `create(UnlockUserResponseSchema)` to create a new message.
  */
 export const UnlockUserResponseSchema: GenMessage<UnlockUserResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_user, 25);
+  messageDesc(file_iam_v1_user, 26);
 
 /**
  * @generated from service iam.v1.UserService

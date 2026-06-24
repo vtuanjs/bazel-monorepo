@@ -6,6 +6,7 @@ option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1";
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
+import "iam/v1/common.proto";
 import "shared/v1/pagination.proto";
 
 message UserMessage {
@@ -91,8 +92,20 @@ message ResetPasswordResponse {
 message GetCurrentUserRequest {
   string org_id = 2;
 }
+message CurrentUserInfo {
+  string id                   = 1;
+  string email                = 2;
+  string salutation           = 3;
+  string first_name           = 4;
+  string last_name            = 5;
+  string name                 = 6;
+  string avatar_url           = 7;
+  bool   change_pass_required = 8;
+}
 message GetCurrentUserResponse {
-  UserMessage user = 1;
+  CurrentUserInfo user      = 1;
+  OrgInfo         org       = 2;
+  repeated string org_roles = 3;
 }
 
 message ChangePasswordRequest {

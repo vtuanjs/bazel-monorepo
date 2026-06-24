@@ -245,74 +245,6 @@ func (x *LoginByCodeRequest) GetCode() string {
 	return ""
 }
 
-type OrgInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
-	LogoUrl       string                 `protobuf:"bytes,4,opt,name=logo_url,json=logoUrl,proto3" json:"logo_url,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *OrgInfo) Reset() {
-	*x = OrgInfo{}
-	mi := &file_iam_v1_auth_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OrgInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OrgInfo) ProtoMessage() {}
-
-func (x *OrgInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use OrgInfo.ProtoReflect.Descriptor instead.
-func (*OrgInfo) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *OrgInfo) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *OrgInfo) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *OrgInfo) GetCode() string {
-	if x != nil {
-		return x.Code
-	}
-	return ""
-}
-
-func (x *OrgInfo) GetLogoUrl() string {
-	if x != nil {
-		return x.LogoUrl
-	}
-	return ""
-}
-
 type LoginByCodeResponse struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	Id                  string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -331,7 +263,7 @@ type LoginByCodeResponse struct {
 
 func (x *LoginByCodeResponse) Reset() {
 	*x = LoginByCodeResponse{}
-	mi := &file_iam_v1_auth_proto_msgTypes[5]
+	mi := &file_iam_v1_auth_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -343,7 +275,7 @@ func (x *LoginByCodeResponse) String() string {
 func (*LoginByCodeResponse) ProtoMessage() {}
 
 func (x *LoginByCodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[5]
+	mi := &file_iam_v1_auth_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -356,7 +288,7 @@ func (x *LoginByCodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginByCodeResponse.ProtoReflect.Descriptor instead.
 func (*LoginByCodeResponse) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{5}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *LoginByCodeResponse) GetId() string {
@@ -441,7 +373,7 @@ type DirectLoginRequest struct {
 
 func (x *DirectLoginRequest) Reset() {
 	*x = DirectLoginRequest{}
-	mi := &file_iam_v1_auth_proto_msgTypes[6]
+	mi := &file_iam_v1_auth_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -453,7 +385,7 @@ func (x *DirectLoginRequest) String() string {
 func (*DirectLoginRequest) ProtoMessage() {}
 
 func (x *DirectLoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[6]
+	mi := &file_iam_v1_auth_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -466,7 +398,7 @@ func (x *DirectLoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectLoginRequest.ProtoReflect.Descriptor instead.
 func (*DirectLoginRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{6}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DirectLoginRequest) GetUsername() string {
@@ -501,7 +433,7 @@ type DirectLoginResponse struct {
 
 func (x *DirectLoginResponse) Reset() {
 	*x = DirectLoginResponse{}
-	mi := &file_iam_v1_auth_proto_msgTypes[7]
+	mi := &file_iam_v1_auth_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -513,7 +445,7 @@ func (x *DirectLoginResponse) String() string {
 func (*DirectLoginResponse) ProtoMessage() {}
 
 func (x *DirectLoginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[7]
+	mi := &file_iam_v1_auth_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -526,7 +458,7 @@ func (x *DirectLoginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectLoginResponse.ProtoReflect.Descriptor instead.
 func (*DirectLoginResponse) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{7}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DirectLoginResponse) GetId() string {
@@ -608,7 +540,7 @@ type GenerateTokenRequest struct {
 
 func (x *GenerateTokenRequest) Reset() {
 	*x = GenerateTokenRequest{}
-	mi := &file_iam_v1_auth_proto_msgTypes[8]
+	mi := &file_iam_v1_auth_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -620,7 +552,7 @@ func (x *GenerateTokenRequest) String() string {
 func (*GenerateTokenRequest) ProtoMessage() {}
 
 func (x *GenerateTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[8]
+	mi := &file_iam_v1_auth_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -633,7 +565,7 @@ func (x *GenerateTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateTokenRequest.ProtoReflect.Descriptor instead.
 func (*GenerateTokenRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{8}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GenerateTokenRequest) GetRefreshToken() string {
@@ -655,7 +587,7 @@ type GenerateTokenResponse struct {
 
 func (x *GenerateTokenResponse) Reset() {
 	*x = GenerateTokenResponse{}
-	mi := &file_iam_v1_auth_proto_msgTypes[9]
+	mi := &file_iam_v1_auth_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -667,7 +599,7 @@ func (x *GenerateTokenResponse) String() string {
 func (*GenerateTokenResponse) ProtoMessage() {}
 
 func (x *GenerateTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[9]
+	mi := &file_iam_v1_auth_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -680,7 +612,7 @@ func (x *GenerateTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateTokenResponse.ProtoReflect.Descriptor instead.
 func (*GenerateTokenResponse) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{9}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GenerateTokenResponse) GetAccessToken() string {
@@ -721,7 +653,7 @@ type ExchangeTokenRequest struct {
 
 func (x *ExchangeTokenRequest) Reset() {
 	*x = ExchangeTokenRequest{}
-	mi := &file_iam_v1_auth_proto_msgTypes[10]
+	mi := &file_iam_v1_auth_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -733,7 +665,7 @@ func (x *ExchangeTokenRequest) String() string {
 func (*ExchangeTokenRequest) ProtoMessage() {}
 
 func (x *ExchangeTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[10]
+	mi := &file_iam_v1_auth_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -746,7 +678,7 @@ func (x *ExchangeTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExchangeTokenRequest.ProtoReflect.Descriptor instead.
 func (*ExchangeTokenRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{10}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ExchangeTokenRequest) GetAccessToken() string {
@@ -775,7 +707,7 @@ type ExchangeTokenResponse struct {
 
 func (x *ExchangeTokenResponse) Reset() {
 	*x = ExchangeTokenResponse{}
-	mi := &file_iam_v1_auth_proto_msgTypes[11]
+	mi := &file_iam_v1_auth_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -787,7 +719,7 @@ func (x *ExchangeTokenResponse) String() string {
 func (*ExchangeTokenResponse) ProtoMessage() {}
 
 func (x *ExchangeTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[11]
+	mi := &file_iam_v1_auth_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -800,7 +732,7 @@ func (x *ExchangeTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExchangeTokenResponse.ProtoReflect.Descriptor instead.
 func (*ExchangeTokenResponse) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{11}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ExchangeTokenResponse) GetAccessToken() string {
@@ -843,7 +775,7 @@ type AuthenticateRequest struct {
 
 func (x *AuthenticateRequest) Reset() {
 	*x = AuthenticateRequest{}
-	mi := &file_iam_v1_auth_proto_msgTypes[12]
+	mi := &file_iam_v1_auth_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -855,7 +787,7 @@ func (x *AuthenticateRequest) String() string {
 func (*AuthenticateRequest) ProtoMessage() {}
 
 func (x *AuthenticateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[12]
+	mi := &file_iam_v1_auth_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -868,7 +800,7 @@ func (x *AuthenticateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthenticateRequest.ProtoReflect.Descriptor instead.
 func (*AuthenticateRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{12}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AuthenticateRequest) GetAccessToken() string {
@@ -892,7 +824,7 @@ type AuthenticateResponse struct {
 
 func (x *AuthenticateResponse) Reset() {
 	*x = AuthenticateResponse{}
-	mi := &file_iam_v1_auth_proto_msgTypes[13]
+	mi := &file_iam_v1_auth_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -904,7 +836,7 @@ func (x *AuthenticateResponse) String() string {
 func (*AuthenticateResponse) ProtoMessage() {}
 
 func (x *AuthenticateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[13]
+	mi := &file_iam_v1_auth_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -917,7 +849,7 @@ func (x *AuthenticateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthenticateResponse.ProtoReflect.Descriptor instead.
 func (*AuthenticateResponse) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{13}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *AuthenticateResponse) GetUserId() string {
@@ -971,7 +903,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_iam_v1_auth_proto_msgTypes[14]
+	mi := &file_iam_v1_auth_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -983,7 +915,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[14]
+	mi := &file_iam_v1_auth_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -996,7 +928,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{14}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *LogoutRequest) GetRefreshToken() string {
@@ -1014,7 +946,7 @@ type LogoutResponse struct {
 
 func (x *LogoutResponse) Reset() {
 	*x = LogoutResponse{}
-	mi := &file_iam_v1_auth_proto_msgTypes[15]
+	mi := &file_iam_v1_auth_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1026,7 +958,7 @@ func (x *LogoutResponse) String() string {
 func (*LogoutResponse) ProtoMessage() {}
 
 func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_auth_proto_msgTypes[15]
+	mi := &file_iam_v1_auth_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1039,14 +971,14 @@ func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
 func (*LogoutResponse) Descriptor() ([]byte, []int) {
-	return file_iam_v1_auth_proto_rawDescGZIP(), []int{15}
+	return file_iam_v1_auth_proto_rawDescGZIP(), []int{14}
 }
 
 var File_iam_v1_auth_proto protoreflect.FileDescriptor
 
 const file_iam_v1_auth_proto_rawDesc = "" +
 	"\n" +
-	"\x11iam/v1/auth.proto\x12\x06iam.v1\"\x88\x01\n" +
+	"\x11iam/v1/auth.proto\x12\x06iam.v1\x1a\x13iam/v1/common.proto\"\x88\x01\n" +
 	"\x14CurrentDeviceMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1060,12 +992,7 @@ const file_iam_v1_auth_proto_rawDesc = "" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
 	"\aexpired\x18\x02 \x01(\x03R\aexpired\"(\n" +
 	"\x12LoginByCodeRequest\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\tR\x04code\"\\\n" +
-	"\aOrgInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04code\x18\x03 \x01(\tR\x04code\x12\x19\n" +
-	"\blogo_url\x18\x04 \x01(\tR\alogoUrl\"\xc3\x02\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"\xc3\x02\n" +
 	"\x13LoginByCodeResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -1141,42 +1068,42 @@ func file_iam_v1_auth_proto_rawDescGZIP() []byte {
 	return file_iam_v1_auth_proto_rawDescData
 }
 
-var file_iam_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_iam_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_iam_v1_auth_proto_goTypes = []any{
 	(*CurrentDeviceMessage)(nil),  // 0: iam.v1.CurrentDeviceMessage
 	(*LoginRequest)(nil),          // 1: iam.v1.LoginRequest
 	(*LoginResponse)(nil),         // 2: iam.v1.LoginResponse
 	(*LoginByCodeRequest)(nil),    // 3: iam.v1.LoginByCodeRequest
-	(*OrgInfo)(nil),               // 4: iam.v1.OrgInfo
-	(*LoginByCodeResponse)(nil),   // 5: iam.v1.LoginByCodeResponse
-	(*DirectLoginRequest)(nil),    // 6: iam.v1.DirectLoginRequest
-	(*DirectLoginResponse)(nil),   // 7: iam.v1.DirectLoginResponse
-	(*GenerateTokenRequest)(nil),  // 8: iam.v1.GenerateTokenRequest
-	(*GenerateTokenResponse)(nil), // 9: iam.v1.GenerateTokenResponse
-	(*ExchangeTokenRequest)(nil),  // 10: iam.v1.ExchangeTokenRequest
-	(*ExchangeTokenResponse)(nil), // 11: iam.v1.ExchangeTokenResponse
-	(*AuthenticateRequest)(nil),   // 12: iam.v1.AuthenticateRequest
-	(*AuthenticateResponse)(nil),  // 13: iam.v1.AuthenticateResponse
-	(*LogoutRequest)(nil),         // 14: iam.v1.LogoutRequest
-	(*LogoutResponse)(nil),        // 15: iam.v1.LogoutResponse
+	(*LoginByCodeResponse)(nil),   // 4: iam.v1.LoginByCodeResponse
+	(*DirectLoginRequest)(nil),    // 5: iam.v1.DirectLoginRequest
+	(*DirectLoginResponse)(nil),   // 6: iam.v1.DirectLoginResponse
+	(*GenerateTokenRequest)(nil),  // 7: iam.v1.GenerateTokenRequest
+	(*GenerateTokenResponse)(nil), // 8: iam.v1.GenerateTokenResponse
+	(*ExchangeTokenRequest)(nil),  // 9: iam.v1.ExchangeTokenRequest
+	(*ExchangeTokenResponse)(nil), // 10: iam.v1.ExchangeTokenResponse
+	(*AuthenticateRequest)(nil),   // 11: iam.v1.AuthenticateRequest
+	(*AuthenticateResponse)(nil),  // 12: iam.v1.AuthenticateResponse
+	(*LogoutRequest)(nil),         // 13: iam.v1.LogoutRequest
+	(*LogoutResponse)(nil),        // 14: iam.v1.LogoutResponse
+	(*OrgInfo)(nil),               // 15: iam.v1.OrgInfo
 }
 var file_iam_v1_auth_proto_depIdxs = []int32{
-	4,  // 0: iam.v1.LoginByCodeResponse.orgs:type_name -> iam.v1.OrgInfo
-	4,  // 1: iam.v1.DirectLoginResponse.orgs:type_name -> iam.v1.OrgInfo
+	15, // 0: iam.v1.LoginByCodeResponse.orgs:type_name -> iam.v1.OrgInfo
+	15, // 1: iam.v1.DirectLoginResponse.orgs:type_name -> iam.v1.OrgInfo
 	1,  // 2: iam.v1.AuthService.Login:input_type -> iam.v1.LoginRequest
 	3,  // 3: iam.v1.AuthService.LoginByCode:input_type -> iam.v1.LoginByCodeRequest
-	6,  // 4: iam.v1.AuthService.DirectLogin:input_type -> iam.v1.DirectLoginRequest
-	8,  // 5: iam.v1.AuthService.GenerateToken:input_type -> iam.v1.GenerateTokenRequest
-	10, // 6: iam.v1.AuthService.ExchangeToken:input_type -> iam.v1.ExchangeTokenRequest
-	12, // 7: iam.v1.AuthService.Authenticate:input_type -> iam.v1.AuthenticateRequest
-	14, // 8: iam.v1.AuthService.Logout:input_type -> iam.v1.LogoutRequest
+	5,  // 4: iam.v1.AuthService.DirectLogin:input_type -> iam.v1.DirectLoginRequest
+	7,  // 5: iam.v1.AuthService.GenerateToken:input_type -> iam.v1.GenerateTokenRequest
+	9,  // 6: iam.v1.AuthService.ExchangeToken:input_type -> iam.v1.ExchangeTokenRequest
+	11, // 7: iam.v1.AuthService.Authenticate:input_type -> iam.v1.AuthenticateRequest
+	13, // 8: iam.v1.AuthService.Logout:input_type -> iam.v1.LogoutRequest
 	2,  // 9: iam.v1.AuthService.Login:output_type -> iam.v1.LoginResponse
-	5,  // 10: iam.v1.AuthService.LoginByCode:output_type -> iam.v1.LoginByCodeResponse
-	7,  // 11: iam.v1.AuthService.DirectLogin:output_type -> iam.v1.DirectLoginResponse
-	9,  // 12: iam.v1.AuthService.GenerateToken:output_type -> iam.v1.GenerateTokenResponse
-	11, // 13: iam.v1.AuthService.ExchangeToken:output_type -> iam.v1.ExchangeTokenResponse
-	13, // 14: iam.v1.AuthService.Authenticate:output_type -> iam.v1.AuthenticateResponse
-	15, // 15: iam.v1.AuthService.Logout:output_type -> iam.v1.LogoutResponse
+	4,  // 10: iam.v1.AuthService.LoginByCode:output_type -> iam.v1.LoginByCodeResponse
+	6,  // 11: iam.v1.AuthService.DirectLogin:output_type -> iam.v1.DirectLoginResponse
+	8,  // 12: iam.v1.AuthService.GenerateToken:output_type -> iam.v1.GenerateTokenResponse
+	10, // 13: iam.v1.AuthService.ExchangeToken:output_type -> iam.v1.ExchangeTokenResponse
+	12, // 14: iam.v1.AuthService.Authenticate:output_type -> iam.v1.AuthenticateResponse
+	14, // 15: iam.v1.AuthService.Logout:output_type -> iam.v1.LogoutResponse
 	9,  // [9:16] is the sub-list for method output_type
 	2,  // [2:9] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
@@ -1189,13 +1116,14 @@ func file_iam_v1_auth_proto_init() {
 	if File_iam_v1_auth_proto != nil {
 		return
 	}
+	file_iam_v1_common_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_iam_v1_auth_proto_rawDesc), len(file_iam_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

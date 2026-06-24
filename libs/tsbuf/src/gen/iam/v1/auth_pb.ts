@@ -4,13 +4,15 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { OrgInfo } from "./common_pb";
+import { file_iam_v1_common } from "./common_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file iam/v1/auth.proto.
  */
 export const file_iam_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("ChFpYW0vdjEvYXV0aC5wcm90bxIGaWFtLnYxImMKFEN1cnJlbnREZXZpY2VNZXNzYWdlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIcGxhdGZvcm0YAyABKAkSDwoHdmVyc2lvbhgEIAEoCRIOCgZsb2NhbGUYBSABKAkiMgoMTG9naW5SZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIi4KDUxvZ2luUmVzcG9uc2USDAoEY29kZRgBIAEoCRIPCgdleHBpcmVkGAIgASgDIiIKEkxvZ2luQnlDb2RlUmVxdWVzdBIMCgRjb2RlGAEgASgJIkMKB09yZ0luZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRjb2RlGAMgASgJEhAKCGxvZ29fdXJsGAQgASgJIt8BChNMb2dpbkJ5Q29kZVJlc3BvbnNlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSDQoFdG9rZW4YBCABKAkSDwoHZXhwaXJlZBgFIAEoAxIMCgRyb2xlGAYgASgJEhwKFGNoYW5nZV9wYXNzX3JlcXVpcmVkGAcgASgIEh0KBG9yZ3MYCCADKAsyDy5pYW0udjEuT3JnSW5mbxIVCg1yZWZyZXNoX3Rva2VuGAkgASgJEh0KFXJlZnJlc2hfdG9rZW5fZXhwaXJlZBgKIAEoAyI4ChJEaXJlY3RMb2dpblJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkSEAoIcGFzc3dvcmQYAiABKAki3wEKE0RpcmVjdExvZ2luUmVzcG9uc2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRINCgV0b2tlbhgEIAEoCRIPCgdleHBpcmVkGAUgASgDEgwKBHJvbGUYBiABKAkSHAoUY2hhbmdlX3Bhc3NfcmVxdWlyZWQYByABKAgSFQoNcmVmcmVzaF90b2tlbhgIIAEoCRIdChVyZWZyZXNoX3Rva2VuX2V4cGlyZWQYCSABKAMSHQoEb3JncxgKIAMoCzIPLmlhbS52MS5PcmdJbmZvIi0KFEdlbmVyYXRlVG9rZW5SZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkihwEKFUdlbmVyYXRlVG9rZW5SZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSHwoXYWNjZXNzX3Rva2VuX2V4cGlyZXNfYXQYAiABKAMSFQoNcmVmcmVzaF90b2tlbhgDIAEoCRIgChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYBCABKAMiPgoURXhjaGFuZ2VUb2tlblJlcXVlc3QSFAoMYWNjZXNzX3Rva2VuGAEgASgJEhAKCG9yZ19jb2RlGAIgASgJIocBChVFeGNoYW5nZVRva2VuUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEh8KF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAIgASgDEhUKDXJlZnJlc2hfdG9rZW4YAyABKAkSIAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAQgASgDIisKE0F1dGhlbnRpY2F0ZVJlcXVlc3QSFAoMYWNjZXNzX3Rva2VuGAEgASgJIncKFEF1dGhlbnRpY2F0ZVJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAkSCwoDanRpGAIgASgJEgwKBHJvbGUYAyABKAkSDgoGb3JnX2lkGAQgASgJEhAKCG9yZ19jb2RlGAUgASgJEhEKCW9yZ19yb2xlcxgGIAMoCSImCg1Mb2dvdXRSZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkiEAoOTG9nb3V0UmVzcG9uc2UygQQKC0F1dGhTZXJ2aWNlEjYKBUxvZ2luEhQuaWFtLnYxLkxvZ2luUmVxdWVzdBoVLmlhbS52MS5Mb2dpblJlc3BvbnNlIgASSAoLTG9naW5CeUNvZGUSGi5pYW0udjEuTG9naW5CeUNvZGVSZXF1ZXN0GhsuaWFtLnYxLkxvZ2luQnlDb2RlUmVzcG9uc2UiABJICgtEaXJlY3RMb2dpbhIaLmlhbS52MS5EaXJlY3RMb2dpblJlcXVlc3QaGy5pYW0udjEuRGlyZWN0TG9naW5SZXNwb25zZSIAEk4KDUdlbmVyYXRlVG9rZW4SHC5pYW0udjEuR2VuZXJhdGVUb2tlblJlcXVlc3QaHS5pYW0udjEuR2VuZXJhdGVUb2tlblJlc3BvbnNlIgASTgoNRXhjaGFuZ2VUb2tlbhIcLmlhbS52MS5FeGNoYW5nZVRva2VuUmVxdWVzdBodLmlhbS52MS5FeGNoYW5nZVRva2VuUmVzcG9uc2UiABJLCgxBdXRoZW50aWNhdGUSGy5pYW0udjEuQXV0aGVudGljYXRlUmVxdWVzdBocLmlhbS52MS5BdXRoZW50aWNhdGVSZXNwb25zZSIAEjkKBkxvZ291dBIVLmlhbS52MS5Mb2dvdXRSZXF1ZXN0GhYuaWFtLnYxLkxvZ291dFJlc3BvbnNlIgBCOFo2Z2l0aHViLmNvbS92dHVhbmpzb3JnL21vbm9yZXBvL2xpYnMvZ29idWYvaWFtL3YxO2lhbXYxYgZwcm90bzM");
+  fileDesc("ChFpYW0vdjEvYXV0aC5wcm90bxIGaWFtLnYxImMKFEN1cnJlbnREZXZpY2VNZXNzYWdlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIcGxhdGZvcm0YAyABKAkSDwoHdmVyc2lvbhgEIAEoCRIOCgZsb2NhbGUYBSABKAkiMgoMTG9naW5SZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIi4KDUxvZ2luUmVzcG9uc2USDAoEY29kZRgBIAEoCRIPCgdleHBpcmVkGAIgASgDIiIKEkxvZ2luQnlDb2RlUmVxdWVzdBIMCgRjb2RlGAEgASgJIt8BChNMb2dpbkJ5Q29kZVJlc3BvbnNlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSDQoFdG9rZW4YBCABKAkSDwoHZXhwaXJlZBgFIAEoAxIMCgRyb2xlGAYgASgJEhwKFGNoYW5nZV9wYXNzX3JlcXVpcmVkGAcgASgIEh0KBG9yZ3MYCCADKAsyDy5pYW0udjEuT3JnSW5mbxIVCg1yZWZyZXNoX3Rva2VuGAkgASgJEh0KFXJlZnJlc2hfdG9rZW5fZXhwaXJlZBgKIAEoAyI4ChJEaXJlY3RMb2dpblJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkSEAoIcGFzc3dvcmQYAiABKAki3wEKE0RpcmVjdExvZ2luUmVzcG9uc2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRINCgV0b2tlbhgEIAEoCRIPCgdleHBpcmVkGAUgASgDEgwKBHJvbGUYBiABKAkSHAoUY2hhbmdlX3Bhc3NfcmVxdWlyZWQYByABKAgSFQoNcmVmcmVzaF90b2tlbhgIIAEoCRIdChVyZWZyZXNoX3Rva2VuX2V4cGlyZWQYCSABKAMSHQoEb3JncxgKIAMoCzIPLmlhbS52MS5PcmdJbmZvIi0KFEdlbmVyYXRlVG9rZW5SZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkihwEKFUdlbmVyYXRlVG9rZW5SZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSHwoXYWNjZXNzX3Rva2VuX2V4cGlyZXNfYXQYAiABKAMSFQoNcmVmcmVzaF90b2tlbhgDIAEoCRIgChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYBCABKAMiPgoURXhjaGFuZ2VUb2tlblJlcXVlc3QSFAoMYWNjZXNzX3Rva2VuGAEgASgJEhAKCG9yZ19jb2RlGAIgASgJIocBChVFeGNoYW5nZVRva2VuUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEh8KF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAIgASgDEhUKDXJlZnJlc2hfdG9rZW4YAyABKAkSIAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAQgASgDIisKE0F1dGhlbnRpY2F0ZVJlcXVlc3QSFAoMYWNjZXNzX3Rva2VuGAEgASgJIncKFEF1dGhlbnRpY2F0ZVJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAkSCwoDanRpGAIgASgJEgwKBHJvbGUYAyABKAkSDgoGb3JnX2lkGAQgASgJEhAKCG9yZ19jb2RlGAUgASgJEhEKCW9yZ19yb2xlcxgGIAMoCSImCg1Mb2dvdXRSZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkiEAoOTG9nb3V0UmVzcG9uc2UygQQKC0F1dGhTZXJ2aWNlEjYKBUxvZ2luEhQuaWFtLnYxLkxvZ2luUmVxdWVzdBoVLmlhbS52MS5Mb2dpblJlc3BvbnNlIgASSAoLTG9naW5CeUNvZGUSGi5pYW0udjEuTG9naW5CeUNvZGVSZXF1ZXN0GhsuaWFtLnYxLkxvZ2luQnlDb2RlUmVzcG9uc2UiABJICgtEaXJlY3RMb2dpbhIaLmlhbS52MS5EaXJlY3RMb2dpblJlcXVlc3QaGy5pYW0udjEuRGlyZWN0TG9naW5SZXNwb25zZSIAEk4KDUdlbmVyYXRlVG9rZW4SHC5pYW0udjEuR2VuZXJhdGVUb2tlblJlcXVlc3QaHS5pYW0udjEuR2VuZXJhdGVUb2tlblJlc3BvbnNlIgASTgoNRXhjaGFuZ2VUb2tlbhIcLmlhbS52MS5FeGNoYW5nZVRva2VuUmVxdWVzdBodLmlhbS52MS5FeGNoYW5nZVRva2VuUmVzcG9uc2UiABJLCgxBdXRoZW50aWNhdGUSGy5pYW0udjEuQXV0aGVudGljYXRlUmVxdWVzdBocLmlhbS52MS5BdXRoZW50aWNhdGVSZXNwb25zZSIAEjkKBkxvZ291dBIVLmlhbS52MS5Mb2dvdXRSZXF1ZXN0GhYuaWFtLnYxLkxvZ291dFJlc3BvbnNlIgBCOFo2Z2l0aHViLmNvbS92dHVhbmpzb3JnL21vbm9yZXBvL2xpYnMvZ29idWYvaWFtL3YxO2lhbXYxYgZwcm90bzM", [file_iam_v1_common]);
 
 /**
  * @generated from message iam.v1.CurrentDeviceMessage
@@ -115,38 +117,6 @@ export const LoginByCodeRequestSchema: GenMessage<LoginByCodeRequest> = /*@__PUR
   messageDesc(file_iam_v1_auth, 3);
 
 /**
- * @generated from message iam.v1.OrgInfo
- */
-export type OrgInfo = Message<"iam.v1.OrgInfo"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string name = 2;
-   */
-  name: string;
-
-  /**
-   * @generated from field: string code = 3;
-   */
-  code: string;
-
-  /**
-   * @generated from field: string logo_url = 4;
-   */
-  logoUrl: string;
-};
-
-/**
- * Describes the message iam.v1.OrgInfo.
- * Use `create(OrgInfoSchema)` to create a new message.
- */
-export const OrgInfoSchema: GenMessage<OrgInfo> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 4);
-
-/**
  * @generated from message iam.v1.LoginByCodeResponse
  */
 export type LoginByCodeResponse = Message<"iam.v1.LoginByCodeResponse"> & {
@@ -208,7 +178,7 @@ export type LoginByCodeResponse = Message<"iam.v1.LoginByCodeResponse"> & {
  * Use `create(LoginByCodeResponseSchema)` to create a new message.
  */
 export const LoginByCodeResponseSchema: GenMessage<LoginByCodeResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 5);
+  messageDesc(file_iam_v1_auth, 4);
 
 /**
  * DirectLogin = "login with persistent session" — returns both access + refresh tokens.
@@ -233,7 +203,7 @@ export type DirectLoginRequest = Message<"iam.v1.DirectLoginRequest"> & {
  * Use `create(DirectLoginRequestSchema)` to create a new message.
  */
 export const DirectLoginRequestSchema: GenMessage<DirectLoginRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 6);
+  messageDesc(file_iam_v1_auth, 5);
 
 /**
  * @generated from message iam.v1.DirectLoginResponse
@@ -297,7 +267,7 @@ export type DirectLoginResponse = Message<"iam.v1.DirectLoginResponse"> & {
  * Use `create(DirectLoginResponseSchema)` to create a new message.
  */
 export const DirectLoginResponseSchema: GenMessage<DirectLoginResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 7);
+  messageDesc(file_iam_v1_auth, 6);
 
 /**
  * @generated from message iam.v1.GenerateTokenRequest
@@ -314,7 +284,7 @@ export type GenerateTokenRequest = Message<"iam.v1.GenerateTokenRequest"> & {
  * Use `create(GenerateTokenRequestSchema)` to create a new message.
  */
 export const GenerateTokenRequestSchema: GenMessage<GenerateTokenRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 8);
+  messageDesc(file_iam_v1_auth, 7);
 
 /**
  * @generated from message iam.v1.GenerateTokenResponse
@@ -350,7 +320,7 @@ export type GenerateTokenResponse = Message<"iam.v1.GenerateTokenResponse"> & {
  * Use `create(GenerateTokenResponseSchema)` to create a new message.
  */
 export const GenerateTokenResponseSchema: GenMessage<GenerateTokenResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 9);
+  messageDesc(file_iam_v1_auth, 8);
 
 /**
  * @generated from message iam.v1.ExchangeTokenRequest
@@ -372,7 +342,7 @@ export type ExchangeTokenRequest = Message<"iam.v1.ExchangeTokenRequest"> & {
  * Use `create(ExchangeTokenRequestSchema)` to create a new message.
  */
 export const ExchangeTokenRequestSchema: GenMessage<ExchangeTokenRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 10);
+  messageDesc(file_iam_v1_auth, 9);
 
 /**
  * @generated from message iam.v1.ExchangeTokenResponse
@@ -408,7 +378,7 @@ export type ExchangeTokenResponse = Message<"iam.v1.ExchangeTokenResponse"> & {
  * Use `create(ExchangeTokenResponseSchema)` to create a new message.
  */
 export const ExchangeTokenResponseSchema: GenMessage<ExchangeTokenResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 11);
+  messageDesc(file_iam_v1_auth, 10);
 
 /**
  * Authenticate lets another service hand IAM a JWT access token and get back the
@@ -429,7 +399,7 @@ export type AuthenticateRequest = Message<"iam.v1.AuthenticateRequest"> & {
  * Use `create(AuthenticateRequestSchema)` to create a new message.
  */
 export const AuthenticateRequestSchema: GenMessage<AuthenticateRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 12);
+  messageDesc(file_iam_v1_auth, 11);
 
 /**
  * @generated from message iam.v1.AuthenticateResponse
@@ -471,7 +441,7 @@ export type AuthenticateResponse = Message<"iam.v1.AuthenticateResponse"> & {
  * Use `create(AuthenticateResponseSchema)` to create a new message.
  */
 export const AuthenticateResponseSchema: GenMessage<AuthenticateResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 13);
+  messageDesc(file_iam_v1_auth, 12);
 
 /**
  * @generated from message iam.v1.LogoutRequest
@@ -488,7 +458,7 @@ export type LogoutRequest = Message<"iam.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 14);
+  messageDesc(file_iam_v1_auth, 13);
 
 /**
  * @generated from message iam.v1.LogoutResponse
@@ -501,7 +471,7 @@ export type LogoutResponse = Message<"iam.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 15);
+  messageDesc(file_iam_v1_auth, 14);
 
 /**
  * @generated from service iam.v1.AuthService

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file iam/v1/common.proto.
  */
 export const file_iam_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("ChNpYW0vdjEvY29tbW9uLnByb3RvEgZpYW0udjEiTAoJVG9rZW5QYWlyEhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJEhIKCnRva2VuX3R5cGUYAyABKAkiJwoLUm9sZVN1bW1hcnkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSJyChFTeXN0ZW1Sb2xlTWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQjhaNmdpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvYnVmL2lhbS92MTtpYW12MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChNpYW0vdjEvY29tbW9uLnByb3RvEgZpYW0udjEiTAoJVG9rZW5QYWlyEhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJEhIKCnRva2VuX3R5cGUYAyABKAkiJwoLUm9sZVN1bW1hcnkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSJyChFTeXN0ZW1Sb2xlTWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkMKB09yZ0luZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRjb2RlGAMgASgJEhAKCGxvZ29fdXJsGAQgASgJQjhaNmdpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvYnVmL2lhbS92MTtpYW12MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message iam.v1.TokenPair
@@ -94,4 +94,36 @@ export type SystemRoleMessage = Message<"iam.v1.SystemRoleMessage"> & {
  */
 export const SystemRoleMessageSchema: GenMessage<SystemRoleMessage> = /*@__PURE__*/
   messageDesc(file_iam_v1_common, 2);
+
+/**
+ * @generated from message iam.v1.OrgInfo
+ */
+export type OrgInfo = Message<"iam.v1.OrgInfo"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string code = 3;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string logo_url = 4;
+   */
+  logoUrl: string;
+};
+
+/**
+ * Describes the message iam.v1.OrgInfo.
+ * Use `create(OrgInfoSchema)` to create a new message.
+ */
+export const OrgInfoSchema: GenMessage<OrgInfo> = /*@__PURE__*/
+  messageDesc(file_iam_v1_common, 3);
 
