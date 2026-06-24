@@ -46,7 +46,14 @@ func (e *ruleEngine) envFor(sig string, facts map[string]any) (*cel.Env, error) 
 	if v, ok := e.envCache.Load(sig); ok {
 		return v.(*cel.Env), nil
 	}
-	opts := make([]cel.EnvOption, 0, len(facts))
+	// Facts arrive via structpb, which decodes every JSON number to float64
+	// (CEL double). Authors naturally write integer literals in conditions
+	// (e.g. `amount > 1000000`), which CEL parses as int. Without cross-type
+	// numeric comparisons there is no `double > int` overload, so the eval
+	// errors and the rule is silently skipped. Enable comparisons across
+	// numeric types so `double`/`int`/`uint` mix freely.
+	opts := make([]cel.EnvOption, 0, len(facts)+1)
+	opts = append(opts, cel.CrossTypeNumericComparisons(true))
 	for k := range facts {
 		opts = append(opts, cel.Variable(k, cel.DynType))
 	}

@@ -76,6 +76,31 @@ func TestRuleEngine_Matches(t *testing.T) {
 		assert.True(t, matched)
 	})
 
+	t.Run("return true when a double fact exceeds an integer literal", func(t *testing.T) {
+		// Facts arrive via structpb as float64; authors write integer literals
+		// (e.g. `amount > 1000000`). Cross-type numeric comparisons must let
+		// the two mix without a "no such overload" error.
+		facts := map[string]any{"amount": 1500000.0}
+		sig := factsSignature(facts)
+		env, err := e.envFor(sig, facts)
+		require.NoError(t, err)
+
+		matched, err := e.matches("amount > 1000000", sig, env, facts)
+		require.NoError(t, err)
+		assert.True(t, matched)
+	})
+
+	t.Run("return false when a double fact is below an integer literal", func(t *testing.T) {
+		facts := map[string]any{"amount": 500000.0}
+		sig := factsSignature(facts)
+		env, err := e.envFor(sig, facts)
+		require.NoError(t, err)
+
+		matched, err := e.matches("amount > 1000000", sig, env, facts)
+		require.NoError(t, err)
+		assert.False(t, matched)
+	})
+
 	t.Run("return error when condition does not evaluate to a boolean", func(t *testing.T) {
 		facts := map[string]any{"price": 120.0}
 		sig := factsSignature(facts)
