@@ -37,24 +37,28 @@ func (s *RefdataSuite) TestRun_SeedsEveryCatalogIdempotently() {
 	// no-op, so it must be a clean re-run.
 	s.Require().NoError(refdata.Run(s.Ctx, s.Pool))
 
-	// One row per catalog landed, keyed by its stable slug.
+	// Config keys, flags and roles keep slug ids; rule labels/fields are keyed
+	// by their business key (their id is an app-generated UUID).
 	s.assertSeeded("config_keys", "max_login_attempts")
 	s.assertSeeded("feature_flags", "new_billing_flow")
 	s.assertSeeded("roles", "internal_admin")
-	s.assertSeeded("rule_labels", "loan_risk")
-	s.assertSeeded("rule_label_fields", "loan_risk__amount")
+	s.assertSeededByKey("rule_labels", "loan_risk")
 
 	// Free-form YAML round-trips into the JSONB column.
 	var defaultOutput []byte
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT default_output FROM rule_labels WHERE id = 'loan_risk'`).Scan(&defaultOutput))
+		`SELECT default_output FROM rule_labels WHERE key = 'loan_risk'`).Scan(&defaultOutput))
 	s.JSONEq(`{"decision":"REVIEW"}`, string(defaultOutput))
 
-	// A field's FK to its parent label resolved within the same transaction.
-	var labelID string
+	// A field is idempotent by (label_id, key); its FK to the parent label is
+	// resolved from the label's key within the same transaction.
+	var fieldLabelID, labelID string
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT label_id FROM rule_label_fields WHERE id = 'loan_risk__amount'`).Scan(&labelID))
-	s.Equal("loan_risk", labelID)
+		`SELECT f.label_id, l.id
+		   FROM rule_label_fields f
+		   JOIN rule_labels l ON l.id = f.label_id
+		  WHERE l.key = 'loan_risk' AND f.key = 'amount'`).Scan(&fieldLabelID, &labelID))
+	s.Equal(labelID, fieldLabelID, "field must reference its parent label's id")
 }
 
 func (s *RefdataSuite) TestRun_UpdatesNameAndDescriptionButNotBehavioralFields() {
@@ -164,29 +168,49 @@ func (s *RefdataSuite) TestRun_SeedsRulesWithResolvedAndGlobalOrg() {
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
 		`SELECT id FROM organizations WHERE code = 'ALPHA'`).Scan(&alphaID))
 
+	// Drop any rows already committed by a prior real seed so Run inserts fresh
+	// — condition_expr/clauses_json are seeded once (then owned by the API/UI),
+	// so an existing row would otherwise mask the compile path under test. The
+	// delete is part of the per-test tx and rolls back with everything else.
+	_, err = s.Tx.Exec(s.Ctx,
+		`DELETE FROM rules WHERE id IN ('loan_risk__alpha_high_amount', 'loan_risk__global_cap')`)
+	s.Require().NoError(err)
+
 	s.Require().NoError(refdata.Run(s.Ctx, s.Pool))
 
 	// Org-scoped rule: label_id from the parent, org_id resolved from ALPHA.
+	// It is authored with structured clauses, so condition_expr is compiled from
+	// them and clauses_json holds the structured form.
 	var (
-		labelID   string
-		orgID     *string
-		condition string
-		enabled   bool
+		labelID    string
+		orgID      *string
+		condition  string
+		clausesRaw []byte
+		enabled    bool
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT label_id, org_id, condition_expr, enabled FROM rules WHERE id = 'loan_risk__alpha_high_amount'`).
-		Scan(&labelID, &orgID, &condition, &enabled))
+		`SELECT label_id, org_id, condition_expr, clauses_json, enabled FROM rules WHERE id = 'loan_risk__alpha_high_amount'`).
+		Scan(&labelID, &orgID, &condition, &clausesRaw, &enabled))
 	s.Equal("loan_risk", labelID)
 	s.Require().NotNil(orgID)
 	s.Equal(alphaID, *orgID)
-	s.Equal("amount > 1000000", condition)
+	s.Equal("(amount > 1e+06)", condition)
+	s.JSONEq(`{"logic":"AND","clauses":[{"field":"amount","op":">","value":1000000}]}`, string(clausesRaw))
 	s.True(enabled)
 
-	// Global rule: no org_code → NULL org_id.
-	var globalOrgID *string
+	// Global rule: no org_code → NULL org_id. Authored as raw CEL, so it keeps
+	// the verbatim condition_expr and a NULL clauses_json.
+	var (
+		globalOrgID     *string
+		globalCondition string
+		globalClauses   []byte
+	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT org_id FROM rules WHERE id = 'loan_risk__global_cap'`).Scan(&globalOrgID))
+		`SELECT org_id, condition_expr, clauses_json FROM rules WHERE id = 'loan_risk__global_cap'`).
+		Scan(&globalOrgID, &globalCondition, &globalClauses))
 	s.Nil(globalOrgID, "a rule without org_code must have NULL org_id")
+	s.Equal("amount > 5000000", globalCondition)
+	s.Nil(globalClauses, "a raw-CEL rule must have NULL clauses_json")
 }
 
 func (s *RefdataSuite) assertSeeded(table, id string) {
@@ -194,4 +218,11 @@ func (s *RefdataSuite) assertSeeded(table, id string) {
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
 		"SELECT count(*) FROM "+table+" WHERE id = $1", id).Scan(&count))
 	s.Equalf(1, count, "expected exactly one %s row with id %q", table, id)
+}
+
+func (s *RefdataSuite) assertSeededByKey(table, key string) {
+	var count int
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		"SELECT count(*) FROM "+table+" WHERE key = $1", key).Scan(&count))
+	s.Equalf(1, count, "expected exactly one %s row with key %q", table, key)
 }
