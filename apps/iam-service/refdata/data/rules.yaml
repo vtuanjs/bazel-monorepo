@@ -1,37 +1,48 @@
 # labels — global rule labels and their fields, seeded by the refdata command.
 #
 # A label and its fields are managed together here: each label nests its
-# `fields`, and a field's parent (label_id) is taken from the enclosing label —
-# no need to repeat it. See config_keys.yaml for the full upsert contract.
+# `fields`, and a field's parent label is taken from the enclosing label — no
+# need to repeat it. See config_keys.yaml for the full upsert contract.
 #
-# Label `id`/field `id`/rule `id` are stable slugs and the conflict keys (never
-# reuse). On a label, only name + description are synced on re-run; key,
-# result_strategy and default_output are seeded once. Fields are insert-only.
-# `result_strategy` defaults to FIRST_MATCH; `sort_order` to 0;
-# `default_output`/`options` are free-form JSONB.
+# Labels and fields are idempotent by `key`, not id: the API/UI creates them
+# with app-generated UUID ids the YAML can't control, but `key` is stable and
+# uniquely constrained (label.key; field (label, key)). So labels/fields carry
+# no id — refdata mints one for new rows (preserved on key conflict). Label keys
+# must be globally unique; field keys unique within their label. On a label only
+# name + description are synced on re-run; key, result_strategy and
+# default_output are seeded once. Fields are insert-only. `result_strategy`
+# defaults to FIRST_MATCH; `sort_order` to 0; `default_output`/`options` are
+# free-form JSONB.
 #
-# `rules` nests rule instances under their label (label_id comes from the
-# parent). `org_code` is optional: omit it for a global rule (NULL org_id); a
+# `rules` nests rule instances under their label (the parent label is referenced
+# by key). A rule has no natural business key, so it keeps a stable slug `id` as
+# its conflict key. `org_code` is optional: omit it for a global rule (NULL org_id); a
 # code that doesn't exist in the target environment is skipped (logged). On
 # re-run only a rule's description is synced; condition_expr/output_expr/
-# priority/enabled/clauses are seeded once, then owned by the API/UI.
-# `enabled` defaults to true; `priority` to 0; `clauses` is free-form JSONB.
+# priority/enabled/clauses_json are seeded once, then owned by the API/UI.
+# `enabled` defaults to true; `priority` to 0.
+#
+# A rule's condition is authored one of two ways (mirrors the API/UI builder):
+#   - `condition`: structured clauses — `logic` (AND/OR, default AND) + a list of
+#     `{field, op, value}`. Validated against the label's fields and compiled to
+#     a CEL condition_expr at seed time; the structured form is stored as
+#     clauses_json. `field` is a field key; `op` is a builder operator valid for
+#     that field type (= != > < >= <= in not_in contains starts_with ends_with).
+#   - `condition_expr`: raw CEL, used verbatim (advanced mode); clauses_json NULL.
+# Set exactly one of the two — setting both is rejected.
 labels:
-  - id: loan_risk
-    key: loan_risk
+  - key: loan_risk
     name: Loan Risk
     description: Risk decision applied to incoming loan applications.
     result_strategy: FIRST_MATCH
     default_output:
       decision: REVIEW
     fields:
-      - id: loan_risk__amount
-        key: amount
+      - key: amount
         field_type: NUMBER
         sort_order: 0
 
-      - id: loan_risk__country
-        key: country
+      - key: country
         field_type: SELECT       # one of NUMBER / STRING / BOOL / SELECT
         options:                 # SELECT requires [{value: ...}]
           - value: VN
@@ -39,17 +50,24 @@ labels:
           - value: SG
         sort_order: 1
     rules:
-      # Org-scoped rule: enabled only for org ALPHA. condition_expr/output_expr
-      # are raw CEL and are parse-checked at seed time.
+      # Org-scoped rule: enabled only for org ALPHA. Authored with structured
+      # clauses — validated against the label's fields and compiled to CEL at
+      # seed time, with the clauses stored as clauses_json.
       - id: loan_risk__alpha_high_amount
         org_code: ALPHA
         priority: 10
-        condition_expr: amount > 1000000
+        condition:
+          logic: AND
+          clauses:
+            - field: amount
+              op: ">"
+              value: 1000000
         output_expr: '{"decision": "DENY"}'
         enabled: true
         description: Deny very large loans for ALPHA.
 
-      # Global rule (no org_code): applies everywhere.
+      # Global rule (no org_code): applies everywhere. Authored as raw CEL
+      # (advanced mode) — used verbatim, no clauses_json.
       - id: loan_risk__global_cap
         priority: 20
         condition_expr: amount > 5000000
