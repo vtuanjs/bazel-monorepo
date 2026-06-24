@@ -29,15 +29,21 @@ type Querier interface {
 	InsertOrgConfigs(ctx context.Context, db DBTX, arg InsertOrgConfigsParams) error
 	// "group" is seeded on create but never updated.
 	InsertRoles(ctx context.Context, db DBTX, arg InsertRolesParams) error
-	// Insert-only (no name/description to sync). label_id is set by the loader from
-	// the enclosing label.
+	// Insert-only, idempotent by (label_id, key). The parent label_id is resolved
+	// from its key via a JOIN (the label was upserted earlier in the same tx, or
+	// already existed), so the YAML never has to know the label's UUID. id is an
+	// app-generated UUID used only for new rows.
 	InsertRuleLabelFields(ctx context.Context, db DBTX, arg InsertRuleLabelFieldsParams) error
-	// key/result_strategy/default_output are seeded on create but never updated.
+	// Idempotent by key (the stable business identifier); id is an app-generated
+	// UUID used only for new rows — on key conflict the existing id (which the
+	// API/UI may have created) is preserved. key/result_strategy/default_output are
+	// seeded on create but never updated.
 	InsertRuleLabels(ctx context.Context, db DBTX, arg InsertRuleLabelsParams) error
-	// Rule instances under a label. label_id is set by the loader from the
-	// enclosing label; org_id is the resolved org (NULL for a global rule). Only
-	// description is synced on re-run; condition/output/priority/enabled/clauses
-	// are seeded once and then owned by the API/UI.
+	// Rule instances under a label. The parent label_id is resolved from its key via
+	// a JOIN; org_id is the resolved org (NULL for a global rule). A rule has no
+	// natural business key, so it stays idempotent by its slug id. Only description
+	// is synced on re-run; condition/output/priority/enabled/clauses are seeded once
+	// and then owned by the API/UI.
 	InsertRules(ctx context.Context, db DBTX, arg InsertRulesParams) error
 }
 

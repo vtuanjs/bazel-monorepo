@@ -60,11 +60,14 @@ WHERE roles.name IS DISTINCT FROM EXCLUDED.name
    OR roles.description IS DISTINCT FROM EXCLUDED.description;
 
 -- name: InsertRuleLabels :exec
--- key/result_strategy/default_output are seeded on create but never updated.
+-- Idempotent by key (the stable business identifier); id is an app-generated
+-- UUID used only for new rows — on key conflict the existing id (which the
+-- API/UI may have created) is preserved. key/result_strategy/default_output are
+-- seeded on create but never updated.
 INSERT INTO rule_labels (id, key, name, description, result_strategy, default_output)
 SELECT id, key, name, description, result_strategy, default_output
 FROM jsonb_to_recordset(@rows::jsonb) AS x(id text, key text, name text, description text, result_strategy text, default_output jsonb)
-ON CONFLICT (id) DO UPDATE
+ON CONFLICT (key) DO UPDATE
 SET name        = EXCLUDED.name,
     description = EXCLUDED.description,
     updated_at  = now(),
@@ -73,25 +76,30 @@ WHERE rule_labels.name IS DISTINCT FROM EXCLUDED.name
    OR rule_labels.description IS DISTINCT FROM EXCLUDED.description;
 
 -- name: InsertRuleLabelFields :exec
--- Insert-only (no name/description to sync). label_id is set by the loader from
--- the enclosing label.
+-- Insert-only, idempotent by (label_id, key). The parent label_id is resolved
+-- from its key via a JOIN (the label was upserted earlier in the same tx, or
+-- already existed), so the YAML never has to know the label's UUID. id is an
+-- app-generated UUID used only for new rows.
 INSERT INTO rule_label_fields (id, label_id, key, field_type, options, sort_order)
-SELECT id, label_id, key, field_type, options, sort_order
-FROM jsonb_to_recordset(@rows::jsonb) AS x(id text, label_id text, key text, field_type text, options jsonb, sort_order integer)
-ON CONFLICT (id) DO NOTHING;
+SELECT x.id, l.id, x.key, x.field_type, x.options, x.sort_order
+FROM jsonb_to_recordset(@rows::jsonb) AS x(id text, label_key text, key text, field_type text, options jsonb, sort_order integer)
+JOIN rule_labels l ON l.key = x.label_key
+ON CONFLICT (label_id, key) DO NOTHING;
 
 -- name: InsertRules :exec
--- Rule instances under a label. label_id is set by the loader from the
--- enclosing label; org_id is the resolved org (NULL for a global rule). Only
--- description is synced on re-run; condition/output/priority/enabled/clauses
--- are seeded once and then owned by the API/UI.
+-- Rule instances under a label. The parent label_id is resolved from its key via
+-- a JOIN; org_id is the resolved org (NULL for a global rule). A rule has no
+-- natural business key, so it stays idempotent by its slug id. Only description
+-- is synced on re-run; condition/output/priority/enabled/clauses are seeded once
+-- and then owned by the API/UI.
 INSERT INTO rules (id, label_id, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json)
-SELECT id, label_id, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json
+SELECT x.id, l.id, x.org_id, x.priority, x.condition_expr, x.output_expr, x.enabled, x.description, x.clauses_json
 FROM jsonb_to_recordset(@rows::jsonb) AS x(
-    id text, label_id text, org_id text, priority integer,
+    id text, label_key text, org_id text, priority integer,
     condition_expr text, output_expr text, enabled boolean,
     description text, clauses_json jsonb
 )
+JOIN rule_labels l ON l.key = x.label_key
 ON CONFLICT (id) DO UPDATE
 SET description = EXCLUDED.description,
     updated_at  = now(),
