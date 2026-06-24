@@ -1,5 +1,6 @@
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import type {
+  GetAllOrgsForFlagResponseSchema,
   ListFeatureFlagsResponseSchema,
   ListOrgsResponseSchema,
 } from "@vtuanjsorg/api-client";
@@ -28,4 +29,10 @@ export const mockListOrgsResponse: MessageInitShape<
     { id: "org-2", name: "Globex", selected: false },
   ],
   pagination: { total: 2, skip: 0, limit: 20, offset: "" },
+};
+
+export const mockGetAllOrgsForFlagResponse: MessageInitShape<
+  typeof GetAllOrgsForFlagResponseSchema
+> = {
+  orgs: [{ id: "org-1", name: "Acme Inc." }],
 };
