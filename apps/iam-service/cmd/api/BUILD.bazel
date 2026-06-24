@@ -36,6 +36,7 @@ go_library(
         "//apps/iam-service/internal/modules/rule/usecase",
         "//apps/iam-service/internal/modules/token/repository",
         "//apps/iam-service/internal/modules/user/repository",
+        "//apps/iam-service/internal/modules/user/repository/db",
         "//apps/iam-service/internal/modules/user/transport",
         "//apps/iam-service/internal/modules/user/usecase",
         "//libs/go/cserver",

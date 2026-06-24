@@ -37,6 +37,7 @@ import (
 	ruleuc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/usecase"
 	tokenrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
+	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 	usertransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/transport"
 	userusecase "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
@@ -181,7 +182,7 @@ func main() {
 	mux.Handle(path, svc)
 
 	// UserService
-	path, svc = iamv1connect.NewUserServiceHandler(usertransport.NewHandler(userCmd, userQry), opts...)
+	path, svc = iamv1connect.NewUserServiceHandler(usertransport.NewHandler(userCmd, userQry, userdb.New(), pool), opts...)
 	mux.Handle(path, svc)
 
 	// RoleService
