@@ -155,7 +155,24 @@ func (h *Handler) GetCurrentUser(
 			}
 			resp.Org = org
 		}
-		resp.OrgRoles = cserver.OrgRolesFromCtx(ctx)
+
+		userID := cserver.UserIDFromCtx(ctx)
+		roleRows, err := h.q.ListOrgRolesByUserAndOrg(ctx, h.db, userdb.ListOrgRolesByUserAndOrgParams{
+			UserID: userID,
+			OrgID:  orgID,
+		})
+		if err != nil {
+			return nil, api.NewRPCError(err)
+		}
+		roles := make([]*iamv1.OrgRoleInfo, len(roleRows))
+		for i, r := range roleRows {
+			roles[i] = &iamv1.OrgRoleInfo{
+				Id:    r.ID,
+				Name:  r.Name,
+				Group: r.Group,
+			}
+		}
+		resp.OrgRoles = roles
 	}
 
 	return api.ResOK(resp)
