@@ -102,10 +102,15 @@ message CurrentUserInfo {
   string avatar_url           = 7;
   bool   change_pass_required = 8;
 }
+message OrgRoleInfo {
+  string id    = 1;
+  string name  = 2;
+  string group = 3;
+}
 message GetCurrentUserResponse {
-  CurrentUserInfo user      = 1;
-  OrgInfo         org       = 2;
-  repeated string org_roles = 3;
+  CurrentUserInfo       user      = 1;
+  OrgInfo               org       = 2;
+  repeated OrgRoleInfo  org_roles = 3;
 }
 
 message ChangePasswordRequest {
