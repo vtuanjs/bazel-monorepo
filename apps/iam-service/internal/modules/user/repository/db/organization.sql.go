@@ -44,3 +44,47 @@ func (q *Queries) GetOrgByID(ctx context.Context, db DBTX, arg GetOrgByIDParams)
 	}
 	return &i, err
 }
+
+const listOrgRolesByUserAndOrg = `-- name: ListOrgRolesByUserAndOrg :many
+SELECT r.id, r.name, r."group"
+FROM org_member_roles omr
+JOIN org_members om ON om.id = omr.org_member_id AND om.deleted_at IS NULL
+JOIN roles r ON r.id = omr.role_id AND r.deleted_at IS NULL
+WHERE om.user_id = $1
+  AND om.org_id = $2
+  AND omr.deleted_at IS NULL
+ORDER BY r.name
+`
+
+type ListOrgRolesByUserAndOrgParams struct {
+	UserID string
+	OrgID  string
+}
+
+type ListOrgRolesByUserAndOrgRow struct {
+	ID    string
+	Name  string
+	Group string
+}
+
+func (q *Queries) ListOrgRolesByUserAndOrg(ctx context.Context, db DBTX, arg ListOrgRolesByUserAndOrgParams) ([]ListOrgRolesByUserAndOrgRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.ListOrgRolesByUserAndOrg")
+	defer span.End()
+	rows, err := db.Query(ctx, listOrgRolesByUserAndOrg, arg.UserID, arg.OrgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOrgRolesByUserAndOrgRow
+	for rows.Next() {
+		var i ListOrgRolesByUserAndOrgRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.Group); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
