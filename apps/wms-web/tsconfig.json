@@ -29,7 +29,10 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "global.d.ts",
-    ".next/types/**/*.ts"
+    ".next/types/**/*.ts",
+    "playwright.config.ts",
+    "browser-tests/**/*.ts",
+    "browser-tests/**/*.tsx"
   ],
   "exclude": ["node_modules"]
 }

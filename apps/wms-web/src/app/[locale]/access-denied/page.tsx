@@ -11,6 +11,7 @@ export default function AccessDeniedPage() {
 
   return (
     <div
+      data-testid="access-denied-page"
       style={{
         display: "flex",
         alignItems: "center",
@@ -19,7 +20,6 @@ export default function AccessDeniedPage() {
       }}
     >
       <Result
-        data-testid="access-denied-page"
         status="403"
         title={t("AccessDenied")}
         subTitle={t("AccessDeniedMessage")}
