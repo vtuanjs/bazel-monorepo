@@ -25,6 +25,7 @@ COPY libs/ts ./libs/ts
 # These override any .env file (which is excluded from the build context via .dockerignore).
 ENV NEXT_PUBLIC_API_URL=__NEXT_PUBLIC_API_URL__
 ENV NEXT_PUBLIC_PERSIST_ACCESS_TOKEN=__NEXT_PUBLIC_PERSIST_ACCESS_TOKEN__
+ENV NEXT_PUBLIC_ALLOWED_CALLBACK_ORIGINS=__NEXT_PUBLIC_ALLOWED_CALLBACK_ORIGINS__
 RUN cd apps/iam-web && pnpm build
 
 # ---- runner ----

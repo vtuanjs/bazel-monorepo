@@ -10,6 +10,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef } from "react";
 
 import { isAuthenticated, setSessionExpires, setToken, setTokenExpires } from "@/lib/auth";
+import { buildCodeRedirect, isAllowedCallbackUrl, isInternalPath } from "@/lib/callback-url";
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { Link, useRouter } from "@/navigation";
@@ -21,25 +22,6 @@ const { Title, Text } = Typography;
 interface LoginValues {
   username: string;
   password: string;
-}
-
-function isInternalPath(path: string | null): path is string {
-  return !!path && path.startsWith("/") && !path.startsWith("//");
-}
-
-/**
- * isExternalHttpUrl guards the SSO code hand-off: only absolute http(s) URLs are
- * honored as a callback target for the `?code=` redirect. Anything else falls
- * back to a normal local login.
- */
-function isExternalHttpUrl(value: string | null): value is string {
-  if (!value) return false;
-  try {
-    const u = new URL(value);
-    return u.protocol === "http:" || u.protocol === "https:";
-  } catch {
-    return false;
-  }
 }
 
 export default function LoginPage() {
@@ -62,10 +44,10 @@ function LoginForm() {
   const reason = searchParams.get("reason");
 
   // SSO code hand-off: an external app sent the user here, identified by an
-  // absolute http(s) callbackUrl (iam-web's own redirects always use a relative
-  // path or none). We mint a one-time `code` via Login and redirect back to the
-  // external URL with `?code=`, rather than starting a local DirectLogin session.
-  const useCodeFlow = isExternalHttpUrl(callbackUrl);
+  // allowlisted absolute http(s) callbackUrl (iam-web's own redirects always use
+  // a relative path or none). We mint a one-time `code` via Login and redirect
+  // back to that URL with `?code=`, rather than starting a local DirectLogin.
+  const useCodeFlow = isAllowedCallbackUrl(callbackUrl);
 
   useEffect(() => {
     if (!isAuthenticated()) return;
@@ -117,13 +99,11 @@ function LoginForm() {
   // back to the external app by appending ?code= to its callback URL.
   const loginCodeMutation = useMutation(AuthQuery.login, {
     onSuccess: (res) => {
-      if (!isExternalHttpUrl(callbackUrl)) {
+      if (!isAllowedCallbackUrl(callbackUrl)) {
         router.replace("/dashboard");
         return;
       }
-      const url = new URL(callbackUrl);
-      url.searchParams.set("code", res.code);
-      window.location.href = url.toString();
+      window.location.href = buildCodeRedirect(callbackUrl, res.code);
     },
     onError: onLoginError,
   });
