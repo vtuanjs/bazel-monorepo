@@ -2,11 +2,27 @@ package kafka
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	oteltrace "go.opentelemetry.io/otel/trace"
+
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
+
+func TestMain(m *testing.M) {
+	tp := sdktrace.NewTracerProvider()
+	otel.SetTracerProvider(tp)
+	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
+		propagation.TraceContext{},
+		propagation.Baggage{},
+	))
+	os.Exit(m.Run())
+}
 
 func TestContextToHeaders(t *testing.T) {
 	t.Parallel()
@@ -14,6 +30,22 @@ func TestContextToHeaders(t *testing.T) {
 	t.Run("return empty map when context has no values", func(t *testing.T) {
 		got := ContextToHeaders(context.Background())
 		assert.Empty(t, got)
+	})
+
+	t.Run("inject traceparent when span is active", func(t *testing.T) {
+		ctx, span := otel.Tracer("test").Start(context.Background(), "op")
+		defer span.End()
+
+		got := ContextToHeaders(ctx)
+
+		assert.Regexp(t, `^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$`, got[HeaderTraceParent])
+		assert.Equal(t, span.SpanContext().TraceID().String(), got[HeaderTraceParent][3:35])
+	})
+
+	t.Run("no traceparent when no active span", func(t *testing.T) {
+		got := ContextToHeaders(context.Background())
+		assert.NotContains(t, got, HeaderTraceParent)
+		assert.NotContains(t, got, HeaderTraceState)
 	})
 
 	t.Run("include all auth claims when set", func(t *testing.T) {
@@ -93,8 +125,28 @@ func TestHeadersToContext(t *testing.T) {
 		assert.Empty(t, cserver.RequestIDFromCtx(ctx))
 	})
 
-	t.Run("round-trip preserves all values", func(t *testing.T) {
-		original := context.Background()
+	t.Run("restore span context from traceparent header", func(t *testing.T) {
+		ctx, span := otel.Tracer("test").Start(context.Background(), "op")
+		defer span.End()
+
+		headers := ContextToHeaders(ctx)
+		restored := HeadersToContext(context.Background(), headers)
+
+		sc := oteltrace.SpanContextFromContext(restored)
+		assert.True(t, sc.IsValid())
+		assert.True(t, sc.IsRemote())
+		assert.Equal(t, span.SpanContext().TraceID(), sc.TraceID())
+	})
+
+	t.Run("no span context when traceparent header absent", func(t *testing.T) {
+		ctx := HeadersToContext(context.Background(), map[string]string{HeaderRequestID: "req-1"})
+		sc := oteltrace.SpanContextFromContext(ctx)
+		assert.False(t, sc.IsValid())
+	})
+
+	t.Run("round-trip preserves all values including trace context", func(t *testing.T) {
+		original, span := otel.Tracer("test").Start(context.Background(), "op")
+		defer span.End()
 		original = cserver.SetAuthClaims(original, "user-1", "jti-1", "admin")
 		original = cserver.SetRequestID(original, "req-1")
 		original = cserver.SetOrgContext(original, "org-1", "ORG_CODE", []string{"MEMBER", "BILLING"})
@@ -109,5 +161,8 @@ func TestHeadersToContext(t *testing.T) {
 		assert.Equal(t, cserver.OrgIDFromCtx(original), cserver.OrgIDFromCtx(restored))
 		assert.Equal(t, cserver.OrgCodeFromCtx(original), cserver.OrgCodeFromCtx(restored))
 		assert.Equal(t, cserver.OrgRolesFromCtx(original), cserver.OrgRolesFromCtx(restored))
+		sc := oteltrace.SpanContextFromContext(restored)
+		assert.True(t, sc.IsValid())
+		assert.Equal(t, span.SpanContext().TraceID(), sc.TraceID())
 	})
 }
