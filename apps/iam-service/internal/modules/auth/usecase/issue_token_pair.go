@@ -31,6 +31,7 @@ func (c *command) issueTokenPairFromInput(ctx context.Context, input sharedjwt.A
 	}
 	refresh, err := sharedjwt.GenerateRefreshToken(c.jwt, sharedjwt.AccessTokenInput{
 		UserID:  input.UserID,
+		Role:    input.Role,
 		OrgID:   input.OrgID,
 		OrgCode: input.OrgCode,
 	})

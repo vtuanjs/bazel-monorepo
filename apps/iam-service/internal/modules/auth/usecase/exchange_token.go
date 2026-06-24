@@ -31,16 +31,17 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 		return nil, errs.NewForbiddenError("ORG_MEMBER_NOT_FOUND", "not a member of this organization", nil)
 	}
 
-	roleNames, err := c.orgq.ListRoleNamesByMember(ctx, db, orgdb.ListRoleNamesByMemberParams{OrgMemberID: member.ID})
+	roleIDs, err := c.orgq.ListRoleIDsByMember(ctx, db, orgdb.ListRoleIDsByMemberParams{OrgMemberID: member.ID})
 	if err != nil {
-		return nil, fmt.Errorf("list org role names: %w", err)
+		return nil, fmt.Errorf("list org role ids: %w", err)
 	}
 
 	pair, err := c.issueTokenPairFromInput(ctx, sharedjwt.AccessTokenInput{
 		UserID:   userID,
+		Role:     parsed.Role,
 		OrgID:    org.ID,
 		OrgCode:  org.Code,
-		OrgRoles: roleNames,
+		OrgRoles: roleIDs,
 	})
 	if err != nil {
 		return nil, err
