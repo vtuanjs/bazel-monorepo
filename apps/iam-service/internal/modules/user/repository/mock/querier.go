@@ -85,6 +85,21 @@ func (mr *MockQuerierMockRecorder) FindUserCode(ctx, arg1, arg any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindUserCode", reflect.TypeOf((*MockQuerier)(nil).FindUserCode), ctx, arg1, arg)
 }
 
+// GetOrgByID mocks base method.
+func (m *MockQuerier) GetOrgByID(ctx context.Context, arg1 db.DBTX, arg db.GetOrgByIDParams) (*db.GetOrgByIDRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrgByID", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.GetOrgByIDRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgByID indicates an expected call of GetOrgByID.
+func (mr *MockQuerierMockRecorder) GetOrgByID(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgByID", reflect.TypeOf((*MockQuerier)(nil).GetOrgByID), ctx, arg1, arg)
+}
+
 // GetUserByEmail mocks base method.
 func (m *MockQuerier) GetUserByEmail(ctx context.Context, arg1 db.DBTX, arg db.GetUserByEmailParams) (*db.GetUserByEmailRow, error) {
 	m.ctrl.T.Helper()
