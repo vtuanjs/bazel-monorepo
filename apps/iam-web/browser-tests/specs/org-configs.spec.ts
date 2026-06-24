@@ -8,9 +8,9 @@ test.describe("org-configs", () => {
   test("renders the org-configs page in its empty state", async ({
     authedPage,
   }) => {
-    await authedPage.goto("/en/org-configs");
+    await authedPage.goto("/en/configs");
 
-    await expect(authedPage.getByTestId("org-configs-page")).toBeVisible();
+    await expect(authedPage.getByTestId("configs-page")).toBeVisible();
     await expect(authedPage.getByRole("table")).toHaveCount(0);
   });
 });

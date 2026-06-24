@@ -1,5 +1,9 @@
 import { expect, stubConnect, test } from "../fixtures";
-import { mockListFeatureFlagsResponse, mockListOrgsResponse } from "../mocks";
+import {
+  mockGetAllOrgsForFlagResponse,
+  mockListFeatureFlagsResponse,
+  mockListOrgsResponse,
+} from "../mocks";
 
 test.describe("feature-flags", () => {
   test("renders the feature-flags list page", async ({ authedPage }) => {
@@ -26,12 +30,17 @@ test.describe("feature-flags", () => {
       "iam.v1.FeatureFlagService/ListOrgs",
       mockListOrgsResponse,
     );
+    await stubConnect(
+      authedPage,
+      "iam.v1.FeatureFlagService/GetAllOrgsForFlag",
+      mockGetAllOrgsForFlagResponse,
+    );
 
     await authedPage.goto("/en/feature-flags");
 
     await authedPage.getByTestId("feature-flag-edit-button").first().click();
 
-    await expect(authedPage.getByTestId("feature-flag-edit-modal")).toBeVisible();
+    await expect(authedPage.getByRole("dialog")).toBeVisible();
     await expect(authedPage.getByTestId("feature-flag-org-picker")).toBeVisible();
   });
 });
