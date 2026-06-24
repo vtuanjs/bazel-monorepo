@@ -39,7 +39,16 @@ not per-env files. Filename ≠ top-level key in one case (kept for clarity):
 | `roles.yaml` | `roles` | `roles` |
 | `rules.yaml` | `labels` | `rule_labels` (+ nested `fields` → `rule_label_fields`, nested `rules` → `rules`) |
 
-Ids/`key_id` are **stable slugs** and the conflict keys — never rename or reuse.
+Conflict keys are **stable** — never rename or reuse. They differ by table:
+- `config_keys` (`key_id`), `feature_flags`/`roles`/`rules` (`id`) use a slug `id`
+  the YAML controls.
+- `rule_labels` and `rule_label_fields` are keyed by their **business `key`**, not
+  id: the API/UI creates them with app-generated UUID ids the YAML can't control,
+  but `key` is stable and uniquely constrained (`rule_labels.key`,
+  `rule_label_fields (label_id, key)`). So labels/fields carry **no id** in YAML —
+  the loader mints a UUID for new rows (preserved on key conflict), and children
+  reference their parent label by `key`, resolved to the real `label_id` via a
+  `JOIN rule_labels` at insert time.
 
 ## Conflict rules (idempotency contract)
 
@@ -77,10 +86,16 @@ Fail fast on hand-editing mistakes:
 - **field `field_type`/`options`** via `ruledomain.IsValidFieldType` /
   `ruledomain.ValidateFieldOptions` (NUMBER/STRING/BOOL/SELECT; SELECT needs
   `[{value: …}]`);
-- **rule `condition_expr`/`output_expr`** via `ruledomain.ValidateExpressions`
-  (raw CEL parse). This is the **single source of truth** shared with the rule
-  engine (`rule/usecase` `engine.validate` delegates to it) — never re-implement
-  CEL/field validation here; reuse `rule/domain`.
+- **rule condition** — a rule sets exactly one of `condition` (structured
+  clauses) or `condition_expr` (raw CEL); setting both is rejected. A structured
+  `condition` is validated against the label's fields and compiled to CEL via
+  `ruledomain.RuleCondition.ValidateAndCompile` (the same builder the API/UI
+  uses), persisting the compiled `condition_expr` plus the structured form as
+  `clauses_json`. The resulting condition + `output_expr` are then parse-checked
+  by `ruledomain.ValidateExpressions`. All of this is the **single source of
+  truth** shared with the rule engine (`rule/usecase` `engine.validate`
+  delegates to it) — never re-implement CEL/clause/field validation here; reuse
+  `rule/domain`.
 
 ## Adding / extending a catalog
 
