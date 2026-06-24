@@ -4,12 +4,14 @@ deploy/terraform/
 .terraform/
 node_modules/
 apps/iam-web/node_modules
+apps/wms-web/node_modules
 libs/ts/api-client/node_modules
 libs/tsbuf/node_modules
 libs/ts/ui/node_modules
 libs/tssdk/iam/node_modules
 .next/
 apps/iam-web/.next
+apps/wms-web/.next
 dist/
 # Coverage
 coverage.out

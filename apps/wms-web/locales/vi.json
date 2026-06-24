@@ -1,0 +1,37 @@
+{
+  "App": {
+    "name": "WMS",
+    "description": "Hệ thống quản lý kho"
+  },
+  "Common": {
+    "Login": "Đăng nhập",
+    "Logout": "Đăng xuất",
+    "Language": "Ngôn ngữ",
+    "Name": "Tên",
+    "Email": "Email",
+    "Code": "Mã",
+    "Loading": "Đang tải",
+    "Error": "Đã xảy ra lỗi"
+  },
+  "Auth": {
+    "SigningIn": "Đang đăng nhập...",
+    "SessionExpired": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.",
+    "AccessDenied": "Truy cập bị từ chối",
+    "AccessDeniedMessage": "Bạn không có quyền truy cập cổng này."
+  },
+  "Wms": {
+    "AppName": "WMS",
+    "Logout": "Đăng xuất",
+    "SelectOrg": "Chọn tổ chức",
+    "Welcome": "Xin chào, {name}",
+    "CurrentSession": "Phiên hiện tại",
+    "Name": "Tên",
+    "Email": "Email",
+    "Organization": "Tổ chức",
+    "Roles": "Vai trò"
+  },
+  "NotFound": {
+    "Title": "Không tìm thấy trang",
+    "Message": "Trang bạn đang tìm không tồn tại."
+  }
+}

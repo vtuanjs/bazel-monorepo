@@ -1,0 +1,126 @@
+load("@aspect_rules_js//contrib/nextjs:defs.bzl", "nextjs_standalone_build", "nextjs_standalone_server")
+load("@aspect_rules_js//js:defs.bzl", "js_image_layer")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@npm//apps/wms-web:next/package_json.bzl", next_bin = "bin")
+load("@npm//apps/wms-web:vitest/package_json.bzl", vitest_bin = "bin")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
+
+npm_link_all_packages(name = "node_modules")
+
+# Vitest unit/component tests (jsdom + @testing-library + connect mock transport).
+# `bazel test //apps/wms-web/...` runs `vitest run` with cwd set to this package
+# so vitest.config.ts and the src/ paths resolve as they do locally.
+vitest_bin.vitest_test(
+    name = "test",
+    size = "small",
+    args = ["run"],
+    chdir = package_name(),
+    data = glob(
+        [
+            "src/**/*.ts",
+            "src/**/*.tsx",
+            "global.d.ts",
+        ],
+    ) + [
+        "tsconfig.json",
+        "vitest.config.ts",
+        ":node_modules",
+        "//:tsconfig_base_json",
+        "//libs/ts/ui",
+        "//libs/tsbuf",
+    ],
+)
+
+# js_binary that the nextjs macros use to invoke the `next` CLI.
+next_bin.next_binary(
+    name = "next_js_binary",
+)
+
+# Run `next build` in standalone mode.
+# NEXT_PUBLIC_* vars are set to placeholders here;
+# docker-entrypoint.sh replaces them at container start with real runtime values.
+# next.config.js is excluded from srcs (passed as `config`) so the rule's generated
+# next.config.mjs wrapper is loaded by Next.js instead.
+nextjs_standalone_build(
+    name = "next_build",
+    srcs = glob(
+        ["**"],
+        exclude = [
+            "node_modules/**",
+            ".next/**",
+            "BUILD.bazel",
+            "Dockerfile",
+            "next.config.js",
+        ],
+    ) + [
+        ":node_modules",
+        "//:tsconfig_base_json",
+        "//libs/ts/ui",
+        "//libs/tsbuf",
+    ],
+    config = "next.config.js",
+    env = {
+        "NEXT_TELEMETRY_DISABLED": "1",
+    },
+    execution_requirements = {"no-sandbox": "1"},
+    next_js_binary = ":next_js_binary",
+)
+
+# Wrap the standalone build in a js_binary for use as an OCI entrypoint.
+# Requires next and react at runtime (not included in the standalone output).
+nextjs_standalone_server(
+    name = "server",
+    app = ":next_build",
+    data = [
+        ":node_modules/next",
+        ":node_modules/react",
+    ],
+)
+
+# Produce layered OCI tars from the server binary.
+# js_image_layer creates up to 5 layers: node toolchain, 3p npm store,
+# 1p npm store, node_modules symlinks, app — and handles the .aspect_rules_js
+# package store layout so node_modules symlinks are preserved correctly.
+js_image_layer(
+    name = "app_layers",
+    binary = ":server",
+    root = "/app",
+)
+
+# Minimal tar that places docker-entrypoint.sh at /app/entrypoint.sh.
+genrule(
+    name = "entrypoint_tar",
+    srcs = ["docker-entrypoint.sh"],
+    outs = ["entrypoint.tar"],
+    cmd = """
+        mkdir -p $(@D)/_ep/app
+        cp $(location docker-entrypoint.sh) $(@D)/_ep/app/entrypoint.sh
+        chmod +x $(@D)/_ep/app/entrypoint.sh
+        tar -cf $@ -C $(@D)/_ep .
+        rm -rf $(@D)/_ep
+    """,
+)
+
+oci_image(
+    name = "image",
+    base = "@node_alpine",
+    entrypoint = ["/app/entrypoint.sh"],
+    env = {"PORT": "3000"},
+    tars = [
+        ":app_layers",
+        ":entrypoint_tar",
+    ],
+    workdir = "/app",
+)
+
+oci_load(
+    name = "load",
+    image = ":image",
+    repo_tags = ["vtuanjsorg/wms-web:local"],
+)
+
+oci_push(
+    name = "push",
+    image = ":image",
+    repository = "docker.io/vantuan1303/wms-web",
+)

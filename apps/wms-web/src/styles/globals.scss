@@ -1,0 +1,22 @@
+@use "./tokens";
+
+/* Minimal global resets — Ant Design handles the rest via its reset stylesheet. */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-bg-layout);
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-primary);
+}

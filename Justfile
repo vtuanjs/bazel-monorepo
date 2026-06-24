@@ -81,6 +81,7 @@ build-all:
     just build iam-service
     just build web
     just build iam-web
+    just build wms-web
     @echo "All service images built"
 
 test APP:
@@ -152,7 +153,7 @@ start APP:
     #!/usr/bin/env bash
     set -euo pipefail
     just decrypt-env {{APP}}
-    if [[ "{{APP}}" == "iam-web" ]]; then
+    if [[ "{{APP}}" == "iam-web" || "{{APP}}" == "wms-web" ]]; then
         cd apps/{{APP}} && pnpm build && pnpm start
     else
         rm -rf apps/{{APP}}/logs/* 2>/dev/null || true
@@ -167,7 +168,7 @@ dev APP:
     #!/usr/bin/env bash
     set -euo pipefail
     {{_dc}} stop {{APP}} 2>/dev/null || true
-    if [[ "{{APP}}" == "web" || "{{APP}}" == "iam-web" ]]; then
+    if [[ "{{APP}}" == "web" || "{{APP}}" == "iam-web" || "{{APP}}" == "wms-web" ]]; then
         [[ -f apps/{{APP}}/.env.enc ]] && just decrypt-env {{APP}} || true
         cd apps/{{APP}} && pnpm dev
     else

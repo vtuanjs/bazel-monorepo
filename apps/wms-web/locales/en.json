@@ -1,0 +1,37 @@
+{
+  "App": {
+    "name": "WMS",
+    "description": "Warehouse Management System"
+  },
+  "Common": {
+    "Login": "Login",
+    "Logout": "Logout",
+    "Language": "Language",
+    "Name": "Name",
+    "Email": "Email",
+    "Code": "Code",
+    "Loading": "Loading",
+    "Error": "An error has occurred"
+  },
+  "Auth": {
+    "SigningIn": "Signing in...",
+    "SessionExpired": "Your session has expired, please sign in again.",
+    "AccessDenied": "Access denied",
+    "AccessDeniedMessage": "You do not have permission to access this portal."
+  },
+  "Wms": {
+    "AppName": "WMS",
+    "Logout": "Logout",
+    "SelectOrg": "Select an organization",
+    "Welcome": "Welcome, {name}",
+    "CurrentSession": "Current session",
+    "Name": "Name",
+    "Email": "Email",
+    "Organization": "Organization",
+    "Roles": "Roles"
+  },
+  "NotFound": {
+    "Title": "Page not found",
+    "Message": "The page you are looking for does not exist."
+  }
+}
