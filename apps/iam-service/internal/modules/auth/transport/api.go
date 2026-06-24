@@ -211,6 +211,24 @@ func (h *Handler) ExchangeToken(
 	return res, nil
 }
 
+func (h *Handler) Authenticate(
+	ctx context.Context,
+	req *connect.Request[iamv1.AuthenticateRequest],
+) (*connect.Response[iamv1.AuthenticateResponse], error) {
+	out, err := h.cmd.Authenticate(ctx, req.Msg.GetAccessToken())
+	if err != nil {
+		return nil, api.NewRPCError(err)
+	}
+	return api.ResOK(&iamv1.AuthenticateResponse{
+		UserId:   out.UserID,
+		Jti:      out.JTI,
+		Role:     out.Role,
+		OrgId:    out.OrgID,
+		OrgCode:  out.OrgCode,
+		OrgRoles: out.OrgRoles,
+	})
+}
+
 func (h *Handler) Logout(
 	ctx context.Context,
 	req *connect.Request[iamv1.LogoutRequest],

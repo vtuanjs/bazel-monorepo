@@ -9,5 +9,6 @@ type AuthCommandPort interface {
 	DirectLogin(ctx context.Context, in LoginInput) (*DirectLoginOutput, error)
 	GenerateToken(ctx context.Context, refreshToken string) (*GenerateTokenOutput, error)
 	ExchangeToken(ctx context.Context, in ExchangeTokenInput) (*ExchangeTokenOutput, error)
+	Authenticate(ctx context.Context, accessToken string) (*AuthenticateOutput, error)
 	Logout(ctx context.Context, refreshToken string) error
 }

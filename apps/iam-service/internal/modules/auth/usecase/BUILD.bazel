@@ -4,6 +4,7 @@ go_library(
     name = "usecase",
     srcs = [
         "abtraction.go",
+        "authenticate.go",
         "direct_login.go",
         "exchange_token.go",
         "issue_token_pair.go",
@@ -32,6 +33,7 @@ go_library(
 go_test(
     name = "usecase_test",
     srcs = [
+        "authenticate_test.go",
         "direct_login_test.go",
         "exchange_token_test.go",
         "login_by_code_test.go",

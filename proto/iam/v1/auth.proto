@@ -18,6 +18,7 @@ service AuthService {
   rpc DirectLogin(DirectLoginRequest)     returns (DirectLoginResponse) {}
   rpc GenerateToken(GenerateTokenRequest) returns (GenerateTokenResponse) {}
   rpc ExchangeToken(ExchangeTokenRequest) returns (ExchangeTokenResponse) {}
+  rpc Authenticate(AuthenticateRequest)   returns (AuthenticateResponse) {}
   rpc Logout(LogoutRequest)               returns (LogoutResponse) {}
 }
 
@@ -90,6 +91,21 @@ message ExchangeTokenResponse {
   int64  access_token_expires_at  = 2; // Unix ms
   string refresh_token            = 3;
   int64  refresh_token_expires_at = 4; // Unix ms
+}
+
+// Authenticate lets another service hand IAM a JWT access token and get back the
+// parsed, signature-verified claims. IAM is the single source of truth for token
+// validation, so callers never need the signing secret.
+message AuthenticateRequest {
+  string access_token = 1;
+}
+message AuthenticateResponse {
+  string user_id            = 1;
+  string jti                = 2;
+  string role               = 3;
+  string org_id             = 4;
+  string org_code           = 5;
+  repeated string org_roles = 6;
 }
 
 message LogoutRequest {

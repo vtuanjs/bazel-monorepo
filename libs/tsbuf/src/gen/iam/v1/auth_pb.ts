@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file iam/v1/auth.proto.
  */
 export const file_iam_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("ChFpYW0vdjEvYXV0aC5wcm90bxIGaWFtLnYxImMKFEN1cnJlbnREZXZpY2VNZXNzYWdlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIcGxhdGZvcm0YAyABKAkSDwoHdmVyc2lvbhgEIAEoCRIOCgZsb2NhbGUYBSABKAkiMgoMTG9naW5SZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIi4KDUxvZ2luUmVzcG9uc2USDAoEY29kZRgBIAEoCRIPCgdleHBpcmVkGAIgASgDIiIKEkxvZ2luQnlDb2RlUmVxdWVzdBIMCgRjb2RlGAEgASgJIkMKB09yZ0luZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRjb2RlGAMgASgJEhAKCGxvZ29fdXJsGAQgASgJIt8BChNMb2dpbkJ5Q29kZVJlc3BvbnNlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSDQoFdG9rZW4YBCABKAkSDwoHZXhwaXJlZBgFIAEoAxIMCgRyb2xlGAYgASgJEhwKFGNoYW5nZV9wYXNzX3JlcXVpcmVkGAcgASgIEh0KBG9yZ3MYCCADKAsyDy5pYW0udjEuT3JnSW5mbxIVCg1yZWZyZXNoX3Rva2VuGAkgASgJEh0KFXJlZnJlc2hfdG9rZW5fZXhwaXJlZBgKIAEoAyI4ChJEaXJlY3RMb2dpblJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkSEAoIcGFzc3dvcmQYAiABKAki3wEKE0RpcmVjdExvZ2luUmVzcG9uc2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRINCgV0b2tlbhgEIAEoCRIPCgdleHBpcmVkGAUgASgDEgwKBHJvbGUYBiABKAkSHAoUY2hhbmdlX3Bhc3NfcmVxdWlyZWQYByABKAgSFQoNcmVmcmVzaF90b2tlbhgIIAEoCRIdChVyZWZyZXNoX3Rva2VuX2V4cGlyZWQYCSABKAMSHQoEb3JncxgKIAMoCzIPLmlhbS52MS5PcmdJbmZvIi0KFEdlbmVyYXRlVG9rZW5SZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkihwEKFUdlbmVyYXRlVG9rZW5SZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSHwoXYWNjZXNzX3Rva2VuX2V4cGlyZXNfYXQYAiABKAMSFQoNcmVmcmVzaF90b2tlbhgDIAEoCRIgChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYBCABKAMiPgoURXhjaGFuZ2VUb2tlblJlcXVlc3QSFAoMYWNjZXNzX3Rva2VuGAEgASgJEhAKCG9yZ19jb2RlGAIgASgJIocBChVFeGNoYW5nZVRva2VuUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEh8KF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAIgASgDEhUKDXJlZnJlc2hfdG9rZW4YAyABKAkSIAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAQgASgDIiYKDUxvZ291dFJlcXVlc3QSFQoNcmVmcmVzaF90b2tlbhgBIAEoCSIQCg5Mb2dvdXRSZXNwb25zZTK0AwoLQXV0aFNlcnZpY2USNgoFTG9naW4SFC5pYW0udjEuTG9naW5SZXF1ZXN0GhUuaWFtLnYxLkxvZ2luUmVzcG9uc2UiABJICgtMb2dpbkJ5Q29kZRIaLmlhbS52MS5Mb2dpbkJ5Q29kZVJlcXVlc3QaGy5pYW0udjEuTG9naW5CeUNvZGVSZXNwb25zZSIAEkgKC0RpcmVjdExvZ2luEhouaWFtLnYxLkRpcmVjdExvZ2luUmVxdWVzdBobLmlhbS52MS5EaXJlY3RMb2dpblJlc3BvbnNlIgASTgoNR2VuZXJhdGVUb2tlbhIcLmlhbS52MS5HZW5lcmF0ZVRva2VuUmVxdWVzdBodLmlhbS52MS5HZW5lcmF0ZVRva2VuUmVzcG9uc2UiABJOCg1FeGNoYW5nZVRva2VuEhwuaWFtLnYxLkV4Y2hhbmdlVG9rZW5SZXF1ZXN0Gh0uaWFtLnYxLkV4Y2hhbmdlVG9rZW5SZXNwb25zZSIAEjkKBkxvZ291dBIVLmlhbS52MS5Mb2dvdXRSZXF1ZXN0GhYuaWFtLnYxLkxvZ291dFJlc3BvbnNlIgBCOFo2Z2l0aHViLmNvbS92dHVhbmpzb3JnL21vbm9yZXBvL2xpYnMvZ29idWYvaWFtL3YxO2lhbXYxYgZwcm90bzM");
+  fileDesc("ChFpYW0vdjEvYXV0aC5wcm90bxIGaWFtLnYxImMKFEN1cnJlbnREZXZpY2VNZXNzYWdlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIcGxhdGZvcm0YAyABKAkSDwoHdmVyc2lvbhgEIAEoCRIOCgZsb2NhbGUYBSABKAkiMgoMTG9naW5SZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIi4KDUxvZ2luUmVzcG9uc2USDAoEY29kZRgBIAEoCRIPCgdleHBpcmVkGAIgASgDIiIKEkxvZ2luQnlDb2RlUmVxdWVzdBIMCgRjb2RlGAEgASgJIkMKB09yZ0luZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRjb2RlGAMgASgJEhAKCGxvZ29fdXJsGAQgASgJIt8BChNMb2dpbkJ5Q29kZVJlc3BvbnNlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSDQoFdG9rZW4YBCABKAkSDwoHZXhwaXJlZBgFIAEoAxIMCgRyb2xlGAYgASgJEhwKFGNoYW5nZV9wYXNzX3JlcXVpcmVkGAcgASgIEh0KBG9yZ3MYCCADKAsyDy5pYW0udjEuT3JnSW5mbxIVCg1yZWZyZXNoX3Rva2VuGAkgASgJEh0KFXJlZnJlc2hfdG9rZW5fZXhwaXJlZBgKIAEoAyI4ChJEaXJlY3RMb2dpblJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkSEAoIcGFzc3dvcmQYAiABKAki3wEKE0RpcmVjdExvZ2luUmVzcG9uc2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRINCgV0b2tlbhgEIAEoCRIPCgdleHBpcmVkGAUgASgDEgwKBHJvbGUYBiABKAkSHAoUY2hhbmdlX3Bhc3NfcmVxdWlyZWQYByABKAgSFQoNcmVmcmVzaF90b2tlbhgIIAEoCRIdChVyZWZyZXNoX3Rva2VuX2V4cGlyZWQYCSABKAMSHQoEb3JncxgKIAMoCzIPLmlhbS52MS5PcmdJbmZvIi0KFEdlbmVyYXRlVG9rZW5SZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkihwEKFUdlbmVyYXRlVG9rZW5SZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSHwoXYWNjZXNzX3Rva2VuX2V4cGlyZXNfYXQYAiABKAMSFQoNcmVmcmVzaF90b2tlbhgDIAEoCRIgChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYBCABKAMiPgoURXhjaGFuZ2VUb2tlblJlcXVlc3QSFAoMYWNjZXNzX3Rva2VuGAEgASgJEhAKCG9yZ19jb2RlGAIgASgJIocBChVFeGNoYW5nZVRva2VuUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEh8KF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAIgASgDEhUKDXJlZnJlc2hfdG9rZW4YAyABKAkSIAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAQgASgDIisKE0F1dGhlbnRpY2F0ZVJlcXVlc3QSFAoMYWNjZXNzX3Rva2VuGAEgASgJIncKFEF1dGhlbnRpY2F0ZVJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAkSCwoDanRpGAIgASgJEgwKBHJvbGUYAyABKAkSDgoGb3JnX2lkGAQgASgJEhAKCG9yZ19jb2RlGAUgASgJEhEKCW9yZ19yb2xlcxgGIAMoCSImCg1Mb2dvdXRSZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkiEAoOTG9nb3V0UmVzcG9uc2UygQQKC0F1dGhTZXJ2aWNlEjYKBUxvZ2luEhQuaWFtLnYxLkxvZ2luUmVxdWVzdBoVLmlhbS52MS5Mb2dpblJlc3BvbnNlIgASSAoLTG9naW5CeUNvZGUSGi5pYW0udjEuTG9naW5CeUNvZGVSZXF1ZXN0GhsuaWFtLnYxLkxvZ2luQnlDb2RlUmVzcG9uc2UiABJICgtEaXJlY3RMb2dpbhIaLmlhbS52MS5EaXJlY3RMb2dpblJlcXVlc3QaGy5pYW0udjEuRGlyZWN0TG9naW5SZXNwb25zZSIAEk4KDUdlbmVyYXRlVG9rZW4SHC5pYW0udjEuR2VuZXJhdGVUb2tlblJlcXVlc3QaHS5pYW0udjEuR2VuZXJhdGVUb2tlblJlc3BvbnNlIgASTgoNRXhjaGFuZ2VUb2tlbhIcLmlhbS52MS5FeGNoYW5nZVRva2VuUmVxdWVzdBodLmlhbS52MS5FeGNoYW5nZVRva2VuUmVzcG9uc2UiABJLCgxBdXRoZW50aWNhdGUSGy5pYW0udjEuQXV0aGVudGljYXRlUmVxdWVzdBocLmlhbS52MS5BdXRoZW50aWNhdGVSZXNwb25zZSIAEjkKBkxvZ291dBIVLmlhbS52MS5Mb2dvdXRSZXF1ZXN0GhYuaWFtLnYxLkxvZ291dFJlc3BvbnNlIgBCOFo2Z2l0aHViLmNvbS92dHVhbmpzb3JnL21vbm9yZXBvL2xpYnMvZ29idWYvaWFtL3YxO2lhbXYxYgZwcm90bzM");
 
 /**
  * @generated from message iam.v1.CurrentDeviceMessage
@@ -411,6 +411,69 @@ export const ExchangeTokenResponseSchema: GenMessage<ExchangeTokenResponse> = /*
   messageDesc(file_iam_v1_auth, 11);
 
 /**
+ * Authenticate lets another service hand IAM a JWT access token and get back the
+ * parsed, signature-verified claims. IAM is the single source of truth for token
+ * validation, so callers never need the signing secret.
+ *
+ * @generated from message iam.v1.AuthenticateRequest
+ */
+export type AuthenticateRequest = Message<"iam.v1.AuthenticateRequest"> & {
+  /**
+   * @generated from field: string access_token = 1;
+   */
+  accessToken: string;
+};
+
+/**
+ * Describes the message iam.v1.AuthenticateRequest.
+ * Use `create(AuthenticateRequestSchema)` to create a new message.
+ */
+export const AuthenticateRequestSchema: GenMessage<AuthenticateRequest> = /*@__PURE__*/
+  messageDesc(file_iam_v1_auth, 12);
+
+/**
+ * @generated from message iam.v1.AuthenticateResponse
+ */
+export type AuthenticateResponse = Message<"iam.v1.AuthenticateResponse"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string jti = 2;
+   */
+  jti: string;
+
+  /**
+   * @generated from field: string role = 3;
+   */
+  role: string;
+
+  /**
+   * @generated from field: string org_id = 4;
+   */
+  orgId: string;
+
+  /**
+   * @generated from field: string org_code = 5;
+   */
+  orgCode: string;
+
+  /**
+   * @generated from field: repeated string org_roles = 6;
+   */
+  orgRoles: string[];
+};
+
+/**
+ * Describes the message iam.v1.AuthenticateResponse.
+ * Use `create(AuthenticateResponseSchema)` to create a new message.
+ */
+export const AuthenticateResponseSchema: GenMessage<AuthenticateResponse> = /*@__PURE__*/
+  messageDesc(file_iam_v1_auth, 13);
+
+/**
  * @generated from message iam.v1.LogoutRequest
  */
 export type LogoutRequest = Message<"iam.v1.LogoutRequest"> & {
@@ -425,7 +488,7 @@ export type LogoutRequest = Message<"iam.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 12);
+  messageDesc(file_iam_v1_auth, 14);
 
 /**
  * @generated from message iam.v1.LogoutResponse
@@ -438,7 +501,7 @@ export type LogoutResponse = Message<"iam.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_iam_v1_auth, 13);
+  messageDesc(file_iam_v1_auth, 15);
 
 /**
  * @generated from service iam.v1.AuthService
@@ -483,6 +546,14 @@ export const AuthService: GenService<{
     methodKind: "unary";
     input: typeof ExchangeTokenRequestSchema;
     output: typeof ExchangeTokenResponseSchema;
+  },
+  /**
+   * @generated from rpc iam.v1.AuthService.Authenticate
+   */
+  authenticate: {
+    methodKind: "unary";
+    input: typeof AuthenticateRequestSchema;
+    output: typeof AuthenticateResponseSchema;
   },
   /**
    * @generated from rpc iam.v1.AuthService.Logout

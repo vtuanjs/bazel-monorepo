@@ -27,7 +27,11 @@ var proceduleRules = map[string][]constants.Role{
 	iamv1connect.AuthServiceDirectLoginProcedure:   nil,
 	iamv1connect.AuthServiceGenerateTokenProcedure: nil,
 	iamv1connect.AuthServiceExchangeTokenProcedure: nil,
-	iamv1connect.AuthServiceLogoutProcedure:        nil,
+	iamv1connect.AuthServiceAuthenticateProcedure: {
+		constants.SecretService,
+		constants.SecretWeb,
+	},
+	iamv1connect.AuthServiceLogoutProcedure: nil,
 	// UserService
 	iamv1connect.UserServiceRegisterUserProcedure:       nil,
 	iamv1connect.UserServiceVerifyEmailProcedure:        nil,

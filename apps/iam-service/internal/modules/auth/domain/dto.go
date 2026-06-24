@@ -65,3 +65,12 @@ type ExchangeTokenOutput struct {
 type LogoutInput struct {
 	RefreshToken string
 }
+
+type AuthenticateOutput struct {
+	UserID   string
+	JTI      string
+	Role     string
+	OrgID    string
+	OrgCode  string
+	OrgRoles []string
+}
