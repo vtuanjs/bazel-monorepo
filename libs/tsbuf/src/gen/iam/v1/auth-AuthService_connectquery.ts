@@ -30,6 +30,11 @@ export const generateToken = AuthService.method.generateToken;
 export const exchangeToken = AuthService.method.exchangeToken;
 
 /**
+ * @generated from rpc iam.v1.AuthService.Authenticate
+ */
+export const authenticate = AuthService.method.authenticate;
+
+/**
  * @generated from rpc iam.v1.AuthService.Logout
  */
 export const logout = AuthService.method.logout;

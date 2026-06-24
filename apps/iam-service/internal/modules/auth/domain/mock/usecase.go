@@ -41,6 +41,21 @@ func (m *MockAuthCommandPort) EXPECT() *MockAuthCommandPortMockRecorder {
 	return m.recorder
 }
 
+// Authenticate mocks base method.
+func (m *MockAuthCommandPort) Authenticate(ctx context.Context, accessToken string) (*domain.AuthenticateOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Authenticate", ctx, accessToken)
+	ret0, _ := ret[0].(*domain.AuthenticateOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Authenticate indicates an expected call of Authenticate.
+func (mr *MockAuthCommandPortMockRecorder) Authenticate(ctx, accessToken any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Authenticate", reflect.TypeOf((*MockAuthCommandPort)(nil).Authenticate), ctx, accessToken)
+}
+
 // DirectLogin mocks base method.
 func (m *MockAuthCommandPort) DirectLogin(ctx context.Context, in domain.LoginInput) (*domain.DirectLoginOutput, error) {
 	m.ctrl.T.Helper()

@@ -45,6 +45,9 @@ const (
 	// AuthServiceExchangeTokenProcedure is the fully-qualified name of the AuthService's ExchangeToken
 	// RPC.
 	AuthServiceExchangeTokenProcedure = "/iam.v1.AuthService/ExchangeToken"
+	// AuthServiceAuthenticateProcedure is the fully-qualified name of the AuthService's Authenticate
+	// RPC.
+	AuthServiceAuthenticateProcedure = "/iam.v1.AuthService/Authenticate"
 	// AuthServiceLogoutProcedure is the fully-qualified name of the AuthService's Logout RPC.
 	AuthServiceLogoutProcedure = "/iam.v1.AuthService/Logout"
 )
@@ -57,6 +60,7 @@ var (
 	authServiceDirectLoginMethodDescriptor   = authServiceServiceDescriptor.Methods().ByName("DirectLogin")
 	authServiceGenerateTokenMethodDescriptor = authServiceServiceDescriptor.Methods().ByName("GenerateToken")
 	authServiceExchangeTokenMethodDescriptor = authServiceServiceDescriptor.Methods().ByName("ExchangeToken")
+	authServiceAuthenticateMethodDescriptor  = authServiceServiceDescriptor.Methods().ByName("Authenticate")
 	authServiceLogoutMethodDescriptor        = authServiceServiceDescriptor.Methods().ByName("Logout")
 )
 
@@ -67,6 +71,7 @@ type AuthServiceClient interface {
 	DirectLogin(context.Context, *connect.Request[v1.DirectLoginRequest]) (*connect.Response[v1.DirectLoginResponse], error)
 	GenerateToken(context.Context, *connect.Request[v1.GenerateTokenRequest]) (*connect.Response[v1.GenerateTokenResponse], error)
 	ExchangeToken(context.Context, *connect.Request[v1.ExchangeTokenRequest]) (*connect.Response[v1.ExchangeTokenResponse], error)
+	Authenticate(context.Context, *connect.Request[v1.AuthenticateRequest]) (*connect.Response[v1.AuthenticateResponse], error)
 	Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error)
 }
 
@@ -110,6 +115,12 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceExchangeTokenMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
+		authenticate: connect.NewClient[v1.AuthenticateRequest, v1.AuthenticateResponse](
+			httpClient,
+			baseURL+AuthServiceAuthenticateProcedure,
+			connect.WithSchema(authServiceAuthenticateMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
 		logout: connect.NewClient[v1.LogoutRequest, v1.LogoutResponse](
 			httpClient,
 			baseURL+AuthServiceLogoutProcedure,
@@ -126,6 +137,7 @@ type authServiceClient struct {
 	directLogin   *connect.Client[v1.DirectLoginRequest, v1.DirectLoginResponse]
 	generateToken *connect.Client[v1.GenerateTokenRequest, v1.GenerateTokenResponse]
 	exchangeToken *connect.Client[v1.ExchangeTokenRequest, v1.ExchangeTokenResponse]
+	authenticate  *connect.Client[v1.AuthenticateRequest, v1.AuthenticateResponse]
 	logout        *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
 }
 
@@ -154,6 +166,11 @@ func (c *authServiceClient) ExchangeToken(ctx context.Context, req *connect.Requ
 	return c.exchangeToken.CallUnary(ctx, req)
 }
 
+// Authenticate calls iam.v1.AuthService.Authenticate.
+func (c *authServiceClient) Authenticate(ctx context.Context, req *connect.Request[v1.AuthenticateRequest]) (*connect.Response[v1.AuthenticateResponse], error) {
+	return c.authenticate.CallUnary(ctx, req)
+}
+
 // Logout calls iam.v1.AuthService.Logout.
 func (c *authServiceClient) Logout(ctx context.Context, req *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error) {
 	return c.logout.CallUnary(ctx, req)
@@ -166,6 +183,7 @@ type AuthServiceHandler interface {
 	DirectLogin(context.Context, *connect.Request[v1.DirectLoginRequest]) (*connect.Response[v1.DirectLoginResponse], error)
 	GenerateToken(context.Context, *connect.Request[v1.GenerateTokenRequest]) (*connect.Response[v1.GenerateTokenResponse], error)
 	ExchangeToken(context.Context, *connect.Request[v1.ExchangeTokenRequest]) (*connect.Response[v1.ExchangeTokenResponse], error)
+	Authenticate(context.Context, *connect.Request[v1.AuthenticateRequest]) (*connect.Response[v1.AuthenticateResponse], error)
 	Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error)
 }
 
@@ -205,6 +223,12 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceExchangeTokenMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceAuthenticateHandler := connect.NewUnaryHandler(
+		AuthServiceAuthenticateProcedure,
+		svc.Authenticate,
+		connect.WithSchema(authServiceAuthenticateMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
 	authServiceLogoutHandler := connect.NewUnaryHandler(
 		AuthServiceLogoutProcedure,
 		svc.Logout,
@@ -223,6 +247,8 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceGenerateTokenHandler.ServeHTTP(w, r)
 		case AuthServiceExchangeTokenProcedure:
 			authServiceExchangeTokenHandler.ServeHTTP(w, r)
+		case AuthServiceAuthenticateProcedure:
+			authServiceAuthenticateHandler.ServeHTTP(w, r)
 		case AuthServiceLogoutProcedure:
 			authServiceLogoutHandler.ServeHTTP(w, r)
 		default:
@@ -252,6 +278,10 @@ func (UnimplementedAuthServiceHandler) GenerateToken(context.Context, *connect.R
 
 func (UnimplementedAuthServiceHandler) ExchangeToken(context.Context, *connect.Request[v1.ExchangeTokenRequest]) (*connect.Response[v1.ExchangeTokenResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.ExchangeToken is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) Authenticate(context.Context, *connect.Request[v1.AuthenticateRequest]) (*connect.Response[v1.AuthenticateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.AuthService.Authenticate is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error) {
