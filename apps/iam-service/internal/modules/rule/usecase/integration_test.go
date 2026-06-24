@@ -56,6 +56,7 @@ func (s *RuleSuite) TestEvaluate_GlobalMembershipRule() {
 
 	_, err = s.cmd.CreateRule(s.Ctx, domain.CreateRuleInput{
 		LabelID:       label.ID,
+		Name:          "allowed_tenants",
 		Priority:      10,
 		ConditionExpr: "tenant in ['org-A', 'org-B', 'org-C']",
 		OutputExpr:    "true",
@@ -92,6 +93,7 @@ func (s *RuleSuite) TestEvaluate_TenantScopedFee() {
 
 	_, err = s.cmd.CreateRule(s.Ctx, domain.CreateRuleInput{
 		LabelID:       label.ID,
+		Name:          "org_a_shipping_fee",
 		OrgID:         strPtr("org-A"),
 		Priority:      10,
 		ConditionExpr: "price > total * 0.10",

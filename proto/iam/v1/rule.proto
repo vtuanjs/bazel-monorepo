@@ -60,6 +60,7 @@ message FieldTypeOperators {
 message RuleMessage {
   string                    id             = 1;
   string                    label_id       = 2;
+  string                    name           = 15;  // human-friendly, unique within the label
   string                    tenant_id      = 3 [deprecated = true];  // use org_id
   int32                     priority       = 4;  // lower evaluates first
   string                    condition_expr = 5;  // CEL, must evaluate to bool
@@ -156,6 +157,7 @@ message ListRuleLabelFieldsResponse { repeated RuleLabelFieldMessage fields = 1;
 
 message CreateRuleRequest {
   string label_id       = 1;
+  string name           = 11;  // human-friendly, unique within the label
   string tenant_id      = 2 [deprecated = true];  // use org_id
   int32  priority       = 3;
   string condition_expr = 4;  // raw CEL; ignored when clauses is non-empty
@@ -200,9 +202,10 @@ message EvaluateLabelRequest {
   string                 org_id    = 4;  // replaces tenant_id
 }
 message EvaluateLabelResponse {
-  bool                  matched = 1;
-  string                rule_id = 2;  // empty when matched=false (default_output)
-  google.protobuf.Value output  = 3;
+  bool                  matched   = 1;
+  string                rule_id   = 2;  // empty when matched=false (default_output)
+  string                rule_name = 4;  // matched rule's name; empty when matched=false
+  google.protobuf.Value output    = 3;
 }
 
 message ListFieldOperatorsRequest  {}

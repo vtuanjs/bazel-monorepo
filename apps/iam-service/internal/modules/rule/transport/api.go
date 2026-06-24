@@ -81,6 +81,7 @@ func toRuleMsg(r *domain.RuleOutput) (*iamv1.RuleMessage, error) {
 	return &iamv1.RuleMessage{
 		Id:            r.ID,
 		LabelId:       r.LabelID,
+		Name:          r.Name,
 		OrgId:         r.OrgID,
 		OrgName:       r.OrgName,
 		Priority:      r.Priority,
@@ -253,6 +254,7 @@ func (h *Handler) CreateRule(
 ) (*connect.Response[iamv1.CreateRuleResponse], error) {
 	out, err := h.cmd.CreateRule(ctx, domain.CreateRuleInput{
 		LabelID:       req.Msg.LabelId,
+		Name:          req.Msg.Name,
 		OrgID:         tenantPtr(req.Msg.OrgId),
 		Priority:      req.Msg.Priority,
 		ConditionExpr: req.Msg.ConditionExpr,
@@ -345,9 +347,10 @@ func (h *Handler) EvaluateLabel(
 		return nil, api.NewRPCError(errs.NewInternalError("RULE_OUTPUT_ENCODE_FAILED", "failed to encode rule output", err))
 	}
 	return api.ResOK(&iamv1.EvaluateLabelResponse{
-		Matched: res.Matched,
-		RuleId:  res.RuleID,
-		Output:  outVal,
+		Matched:  res.Matched,
+		RuleId:   res.RuleID,
+		RuleName: res.RuleName,
+		Output:   outVal,
 	})
 }
 

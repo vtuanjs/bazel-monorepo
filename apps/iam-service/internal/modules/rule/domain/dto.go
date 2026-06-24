@@ -20,6 +20,7 @@ type UpdateRuleLabelInput struct {
 
 type CreateRuleInput struct {
 	LabelID       string
+	Name          string
 	OrgID         *string
 	Priority      int32
 	ConditionExpr string         // raw CEL; used only when Condition is nil (advanced mode)
@@ -66,9 +67,10 @@ type EvaluateInput struct {
 // EvaluateResult is the outcome of evaluating a label. When Matched is false the
 // Output is the label's default (and RuleID is empty).
 type EvaluateResult struct {
-	Matched bool
-	RuleID  string
-	Output  any
+	Matched  bool
+	RuleID   string
+	RuleName string
+	Output   any
 }
 
 type RuleLabelOutput struct {
@@ -85,6 +87,7 @@ type RuleLabelOutput struct {
 type RuleOutput struct {
 	ID            string    `json:"id"`
 	LabelID       string    `json:"label_id"`
+	Name          string    `json:"name"`
 	OrgID         string    `json:"org_id"`
 	OrgName       string    `json:"org_name"`
 	Priority      int32     `json:"priority"`
@@ -142,6 +145,7 @@ func ToRuleOutput(r *Rule) *RuleOutput {
 	return &RuleOutput{
 		ID:            r.ID,
 		LabelID:       r.LabelID,
+		Name:          r.Name,
 		OrgID:         orgID,
 		Priority:      r.Priority,
 		ConditionExpr: r.ConditionExpr,

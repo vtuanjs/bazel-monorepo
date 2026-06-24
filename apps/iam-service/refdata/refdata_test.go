@@ -105,7 +105,7 @@ func TestValidate_AcceptsNestedLabelFields(t *testing.T) {
 func TestValidate_RejectsInvalidRuleCEL(t *testing.T) {
 	c := &catalogs{
 		Labels: []ruleLabel{{Key: "l", Rules: []ruleInstance{
-			{ID: "r", ConditionExpr: "amount >", OutputExpr: "true"}, // malformed CEL
+			{Name: "r", ConditionExpr: "amount >", OutputExpr: "true"}, // malformed CEL
 		}}},
 	}
 	if err := c.validate(); err == nil {
@@ -164,7 +164,7 @@ func TestRuleLabelRows_GeneratesID(t *testing.T) {
 
 func TestValidate_RejectsRuleWithEmptyCondition(t *testing.T) {
 	c := &catalogs{Labels: []ruleLabel{
-		{Key: "l", Rules: []ruleInstance{{ID: "r", OutputExpr: "{}"}}},
+		{Key: "l", Rules: []ruleInstance{{Name: "r", OutputExpr: "{}"}}},
 	}}
 	if err := c.validate(); err == nil {
 		t.Fatal("expected empty condition_expr to be rejected")
@@ -175,9 +175,9 @@ func TestRuleRows_ResolvesOrgDerivesLabelAndDefaults(t *testing.T) {
 	c := &catalogs{Labels: []ruleLabel{{
 		Key: "loan_risk",
 		Rules: []ruleInstance{
-			{ID: "scoped", OrgCode: "ALPHA", ConditionExpr: "1", OutputExpr: "{}"},  // resolved
-			{ID: "global", ConditionExpr: "1", OutputExpr: "{}"},                    // no org → nil
-			{ID: "missing", OrgCode: "GHOST", ConditionExpr: "1", OutputExpr: "{}"}, // unresolved → skipped
+			{Name: "scoped", OrgCode: "ALPHA", ConditionExpr: "1", OutputExpr: "{}"},  // resolved
+			{Name: "global", ConditionExpr: "1", OutputExpr: "{}"},                    // no org → nil
+			{Name: "missing", OrgCode: "GHOST", ConditionExpr: "1", OutputExpr: "{}"}, // unresolved → skipped
 		},
 	}}}
 	rows, err := c.ruleRows(map[string]string{"ALPHA": "org-alpha"})
@@ -211,7 +211,7 @@ func numberLabel(rules []ruleInstance) ruleLabel {
 
 func TestValidate_AcceptsStructuredCondition(t *testing.T) {
 	c := &catalogs{Labels: []ruleLabel{numberLabel([]ruleInstance{{
-		ID:         "r",
+		Name:       "r",
 		Condition:  &ruleCondition{Logic: "AND", Clauses: []ruleClause{{Field: "amount", Op: ">", Value: 1000000}}},
 		OutputExpr: "{}",
 	}})}}
@@ -222,7 +222,7 @@ func TestValidate_AcceptsStructuredCondition(t *testing.T) {
 
 func TestValidate_RejectsClauseUnknownField(t *testing.T) {
 	c := &catalogs{Labels: []ruleLabel{numberLabel([]ruleInstance{{
-		ID:         "r",
+		Name:       "r",
 		Condition:  &ruleCondition{Clauses: []ruleClause{{Field: "ghost", Op: ">", Value: 1}}},
 		OutputExpr: "{}",
 	}})}}
@@ -233,7 +233,7 @@ func TestValidate_RejectsClauseUnknownField(t *testing.T) {
 
 func TestValidate_RejectsBothConditionForms(t *testing.T) {
 	c := &catalogs{Labels: []ruleLabel{numberLabel([]ruleInstance{{
-		ID:            "r",
+		Name:          "r",
 		ConditionExpr: "amount > 1",
 		Condition:     &ruleCondition{Clauses: []ruleClause{{Field: "amount", Op: ">", Value: 1}}},
 		OutputExpr:    "{}",
@@ -245,7 +245,7 @@ func TestValidate_RejectsBothConditionForms(t *testing.T) {
 
 func TestRuleRows_StructuredConditionCompilesToExprAndClauses(t *testing.T) {
 	c := &catalogs{Labels: []ruleLabel{numberLabel([]ruleInstance{{
-		ID:         "r",
+		Name:       "r",
 		Condition:  &ruleCondition{Logic: "AND", Clauses: []ruleClause{{Field: "amount", Op: ">", Value: 1000000}}},
 		OutputExpr: "{}",
 	}})}}
@@ -272,7 +272,7 @@ func TestRuleRows_StructuredConditionCompilesToExprAndClauses(t *testing.T) {
 
 func TestRuleRows_RawCELHasNullClauses(t *testing.T) {
 	c := &catalogs{Labels: []ruleLabel{{Key: "l", Rules: []ruleInstance{
-		{ID: "r", ConditionExpr: "amount > 1", OutputExpr: "{}"},
+		{Name: "r", ConditionExpr: "amount > 1", OutputExpr: "{}"},
 	}}}}
 	rows, err := c.ruleRows(map[string]string{})
 	if err != nil {

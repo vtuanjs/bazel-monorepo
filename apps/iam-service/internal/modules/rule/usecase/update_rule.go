@@ -8,6 +8,8 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain"
 )
 
+// UpdateRule updates a rule's mutable fields. name is immutable — set once on
+// create — so it is intentionally not part of UpdateRuleInput or the mutation.
 func (c *command) UpdateRule(ctx context.Context, in domain.UpdateRuleInput) (*domain.RuleOutput, error) {
 	result, err := c.repo.RetryUpdateRule(ctx, in.ID, func(r *domain.Rule) error {
 		expr, clauses, err := c.resolveCondition(ctx, r.LabelID, in.ConditionExpr, in.Condition)

@@ -22,7 +22,8 @@ type Querier interface {
 	SaveRule(ctx context.Context, db DBTX, arg SaveRuleParams) (*SaveRuleRow, error)
 	SaveRuleLabel(ctx context.Context, db DBTX, arg SaveRuleLabelParams) (*SaveRuleLabelRow, error)
 	SaveRuleLabelField(ctx context.Context, db DBTX, arg SaveRuleLabelFieldParams) (*SaveRuleLabelFieldRow, error)
-	// Optimistic-lock compare-and-swap (see UpdateRuleLabel).
+	// Optimistic-lock compare-and-swap (see UpdateRuleLabel). name is immutable —
+	// set once on insert and never updated — so it is absent from the SET list.
 	UpdateRule(ctx context.Context, db DBTX, arg UpdateRuleParams) (*UpdateRuleRow, error)
 	// Optimistic-lock compare-and-swap: only updates when the caller's expected
 	// version still matches. A version mismatch updates zero rows (sqlc returns

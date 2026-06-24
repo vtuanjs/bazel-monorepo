@@ -9,6 +9,9 @@ import (
 )
 
 func (c *command) CreateRule(ctx context.Context, in domain.CreateRuleInput) (*domain.RuleOutput, error) {
+	if err := domain.ValidateRuleName(in.Name); err != nil {
+		return nil, err
+	}
 	expr, clauses, err := c.resolveCondition(ctx, in.LabelID, in.ConditionExpr, in.Condition)
 	if err != nil {
 		return nil, err

@@ -22,7 +22,10 @@ go_library(
 
 go_test(
     name = "domain_test",
-    srcs = ["condition_test.go"],
+    srcs = [
+        "condition_test.go",
+        "rule_test.go",
+    ],
     embed = [":domain"],
     deps = [
         "//libs/go/errs",

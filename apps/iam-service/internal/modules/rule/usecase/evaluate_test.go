@@ -48,12 +48,13 @@ func TestQuery_EvaluateLabel(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		// arrange
+		secondName := "second_rule"
 		s.mockQ.EXPECT().GetRuleLabelByKey(ctx, gomock.Any(), ruledb.GetRuleLabelByKeyParams{Key: "tier"}).
 			Return(&ruledb.GetRuleLabelByKeyRow{ID: "label-1", Key: "tier"}, nil)
 		s.mockQ.EXPECT().ListRulesForEval(ctx, gomock.Any(), ruledb.ListRulesForEvalParams{Key: "tier", OrgID: nil}).
 			Return([]ruledb.ListRulesForEvalRow{
 				{ID: "r1", ConditionExpr: "tenant == 'org-Z'", OutputExpr: "'first'"},
-				{ID: "r2", ConditionExpr: "tenant == 'org-A'", OutputExpr: "'second'"},
+				{ID: "r2", Name: &secondName, ConditionExpr: "tenant == 'org-A'", OutputExpr: "'second'"},
 			}, nil)
 		// act
 		res, err := s.sut.EvaluateLabel(ctx, domain.EvaluateInput{
@@ -64,6 +65,7 @@ func TestQuery_EvaluateLabel(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, res.Matched)
 		assert.Equal(t, "r2", res.RuleID)
+		assert.Equal(t, "second_rule", res.RuleName)
 		assert.Equal(t, "second", res.Output)
 	})
 

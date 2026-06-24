@@ -90,7 +90,7 @@ type ruleLabelField struct {
 }
 
 type ruleInstance struct {
-	ID            string         `yaml:"id"`
+	Name          string         `yaml:"name"`     // stable, unique within the label; the idempotency key
 	OrgCode       string         `yaml:"org_code"` // optional; empty → global rule (NULL org_id)
 	Priority      int32          `yaml:"priority"`
 	ConditionExpr string         `yaml:"condition_expr"` // raw CEL; used only when condition is unset
@@ -189,8 +189,9 @@ type ruleLabelFieldRow struct {
 }
 
 type ruleRow struct {
-	ID            string          `json:"id"`
+	ID            string          `json:"id"`        // app-generated UUID; used only for new rows
 	LabelKey      string          `json:"label_key"` // resolved to the parent label_id via JOIN
+	Name          string          `json:"name"`      // idempotency key within the label
 	OrgID         *string         `json:"org_id"`    // nil → global rule (SQL NULL)
 	Priority      int32           `json:"priority"`
 	ConditionExpr string          `json:"condition_expr"`
@@ -311,30 +312,34 @@ func (c *catalogs) validate() error {
 			return err
 		}
 	}
-	// Rule ids are a global PK (a rule has no natural business key). A structured
+	// Rules are idempotent by (label, name), so a rule name must be unique within
+	// its label (but may repeat across labels) and non-empty. A structured
 	// condition is compiled against the label's fields (same builder the API/UI
 	// uses); a raw condition_expr is used as-is. Either way the resulting
 	// condition + output are validated by the shared domain.ValidateExpressions
 	// (the same check the rule engine runs).
-	ruleIDs := make([]string, 0)
 	for _, rl := range c.Labels {
 		fm, err := rl.domainFields()
 		if err != nil {
 			return fmt.Errorf("label %q: %w", rl.Key, err)
 		}
+		ruleNames := make([]string, 0, len(rl.Rules))
 		for _, r := range rl.Rules {
-			ruleIDs = append(ruleIDs, r.ID)
+			if err := ruledomain.ValidateRuleName(r.Name); err != nil {
+				return fmt.Errorf("label %q rule %q: %w", rl.Key, r.Name, err)
+			}
+			ruleNames = append(ruleNames, r.Name)
 			expr, _, err := r.resolveCondition(fm)
 			if err != nil {
-				return fmt.Errorf("rule %q: %w", r.ID, err)
+				return fmt.Errorf("rule %q: %w", r.Name, err)
 			}
 			if err := ruledomain.ValidateExpressions(expr, r.OutputExpr); err != nil {
-				return fmt.Errorf("rule %q: %w", r.ID, err)
+				return fmt.Errorf("rule %q: %w", r.Name, err)
 			}
 		}
-	}
-	if err := requireUniqueIDs("rule", ruleIDs); err != nil {
-		return err
+		if err := requireUniqueIDs("label "+rl.Key+" rule", ruleNames); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -569,18 +574,19 @@ func (c *catalogs) ruleRows(orgByCode map[string]string) ([]ruleRow, error) {
 			if r.OrgCode != "" {
 				id, ok := orgByCode[r.OrgCode]
 				if !ok {
-					log.Printf("refdata: rule %q: org code %q not found, skipping", r.ID, r.OrgCode)
+					log.Printf("refdata: rule %q: org code %q not found, skipping", r.Name, r.OrgCode)
 					continue
 				}
 				orgID = &id
 			}
 			expr, clausesJSON, err := r.resolveCondition(fm)
 			if err != nil {
-				return nil, fmt.Errorf("rule %q: %w", r.ID, err)
+				return nil, fmt.Errorf("rule %q: %w", r.Name, err)
 			}
 			rows = append(rows, ruleRow{
-				ID:            r.ID,
+				ID:            idutil.Uuidv7(),
 				LabelKey:      rl.Key,
+				Name:          r.Name,
 				OrgID:         orgID,
 				Priority:      r.Priority,
 				ConditionExpr: expr,

@@ -59,6 +59,7 @@ func listRulesByLabelRowToOutput(row ruledb.ListRulesByLabelRow) domain.RuleOutp
 	return domain.RuleOutput{
 		ID:            row.ID,
 		LabelID:       row.LabelID,
+		Name:          val.DerefStr(row.Name, ""),
 		OrgID:         orgID,
 		OrgName:       row.OrgName,
 		Priority:      row.Priority,

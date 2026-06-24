@@ -1,7 +1,6 @@
 "use client";
 
 import type { RuleMessage } from "@vtuanjsorg/api-client";
-import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { Button, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ConfirmButton, StatusTag } from "@vtuanjsorg/ui";
@@ -13,8 +12,6 @@ interface BuildRuleColumnsArgs {
   onEdit: (rule: RuleMessage) => void;
   onDelete: (id: string) => void;
   isDeleting: boolean;
-  idExpanded: boolean;
-  onToggleId: () => void;
 }
 
 export function buildRuleColumns({
@@ -22,8 +19,6 @@ export function buildRuleColumns({
   onEdit,
   onDelete,
   isDeleting,
-  idExpanded,
-  onToggleId,
 }: BuildRuleColumnsArgs): ColumnsType<RuleMessage> {
   return [
     {
@@ -35,28 +30,19 @@ export function buildRuleColumns({
       render: (priority: number) => <Tag>{priority}</Tag>,
     },
     {
-      title: (
-        <Space size={4}>
-          {t("Common.Id")}
-          <Button
-            type="text"
-            size="small"
-            icon={idExpanded ? <LeftOutlined /> : <RightOutlined />}
-            onClick={onToggleId}
-            style={{ fontSize: 10 }}
-          />
-        </Space>
+      title: t("Rules.Name"),
+      dataIndex: "name",
+      key: "name",
+      width: 200,
+      render: (name: string) => (
+        <Typography.Text
+          strong
+          ellipsis={{ tooltip: name }}
+          style={{ maxWidth: 200 }}
+        >
+          {name || "-"}
+        </Typography.Text>
       ),
-      dataIndex: "id",
-      key: "id",
-      width: idExpanded ? 320 : 120,
-      render: idExpanded
-        ? (id: string) => <Typography.Text>{id}</Typography.Text>
-        : (id: string) => (
-            <Typography.Text ellipsis={{ tooltip: id }} style={{ maxWidth: 100 }}>
-              {id}
-            </Typography.Text>
-          ),
     },
     {
       title: t("Rules.Org"),

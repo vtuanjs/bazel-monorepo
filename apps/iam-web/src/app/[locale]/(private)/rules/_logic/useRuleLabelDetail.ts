@@ -21,6 +21,7 @@ import type { ClauseBuilderValue } from "../_ui/ClauseBuilder";
 import { jsToValue } from "./value";
 
 export interface RuleFormValues {
+  name: string;
   orgId: string;
   priority: number;
   outputExpr: string;
@@ -100,6 +101,7 @@ export function useRuleLabelDetail(labelId: string) {
     async (values: RuleFormValues) => {
       const res = await createMutation.mutateAsync({
         labelId,
+        name: values.name,
         orgId: values.orgId,
         priority: values.priority,
         outputExpr: values.outputExpr,

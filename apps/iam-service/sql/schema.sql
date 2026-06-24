@@ -450,7 +450,8 @@ CREATE TABLE public.rules (
     output_expr text NOT NULL,
     enabled boolean DEFAULT true NOT NULL,
     description text,
-    clauses_json jsonb
+    clauses_json jsonb,
+    name text
 );
 
 
@@ -833,6 +834,13 @@ CREATE INDEX rule_label_fields_label_idx ON public.rule_label_fields USING btree
 --
 
 CREATE INDEX rules_label_enabled_priority_idx ON public.rules USING btree (label_id, enabled, priority) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: rules_label_name_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX rules_label_name_idx ON public.rules USING btree (label_id, name) WHERE ((deleted_at IS NULL) AND (name IS NOT NULL));
 
 
 --

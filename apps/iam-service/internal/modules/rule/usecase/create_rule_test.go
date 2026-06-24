@@ -33,11 +33,38 @@ func TestCommand_CreateRule(t *testing.T) {
 
 	validIn := domain.CreateRuleInput{
 		LabelID:       "label-1",
+		Name:          "rule_one",
 		Priority:      10,
 		ConditionExpr: "tenant in ['org-A', 'org-B']",
 		OutputExpr:    "true",
 		Enabled:       true,
 	}
+
+	t.Run("return validation error when name is empty", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		// arrange — no repo call expected; name validation fails first
+		in := validIn
+		in.Name = ""
+		// act
+		out, err := s.sut.CreateRule(ctx, in)
+		// assert
+		assert.True(t, errs.IsValidationError(err))
+		assert.Nil(t, out)
+	})
+
+	t.Run("return validation error when name is not a key-like slug", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		// arrange — uppercase + spaces are rejected before any repo call
+		in := validIn
+		in.Name = "ALPHA high amount"
+		// act
+		out, err := s.sut.CreateRule(ctx, in)
+		// assert
+		assert.True(t, errs.IsValidationError(err))
+		assert.Nil(t, out)
+	})
 
 	t.Run("return validation error when condition does not parse", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
@@ -93,6 +120,7 @@ func TestCommand_CreateRule(t *testing.T) {
 			})
 		in := domain.CreateRuleInput{
 			LabelID:    "label-1",
+			Name:       "rule_one",
 			OutputExpr: "true",
 			Condition: &domain.RuleCondition{Clauses: []domain.RuleClause{
 				{Field: "price", Op: ">=", Value: float64(100)},
@@ -116,6 +144,7 @@ func TestCommand_CreateRule(t *testing.T) {
 		}, nil)
 		in := domain.CreateRuleInput{
 			LabelID:    "label-1",
+			Name:       "rule_one",
 			OutputExpr: "true",
 			Condition: &domain.RuleCondition{Clauses: []domain.RuleClause{
 				{Field: "price", Op: "contains", Value: float64(1)},

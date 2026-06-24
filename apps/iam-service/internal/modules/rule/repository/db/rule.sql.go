@@ -13,7 +13,7 @@ import (
 )
 
 const getRuleByID = `-- name: GetRuleByID :one
-SELECT id, label_id, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, label_id, name, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM rules
 WHERE id = $1
   AND deleted_at IS NULL
@@ -27,6 +27,7 @@ type GetRuleByIDParams struct {
 type GetRuleByIDRow struct {
 	ID            string
 	LabelID       string
+	Name          *string
 	OrgID         *string
 	Priority      int32
 	ConditionExpr string
@@ -50,6 +51,7 @@ func (q *Queries) GetRuleByID(ctx context.Context, db DBTX, arg GetRuleByIDParam
 	err := row.Scan(
 		&i.ID,
 		&i.LabelID,
+		&i.Name,
 		&i.OrgID,
 		&i.Priority,
 		&i.ConditionExpr,
@@ -232,7 +234,7 @@ func (q *Queries) ListRuleLabels(ctx context.Context, db DBTX) ([]ListRuleLabels
 }
 
 const listRulesByLabel = `-- name: ListRulesByLabel :many
-SELECT r.id, r.label_id, r.org_id, r.priority, r.condition_expr, r.output_expr, r.enabled, r.description, r.clauses_json, r.created_at, r.updated_at, r.deleted_at, r.version, r.created_by_id, r.updated_by_id,
+SELECT r.id, r.label_id, r.name, r.org_id, r.priority, r.condition_expr, r.output_expr, r.enabled, r.description, r.clauses_json, r.created_at, r.updated_at, r.deleted_at, r.version, r.created_by_id, r.updated_by_id,
        COALESCE(o.name, '') AS org_name
 FROM rules r
 LEFT JOIN organizations o ON o.id = r.org_id AND o.deleted_at IS NULL
@@ -248,6 +250,7 @@ type ListRulesByLabelParams struct {
 type ListRulesByLabelRow struct {
 	ID            string
 	LabelID       string
+	Name          *string
 	OrgID         *string
 	Priority      int32
 	ConditionExpr string
@@ -278,6 +281,7 @@ func (q *Queries) ListRulesByLabel(ctx context.Context, db DBTX, arg ListRulesBy
 		if err := rows.Scan(
 			&i.ID,
 			&i.LabelID,
+			&i.Name,
 			&i.OrgID,
 			&i.Priority,
 			&i.ConditionExpr,
@@ -304,7 +308,7 @@ func (q *Queries) ListRulesByLabel(ctx context.Context, db DBTX, arg ListRulesBy
 }
 
 const listRulesForEval = `-- name: ListRulesForEval :many
-SELECT r.id, r.label_id, r.org_id, r.priority, r.condition_expr, r.output_expr, r.enabled, r.description, r.clauses_json, r.created_at, r.updated_at, r.deleted_at, r.version, r.created_by_id, r.updated_by_id
+SELECT r.id, r.label_id, r.name, r.org_id, r.priority, r.condition_expr, r.output_expr, r.enabled, r.description, r.clauses_json, r.created_at, r.updated_at, r.deleted_at, r.version, r.created_by_id, r.updated_by_id
 FROM rules r
 JOIN rule_labels l ON l.id = r.label_id AND l.deleted_at IS NULL
 WHERE l.key = $1
@@ -322,6 +326,7 @@ type ListRulesForEvalParams struct {
 type ListRulesForEvalRow struct {
 	ID            string
 	LabelID       string
+	Name          *string
 	OrgID         *string
 	Priority      int32
 	ConditionExpr string
@@ -353,6 +358,7 @@ func (q *Queries) ListRulesForEval(ctx context.Context, db DBTX, arg ListRulesFo
 		if err := rows.Scan(
 			&i.ID,
 			&i.LabelID,
+			&i.Name,
 			&i.OrgID,
 			&i.Priority,
 			&i.ConditionExpr,
@@ -378,10 +384,11 @@ func (q *Queries) ListRulesForEval(ctx context.Context, db DBTX, arg ListRulesFo
 }
 
 const saveRule = `-- name: SaveRule :one
-INSERT INTO rules (id, label_id, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json, created_by_id, updated_by_id, deleted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+INSERT INTO rules (id, label_id, name, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 ON CONFLICT (id) DO UPDATE
-SET org_id         = EXCLUDED.org_id,
+SET name           = EXCLUDED.name,
+    org_id         = EXCLUDED.org_id,
     priority       = EXCLUDED.priority,
     condition_expr = EXCLUDED.condition_expr,
     output_expr    = EXCLUDED.output_expr,
@@ -393,12 +400,13 @@ SET org_id         = EXCLUDED.org_id,
     version        = rules.version + 1,
     deleted_at     = EXCLUDED.deleted_at
 RETURNING
-    id, label_id, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+    id, label_id, name, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 `
 
 type SaveRuleParams struct {
 	ID            string
 	LabelID       string
+	Name          *string
 	OrgID         *string
 	Priority      int32
 	ConditionExpr string
@@ -414,6 +422,7 @@ type SaveRuleParams struct {
 type SaveRuleRow struct {
 	ID            string
 	LabelID       string
+	Name          *string
 	OrgID         *string
 	Priority      int32
 	ConditionExpr string
@@ -435,6 +444,7 @@ func (q *Queries) SaveRule(ctx context.Context, db DBTX, arg SaveRuleParams) (*S
 	row := db.QueryRow(ctx, saveRule,
 		arg.ID,
 		arg.LabelID,
+		arg.Name,
 		arg.OrgID,
 		arg.Priority,
 		arg.ConditionExpr,
@@ -450,6 +460,7 @@ func (q *Queries) SaveRule(ctx context.Context, db DBTX, arg SaveRuleParams) (*S
 	err := row.Scan(
 		&i.ID,
 		&i.LabelID,
+		&i.Name,
 		&i.OrgID,
 		&i.Priority,
 		&i.ConditionExpr,
@@ -559,7 +570,7 @@ SET org_id         = $2,
 WHERE id = $1
   AND version = $11
 RETURNING
-    id, label_id, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+    id, label_id, name, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 `
 
 type UpdateRuleParams struct {
@@ -579,6 +590,7 @@ type UpdateRuleParams struct {
 type UpdateRuleRow struct {
 	ID            string
 	LabelID       string
+	Name          *string
 	OrgID         *string
 	Priority      int32
 	ConditionExpr string
@@ -594,7 +606,8 @@ type UpdateRuleRow struct {
 	UpdatedByID   *string
 }
 
-// Optimistic-lock compare-and-swap (see UpdateRuleLabel).
+// Optimistic-lock compare-and-swap (see UpdateRuleLabel). name is immutable —
+// set once on insert and never updated — so it is absent from the SET list.
 func (q *Queries) UpdateRule(ctx context.Context, db DBTX, arg UpdateRuleParams) (*UpdateRuleRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "RuleQuerier.UpdateRule")
 	defer span.End()
@@ -615,6 +628,7 @@ func (q *Queries) UpdateRule(ctx context.Context, db DBTX, arg UpdateRuleParams)
 	err := row.Scan(
 		&i.ID,
 		&i.LabelID,
+		&i.Name,
 		&i.OrgID,
 		&i.Priority,
 		&i.ConditionExpr,

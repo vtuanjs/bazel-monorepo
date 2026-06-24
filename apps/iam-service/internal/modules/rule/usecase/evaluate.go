@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain"
 	ruledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/repository/db"
@@ -59,7 +60,7 @@ func (q *query) EvaluateLabel(ctx context.Context, in domain.EvaluateInput) (*do
 		if err != nil {
 			return nil, errs.NewInternalError("RULE_OUTPUT_EVAL_FAILED", "failed to evaluate rule output", err)
 		}
-		return &domain.EvaluateResult{Matched: true, RuleID: r.ID, Output: out}, nil
+		return &domain.EvaluateResult{Matched: true, RuleID: r.ID, RuleName: val.DerefStr(r.Name, ""), Output: out}, nil
 	}
 
 	// No rule matched → label default output.

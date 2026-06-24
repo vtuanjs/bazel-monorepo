@@ -15,12 +15,16 @@
 # free-form JSONB.
 #
 # `rules` nests rule instances under their label (the parent label is referenced
-# by key). A rule has no natural business key, so it keeps a stable slug `id` as
-# its conflict key. `org_code` is optional: omit it for a global rule (NULL org_id); a
-# code that doesn't exist in the target environment is skipped (logged). On
-# re-run only a rule's description is synced; condition_expr/output_expr/
-# priority/enabled/clauses_json are seeded once, then owned by the API/UI.
-# `enabled` defaults to true; `priority` to 0.
+# by key). A rule is idempotent by `name`, unique within its label (label_id,
+# name) — like labels/fields, it carries no id (refdata mints a UUID for new
+# rows, preserved on name conflict), so `name` must be set and unique per label.
+# `name` is a key-like slug (letters, digits and underscores, starting with a
+# letter, e.g. alpha_high_amount).
+# `org_code` is optional: omit it for a global rule (NULL org_id); a code that
+# doesn't exist in the target environment is skipped (logged). On re-run only a
+# rule's description is synced; condition_expr/output_expr/priority/enabled/
+# clauses_json are seeded once, then owned by the API/UI. `enabled` defaults to
+# true; `priority` to 0.
 #
 # A rule's condition is authored one of two ways (mirrors the API/UI builder):
 #   - `condition`: structured clauses — `logic` (AND/OR, default AND) + a list of
@@ -53,7 +57,7 @@ labels:
       # Org-scoped rule: enabled only for org ALPHA. Authored with structured
       # clauses — validated against the label's fields and compiled to CEL at
       # seed time, with the clauses stored as clauses_json.
-      - id: loan_risk__alpha_high_amount
+      - name: alpha_high_amount
         org_code: ALPHA
         priority: 10
         condition:
@@ -68,7 +72,7 @@ labels:
 
       # Global rule (no org_code): applies everywhere. Authored as raw CEL
       # (advanced mode) — used verbatim, no clauses_json.
-      - id: loan_risk__global_cap
+      - name: global_cap
         priority: 20
         condition_expr: amount > 5000000
         output_expr: '{"decision": "DENY"}'

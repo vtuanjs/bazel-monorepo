@@ -40,10 +40,13 @@ type Querier interface {
 	// seeded on create but never updated.
 	InsertRuleLabels(ctx context.Context, db DBTX, arg InsertRuleLabelsParams) error
 	// Rule instances under a label. The parent label_id is resolved from its key via
-	// a JOIN; org_id is the resolved org (NULL for a global rule). A rule has no
-	// natural business key, so it stays idempotent by its slug id. Only description
-	// is synced on re-run; condition/output/priority/enabled/clauses are seeded once
-	// and then owned by the API/UI.
+	// a JOIN; org_id is the resolved org (NULL for a global rule). Idempotent by
+	// (label_id, name) — the API/UI creates rules with app-generated UUID ids the
+	// YAML can't control, but name is stable and uniquely constrained per label, so
+	// on name conflict the existing id is preserved. id is an app-generated UUID
+	// used only for new rows. Only description is synced on re-run;
+	// condition/output/priority/enabled/clauses are seeded once and then owned by
+	// the API/UI.
 	InsertRules(ctx context.Context, db DBTX, arg InsertRulesParams) error
 }
 

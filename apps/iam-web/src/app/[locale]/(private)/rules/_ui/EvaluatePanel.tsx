@@ -86,7 +86,7 @@ export function EvaluatePanel({ labelKey, rules = [] }: EvaluatePanelProps) {
 
   const ruleOptions = rules.map((rule) => ({
     value: rule.id,
-    label: `P${rule.priority} · ${rule.orgName || rule.orgId || tRules("Global")} · ${conditionPreview(rule)}`,
+    label: `${rule.name || conditionPreview(rule)} · P${rule.priority} · ${rule.orgName || rule.orgId || tRules("Global")}`,
   }));
 
   return (
@@ -159,8 +159,8 @@ export function EvaluatePanel({ labelKey, rules = [] }: EvaluatePanelProps) {
                 <Space direction="vertical" size={4}>
                   <Typography.Text>
                     {tRules("MatchedRule")}:{" "}
-                    <Typography.Text code copyable>
-                      {result.ruleId}
+                    <Typography.Text strong copyable>
+                      {result.ruleName || result.ruleId}
                     </Typography.Text>
                   </Typography.Text>
                   <Typography.Text>

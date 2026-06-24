@@ -170,17 +170,27 @@ func (s *RefdataSuite) TestRun_SeedsRulesWithResolvedAndGlobalOrg() {
 
 	// Drop any rows already committed by a prior real seed so Run inserts fresh
 	// — condition_expr/clauses_json are seeded once (then owned by the API/UI),
-	// so an existing row would otherwise mask the compile path under test. The
-	// delete is part of the per-test tx and rolls back with everything else.
+	// so an existing row would otherwise mask the compile path under test. Rules
+	// are idempotent by (label_id, name); delete by name within the loan_risk
+	// label. The delete is part of the per-test tx and rolls back with everything
+	// else.
 	_, err = s.Tx.Exec(s.Ctx,
-		`DELETE FROM rules WHERE id IN ('loan_risk__alpha_high_amount', 'loan_risk__global_cap')`)
+		`DELETE FROM rules r USING rule_labels l
+		 WHERE r.label_id = l.id AND l.key = 'loan_risk'
+		   AND r.name IN ('alpha_high_amount', 'global_cap')`)
 	s.Require().NoError(err)
 
 	s.Require().NoError(refdata.Run(s.Ctx, s.Pool))
 
+	// The parent label's id (an app-generated UUID) is resolved from its key.
+	var loanRiskLabelID string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT id FROM rule_labels WHERE key = 'loan_risk'`).Scan(&loanRiskLabelID))
+
 	// Org-scoped rule: label_id from the parent, org_id resolved from ALPHA.
 	// It is authored with structured clauses, so condition_expr is compiled from
-	// them and clauses_json holds the structured form.
+	// them and clauses_json holds the structured form. Identified by its name
+	// within the label.
 	var (
 		labelID    string
 		orgID      *string
@@ -189,9 +199,11 @@ func (s *RefdataSuite) TestRun_SeedsRulesWithResolvedAndGlobalOrg() {
 		enabled    bool
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT label_id, org_id, condition_expr, clauses_json, enabled FROM rules WHERE id = 'loan_risk__alpha_high_amount'`).
+		`SELECT r.label_id, r.org_id, r.condition_expr, r.clauses_json, r.enabled
+		   FROM rules r JOIN rule_labels l ON l.id = r.label_id
+		  WHERE l.key = 'loan_risk' AND r.name = 'alpha_high_amount'`).
 		Scan(&labelID, &orgID, &condition, &clausesRaw, &enabled))
-	s.Equal("loan_risk", labelID)
+	s.Equal(loanRiskLabelID, labelID)
 	s.Require().NotNil(orgID)
 	s.Equal(alphaID, *orgID)
 	s.Equal("(amount > 1e+06)", condition)
@@ -206,7 +218,9 @@ func (s *RefdataSuite) TestRun_SeedsRulesWithResolvedAndGlobalOrg() {
 		globalClauses   []byte
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT org_id, condition_expr, clauses_json FROM rules WHERE id = 'loan_risk__global_cap'`).
+		`SELECT r.org_id, r.condition_expr, r.clauses_json
+		   FROM rules r JOIN rule_labels l ON l.id = r.label_id
+		  WHERE l.key = 'loan_risk' AND r.name = 'global_cap'`).
 		Scan(&globalOrgID, &globalCondition, &globalClauses))
 	s.Nil(globalOrgID, "a rule without org_code must have NULL org_id")
 	s.Equal("amount > 5000000", globalCondition)

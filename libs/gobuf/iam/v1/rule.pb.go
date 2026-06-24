@@ -374,6 +374,7 @@ type RuleMessage struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	LabelId string                 `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	Name    string                 `protobuf:"bytes,15,opt,name=name,proto3" json:"name,omitempty"` // human-friendly, unique within the label
 	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 	TenantId      string                 `protobuf:"bytes,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`                // use org_id
 	Priority      int32                  `protobuf:"varint,4,opt,name=priority,proto3" json:"priority,omitempty"`                               // lower evaluates first
@@ -433,6 +434,13 @@ func (x *RuleMessage) GetId() string {
 func (x *RuleMessage) GetLabelId() string {
 	if x != nil {
 		return x.LabelId
+	}
+	return ""
+}
+
+func (x *RuleMessage) GetName() string {
+	if x != nil {
+		return x.Name
 	}
 	return ""
 }
@@ -1453,6 +1461,7 @@ func (x *ListRuleLabelFieldsResponse) GetFields() []*RuleLabelFieldMessage {
 type CreateRuleRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	LabelId string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	Name    string                 `protobuf:"bytes,11,opt,name=name,proto3" json:"name,omitempty"` // human-friendly, unique within the label
 	// Deprecated: Marked as deprecated in iam/v1/rule.proto.
 	TenantId      string `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // use org_id
 	Priority      int32  `protobuf:"varint,3,opt,name=priority,proto3" json:"priority,omitempty"`
@@ -1502,6 +1511,13 @@ func (*CreateRuleRequest) Descriptor() ([]byte, []int) {
 func (x *CreateRuleRequest) GetLabelId() string {
 	if x != nil {
 		return x.LabelId
+	}
+	return ""
+}
+
+func (x *CreateRuleRequest) GetName() string {
+	if x != nil {
+		return x.Name
 	}
 	return ""
 }
@@ -2020,7 +2036,8 @@ func (x *EvaluateLabelRequest) GetOrgId() string {
 type EvaluateLabelResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Matched       bool                   `protobuf:"varint,1,opt,name=matched,proto3" json:"matched,omitempty"`
-	RuleId        string                 `protobuf:"bytes,2,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"` // empty when matched=false (default_output)
+	RuleId        string                 `protobuf:"bytes,2,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"`       // empty when matched=false (default_output)
+	RuleName      string                 `protobuf:"bytes,4,opt,name=rule_name,json=ruleName,proto3" json:"rule_name,omitempty"` // matched rule's name; empty when matched=false
 	Output        *structpb.Value        `protobuf:"bytes,3,opt,name=output,proto3" json:"output,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2066,6 +2083,13 @@ func (x *EvaluateLabelResponse) GetMatched() bool {
 func (x *EvaluateLabelResponse) GetRuleId() string {
 	if x != nil {
 		return x.RuleId
+	}
+	return ""
+}
+
+func (x *EvaluateLabelResponse) GetRuleName() string {
+	if x != nil {
+		return x.RuleName
 	}
 	return ""
 }
@@ -2197,10 +2221,11 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\x12FieldTypeOperators\x12\x1d\n" +
 	"\n" +
 	"field_type\x18\x01 \x01(\tR\tfieldType\x12\x1c\n" +
-	"\toperators\x18\x02 \x03(\tR\toperators\"\xf2\x03\n" +
+	"\toperators\x18\x02 \x03(\tR\toperators\"\x86\x04\n" +
 	"\vRuleMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
-	"\blabel_id\x18\x02 \x01(\tR\alabelId\x12\x1f\n" +
+	"\blabel_id\x18\x02 \x01(\tR\alabelId\x12\x12\n" +
+	"\x04name\x18\x0f \x01(\tR\x04name\x12\x1f\n" +
 	"\ttenant_id\x18\x03 \x01(\tB\x02\x18\x01R\btenantId\x12\x1a\n" +
 	"\bpriority\x18\x04 \x01(\x05R\bpriority\x12%\n" +
 	"\x0econdition_expr\x18\x05 \x01(\tR\rconditionExpr\x12\x1f\n" +
@@ -2276,9 +2301,10 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\x1aListRuleLabelFieldsRequest\x12\x19\n" +
 	"\blabel_id\x18\x01 \x01(\tR\alabelId\"T\n" +
 	"\x1bListRuleLabelFieldsResponse\x125\n" +
-	"\x06fields\x18\x01 \x03(\v2\x1d.iam.v1.RuleLabelFieldMessageR\x06fields\"\xd7\x02\n" +
+	"\x06fields\x18\x01 \x03(\v2\x1d.iam.v1.RuleLabelFieldMessageR\x06fields\"\xeb\x02\n" +
 	"\x11CreateRuleRequest\x12\x19\n" +
-	"\blabel_id\x18\x01 \x01(\tR\alabelId\x12\x1f\n" +
+	"\blabel_id\x18\x01 \x01(\tR\alabelId\x12\x12\n" +
+	"\x04name\x18\v \x01(\tR\x04name\x12\x1f\n" +
 	"\ttenant_id\x18\x02 \x01(\tB\x02\x18\x01R\btenantId\x12\x1a\n" +
 	"\bpriority\x18\x03 \x01(\x05R\bpriority\x12%\n" +
 	"\x0econdition_expr\x18\x04 \x01(\tR\rconditionExpr\x12\x1f\n" +
@@ -2318,10 +2344,11 @@ const file_iam_v1_rule_proto_rawDesc = "" +
 	"\tlabel_key\x18\x01 \x01(\tR\blabelKey\x12\x1f\n" +
 	"\ttenant_id\x18\x02 \x01(\tB\x02\x18\x01R\btenantId\x12-\n" +
 	"\x05facts\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x05facts\x12\x15\n" +
-	"\x06org_id\x18\x04 \x01(\tR\x05orgId\"z\n" +
+	"\x06org_id\x18\x04 \x01(\tR\x05orgId\"\x97\x01\n" +
 	"\x15EvaluateLabelResponse\x12\x18\n" +
 	"\amatched\x18\x01 \x01(\bR\amatched\x12\x17\n" +
-	"\arule_id\x18\x02 \x01(\tR\x06ruleId\x12.\n" +
+	"\arule_id\x18\x02 \x01(\tR\x06ruleId\x12\x1b\n" +
+	"\trule_name\x18\x04 \x01(\tR\bruleName\x12.\n" +
 	"\x06output\x18\x03 \x01(\v2\x16.google.protobuf.ValueR\x06output\"\x1b\n" +
 	"\x19ListFieldOperatorsRequest\"a\n" +
 	"\x1aListFieldOperatorsResponse\x12C\n" +

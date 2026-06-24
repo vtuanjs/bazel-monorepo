@@ -96,6 +96,7 @@ export function RuleFormModal({
       if (rule) {
         const useBuilder = rule.clauses.length > 0;
         form.setFieldsValue({
+          name: rule.name,
           orgId: rule.orgId,
           priority: rule.priority,
           conditionExpr: rule.conditionExpr,
@@ -141,6 +142,21 @@ export function RuleFormModal({
       maskClosable={false}
     >
       <Form form={form} layout="vertical" preserve={false}>
+        <Form.Item
+          name="name"
+          label={tRules("Name")}
+          extra={isEdit ? tRules("RuleNameImmutable") : tRules("RuleNameHint")}
+          rules={[
+            { required: true, message: tRules("RuleNameRequired") },
+            {
+              pattern: /^[a-zA-Z][a-zA-Z0-9_]*$/,
+              message: tRules("RuleNameInvalid"),
+            },
+          ]}
+        >
+          {/* name is set once on create and cannot be changed afterwards. */}
+          <Input placeholder={tRules("RuleNamePlaceholder")} disabled={isEdit} />
+        </Form.Item>
         <Form.Item
           name="orgId"
           label={tRules("OrgId")}

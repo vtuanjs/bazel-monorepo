@@ -62,7 +62,7 @@ func labelRowToDomain(id, key, name string, description *string, resultStrategy 
 	}
 }
 
-func ruleRowToDomain(id, labelID string, orgID *string, priority int32, conditionExpr, outputExpr string, enabled bool, description *string, clauses *[]byte, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time, version int32) domain.Rule {
+func ruleRowToDomain(id, labelID string, name *string, orgID *string, priority int32, conditionExpr, outputExpr string, enabled bool, description *string, clauses *[]byte, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time, version int32) domain.Rule {
 	var ua time.Time
 	if updatedAt != nil {
 		ua = *updatedAt
@@ -74,6 +74,7 @@ func ruleRowToDomain(id, labelID string, orgID *string, priority int32, conditio
 	return domain.Rule{
 		ID:            id,
 		LabelID:       labelID,
+		Name:          val.DerefStr(name, ""),
 		OrgID:         orgID,
 		Priority:      priority,
 		ConditionExpr: conditionExpr,
@@ -201,7 +202,7 @@ func (r *ruleRepo) GetRuleByID(ctx context.Context, id string) (*domain.Rule, er
 	if row == nil {
 		return nil, errs.NewNotFoundError("RULE_NOT_FOUND", "rule not found", nil)
 	}
-	res := ruleRowToDomain(row.ID, row.LabelID, row.OrgID, row.Priority, row.ConditionExpr, row.OutputExpr, row.Enabled, row.Description, row.ClausesJson, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
+	res := ruleRowToDomain(row.ID, row.LabelID, row.Name, row.OrgID, row.Priority, row.ConditionExpr, row.OutputExpr, row.Enabled, row.Description, row.ClausesJson, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	return &res, nil
 }
 
@@ -209,6 +210,7 @@ func (r *ruleRepo) InsertRule(ctx context.Context, ru *domain.Rule) (*domain.Rul
 	row, err := r.q.SaveRule(ctx, r.getDB(ctx), ruledb.SaveRuleParams{
 		ID:            ru.ID,
 		LabelID:       ru.LabelID,
+		Name:          val.PtrStr(ru.Name),
 		OrgID:         ru.OrgID,
 		Priority:      ru.Priority,
 		ConditionExpr: ru.ConditionExpr,
@@ -221,9 +223,12 @@ func (r *ruleRepo) InsertRule(ctx context.Context, ru *domain.Rule) (*domain.Rul
 		DeletedAt:     ru.DeletedAt,
 	})
 	if err != nil {
+		if database.IsUniqueViolation(err) {
+			return nil, errs.NewDuplicateError("RULE_NAME_ALREADY_EXISTS", "rule name already exists for this label", nil)
+		}
 		return nil, err
 	}
-	res := ruleRowToDomain(row.ID, row.LabelID, row.OrgID, row.Priority, row.ConditionExpr, row.OutputExpr, row.Enabled, row.Description, row.ClausesJson, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
+	res := ruleRowToDomain(row.ID, row.LabelID, row.Name, row.OrgID, row.Priority, row.ConditionExpr, row.OutputExpr, row.Enabled, row.Description, row.ClausesJson, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	return &res, nil
 }
 
@@ -257,7 +262,7 @@ func (r *ruleRepo) RetryUpdateRule(ctx context.Context, id string, mutateFn func
 			}
 			return err
 		}
-		res := ruleRowToDomain(updated.ID, updated.LabelID, updated.OrgID, updated.Priority, updated.ConditionExpr, updated.OutputExpr, updated.Enabled, updated.Description, updated.ClausesJson, updated.CreatedByID, updated.UpdatedByID, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt, updated.Version)
+		res := ruleRowToDomain(updated.ID, updated.LabelID, updated.Name, updated.OrgID, updated.Priority, updated.ConditionExpr, updated.OutputExpr, updated.Enabled, updated.Description, updated.ClausesJson, updated.CreatedByID, updated.UpdatedByID, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt, updated.Version)
 		result = &res
 		return nil
 	})

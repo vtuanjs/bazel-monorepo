@@ -40,15 +40,16 @@ not per-env files. Filename ≠ top-level key in one case (kept for clarity):
 | `rules.yaml` | `labels` | `rule_labels` (+ nested `fields` → `rule_label_fields`, nested `rules` → `rules`) |
 
 Conflict keys are **stable** — never rename or reuse. They differ by table:
-- `config_keys` (`key_id`), `feature_flags`/`roles`/`rules` (`id`) use a slug `id`
+- `config_keys` (`key_id`), `feature_flags`/`roles` (`id`) use a slug `id`
   the YAML controls.
-- `rule_labels` and `rule_label_fields` are keyed by their **business `key`**, not
-  id: the API/UI creates them with app-generated UUID ids the YAML can't control,
-  but `key` is stable and uniquely constrained (`rule_labels.key`,
-  `rule_label_fields (label_id, key)`). So labels/fields carry **no id** in YAML —
-  the loader mints a UUID for new rows (preserved on key conflict), and children
-  reference their parent label by `key`, resolved to the real `label_id` via a
-  `JOIN rule_labels` at insert time.
+- `rule_labels`, `rule_label_fields` and `rules` are keyed by their **business
+  identifier**, not id: the API/UI creates them with app-generated UUID ids the
+  YAML can't control, but the business key is stable and uniquely constrained —
+  `rule_labels.key`, `rule_label_fields (label_id, key)`, and `rules (label_id,
+  name)`. So labels/fields/rules carry **no id** in YAML — the loader mints a
+  UUID for new rows (preserved on conflict), and children reference their parent
+  label by `key`, resolved to the real `label_id` via a `JOIN rule_labels` at
+  insert time. A rule's `name` must be set and unique within its label.
 
 ## Conflict rules (idempotency contract)
 
@@ -81,7 +82,8 @@ not loop `Exec` per row.
 ## Validation (`catalogs.validate`, runs before any write)
 
 Fail fast on hand-editing mistakes:
-- unique non-empty ids per catalog; rule field ids and rule ids unique globally;
+- unique non-empty ids per catalog; field keys unique per label; rule names
+  unique (non-empty) within their label;
 - no empty/duplicate `org_code`;
 - **field `field_type`/`options`** via `ruledomain.IsValidFieldType` /
   `ruledomain.ValidateFieldOptions` (NUMBER/STRING/BOOL/SELECT; SELECT needs

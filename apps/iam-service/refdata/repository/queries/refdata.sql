@@ -88,19 +88,22 @@ ON CONFLICT (label_id, key) DO NOTHING;
 
 -- name: InsertRules :exec
 -- Rule instances under a label. The parent label_id is resolved from its key via
--- a JOIN; org_id is the resolved org (NULL for a global rule). A rule has no
--- natural business key, so it stays idempotent by its slug id. Only description
--- is synced on re-run; condition/output/priority/enabled/clauses are seeded once
--- and then owned by the API/UI.
-INSERT INTO rules (id, label_id, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json)
-SELECT x.id, l.id, x.org_id, x.priority, x.condition_expr, x.output_expr, x.enabled, x.description, x.clauses_json
+-- a JOIN; org_id is the resolved org (NULL for a global rule). Idempotent by
+-- (label_id, name) — the API/UI creates rules with app-generated UUID ids the
+-- YAML can't control, but name is stable and uniquely constrained per label, so
+-- on name conflict the existing id is preserved. id is an app-generated UUID
+-- used only for new rows. Only description is synced on re-run;
+-- condition/output/priority/enabled/clauses are seeded once and then owned by
+-- the API/UI.
+INSERT INTO rules (id, label_id, name, org_id, priority, condition_expr, output_expr, enabled, description, clauses_json)
+SELECT x.id, l.id, x.name, x.org_id, x.priority, x.condition_expr, x.output_expr, x.enabled, x.description, x.clauses_json
 FROM jsonb_to_recordset(@rows::jsonb) AS x(
-    id text, label_key text, org_id text, priority integer,
+    id text, label_key text, name text, org_id text, priority integer,
     condition_expr text, output_expr text, enabled boolean,
     description text, clauses_json jsonb
 )
 JOIN rule_labels l ON l.key = x.label_key
-ON CONFLICT (id) DO UPDATE
+ON CONFLICT (label_id, name) WHERE deleted_at IS NULL AND name IS NOT NULL DO UPDATE
 SET description = EXCLUDED.description,
     updated_at  = now(),
     version     = rules.version + 1

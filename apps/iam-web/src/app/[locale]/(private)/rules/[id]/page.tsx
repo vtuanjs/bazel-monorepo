@@ -77,7 +77,6 @@ export default function RuleLabelDetailPage({
     isDeleting: isFieldDeleting,
   } = useRuleLabelFields(id);
 
-  const [idExpanded, setIdExpanded] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<RuleMessage | null>(null);
   const [fieldModalOpen, setFieldModalOpen] = useState(false);
@@ -119,8 +118,6 @@ export default function RuleLabelDetailPage({
     onEdit: openEdit,
     onDelete: deleteRule,
     isDeleting,
-    idExpanded,
-    onToggleId: () => setIdExpanded((v) => !v),
   });
 
   const openCreateField = () => {

@@ -1,8 +1,10 @@
 package domain
 
 import (
+	"regexp"
 	"time"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
@@ -13,6 +15,27 @@ const (
 	// FirstMatch returns the output of the first matching rule by priority order.
 	FirstMatch ResultStrategy = "FIRST_MATCH"
 )
+
+// ruleNamePattern constrains a rule name to a key-like slug: a letter (either
+// case) followed by letters, digits, or underscores (e.g. alpha_high_amount or
+// AlphaHighAmount). It is the single source of truth shared by the API/UI and
+// refdata.
+var ruleNamePattern = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
+
+// ValidateRuleName checks a rule name is present and a valid key-like slug.
+func ValidateRuleName(name string) error {
+	if name == "" {
+		return errs.NewValidationError("RULE_NAME_REQUIRED", "rule name is required", nil)
+	}
+	if !ruleNamePattern.MatchString(name) {
+		return errs.NewValidationError(
+			"RULE_NAME_INVALID",
+			"rule name must be a key-like slug: letters, digits and underscores, starting with a letter (e.g. alpha_high_amount)",
+			nil,
+		)
+	}
+	return nil
+}
 
 // RuleLabel is a named decision point grouping an ordered set of Rules.
 type RuleLabel struct {
@@ -54,6 +77,7 @@ func NewRuleLabel(in CreateRuleLabelInput) RuleLabel {
 type Rule struct {
 	ID            string
 	LabelID       string
+	Name          string
 	OrgID         *string
 	Priority      int32
 	ConditionExpr string
@@ -76,6 +100,7 @@ func NewRule(in CreateRuleInput) Rule {
 	return Rule{
 		ID:            idutil.Uuidv7(),
 		LabelID:       in.LabelID,
+		Name:          in.Name,
 		OrgID:         in.OrgID,
 		Priority:      in.Priority,
 		ConditionExpr: in.ConditionExpr,
