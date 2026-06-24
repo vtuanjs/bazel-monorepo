@@ -36,7 +36,7 @@ export default function ResendPage() {
 
   return (
     <Spin spinning={resendMutation.isPending}>
-      <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid="resend-page">
         <div style={{ textAlign: "center" }}>
           <Title level={3} style={{ marginBottom: 4 }}>
             {t("Auth.ResendVerification")}
@@ -50,6 +50,7 @@ export default function ResendPage() {
           requiredMark={false}
           onFinish={handleSubmit}
           disabled={resendMutation.isPending}
+          data-testid="resend-form"
         >
           <Form.Item
             label={t("Common.Email")}
@@ -61,6 +62,7 @@ export default function ResendPage() {
               autoComplete="username"
               prefix={<MailOutlined />}
               placeholder={t("Common.Email")}
+              data-testid="resend-email-input"
             />
           </Form.Item>
 
@@ -71,6 +73,7 @@ export default function ResendPage() {
               size="large"
               block
               loading={resendMutation.isPending}
+              data-testid="resend-submit-button"
             >
               {t("Common.Submit")}
             </Button>
@@ -78,7 +81,7 @@ export default function ResendPage() {
         </Form>
 
         <div style={{ textAlign: "center" }}>
-          <Link href={routes.login}>{t("Common.Back")}</Link>
+          <Link href={routes.login} data-testid="resend-back-link">{t("Common.Back")}</Link>
         </div>
       </Space>
     </Spin>

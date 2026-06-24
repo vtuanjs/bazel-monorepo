@@ -96,9 +96,9 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
   ];
 
   return (
-    <div>
+    <div data-testid="org-roles-tab">
       <Flex justify="flex-end" style={{ marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+        <Button data-testid="org-role-create-btn" type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {tOrg("CreateRole")}
         </Button>
       </Flex>
@@ -131,6 +131,7 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
         onCancel={closeModal}
         destroyOnHidden
         maskClosable={false}
+        data-testid="org-role-modal"
       >
         <Form form={form} layout="vertical" preserve={false}>
           <Form.Item

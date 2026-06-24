@@ -87,7 +87,7 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div>
+    <div data-testid="dashboard-page">
       <h1 style={{ marginBottom: 24 }}>{t("Title")}</h1>
 
       <Row gutter={[16, 16]}>
@@ -142,6 +142,7 @@ export default function DashboardPage() {
           dataSource={recentUsers.data?.users ?? []}
           loading={recentUsers.isLoading}
           pagination={false}
+          data-testid="dashboard-recent-users-table"
         />
       </Card>
     </div>

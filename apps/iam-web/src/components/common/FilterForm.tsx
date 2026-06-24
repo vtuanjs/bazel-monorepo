@@ -20,15 +20,16 @@ export function FilterForm({ onFinish, onReset, onReload, children }: FilterForm
       layout="inline"
       style={{ marginBottom: 16, rowGap: 8, flexWrap: "wrap" }}
       onFinish={onFinish}
+      data-testid="filter-form"
     >
       {children}
       <Form.Item>
         <Space>
-          <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
+          <Button type="primary" htmlType="submit" icon={<SearchOutlined />} data-testid="filter-submit">
             {t("Search")}
           </Button>
-          <Button onClick={onReset}>{t("Cancel")}</Button>
-          {onReload ? <Button icon={<ReloadOutlined />} onClick={onReload} /> : null}
+          <Button onClick={onReset} data-testid="filter-reset">{t("Cancel")}</Button>
+          {onReload ? <Button icon={<ReloadOutlined />} onClick={onReload} data-testid="filter-reload" /> : null}
         </Space>
       </Form.Item>
     </Form>

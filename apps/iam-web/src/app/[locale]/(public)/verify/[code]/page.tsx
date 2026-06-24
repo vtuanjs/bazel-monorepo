@@ -28,6 +28,7 @@ export default function VerifyPage() {
   if (!code) {
     return (
       <Result
+        data-testid="verify-invalid"
         status="error"
         title={t("Auth.InvalidVerificationLink")}
         extra={
@@ -42,6 +43,7 @@ export default function VerifyPage() {
   if (verifyMutation.isError) {
     return (
       <Result
+        data-testid="verify-failed"
         status="error"
         title={t("Auth.VerificationFailed")}
         subTitle={verifyMutation.error?.message}
@@ -57,6 +59,7 @@ export default function VerifyPage() {
   if (verifyMutation.isSuccess) {
     return (
       <Result
+        data-testid="verify-success"
         status="success"
         title={t("Auth.EmailVerified")}
         subTitle={t("Auth.EmailVerifiedHint")}
@@ -70,7 +73,7 @@ export default function VerifyPage() {
   }
 
   return (
-    <div style={{ textAlign: "center", padding: "48px 0" }}>
+    <div style={{ textAlign: "center", padding: "48px 0" }} data-testid="verify-loading">
       <Spin size="large" tip={t("Auth.VerifyingEmail")}>
         <div style={{ minHeight: 80 }} />
       </Spin>

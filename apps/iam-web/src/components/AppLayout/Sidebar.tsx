@@ -175,6 +175,7 @@ export function Sidebar() {
       theme="light"
       trigger={null}
       className={styles.sider}
+      data-testid="app-sidebar"
     >
       <div className={styles.logo}>
         {!collapsed && (
@@ -198,11 +199,12 @@ export function Sidebar() {
           selectedKeys={[selectedKey]}
           defaultOpenKeys={defaultOpenKeys}
           items={items}
+          data-testid="sidebar-menu"
         />
       </div>
 
       <Dropdown menu={{ items: profileMenuItems }} trigger={["click"]} placement="topRight">
-        <div className={styles.profile}>
+        <div className={styles.profile} data-testid="sidebar-profile">
           <Avatar size="small" icon={<UserOutlined />} />
           {!collapsed && displayName ? <span className={styles.profileName}>{displayName}</span> : null}
         </div>

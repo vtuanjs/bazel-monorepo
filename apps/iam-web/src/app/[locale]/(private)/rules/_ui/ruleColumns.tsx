@@ -97,7 +97,7 @@ export function buildRuleColumns({
       width: 160,
       render: (_, record) => (
         <Space size="small">
-          <Button type="link" size="small" onClick={() => onEdit(record)}>
+          <Button data-testid={`rule-edit-btn-${record.id}`} type="link" size="small" onClick={() => onEdit(record)}>
             {t("Common.Edit")}
           </Button>
           <ConfirmButton
@@ -109,6 +109,7 @@ export function buildRuleColumns({
             cancelText={t("Common.No")}
             popconfirmProps={{ okButtonProps: { danger: true, loading: isDeleting } }}
             onConfirm={() => onDelete(record.id)}
+            data-testid={`rule-delete-btn-${record.id}`}
           >
             {t("Common.Delete")}
           </ConfirmButton>

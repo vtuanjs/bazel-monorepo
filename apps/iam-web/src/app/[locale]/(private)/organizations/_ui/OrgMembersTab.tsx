@@ -145,9 +145,9 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
   ];
 
   return (
-    <div>
+    <div data-testid="org-members-tab">
       <Flex justify="flex-end" style={{ marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+        <Button data-testid="org-member-add-btn" type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {tOrg("AddMember")}
         </Button>
       </Flex>
@@ -180,6 +180,7 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
         onCancel={closeModal}
         destroyOnHidden
         maskClosable={false}
+        data-testid="org-member-modal"
       >
         <Form
           form={form}

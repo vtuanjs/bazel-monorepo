@@ -20,11 +20,12 @@ export default function AccessDeniedPage() {
       }}
     >
       <Result
+        data-testid="access-denied-page"
         status="403"
         title={t("AccessDenied")}
         subTitle={t("AccessDeniedMessage")}
         extra={
-          <Link href={routes.login}>
+          <Link href={routes.login} data-testid="access-denied-login-link">
             <Button type="primary">{tCommon("Login")}</Button>
           </Link>
         }

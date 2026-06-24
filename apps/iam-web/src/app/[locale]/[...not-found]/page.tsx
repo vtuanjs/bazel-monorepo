@@ -20,11 +20,12 @@ export default function NotFoundPage() {
       }}
     >
       <Result
+        data-testid="not-found-page"
         status="404"
         title={t("Title")}
         subTitle={t("Message")}
         extra={
-          <Link href={routes.dashboard}>
+          <Link href={routes.dashboard} data-testid="not-found-dashboard-link">
             <Button type="primary">{tNav("Dashboard")}</Button>
           </Link>
         }

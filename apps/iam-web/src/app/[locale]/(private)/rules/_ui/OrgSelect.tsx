@@ -42,6 +42,7 @@ export function OrgSelect({ value, onChange, placeholder }: OrgSelectProps) {
           .includes(input.toLowerCase())
       }
       style={{ width: "100%" }}
+      data-testid="rule-org-select"
     />
   );
 }

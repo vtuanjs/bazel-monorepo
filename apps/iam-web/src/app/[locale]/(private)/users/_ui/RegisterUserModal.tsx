@@ -75,6 +75,7 @@ export function RegisterUserModal({ open, onClose, onSuccess }: RegisterUserModa
       confirmLoading={register.isPending}
       maskClosable={false}
       destroyOnHidden
+      data-testid="register-user-modal"
     >
       <Form
         form={form}

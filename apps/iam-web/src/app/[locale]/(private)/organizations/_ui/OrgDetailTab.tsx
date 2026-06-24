@@ -54,7 +54,7 @@ export function OrgDetailTab({
   };
 
   return (
-    <div>
+    <div data-testid="org-detail-tab">
       <Descriptions
         bordered
         column={1}
@@ -88,6 +88,7 @@ export function OrgDetailTab({
         layout="vertical"
         disabled={!editing}
         style={{ maxWidth: 560 }}
+        data-testid="org-detail-form"
       >
         <Form.Item
           name="name"
@@ -110,15 +111,15 @@ export function OrgDetailTab({
       <Space>
         {editing ? (
           <>
-            <Button type="primary" loading={isUpdating} onClick={handleSave}>
+            <Button data-testid="org-detail-save-btn" type="primary" loading={isUpdating} onClick={handleSave}>
               {t("Save")}
             </Button>
-            <Button onClick={handleCancel} disabled={isUpdating}>
+            <Button data-testid="org-detail-cancel-btn" onClick={handleCancel} disabled={isUpdating}>
               {t("Cancel")}
             </Button>
           </>
         ) : (
-          <Button type="primary" onClick={() => setEditing(true)}>
+          <Button data-testid="org-detail-edit-btn" type="primary" onClick={() => setEditing(true)}>
             {t("Edit")}
           </Button>
         )}

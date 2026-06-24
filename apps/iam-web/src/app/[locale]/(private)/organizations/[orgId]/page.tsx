@@ -68,11 +68,11 @@ export default function OrganizationDetailPage({
     : [];
 
   return (
-    <Card>
+    <Card data-testid="org-detail-page">
       <Flex justify="space-between" align="center" style={{ marginBottom: 16 }}>
         <Space>
           <Link href="/organizations">
-            <Button icon={<ArrowLeftOutlined />}>{t("Back")}</Button>
+            <Button data-testid="org-detail-back-btn" icon={<ArrowLeftOutlined />}>{t("Back")}</Button>
           </Link>
           <Typography.Title level={3} style={{ margin: 0 }}>
             {organization?.name ?? tOrg("Title")}

@@ -49,6 +49,7 @@ export function UserDetailDrawer({
           okText={t("Common.Yes")}
           cancelText={t("Common.No")}
           onConfirm={() => { onActivate(user.id); onClose(); }}
+          data-testid="user-activate-btn"
         >
           {t("Users.Activate")}
         </ConfirmButton>
@@ -62,6 +63,7 @@ export function UserDetailDrawer({
           okText={t("Common.Yes")}
           cancelText={t("Common.No")}
           onConfirm={() => { onBlock(user.id); onClose(); }}
+          data-testid="user-block-btn"
         >
           {t("Users.Block")}
         </ConfirmButton>
@@ -74,6 +76,7 @@ export function UserDetailDrawer({
           okText={t("Common.Yes")}
           cancelText={t("Common.No")}
           onConfirm={() => { onUnlock(user.id); onClose(); }}
+          data-testid="user-unlock-btn"
         >
           {t("Users.Unlock")}
         </ConfirmButton>
@@ -89,6 +92,7 @@ export function UserDetailDrawer({
       width={520}
       destroyOnHidden
       footer={footer}
+      data-testid="user-detail-drawer"
     >
       {isLoading ? (
         <div style={{ textAlign: "center", padding: 48 }}>

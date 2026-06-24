@@ -38,9 +38,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <Layout className={styles.layout}>
+    <Layout className={styles.layout} data-testid="app-layout">
       <Sidebar />
-      <Content className={styles.content}>
+      <Content className={styles.content} data-testid="app-content">
         {breadcrumbs.length > 0 && (
           <Breadcrumb
             className={styles.breadcrumb}

@@ -76,6 +76,7 @@ function TokenExchange() {
 
   return (
     <div
+      data-testid="token-page"
       style={{
         display: "flex",
         alignItems: "center",

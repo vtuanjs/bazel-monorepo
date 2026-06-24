@@ -16,7 +16,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
           padding: 24,
         }}
       >
-        <div style={{ width: "100%", maxWidth: 420 }}>{children}</div>
+        <div style={{ width: "100%", maxWidth: 420 }} data-testid="public-layout">{children}</div>
       </Content>
     </Layout>
   );

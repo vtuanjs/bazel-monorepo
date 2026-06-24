@@ -40,6 +40,7 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <Result
+        data-testid="forgot-password-success"
         status="success"
         title={t("Auth.ResetEmailSent")}
         subTitle={t("Auth.CheckInboxForReset")}
@@ -54,7 +55,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <Spin spinning={forgotMutation.isPending}>
-      <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid="forgot-password-page">
         <div style={{ textAlign: "center" }}>
           <Title level={3} style={{ marginBottom: 4 }}>
             {t("Auth.ForgotPassword")}
@@ -68,6 +69,7 @@ export default function ForgotPasswordPage() {
           requiredMark={false}
           onFinish={handleSubmit}
           disabled={forgotMutation.isPending}
+          data-testid="forgot-password-form"
         >
           <Form.Item
             label={t("Common.Email")}
@@ -79,6 +81,7 @@ export default function ForgotPasswordPage() {
               autoComplete="username"
               prefix={<MailOutlined />}
               placeholder={t("Common.Email")}
+              data-testid="forgot-password-email-input"
             />
           </Form.Item>
 
@@ -89,6 +92,7 @@ export default function ForgotPasswordPage() {
               size="large"
               block
               loading={forgotMutation.isPending}
+              data-testid="forgot-password-submit-button"
             >
               {t("Common.Submit")}
             </Button>
@@ -96,7 +100,7 @@ export default function ForgotPasswordPage() {
         </Form>
 
         <div style={{ textAlign: "center" }}>
-          <Link href={routes.login}>{t("Common.Back")}</Link>
+          <Link href={routes.login} data-testid="forgot-password-back-link">{t("Common.Back")}</Link>
         </div>
       </Space>
     </Spin>

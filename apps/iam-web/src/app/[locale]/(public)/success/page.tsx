@@ -27,11 +27,12 @@ function SuccessResult() {
 
   return (
     <Result
+      data-testid="success-page"
       status="success"
       title={customMessage || t("Common.Success")}
       subTitle={t("Auth.SuccessHint")}
       extra={
-        <Link href={routes.login}>
+        <Link href={routes.login} data-testid="success-login-link">
           <Button type="primary">{t("Common.Login")}</Button>
         </Link>
       }

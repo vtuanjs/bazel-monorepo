@@ -80,6 +80,7 @@ export function CelGuideModal({ open, onClose }: CelGuideModalProps) {
       width={640}
       cancelButtonProps={{ style: { display: "none" } }}
       okText="Got it"
+      data-testid="cel-guide-modal"
     >
       <Space direction="vertical" style={{ width: "100%" }} size="large">
         <div>

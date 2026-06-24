@@ -128,7 +128,7 @@ function LoginForm() {
 
   return (
     <Spin spinning={isPending}>
-      <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid="login-page">
         <div style={{ textAlign: "center" }}>
           <Title level={3} style={{ marginBottom: 4 }}>
             {t("Auth.WelcomeBack")}
@@ -142,6 +142,7 @@ function LoginForm() {
           requiredMark={false}
           onFinish={handleSubmit}
           disabled={isPending}
+          data-testid="login-form"
         >
           <Form.Item
             label={t("Common.Username")}
@@ -153,6 +154,7 @@ function LoginForm() {
               autoComplete="username"
               prefix={<UserOutlined />}
               placeholder={t("Common.Username")}
+              data-testid="login-username-input"
             />
           </Form.Item>
 
@@ -166,6 +168,7 @@ function LoginForm() {
               autoComplete="current-password"
               prefix={<LockOutlined />}
               placeholder={t("Common.Password")}
+              data-testid="login-password-input"
             />
           </Form.Item>
 
@@ -176,6 +179,7 @@ function LoginForm() {
               size="large"
               block
               loading={isPending}
+              data-testid="login-submit-button"
             >
               {t("Common.Login")}
             </Button>
@@ -185,10 +189,10 @@ function LoginForm() {
         <div
           style={{ display: "flex", justifyContent: "space-between" }}
         >
-          <Link href={routes.forgotPassword}>
+          <Link href={routes.forgotPassword} data-testid="login-forgot-password-link">
             {t("Auth.ForgotPassword")}
           </Link>
-          <Link href={routes.resend}>
+          <Link href={routes.resend} data-testid="login-resend-link">
             {t("Auth.ResendVerification")}
           </Link>
         </div>

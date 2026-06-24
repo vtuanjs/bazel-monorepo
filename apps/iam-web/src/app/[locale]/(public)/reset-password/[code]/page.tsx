@@ -46,7 +46,7 @@ export default function ResetPasswordPage() {
 
   return (
     <Spin spinning={resetMutation.isPending}>
-      <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid="reset-password-page">
         <div style={{ textAlign: "center" }}>
           <Title level={3} style={{ marginBottom: 4 }}>
             {t("Auth.ResetPassword")}
@@ -60,6 +60,7 @@ export default function ResetPasswordPage() {
           requiredMark={false}
           onFinish={handleSubmit}
           disabled={resetMutation.isPending}
+          data-testid="reset-password-form"
         >
           <Form.Item
             label={t("Auth.NewPassword")}
@@ -75,6 +76,7 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               prefix={<LockOutlined />}
               placeholder={t("Auth.NewPassword")}
+              data-testid="reset-password-new-input"
             />
           </Form.Item>
 
@@ -100,6 +102,7 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               prefix={<LockOutlined />}
               placeholder={t("Auth.ConfirmPassword")}
+              data-testid="reset-password-confirm-input"
             />
           </Form.Item>
 
@@ -110,6 +113,7 @@ export default function ResetPasswordPage() {
               size="large"
               block
               loading={resetMutation.isPending}
+              data-testid="reset-password-submit-button"
             >
               {t("Common.Submit")}
             </Button>

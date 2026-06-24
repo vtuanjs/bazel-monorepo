@@ -71,6 +71,7 @@ export function OrganizationFormModal({
       afterOpenChange={handleAfterOpenChange}
       destroyOnHidden
       maskClosable={false}
+      data-testid="organization-form-modal"
     >
       <Form form={form} layout="vertical" preserve={false}>
         {!isEdit && (

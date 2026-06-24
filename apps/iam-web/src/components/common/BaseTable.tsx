@@ -6,9 +6,10 @@ import { useTranslations } from "next-intl";
 
 interface BaseTableProps<T> extends TableProps<T> {
   error?: { message: string } | null;
+  "data-testid"?: string;
 }
 
-export function BaseTable<T extends object>({ error, scroll, columns, pagination, ...tableProps }: BaseTableProps<T>) {
+export function BaseTable<T extends object>({ error, scroll, columns, pagination, "data-testid": testId, ...tableProps }: BaseTableProps<T>) {
   const t = useTranslations("Common");
 
   const currentPage = typeof pagination === "object" && pagination ? (pagination.current ?? 1) : 1;
@@ -32,9 +33,10 @@ export function BaseTable<T extends object>({ error, scroll, columns, pagination
           message={t("Error")}
           description={error.message}
           style={{ marginBottom: 16 }}
+          data-testid={testId ? `${testId}-error` : "table-error"}
         />
       ) : null}
-      <Table<T> scroll={{ x: "max-content", ...scroll }} columns={columnsWithRowNo} pagination={pagination} {...tableProps} />
+      <Table<T> scroll={{ x: "max-content", ...scroll }} columns={columnsWithRowNo} pagination={pagination} data-testid={testId} {...tableProps} />
     </>
   );
 }

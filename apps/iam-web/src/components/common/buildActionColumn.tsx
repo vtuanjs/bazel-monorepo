@@ -45,7 +45,7 @@ export function buildActionColumn<T>({
     key: "actions",
     width,
     render: (_, record: T) => (
-      <Space size="small">
+      <Space size="small" data-testid="action-column">
         {extra?.(record)}
         {onEdit ? (
           <Button
@@ -53,6 +53,7 @@ export function buildActionColumn<T>({
             size="small"
             disabled={editDisabled?.(record) ?? false}
             onClick={() => onEdit(record)}
+            data-testid="action-edit"
           >
             {labels.edit}
           </Button>
@@ -68,6 +69,7 @@ export function buildActionColumn<T>({
             cancelText={deleteConfirm.cancelText}
             popconfirmProps={{ okButtonProps: { danger: true, loading: deleteLoading } }}
             onConfirm={() => onDelete(record)}
+            data-testid="action-delete"
           >
             {labels.delete}
           </ConfirmButton>

@@ -12,6 +12,7 @@ export interface PageCardProps extends Omit<CardProps, "title" | "extra"> {
   /** Action area rendered top-right (e.g. a "Create" button). */
   action?: ReactNode;
   children?: ReactNode;
+  "data-testid"?: string;
 }
 
 /**
@@ -19,7 +20,7 @@ export interface PageCardProps extends Omit<CardProps, "title" | "extra"> {
  * with a consistent title + right-aligned action header. Pass `action` instead
  * of wiring `title`/`extra` by hand so every page reads the same.
  */
-export function PageCard({ title, action, children, ...cardProps }: PageCardProps) {
+export function PageCard({ title, action, children, "data-testid": testId, ...cardProps }: PageCardProps) {
   const header =
     title === undefined && action === undefined ? undefined : (
       <div className={styles.titleRow}>
@@ -31,7 +32,7 @@ export function PageCard({ title, action, children, ...cardProps }: PageCardProp
     );
 
   return (
-    <Card title={header} {...cardProps}>
+    <Card title={header} data-testid={testId} {...cardProps}>
       {children}
     </Card>
   );

@@ -29,7 +29,7 @@ export function buildUserColumns({
           [record.firstName, record.lastName].filter(Boolean).join(" ") ||
           "-";
         return (
-          <Button type="link" style={{ padding: 0 }} onClick={() => onView(record.id)}>
+          <Button data-testid={`user-view-btn-${record.id}`} type="link" style={{ padding: 0 }} onClick={() => onView(record.id)}>
             {displayName}
           </Button>
         );
