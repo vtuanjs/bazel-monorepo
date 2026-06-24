@@ -1,11 +1,8 @@
 import { createConnectTransport } from "@connectrpc/connect-web";
 
-import { authInterceptor, loggingInterceptor } from "./interceptors";
+import { config } from "@/config";
 
-// Default Connect endpoint for the iam-service backend. Overridden per
-// environment via NEXT_PUBLIC_API_URL (substituted at container start by
-// docker-entrypoint.sh).
-const DEFAULT_BASE_URL = "http://localhost:4000";
+import { authInterceptor, loggingInterceptor } from "./interceptors";
 
 /**
  * DEFAULT_TIMEOUT_MS caps every RPC. Connect propagates this to the server as a
@@ -25,7 +22,7 @@ export const DEFAULT_TIMEOUT_MS = 15_000;
  */
 export function makeTransport() {
   return createConnectTransport({
-    baseUrl: process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_BASE_URL,
+    baseUrl: config.apiUrl,
     defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
     interceptors: [loggingInterceptor, authInterceptor],
     // Send/receive the HttpOnly refresh cookie cross-origin. Login and logout

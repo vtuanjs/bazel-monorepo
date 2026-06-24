@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { config } from "@/config";
+
 // The refresh token lives in an HttpOnly cookie set by the server — it is never
 // readable from JS. We keep only its expiry timestamp here (non-sensitive) so
 // the route guard can tell whether a session is still alive without a network
@@ -21,8 +23,7 @@ const isBrowser = (): boolean => typeof window !== "undefined";
 // NEXT_PUBLIC_PERSIST_ACCESS_TOKEN === "true" we additionally mirror it to
 // localStorage so it survives a hard reload — handy for local dev/debugging.
 // Read at call time (not module load) so tests can toggle it with vi.stubEnv.
-const persistAccessToken = (): boolean =>
-  process.env.NEXT_PUBLIC_PERSIST_ACCESS_TOKEN === "true";
+const persistAccessToken = (): boolean => config.persistAccessToken;
 
 // ---- Access token (in-memory only, unless persistence is enabled) ----
 //

@@ -4,6 +4,8 @@ import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { AuthService } from "@vtuanjsorg/api-client";
 
+import { config } from "@/config";
+
 import {
   clearToken,
   getToken,
@@ -72,7 +74,7 @@ async function performRefresh(): Promise<string | null> {
 
   try {
     const transport = createConnectTransport({
-      baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000",
+      baseUrl: config.apiUrl,
       // Send the HttpOnly refresh cookie cross-origin and accept the rotated one.
       fetch: (input, init) => fetch(input, { ...init, credentials: "include" }),
     });

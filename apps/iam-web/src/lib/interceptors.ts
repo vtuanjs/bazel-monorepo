@@ -1,5 +1,7 @@
 import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
 
+import { config } from "@/config";
+
 import {
   clearToken,
   getToken,
@@ -81,7 +83,7 @@ export const authInterceptor: Interceptor = (next) => async (req) => {
  * iterable, so we only log the request side and let it pass through untouched.
  */
 export const loggingInterceptor: Interceptor = (next) => async (req) => {
-  if (process.env.NODE_ENV === "production") {
+  if (config.isProduction) {
     return next(req);
   }
   const label = `${req.service.typeName}/${req.method.name}`;
