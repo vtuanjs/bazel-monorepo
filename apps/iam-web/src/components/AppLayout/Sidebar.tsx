@@ -22,6 +22,7 @@ import type { MenuProps } from "antd";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { routes } from "@/config";
 import { useAuth } from "@/lib/auth";
 import { useCommon } from "@/lib/context";
 import { Link, locales, usePathname, useRouter } from "@/navigation";
@@ -56,7 +57,7 @@ function isNavGroup(item: NavItem): item is NavGroup {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: "dashboard", href: "/dashboard", labelKey: "Dashboard", icon: <DashboardOutlined /> },
+  { key: "dashboard", href: routes.dashboard, labelKey: "Dashboard", icon: <DashboardOutlined /> },
   { key: "users", href: "/users", labelKey: "Users", icon: <TeamOutlined /> },
   { key: "organizations", href: "/organizations", labelKey: "Organizations", icon: <ApartmentOutlined /> },
   { key: "feature-flags", href: "/feature-flags", labelKey: "FeatureFlags", icon: <FlagOutlined /> },
@@ -89,7 +90,7 @@ export function Sidebar() {
   const handleLogout = () => {
     logoutMutation.mutate({}, { onSettled: () => {
       logout();
-      router.replace("/login");
+      router.replace(routes.login);
     } });
   };
 

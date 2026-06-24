@@ -3,6 +3,7 @@
 import { Button, Result } from "antd";
 import { useTranslations } from "next-intl";
 
+import { routes } from "@/config";
 import { Link } from "@/navigation";
 
 export default function AccessDeniedPage() {
@@ -23,7 +24,7 @@ export default function AccessDeniedPage() {
         title={t("AccessDenied")}
         subTitle={t("AccessDeniedMessage")}
         extra={
-          <Link href="/login">
+          <Link href={routes.login}>
             <Button type="primary">{tCommon("Login")}</Button>
           </Link>
         }

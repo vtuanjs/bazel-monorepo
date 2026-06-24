@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef } from "react";
 
+import { queryParams, routes } from "@/config";
 import { isAuthenticated, setSessionExpires, setToken, setTokenExpires } from "@/lib/auth";
 import { buildCodeRedirect, isAllowedCallbackUrl, isInternalPath } from "@/lib/callback-url";
 import { connectMessage } from "@/lib/connect-error";
@@ -40,8 +41,8 @@ function LoginForm() {
   const [form] = Form.useForm<LoginValues>();
   const searchParams = useSearchParams();
 
-  const callbackUrl = searchParams.get("callbackUrl");
-  const reason = searchParams.get("reason");
+  const callbackUrl = searchParams.get(queryParams.callbackUrl);
+  const reason = searchParams.get(queryParams.reason);
 
   // SSO code hand-off: an external app sent the user here, identified by an
   // allowlisted absolute http(s) callbackUrl (iam-web's own redirects always use
@@ -54,7 +55,7 @@ function LoginForm() {
     // In the code flow the user must explicitly log in to mint a fresh code, so
     // don't auto-bounce an already-authenticated tab to the dashboard.
     if (useCodeFlow) return;
-    const dest = isInternalPath(callbackUrl) ? callbackUrl : "/dashboard";
+    const dest = isInternalPath(callbackUrl) ? callbackUrl : routes.dashboard;
     router.replace(dest);
   }, [callbackUrl, router, useCodeFlow]);
 
@@ -89,7 +90,7 @@ function LoginForm() {
           changePassRequired: res.changePassRequired,
         }),
       );
-      const dest = isInternalPath(callbackUrl) ? callbackUrl : "/dashboard";
+      const dest = isInternalPath(callbackUrl) ? callbackUrl : routes.dashboard;
       router.replace(dest);
     },
     onError: onLoginError,
@@ -100,7 +101,7 @@ function LoginForm() {
   const loginCodeMutation = useMutation(AuthQuery.login, {
     onSuccess: (res) => {
       if (!isAllowedCallbackUrl(callbackUrl)) {
-        router.replace("/dashboard");
+        router.replace(routes.dashboard);
         return;
       }
       window.location.href = buildCodeRedirect(callbackUrl, res.code);
@@ -184,10 +185,10 @@ function LoginForm() {
         <div
           style={{ display: "flex", justifyContent: "space-between" }}
         >
-          <Link href="/forgot-password">
+          <Link href={routes.forgotPassword}>
             {t("Auth.ForgotPassword")}
           </Link>
-          <Link href="/resend">
+          <Link href={routes.resend}>
             {t("Auth.ResendVerification")}
           </Link>
         </div>

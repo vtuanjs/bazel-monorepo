@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { routes } from "@/config";
 import { Link } from "@/navigation";
 
 export default function VerifyPage() {
@@ -30,7 +31,7 @@ export default function VerifyPage() {
         status="error"
         title={t("Auth.InvalidVerificationLink")}
         extra={
-          <Link href="/login">
+          <Link href={routes.login}>
             <Button type="primary">{t("Common.Login")}</Button>
           </Link>
         }
@@ -45,7 +46,7 @@ export default function VerifyPage() {
         title={t("Auth.VerificationFailed")}
         subTitle={verifyMutation.error?.message}
         extra={
-          <Link href="/resend">
+          <Link href={routes.resend}>
             <Button type="primary">{t("Auth.ResendVerification")}</Button>
           </Link>
         }
@@ -60,7 +61,7 @@ export default function VerifyPage() {
         title={t("Auth.EmailVerified")}
         subTitle={t("Auth.EmailVerifiedHint")}
         extra={
-          <Link href="/login">
+          <Link href={routes.login}>
             <Button type="primary">{t("Common.Login")}</Button>
           </Link>
         }

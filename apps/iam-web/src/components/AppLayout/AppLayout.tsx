@@ -4,6 +4,7 @@ import { HomeOutlined } from "@ant-design/icons";
 import { Breadcrumb, Layout } from "antd";
 import type { ReactNode } from "react";
 
+import { routes } from "@/config";
 import { useCommon } from "@/lib/context";
 import { Link } from "@/navigation";
 
@@ -18,7 +19,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const breadcrumbItems = [
     {
       title: (
-        <Link href="/dashboard">
+        <Link href={routes.dashboard}>
           <HomeOutlined />
         </Link>
       ),

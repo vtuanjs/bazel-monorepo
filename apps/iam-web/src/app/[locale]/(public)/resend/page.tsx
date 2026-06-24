@@ -6,6 +6,7 @@ import { useMutation } from "@connectrpc/connect-query";
 import { App, Button, Form, Input, Space, Spin, Typography } from "antd";
 import { useTranslations } from "next-intl";
 
+import { routes } from "@/config";
 import { connectMessage } from "@/lib/connect-error";
 import { Link } from "@/navigation";
 
@@ -77,7 +78,7 @@ export default function ResendPage() {
         </Form>
 
         <div style={{ textAlign: "center" }}>
-          <Link href="/login">{t("Common.Back")}</Link>
+          <Link href={routes.login}>{t("Common.Back")}</Link>
         </div>
       </Space>
     </Spin>

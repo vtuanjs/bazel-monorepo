@@ -47,3 +47,16 @@ export const config = {
     return process.env.NODE_ENV === "production";
   },
 } as const;
+
+export const routes = {
+  login: "/login",
+  dashboard: "/dashboard",
+  forgotPassword: "/forgot-password",
+  resend: "/resend",
+} as const;
+
+export const queryParams = {
+  callbackUrl: "callbackUrl",
+  reason: "reason",
+  code: "code",
+} as const;

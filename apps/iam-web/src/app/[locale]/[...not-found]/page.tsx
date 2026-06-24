@@ -3,6 +3,7 @@
 import { Button, Result } from "antd";
 import { useTranslations } from "next-intl";
 
+import { routes } from "@/config";
 import { Link } from "@/navigation";
 
 export default function NotFoundPage() {
@@ -23,7 +24,7 @@ export default function NotFoundPage() {
         title={t("Title")}
         subTitle={t("Message")}
         extra={
-          <Link href="/dashboard">
+          <Link href={routes.dashboard}>
             <Button type="primary">{tNav("Dashboard")}</Button>
           </Link>
         }

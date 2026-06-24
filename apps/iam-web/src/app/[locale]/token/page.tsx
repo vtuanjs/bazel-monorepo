@@ -8,21 +8,15 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 
+import { queryParams, routes } from "@/config";
 import { setSessionExpires, setToken, setTokenExpires } from "@/lib/auth";
+import { isInternalPath } from "@/lib/callback-url";
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { useRouter } from "@/navigation";
 
 // Exchanges the ?code query param for a session at request time.
 export const dynamic = "force-dynamic";
-
-/**
- * isInternalPath guards against open-redirects: only same-origin relative
- * callback paths are honored; anything else falls back to the dashboard.
- */
-function isInternalPath(path: string | null): path is string {
-  return !!path && path.startsWith("/") && !path.startsWith("//");
-}
 
 export default function TokenPage() {
   // useSearchParams requires a Suspense boundary to avoid a CSR bailout at build.
@@ -41,8 +35,8 @@ function TokenExchange() {
   const searchParams = useSearchParams();
   const triggered = useRef(false);
 
-  const code = searchParams.get("code") ?? "";
-  const callbackUrl = searchParams.get("callbackUrl");
+  const code = searchParams.get(queryParams.code) ?? "";
+  const callbackUrl = searchParams.get(queryParams.callbackUrl);
 
   const exchangeMutation = useMutation(AuthQuery.loginByCode, {
     onSuccess: (res) => {
@@ -59,12 +53,12 @@ function TokenExchange() {
           changePassRequired: res.changePassRequired,
         }),
       );
-      const dest = isInternalPath(callbackUrl) ? callbackUrl : "/dashboard";
+      const dest = isInternalPath(callbackUrl) ? callbackUrl : routes.dashboard;
       router.replace(dest);
     },
     onError: (err) => {
       message.error(connectMessage(err, t("Auth.SessionExpired")));
-      router.replace("/login");
+      router.replace(routes.login);
     },
   });
 
@@ -74,7 +68,7 @@ function TokenExchange() {
     if (triggered.current) return;
     triggered.current = true;
     if (!code) {
-      router.replace("/login");
+      router.replace(routes.login);
       return;
     }
     mutate({ code });

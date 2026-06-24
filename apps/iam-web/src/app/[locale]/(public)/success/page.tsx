@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+import { routes } from "@/config";
 import { Link } from "@/navigation";
 
 // Reads the optional ?message query param at request time.
@@ -30,7 +31,7 @@ function SuccessResult() {
       title={customMessage || t("Common.Success")}
       subTitle={t("Auth.SuccessHint")}
       extra={
-        <Link href="/login">
+        <Link href={routes.login}>
           <Button type="primary">{t("Common.Login")}</Button>
         </Link>
       }

@@ -4,6 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { App } from "antd";
 import { useCallback } from "react";
 
+import { routes } from "@/config";
 import { useRouter } from "@/navigation";
 
 import { clearToken } from "./auth";
@@ -72,7 +73,7 @@ export function useConnectError() {
       if (isUnauthenticated(err)) {
         clearToken();
         message.error(connectMessage(err, "Your session has expired. Please sign in again."));
-        router.replace("/login");
+        router.replace(routes.login);
         return;
       }
       message.error(connectMessage(err, fallback));

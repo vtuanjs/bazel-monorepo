@@ -3,6 +3,7 @@
 import { Loader } from "@vtuanjsorg/ui";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { queryParams, routes } from "@/config";
 import { AppLayout } from "@/components/AppLayout";
 import { isAuthenticated } from "@/lib/auth";
 import { onAuthLogout } from "@/lib/auth-channel";
@@ -15,8 +16,8 @@ export default function PrivateLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated()) {
-      const callbackUrl = encodeURIComponent(pathname);
-      router.replace(`/login?callbackUrl=${callbackUrl}`);
+      const cb = encodeURIComponent(pathname);
+      router.replace(`${routes.login}?${queryParams.callbackUrl}=${cb}`);
       return;
     }
     setReady(true);
@@ -24,7 +25,7 @@ export default function PrivateLayout({ children }: { children: ReactNode }) {
 
   // When another tab ends the session, redirect this one too.
   useEffect(
-    () => onAuthLogout(() => router.replace("/login?reason=session-expired")),
+    () => onAuthLogout(() => router.replace(`${routes.login}?${queryParams.reason}=session-expired`)),
     [router],
   );
 

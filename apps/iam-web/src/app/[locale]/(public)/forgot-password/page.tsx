@@ -7,6 +7,7 @@ import { App, Button, Form, Input, Result, Space, Spin, Typography } from "antd"
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { routes } from "@/config";
 import { connectMessage } from "@/lib/connect-error";
 import { Link } from "@/navigation";
 
@@ -43,7 +44,7 @@ export default function ForgotPasswordPage() {
         title={t("Auth.ResetEmailSent")}
         subTitle={t("Auth.CheckInboxForReset")}
         extra={
-          <Link href="/login">
+          <Link href={routes.login}>
             <Button type="primary">{t("Common.Back")}</Button>
           </Link>
         }
@@ -95,7 +96,7 @@ export default function ForgotPasswordPage() {
         </Form>
 
         <div style={{ textAlign: "center" }}>
-          <Link href="/login">{t("Common.Back")}</Link>
+          <Link href={routes.login}>{t("Common.Back")}</Link>
         </div>
       </Space>
     </Spin>
