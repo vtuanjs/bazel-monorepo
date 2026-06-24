@@ -33,16 +33,18 @@ func (r *outboxEvents) Insert(ctx context.Context, dbtx database.DBTX, input out
 	}
 	header := kafka.ContextToHeaders(ctx)
 	return r.q.InsertOutboxEvent(ctx, dbtx, db.InsertOutboxEventParams{
-		AggregateID:     input.AggregateID,
-		AggregateType:   input.AggregateType,
-		EventType:       input.EventType,
-		Payload:         payload,
-		HeaderUserID:    header[kafka.HeaderUserID],
-		HeaderJti:       header[kafka.HeaderJTI],
-		HeaderRequestID: header[kafka.HeaderRequestID],
-		HeaderOrgID:     header[kafka.HeaderOrgID],
-		HeaderRole:      header[kafka.HeaderRole],
-		HeaderOrgCode:   header[kafka.HeaderOrgCode],
-		HeaderOrgRoles:  header[kafka.HeaderOrgRoles],
+		AggregateID:       input.AggregateID,
+		AggregateType:     input.AggregateType,
+		EventType:         input.EventType,
+		Payload:           payload,
+		HeaderUserID:      header[kafka.HeaderUserID],
+		HeaderJti:         header[kafka.HeaderJTI],
+		HeaderRequestID:   header[kafka.HeaderRequestID],
+		HeaderOrgID:       header[kafka.HeaderOrgID],
+		HeaderRole:        header[kafka.HeaderRole],
+		HeaderOrgCode:     header[kafka.HeaderOrgCode],
+		HeaderOrgRoles:    header[kafka.HeaderOrgRoles],
+		HeaderTraceparent: header[kafka.HeaderTraceParent],
+		HeaderTracestate:  header[kafka.HeaderTraceState],
 	})
 }

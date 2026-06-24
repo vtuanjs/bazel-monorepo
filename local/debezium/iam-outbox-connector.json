@@ -35,7 +35,7 @@
     "transforms.outbox.route.by.field": "aggregate_type",
     "transforms.outbox.route.topic.replacement": "${routedByValue}",
     "transforms.outbox.table.expand.json.payload": "false",
-    "transforms.outbox.table.fields.additional.placement": "event_type:header,header_user_id:header:x-user-id,header_jti:header:x-jti,header_request_id:header:x-request-id,header_org_id:header:x-org-id,header_role:header:x-role,header_org_code:header:x-org-code,header_org_roles:header:x-org-roles",
+    "transforms.outbox.table.fields.additional.placement": "event_type:header,header_user_id:header:x-user-id,header_jti:header:x-jti,header_request_id:header:x-request-id,header_org_id:header:x-org-id,header_role:header:x-role,header_org_code:header:x-org-code,header_org_roles:header:x-org-roles,header_traceparent:header:traceparent,header_tracestate:header:tracestate",
 
     "topic.creation.default.replication.factor": "1",
     "topic.creation.default.partitions": "10",

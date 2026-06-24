@@ -324,7 +324,9 @@ CREATE TABLE public.outbox_events (
     header_role text DEFAULT ''::text NOT NULL,
     header_org_code text DEFAULT ''::text NOT NULL,
     header_org_roles text DEFAULT ''::text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    header_traceparent text DEFAULT ''::text NOT NULL,
+    header_tracestate text DEFAULT ''::text NOT NULL
 );
 
 

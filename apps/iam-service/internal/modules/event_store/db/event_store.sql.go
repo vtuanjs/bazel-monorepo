@@ -14,23 +14,26 @@ const insertOutboxEvent = `-- name: InsertOutboxEvent :exec
 INSERT INTO outbox_events (
     aggregate_id, aggregate_type, event_type, payload,
     header_user_id, header_jti, header_request_id,
-    header_org_id, header_role, header_org_code, header_org_roles
+    header_org_id, header_role, header_org_code, header_org_roles,
+    header_traceparent, header_tracestate
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 `
 
 type InsertOutboxEventParams struct {
-	AggregateID     *string
-	AggregateType   string
-	EventType       string
-	Payload         []byte
-	HeaderUserID    string
-	HeaderJti       string
-	HeaderRequestID string
-	HeaderOrgID     string
-	HeaderRole      string
-	HeaderOrgCode   string
-	HeaderOrgRoles  string
+	AggregateID       *string
+	AggregateType     string
+	EventType         string
+	Payload           []byte
+	HeaderUserID      string
+	HeaderJti         string
+	HeaderRequestID   string
+	HeaderOrgID       string
+	HeaderRole        string
+	HeaderOrgCode     string
+	HeaderOrgRoles    string
+	HeaderTraceparent string
+	HeaderTracestate  string
 }
 
 func (q *Queries) InsertOutboxEvent(ctx context.Context, db DBTX, arg InsertOutboxEventParams) error {
@@ -48,6 +51,8 @@ func (q *Queries) InsertOutboxEvent(ctx context.Context, db DBTX, arg InsertOutb
 		arg.HeaderRole,
 		arg.HeaderOrgCode,
 		arg.HeaderOrgRoles,
+		arg.HeaderTraceparent,
+		arg.HeaderTracestate,
 	)
 	return err
 }
