@@ -15,6 +15,7 @@ go_library(
         "//apps/iam-service/internal/modules/rule/domain",
         "//apps/iam-service/refdata/repository/db",
         "//libs/go/database",
+        "//libs/go/idutil",
         "//libs/go/transaction",
         "@in_gopkg_yaml_v3//:yaml_v3",
     ],
