@@ -31,7 +31,7 @@ function TokenExchange() {
   const t = useTranslations();
   const router = useRouter();
   const { message } = App.useApp();
-  const { setUserInfo } = useCommon();
+  const { setCurrentUser } = useCommon();
   const searchParams = useSearchParams();
   const triggered = useRef(false);
 
@@ -44,7 +44,7 @@ function TokenExchange() {
       setTokenExpires(res.expired);
       // The refresh token arrives as an HttpOnly cookie; track only its expiry.
       setSessionExpires(res.refreshTokenExpired);
-      setUserInfo(
+      setCurrentUser(
         create(UserMessageSchema, {
           id: res.id,
           name: res.name,

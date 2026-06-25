@@ -37,7 +37,7 @@ function LoginForm() {
   const t = useTranslations();
   const router = useRouter();
   const { message } = App.useApp();
-  const { setUserInfo } = useCommon();
+  const { setCurrentUser } = useCommon();
   const [form] = Form.useForm<LoginValues>();
   const searchParams = useSearchParams();
 
@@ -81,7 +81,7 @@ function LoginForm() {
       // The refresh token itself arrives as an HttpOnly cookie; we only track
       // its expiry to keep the route guard alive across reloads.
       setSessionExpires(res.refreshTokenExpired);
-      setUserInfo(
+      setCurrentUser(
         create(UserMessageSchema, {
           id: res.id,
           name: res.name,

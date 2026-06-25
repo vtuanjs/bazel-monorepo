@@ -79,7 +79,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const currentLocale = useLocale();
   const { logout } = useAuth();
-  const { userInfo } = useCommon();
+  const { currentUser } = useCommon();
   const [collapsed, setCollapsed] = useState(false);
 
   // Logout is best-effort on the server: it clears the HttpOnly refresh cookie
@@ -164,7 +164,7 @@ export function Sidebar() {
     },
   ];
 
-  const displayName = userInfo?.name || userInfo?.email || "";
+  const displayName = currentUser?.name || currentUser?.email || "";
 
   return (
     <Sider
