@@ -75,8 +75,11 @@ async function performRefresh(): Promise<string | null> {
   try {
     const transport = createConnectTransport({
       baseUrl: config.apiUrl,
-      // Send the HttpOnly refresh cookie cross-origin and accept the rotated one.
-      fetch: (input, init) => fetch(input, { ...init, credentials: "include" }),
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("X-App-Name", config.appName);
+        return fetch(input, { ...init, credentials: "include", headers });
+      },
     });
     const client = createClient(AuthService, transport);
     // The refresh token rides along in the cookie; the body carries nothing.
