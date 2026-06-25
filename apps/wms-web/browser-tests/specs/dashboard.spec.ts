@@ -1,28 +1,34 @@
-import { expect, stubConnect, test } from "../fixtures";
+import { create, toJsonString } from "@bufbuild/protobuf";
+import { GetCurrentUserResponseSchema } from "@vtuanjsorg/api-client";
+
+import { mockGenerateTokenResponse, mockGetCurrentUserResponse } from "../mocks";
+import { expect, mintToken, stubConnect, test } from "../fixtures";
+
+// The persisted user-info is the protobuf-JSON of GetCurrentUserResponse — the
+// same shape @/lib/context re-hydrates from localStorage on load. (Building it
+// from the typed mock keeps it valid against the proto schema; a hand-written
+// literal with string roles would fail to parse and render blank.)
+const userInfoJson = toJsonString(
+  GetCurrentUserResponseSchema,
+  create(GetCurrentUserResponseSchema, mockGetCurrentUserResponse),
+);
 
 test.describe("dashboard", () => {
   test("renders user session info from stored context", async ({
     authedPage,
   }) => {
+    // Real minted token so the route guard passes whether or not access-token
+    // persistence is enabled (with persistence off, the guard refreshes on load
+    // and needs a non-empty token).
     await stubConnect(
       authedPage,
       "iam.v1.AuthService/GenerateToken",
-      { accessToken: "", accessTokenExpiresAt: "0", refreshToken: "", refreshTokenExpiresAt: "0" },
+      mockGenerateTokenResponse(mintToken()),
     );
-
-    const userInfo = JSON.stringify({
-      user: {
-        id: "user-e2e",
-        email: "e2e@example.com",
-        name: "E2E User",
-      },
-      org: { id: "org-e2e", name: "E2E Organization", code: "E2E" },
-      orgRoles: ["Developer"],
-    });
 
     await authedPage.addInitScript((info) => {
       window.localStorage.setItem("wms_user_info", info as string);
-    }, userInfo);
+    }, userInfoJson);
 
     await authedPage.goto("/en/dashboard");
 
