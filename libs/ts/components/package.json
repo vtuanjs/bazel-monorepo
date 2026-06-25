@@ -1,0 +1,20 @@
+{
+  "name": "@vtuanjsorg/components",
+  "version": "0.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "@ant-design/icons": "^5",
+    "antd": "^5",
+    "next-intl": "^4",
+    "react": "^19"
+  },
+  "devDependencies": {
+    "@ant-design/icons": "^5.5.2",
+    "@types/react": "^19",
+    "antd": "^5.27.0",
+    "next-intl": "^4.9.2",
+    "react": "^19"
+  }
+}
