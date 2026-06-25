@@ -84,7 +84,6 @@ build APP:
 
 build-all:
     just build iam-service
-    just build web
     just build iam-web
     just build wms-web
     @echo "All service images built"
@@ -159,7 +158,8 @@ start APP:
     set -euo pipefail
     just decrypt-env {{APP}}
     if [[ "{{APP}}" == "iam-web" || "{{APP}}" == "wms-web" ]]; then
-        cd apps/{{APP}} && pnpm build && pnpm start
+        set -a; [[ -f apps/{{APP}}/.env ]] && source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
+        cd apps/{{APP}} && pnpm build && cp -r .next/static .next/standalone/apps/{{APP}}/.next/static && pnpm start
     else
         rm -rf apps/{{APP}}/logs/* 2>/dev/null || true
         set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
@@ -173,11 +173,11 @@ dev APP:
     #!/usr/bin/env bash
     set -euo pipefail
     {{_dc}} stop {{APP}} 2>/dev/null || true
+    just decrypt-env {{APP}}
     if [[ "{{APP}}" == "web" || "{{APP}}" == "iam-web" || "{{APP}}" == "wms-web" ]]; then
-        [[ -f apps/{{APP}}/.env.enc ]] && just decrypt-env {{APP}} || true
+        set -a; [[ -f apps/{{APP}}/.env ]] && source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
         cd apps/{{APP}} && pnpm dev
     else
-        just decrypt-env {{APP}}
         rm -rf apps/{{APP}}/logs/* 2>/dev/null || true
         set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
         reflex -r 'apps/{{APP}}/.*\.go$' -R 'node_modules/' -d none -s -- bash -c '
