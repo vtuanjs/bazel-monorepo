@@ -144,10 +144,27 @@ func TestAuthHandler_DirectLogin(t *testing.T) {
 		// Refresh token ships as an HttpOnly cookie, never in the body.
 		assert.Empty(t, resp.Msg.RefreshToken)
 		setCookie := resp.Header().Get("Set-Cookie")
-		assert.Contains(t, setCookie, refreshCookieName+"=refresh-token")
+		assert.Contains(t, setCookie, "iam_refresh_token=refresh-token")
 		assert.Contains(t, setCookie, "HttpOnly")
 		// SameSite mode is taken from the configured handler value.
 		assert.Contains(t, setCookie, "SameSite=Lax")
+	})
+
+	t.Run("use app-specific cookie name from X-App-Name header", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		out := &authdomain.DirectLoginOutput{ID: "user-1", Email: "user@example.com", Token: "access-token", RefreshToken: "refresh-token"}
+		s.mockCmd.EXPECT().DirectLogin(ctx, authdomain.LoginInput{Username: "user@example.com", Password: "pass"}).
+			Return(out, nil)
+		// act
+		req := connect.NewRequest(&iamv1.DirectLoginRequest{Username: "user@example.com", Password: "pass"})
+		req.Header().Set("X-App-Name", "wms")
+		resp, err := s.sut.DirectLogin(ctx, req)
+		// assert
+		assert.NoError(t, err)
+		setCookie := resp.Header().Get("Set-Cookie")
+		assert.Contains(t, setCookie, "wms_refresh_token=refresh-token")
+		assert.NotContains(t, setCookie, "iam_refresh_token")
 	})
 }
 
@@ -171,7 +188,7 @@ func TestAuthHandler_GenerateToken(t *testing.T) {
 		s.mockCmd.EXPECT().GenerateToken(ctx, "refresh-token").Return(nil, errors.New("token expired"))
 		// act
 		req := connect.NewRequest(&iamv1.GenerateTokenRequest{})
-		req.Header().Set("Cookie", refreshCookieName+"=refresh-token")
+		req.Header().Set("Cookie", "iam_refresh_token=refresh-token")
 		resp, err := s.sut.GenerateToken(ctx, req)
 		// assert
 		assert.Nil(t, resp)
@@ -190,14 +207,35 @@ func TestAuthHandler_GenerateToken(t *testing.T) {
 		s.mockCmd.EXPECT().GenerateToken(ctx, "refresh-token").Return(out, nil)
 		// act
 		req := connect.NewRequest(&iamv1.GenerateTokenRequest{})
-		req.Header().Set("Cookie", refreshCookieName+"=refresh-token")
+		req.Header().Set("Cookie", "iam_refresh_token=refresh-token")
 		resp, err := s.sut.GenerateToken(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "new-access-token", resp.Msg.AccessToken)
 		// Rotated refresh token ships in the cookie, not the body.
 		assert.Empty(t, resp.Msg.RefreshToken)
-		assert.Contains(t, resp.Header().Get("Set-Cookie"), refreshCookieName+"=new-refresh-token")
+		assert.Contains(t, resp.Header().Get("Set-Cookie"), "iam_refresh_token=new-refresh-token")
+	})
+
+	t.Run("read and write app-specific cookie from X-App-Name header", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		out := &authdomain.GenerateTokenOutput{
+			AccessToken:           "new-access-token",
+			AccessTokenExpiresAt:  9999,
+			RefreshToken:          "new-refresh-token",
+			RefreshTokenExpiresAt: 99999,
+		}
+		s.mockCmd.EXPECT().GenerateToken(ctx, "refresh-token").Return(out, nil)
+		// act
+		req := connect.NewRequest(&iamv1.GenerateTokenRequest{})
+		req.Header().Set("X-App-Name", "wms")
+		req.Header().Set("Cookie", "wms_refresh_token=refresh-token")
+		resp, err := s.sut.GenerateToken(ctx, req)
+		// assert
+		assert.NoError(t, err)
+		assert.Contains(t, resp.Header().Get("Set-Cookie"), "wms_refresh_token=new-refresh-token")
+		assert.NotContains(t, resp.Header().Get("Set-Cookie"), "iam_refresh_token")
 	})
 }
 
@@ -261,7 +299,7 @@ func TestAuthHandler_Logout(t *testing.T) {
 		s.mockCmd.EXPECT().Logout(ctx, "refresh-token").Return(errors.New("token not found"))
 		// act
 		req := connect.NewRequest(&iamv1.LogoutRequest{})
-		req.Header().Set("Cookie", refreshCookieName+"=refresh-token")
+		req.Header().Set("Cookie", "iam_refresh_token=refresh-token")
 		resp, err := s.sut.Logout(ctx, req)
 		// assert
 		assert.NoError(t, err)
@@ -274,13 +312,13 @@ func TestAuthHandler_Logout(t *testing.T) {
 		s.mockCmd.EXPECT().Logout(ctx, "refresh-token").Return(nil)
 		// act
 		req := connect.NewRequest(&iamv1.LogoutRequest{})
-		req.Header().Set("Cookie", refreshCookieName+"=refresh-token")
+		req.Header().Set("Cookie", "iam_refresh_token=refresh-token")
 		resp, err := s.sut.Logout(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.NotNil(t, resp)
 		// The refresh cookie is expired on logout (Max-Age=0).
-		assert.Contains(t, resp.Header().Get("Set-Cookie"), refreshCookieName+"=")
+		assert.Contains(t, resp.Header().Get("Set-Cookie"), "iam_refresh_token=")
 		assert.Contains(t, resp.Header().Get("Set-Cookie"), "Max-Age=0")
 	})
 }
