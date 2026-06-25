@@ -1,0 +1,5 @@
+# Fingerprints of known-safe findings
+# Format: <commit>:<file>:<rule>:<line>
+
+# Placeholder age key in docs — example value ("AGE-SECRET-KEY-1XXXX..."), not a real secret
+edb9137680c11d1f78963224630c40fc1ad24b02:docs/setup-gcp-kms-sops.md:age-secret-key:36

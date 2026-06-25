@@ -1,0 +1,28 @@
+# Gitleaks configuration
+# https://github.com/gitleaks/gitleaks
+
+title = "Gitleaks Config"
+
+[extend]
+# Use the default ruleset as a base
+useDefault = true
+
+[allowlist]
+description = "Project-level allowlist"
+
+# Encrypted files (SOPS/age-encrypted — ciphertext only, no real secrets)
+paths = [
+  '''\.env\.enc$''',
+  '''secrets/''',
+  '''\.sops\.yaml$''',
+]
+
+# Committed test seeds and known-safe values
+regexes = [
+  # Seed SQL dummy password hash (bcrypt of "123456")
+  '''\$2[aby]\$\d+\$[./A-Za-z0-9]{53}''',
+]
+
+# Commits to skip (add commit SHAs here if needed)
+commits = []
+
