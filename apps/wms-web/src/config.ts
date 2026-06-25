@@ -42,6 +42,10 @@ export const config = {
     return process.env.NEXT_PUBLIC_PERSIST_ACCESS_TOKEN === "true";
   },
 
+  get appName(): string {
+    return process.env.NEXT_PUBLIC_APP_NAME || "wms";
+  },
+
   /** True in production builds (NODE_ENV is set by the framework, not NEXT_PUBLIC_). */
   get isProduction(): boolean {
     return process.env.NODE_ENV === "production";
