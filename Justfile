@@ -52,6 +52,11 @@ logs SERVICE:
 doctor:
     ./scripts/doctor.sh
 
+# Install git hooks — run once after cloning
+init:
+    git config core.hooksPath .githooks
+    @echo "Git hooks installed."
+
 check:
     go mod tidy
     bazel mod tidy

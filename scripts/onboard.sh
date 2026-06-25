@@ -69,12 +69,8 @@ if [ -n "$SHELL_RC" ]; then
 fi
 export SOPS_AGE_KEY_FILE=./secrets/age.txt
 
-echo "==> Installing pre-commit hooks..."
-if command -v pre-commit &>/dev/null; then
-  pre-commit install
-else
-  echo "  pre-commit not found — skipping (install it later and run: pre-commit install)"
-fi
+echo "==> Installing git hooks..."
+just init
 
 echo ""
 echo "==> Setup complete!"

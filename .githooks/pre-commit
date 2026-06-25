@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! command -v gitleaks &>/dev/null; then
+  echo "gitleaks not found — skipping secret scan (install via: brew install gitleaks)"
+  exit 0
+fi
+
+gitleaks protect --staged --config .gitleaks.toml --redact --no-banner
