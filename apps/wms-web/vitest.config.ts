@@ -19,6 +19,15 @@ export default defineConfig({
       "@vtuanjsorg/ui": fileURLToPath(
         new URL("../../libs/ts/ui/src/index.ts", import.meta.url),
       ),
+      "@vtuanjsorg/lib": fileURLToPath(
+        new URL("../../libs/ts/lib/src/index.ts", import.meta.url),
+      ),
+      "@vtuanjsorg/hooks": fileURLToPath(
+        new URL("../../libs/ts/hooks/src/index.ts", import.meta.url),
+      ),
+      "@vtuanjsorg/components": fileURLToPath(
+        new URL("../../libs/ts/components/src/index.ts", import.meta.url),
+      ),
       // `next` ships no `exports` map, so the extensionless `next/navigation`
       // subpath (imported by next-intl's ESM build) only resolves via CJS
       // extension-adding. That works outside Bazel (next-intl is externalized to
