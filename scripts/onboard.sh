@@ -53,22 +53,6 @@ if ! docker info &>/dev/null; then
   exit 1
 fi
 
-echo "==> Pulling infrastructure images..."
-docker compose -f "$(dirname "$0")/../local/docker-compose.yml" pull postgres redis nats
-
-echo "==> Setting up SOPS age key directory..."
-mkdir -p ~/.config/sops/age
-SHELL_RC=""
-if [ -f ~/.zshrc ]; then
-  SHELL_RC=~/.zshrc
-elif [ -f ~/.bashrc ]; then
-  SHELL_RC=~/.bashrc
-fi
-if [ -n "$SHELL_RC" ]; then
-  grep -qF 'SOPS_AGE_KEY_FILE' "$SHELL_RC" || echo 'export SOPS_AGE_KEY_FILE=./secrets/age.txt' >> "$SHELL_RC"
-fi
-export SOPS_AGE_KEY_FILE=./secrets/age.txt
-
 echo "==> Installing git hooks..."
 just init
 
