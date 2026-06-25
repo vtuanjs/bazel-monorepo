@@ -8,6 +8,9 @@ apps/wms-web/node_modules
 libs/ts/api-client/node_modules
 libs/tsbuf/node_modules
 libs/ts/ui/node_modules
+libs/ts/lib/node_modules
+libs/ts/hooks/node_modules
+libs/ts/components/node_modules
 libs/tssdk/iam/node_modules
 .next/
 apps/iam-web/.next

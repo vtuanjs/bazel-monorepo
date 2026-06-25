@@ -50,9 +50,9 @@ just edit-tf <path>           # edit encrypted secrets in-place
 Polyglot monorepo (Go, TypeScript, Protocol Buffers, Terraform) built with Bazel (bzlmod).
 
 ```
-apps/      # iam-service (Go); iam-web (TS)
+apps/      # iam-service (Go); iam-web, wms-web (TS)
 libs/go/   # auth, database, tracing, errs, api, buf (generated stubs), val, retry, chunk, must, crypto, cserver, jwt, transaction
-libs/ts/   # ui (React), api-client (committed TS proto stubs)
+libs/ts/   # ui (React primitives), lib (web runtime: auth/transport/connect-error + config-injection), hooks, components, api-client (committed TS proto stubs)
 proto/     # contracts versioned by domain (iam/v1)
 deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 ```
@@ -65,6 +65,7 @@ deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 4. `deployments/terraform/` is invisible to Bazel.
 5. Never edit a released proto version — use a new `v2/` directory for breaking changes.
 6. DB migrations follow expand-contract: add nullable columns before code references them.
+7. In the JWT, `org_roles` is a list of org-role **IDs** (UUIDs), not names. The server resolves names from the DB after token validation.
 
 See `libs/go/CLAUDE.md` for the shared-lib package reference.
 
