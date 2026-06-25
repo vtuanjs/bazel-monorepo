@@ -1,0 +1,61 @@
+load("@aspect_rules_js//js:defs.bzl", "js_library")
+load("@aspect_rules_js//npm:defs.bzl", "npm_package")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@npm//libs/ts/lib:vitest/package_json.bzl", vitest_bin = "bin")
+
+npm_link_all_packages(name = "node_modules")
+
+# Raw TS is shipped as a js_library (like //libs/tsbuf): consumers (the apps'
+# Next build + vitest) transpile the source, and type-checking runs via each
+# app's `pnpm typecheck`. No Bazel tsc step.
+js_library(
+    name = "lib",
+    srcs = glob(
+        [
+            "src/**/*.ts",
+            "src/**/*.tsx",
+        ],
+        exclude = [
+            "src/**/*.test.ts",
+            "src/**/*.test.tsx",
+            "src/test-setup.ts",
+        ],
+    ),
+    visibility = ["//visibility:public"],
+    deps = [
+        ":node_modules/@bufbuild/protobuf",
+        ":node_modules/@connectrpc/connect",
+        ":node_modules/@connectrpc/connect-web",
+        ":node_modules/@vtuanjsorg/api-client",
+        ":node_modules/antd",
+        ":node_modules/react",
+    ],
+)
+
+npm_package(
+    name = "pkg",
+    srcs = [":lib"],
+    visibility = ["//visibility:public"],
+)
+
+# Vitest unit tests for the shared web runtime (jsdom + @testing-library +
+# a test configureWeb in src/test-setup.ts). `bazel test //libs/ts/lib/...`
+# runs `vitest run` with cwd set to this package so vitest.config.ts and the
+# src/ paths resolve as they do locally.
+vitest_bin.vitest_test(
+    name = "test",
+    size = "small",
+    args = ["run"],
+    chdir = package_name(),
+    data = glob(
+        [
+            "src/**/*.ts",
+            "src/**/*.tsx",
+        ],
+    ) + [
+        "tsconfig.json",
+        "vitest.config.ts",
+        ":node_modules",
+        "//libs/tsbuf",
+    ],
+)

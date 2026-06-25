@@ -1,0 +1,30 @@
+{
+  "name": "@vtuanjsorg/lib",
+  "version": "0.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "@bufbuild/protobuf": "^2",
+    "@connectrpc/connect": "^2",
+    "@connectrpc/connect-web": "^2",
+    "@vtuanjsorg/api-client": "workspace:*",
+    "antd": "^5",
+    "react": "^19"
+  },
+  "devDependencies": {
+    "@bufbuild/protobuf": "^2.12.0",
+    "@connectrpc/connect": "^2.1.1",
+    "@connectrpc/connect-web": "^2.1.1",
+    "@vtuanjsorg/api-client": "workspace:*",
+    "@types/node": "^25",
+    "@types/react": "^19",
+    "antd": "^5.27.0",
+    "react": "^19",
+    "vitest": "^3.0.0",
+    "jsdom": "^25.0.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/dom": "^10.4.0"
+  }
+}
