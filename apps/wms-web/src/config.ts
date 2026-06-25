@@ -56,6 +56,30 @@ export const routes = {
   dashboard: "/dashboard",
   callback: "/callback",
   accessDenied: "/access-denied",
+
+  // Master data
+  items: "/master-data/items",
+  itemGroups: "/master-data/item-groups",
+  partners: "/master-data/partners",
+  zones: "/master-data/zones",
+  locations: "/master-data/locations",
+  unitLoads: "/master-data/unit-loads",
+
+  // Inbound
+  inboundOrders: "/inbound/orders",
+  receiptNotes: "/inbound/receipts",
+  putAway: "/inbound/put-away",
+
+  // Outbound
+  outboundOrders: "/outbound/orders",
+  picklist: "/outbound/picklist",
+  packing: "/outbound/packing",
+  deliveryNotes: "/outbound/delivery-notes",
+
+  // Stock control
+  inventory: "/stock/inventory",
+  stockAdjustments: "/stock/adjustments",
+  stockTransfers: "/stock/transfers",
 } as const;
 
 export const queryParams = {

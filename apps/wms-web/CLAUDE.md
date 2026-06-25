@@ -29,14 +29,18 @@ wms-web has **no login page**. It is the SSO *client*; `iam-web` is the IdP.
   `${iamWebUrl}/login?callbackUrl=<wms-web>/callback`.
 - `(public)/callback/page.tsx` is the heart: `LoginByCode(code)` → org modal →
   `ExchangeToken(accessToken, orgCode)` → `GetCurrentUser(orgId)` → dashboard.
-- Token storage (`@/lib/auth`) mirrors iam-web: in-memory access token + a
-  localStorage mirror of the refresh expiry (`setSessionExpires`/`hasValidSession`).
-  The refresh token is an **HttpOnly cookie** set by iam-service (not in the
-  response body — the proto field is intentionally left empty server-side). The
-  `authInterceptor` rotates it via `AuthService.generateToken({})` with
-  `credentials: "include"`; `refresh-token.ts` is unchanged from iam-web.
-- `@/lib/context` holds the `GetCurrentUserResponse` (user + org + roles),
-  persisted under `wms_user_info`.
+- Token storage / refresh / transport / connect-error are **shared** with iam-web
+  via `@vtuanjsorg/lib`. The app's `@/lib/*` files are thin re-export shims; this
+  app's runtime values are registered once in `src/lib/web-runtime.ts` via
+  `configureWeb({...})` — storage-key prefix `wms`, channel `wms-auth`, and
+  `redirectToLogin: () => redirectToIamLogin()` (SSO bounce instead of a local
+  login page). The refresh token is an **HttpOnly cookie** set by iam-service
+  (the proto field is intentionally left empty server-side); the `authInterceptor`
+  rotates it via `AuthService.generateToken({})` with `credentials: "include"`.
+- `@/lib/context` instantiates the shared `createCommonContext()` with this app's
+  `GetCurrentUserResponse` schema (user + org + roles), persisted under
+  `wms_user_info`. Reusable hooks/components come from `@vtuanjsorg/hooks` /
+  `@vtuanjsorg/components` (see iam-web `CLAUDE.md` → "Design system").
 
 > Cross-origin: iam-service needs the wms-web origin in `CORS_ALLOWED_ORIGINS`
 > and `REFRESH_COOKIE_SAMESITE=none` (see README).

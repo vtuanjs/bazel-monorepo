@@ -1,64 +1,51 @@
 "use client";
 
-import { LogoutOutlined } from "@ant-design/icons";
-import { Button, Layout, Space, Typography } from "antd";
-import { useTranslations } from "next-intl";
+import { HomeOutlined } from "@ant-design/icons";
+import { Breadcrumb, Layout } from "antd";
 import type { ReactNode } from "react";
 
-import { useAuth } from "@/lib/auth";
-import { broadcastLogout } from "@/lib/auth-channel";
+import { routes } from "@/config";
 import { useCommon } from "@/lib/context";
-import { redirectToIamLogin } from "@/lib/sso";
+import { Link } from "@/navigation";
 
-const { Header, Content } = Layout;
-const { Text } = Typography;
+import { Sidebar } from "./Sidebar";
+import styles from "./styles.module.scss";
+
+const { Content } = Layout;
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const t = useTranslations("Wms");
-  const { currentUser } = useCommon();
-  const { logout } = useAuth();
+  const { breadcrumbs } = useCommon();
 
-  // Logout is local-only (clear tokens) + tell other tabs, then bounce to
-  // iam-web. There is no wms session on the server to tear down.
-  const onLogout = () => {
-    logout();
-    broadcastLogout();
-    redirectToIamLogin();
-  };
+  const breadcrumbItems = [
+    {
+      title: (
+        <Link href={routes.dashboard}>
+          <HomeOutlined />
+        </Link>
+      ),
+    },
+    ...breadcrumbs.map((item, index) => {
+      const isLast = index === breadcrumbs.length - 1;
+      return {
+        title:
+          item.href && !isLast ? (
+            <Link href={item.href}>{item.title}</Link>
+          ) : (
+            item.title
+          ),
+      };
+    }),
+  ];
 
   return (
-    <Layout style={{ minHeight: "100vh" }} data-testid="app-layout">
-      <Header
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <Text strong style={{ color: "#fff", fontSize: 18 }}>
-          {t("AppName")}
-        </Text>
-        <Space size="middle">
-          {currentUser?.org && (
-            <Text style={{ color: "#fff" }} data-testid="app-current-org">
-              {currentUser.org.name}
-            </Text>
-          )}
-          {currentUser?.user && (
-            <Text style={{ color: "rgba(255,255,255,0.85)" }}>
-              {currentUser.user.name || currentUser.user.email}
-            </Text>
-          )}
-          <Button
-            icon={<LogoutOutlined />}
-            onClick={onLogout}
-            data-testid="logout-button"
-          >
-            {t("Logout")}
-          </Button>
-        </Space>
-      </Header>
-      <Content data-testid="app-content">{children}</Content>
+    <Layout className={styles.layout} data-testid="app-layout">
+      <Sidebar />
+      <Content className={styles.content} data-testid="app-content">
+        {breadcrumbs.length > 0 && (
+          <Breadcrumb className={styles.breadcrumb} items={breadcrumbItems} />
+        )}
+        {children}
+      </Content>
     </Layout>
   );
 }
