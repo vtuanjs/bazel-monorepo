@@ -13,19 +13,22 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
 
-// refreshCookieName is the HttpOnly cookie carrying the refresh token. The token
-// value never reaches JavaScript — only the server sets and reads it — shrinking
-// the XSS blast radius. The access token still travels as a Bearer header.
-const refreshCookieName = "iam_refresh_token"
+const (
+	refreshCookieSuffix = "_refresh_token"
+	defaultAppName      = "iam"
+	appNameHeader       = "X-App-Name"
+)
 
-// setRefreshCookie writes the rotated refresh token as an HttpOnly cookie scoped
-// to the whole site. The SameSite mode is configured (REFRESH_COOKIE_SAMESITE):
-// Lax for a same-domain deployment, None for cross-site (different registrable
-// domains). Secure stays on always; browsers accept Secure cookies on localhost
-// over http, so this also works in local dev.
-func (h *Handler) setRefreshCookie(header http.Header, token string, expiresMs int64) {
+func refreshCookieName(reqHeader http.Header) string {
+	if name := reqHeader.Get(appNameHeader); name != "" {
+		return name + refreshCookieSuffix
+	}
+	return defaultAppName + refreshCookieSuffix
+}
+
+func (h *Handler) setRefreshCookie(resHeader http.Header, cookieName, token string, expiresMs int64) {
 	c := &http.Cookie{
-		Name:     refreshCookieName,
+		Name:     cookieName,
 		Value:    token,
 		Path:     iamv1connect.AuthServiceGenerateTokenProcedure,
 		Expires:  time.UnixMilli(expiresMs),
@@ -33,14 +36,12 @@ func (h *Handler) setRefreshCookie(header http.Header, token string, expiresMs i
 		Secure:   true,
 		SameSite: h.sameSite,
 	}
-	header.Add("Set-Cookie", c.String())
+	resHeader.Add("Set-Cookie", c.String())
 }
 
-// clearRefreshCookie expires the refresh cookie (logout). Attributes must mirror
-// setRefreshCookie or the browser won't match and delete it.
-func (h *Handler) clearRefreshCookie(header http.Header) {
+func (h *Handler) clearRefreshCookie(resHeader http.Header, cookieName string) {
 	c := &http.Cookie{
-		Name:     refreshCookieName,
+		Name:     cookieName,
 		Value:    "",
 		Path:     iamv1connect.AuthServiceGenerateTokenProcedure,
 		MaxAge:   -1,
@@ -48,13 +49,13 @@ func (h *Handler) clearRefreshCookie(header http.Header) {
 		Secure:   true,
 		SameSite: h.sameSite,
 	}
-	header.Add("Set-Cookie", c.String())
+	resHeader.Add("Set-Cookie", c.String())
 }
 
-// readRefreshCookie extracts the refresh token from the request's Cookie header.
-func readRefreshCookie(h http.Header) string {
-	r := http.Request{Header: h}
-	c, err := r.Cookie(refreshCookieName)
+func readRefreshCookie(reqHeader http.Header) string {
+	name := refreshCookieName(reqHeader)
+	r := http.Request{Header: reqHeader}
+	c, err := r.Cookie(name)
 	if err != nil {
 		return ""
 	}
@@ -122,7 +123,7 @@ func (h *Handler) LoginByCode(
 	if err != nil {
 		return nil, err
 	}
-	h.setRefreshCookie(res.Header(), out.RefreshToken, out.RefreshTokenExpired)
+	h.setRefreshCookie(res.Header(), refreshCookieName(req.Header()), out.RefreshToken, out.RefreshTokenExpired)
 	return res, nil
 }
 
@@ -161,7 +162,7 @@ func (h *Handler) DirectLogin(
 	if err != nil {
 		return nil, err
 	}
-	h.setRefreshCookie(res.Header(), out.RefreshToken, out.RefreshTokenExpired)
+	h.setRefreshCookie(res.Header(), refreshCookieName(req.Header()), out.RefreshToken, out.RefreshTokenExpired)
 	return res, nil
 }
 
@@ -183,7 +184,7 @@ func (h *Handler) GenerateToken(
 	if err != nil {
 		return nil, err
 	}
-	h.setRefreshCookie(res.Header(), out.RefreshToken, out.RefreshTokenExpiresAt)
+	h.setRefreshCookie(res.Header(), refreshCookieName(req.Header()), out.RefreshToken, out.RefreshTokenExpiresAt)
 	return res, nil
 }
 
@@ -207,7 +208,7 @@ func (h *Handler) ExchangeToken(
 	if err != nil {
 		return nil, err
 	}
-	h.setRefreshCookie(res.Header(), out.RefreshToken, out.RefreshTokenExpiresAt)
+	h.setRefreshCookie(res.Header(), refreshCookieName(req.Header()), out.RefreshToken, out.RefreshTokenExpiresAt)
 	return res, nil
 }
 
@@ -238,6 +239,6 @@ func (h *Handler) Logout(
 	if err != nil {
 		return nil, err
 	}
-	h.clearRefreshCookie(res.Header())
+	h.clearRefreshCookie(res.Header(), refreshCookieName(req.Header()))
 	return res, nil
 }
