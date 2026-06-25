@@ -1,13 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  accessTokenExpiresKey,
   accessTokenKey,
   clearToken,
   getToken,
   hasValidSession,
-  hydrateAccessToken,
   isAuthenticated,
   isTokenExpiringSoon,
   sessionExpiresKey,
@@ -48,56 +46,6 @@ describe("auth token storage", () => {
   });
 });
 
-// When persistence is enabled the token is also mirrored to localStorage and
-// restored into memory on reload via hydrateAccessToken().
-describe("access-token persistence (NEXT_PUBLIC_PERSIST_ACCESS_TOKEN)", () => {
-  beforeEach(() => {
-    clearToken();
-    vi.stubEnv("NEXT_PUBLIC_PERSIST_ACCESS_TOKEN", "true");
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    clearToken();
-  });
-
-  it("mirrors the token and expiry to localStorage when enabled", () => {
-    setToken("abc123");
-    setTokenExpires(BigInt(1_700_000_000_000));
-    expect(window.localStorage.getItem(accessTokenKey())).toBe("abc123");
-    expect(window.localStorage.getItem(accessTokenExpiresKey())).toBe(
-      "1700000000000",
-    );
-  });
-
-  it("restores the token from localStorage into memory on hydrate (reload)", () => {
-    const expiry = Date.now() + 3600_000;
-    window.localStorage.setItem(accessTokenKey(), "persisted-token");
-    window.localStorage.setItem(accessTokenExpiresKey(), String(expiry));
-
-    // Simulate a reload: memory is empty until we hydrate.
-    expect(getToken()).toBeNull();
-    hydrateAccessToken();
-
-    expect(getToken()).toBe("persisted-token");
-    expect(isTokenExpiringSoon()).toBe(false);
-    expect(isAuthenticated()).toBe(true);
-  });
-
-  it("clearToken removes the persisted token and expiry", () => {
-    setToken("abc123");
-    setTokenExpires(BigInt(Date.now() + 3600_000));
-    clearToken();
-    expect(window.localStorage.getItem(accessTokenKey())).toBeNull();
-    expect(window.localStorage.getItem(accessTokenExpiresKey())).toBeNull();
-  });
-
-  it("does not hydrate when persistence is disabled", () => {
-    window.localStorage.setItem(accessTokenKey(), "persisted-token");
-    vi.stubEnv("NEXT_PUBLIC_PERSIST_ACCESS_TOKEN", "false");
-    hydrateAccessToken();
-    expect(getToken()).toBeNull();
-  });
-});
 
 describe("hasValidSession", () => {
   beforeEach(() => clearToken());

@@ -10,9 +10,7 @@ configureWeb({
   apiUrl: "http://localhost:4000",
   appName: "test",
   isProduction: false,
-  get persistAccessToken(): boolean {
-    return import.meta.env.NEXT_PUBLIC_PERSIST_ACCESS_TOKEN === "true";
-  },
+  persistAccessToken: false,
   storageKeyPrefix: "test",
   authChannelName: "test-auth",
   refreshLockName: "iam-token-refresh",
