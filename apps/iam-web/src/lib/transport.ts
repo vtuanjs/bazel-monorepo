@@ -25,9 +25,10 @@ export function makeTransport() {
     baseUrl: config.apiUrl,
     defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
     interceptors: [loggingInterceptor, authInterceptor],
-    // Send/receive the HttpOnly refresh cookie cross-origin. Login and logout
-    // rely on the browser storing and clearing the Set-Cookie the API returns.
-    fetch: (input, init) =>
-      fetch(input, { ...init, credentials: "include" }),
+    fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      headers.set("X-App-Name", config.appName);
+      return fetch(input, { ...init, credentials: "include", headers });
+    },
   });
 }
