@@ -18,7 +18,7 @@ just check                    # gazelle + build + test all (run before pushing)
 
 # Codegen (after Go import changes or proto/sql edits)
 just generate                 # bazel run //:gazelle
-just proto                    # regenerate Go (libs/gobuf/) + TS (libs/ts/api-client/src/gen/) stubs — both committed
+just proto                    # regenerate Go (libs/gobuf/) + TS (libs/tsbuf/src/gen/) stubs — both committed
 just sqlc <app>               # SQL → repository/db/  ·  just mock <app>  # interfaces → mock/
 
 # Local dev
@@ -51,9 +51,11 @@ Polyglot monorepo (Go, TypeScript, Protocol Buffers, Terraform) built with Bazel
 
 ```
 apps/      # iam-service (Go); iam-web, wms-web (TS)
-libs/go/   # auth, database, tracing, errs, api, buf (generated stubs), val, retry, chunk, must, crypto, cserver, jwt, transaction
-libs/ts/   # ui (React primitives), lib (web runtime: auth/transport/connect-error + config-injection), hooks, components, api-client (committed TS proto stubs)
-proto/     # contracts versioned by domain (iam/v1)
+libs/go/   # api, chunk, crypto, cserver, database, errorevent, errs, idutil, jwt, kafka, logger, must, outboxevent, retry, testutil, tracing, transaction, val
+libs/ts/   # ui (React primitives), lib (web runtime: auth/transport/connect-error + config-injection), hooks, components
+libs/gobuf/  # committed Go proto stubs (iam, shared)   ·  libs/tsbuf/  # committed TS proto stubs (@vtuanjsorg/api-client)
+libs/gosdk/, libs/tssdk/  # hand-written Go/TS SDKs for the iam service
+proto/     # contracts versioned by domain (iam/v1, shared/v1)
 deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 ```
 
@@ -61,13 +63,11 @@ deployments/    # Helm + Terraform — NOT under Bazel (.bazelignore)
 
 1. Apps never import other apps — cross-app calls go through proto-defined gRPC.
 2. TS ↔ Go cross-language imports forbidden; use `proto/` for contracts.
-3. Both Go (`libs/gobuf/`) and TS (`libs/ts/api-client/src/gen/`) proto stubs are committed.
+3. Both Go (`libs/gobuf/`) and TS (`libs/tsbuf/src/gen/`) proto stubs are committed.
 4. `deployments/terraform/` is invisible to Bazel.
 5. Never edit a released proto version — use a new `v2/` directory for breaking changes.
 6. DB migrations follow expand-contract: add nullable columns before code references them.
 7. In the JWT, `org_roles` is a list of org-role **IDs** (UUIDs), not names. The server resolves names from the DB after token validation.
-
-See `libs/go/CLAUDE.md` for the shared-lib package reference.
 
 ### Bazel notes
 

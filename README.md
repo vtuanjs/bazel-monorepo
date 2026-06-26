@@ -70,7 +70,7 @@ just down        # stop Docker Compose infra
 
 ```bash
 just frontend-dev          # starts infra
-cd apps/iam-web && pnpm dev    # run Next.js dev server at http://localhost:3008
+cd apps/iam-web && pnpm dev    # run Next.js dev server at http://localhost:3000
 ```
 
 ### Logs and status
@@ -90,9 +90,9 @@ kubectl logs -f -n dev deployment/<service>    # kind pod logs
 ```bash
 just check                              # gazelle + build all + test all (run before pushing)
 bazel test //...                        # all tests
-bazel test //apps/payments/...          # single service
-bazel test //apps/payments/internal/persistence:persistence_test \
-  --test_env=DB_URL=postgresql://postgres:dev@localhost:5432/app  # integration test with real DB
+bazel test //apps/iam-service/...       # single service
+bazel test //apps/iam-service/internal/modules/user/...        # one module
+just integration-test iam-service user  # integration test against a real DB
 ```
 
 ## Deploying (infrastructure)
@@ -103,11 +103,13 @@ Infrastructure is managed with Terraform + Terragrunt under `deployments/terrafo
 deployments/terraform/
   live/
     local/     # targets the kind cluster — no cloud credentials needed
-    develop/   # targets AWS — requires AWS_PROFILE
+    cloud/     # targets AWS — requires AWS_PROFILE
+    workspace/ # cross-cutting state (e.g. access-control)
   modules/
-    apps/       # k8s-service (Deployment + Service)
-    networking/ # vpc, k8s-namespace
-    stateful/   # rds-postgres, k8s-postgres
+    access-control/ # IAM roles/policies
+    networking/     # vpc, k8s-namespace
+    observability/  # telemetry stack
+    stateful/       # rds-postgres, k8s-postgres
 ```
 
 ### Local environment
@@ -116,14 +118,13 @@ deployments/terraform/
 > Use these commands when you change infra and need to re-apply.
 
 ```bash
-just tg-validate local                        # validate all configs (no credentials needed)
-just tg-plan local                            # preview changes
-just tg-apply local                           # apply all in dependency order
+just kind-tg-validate                         # validate all configs (no credentials needed)
+just kind-tg-plan                             # preview changes
+just kind-tg-apply                            # apply all in dependency order
 
-# Or apply one module at a time:
-just tg local networking/namespace apply
-just tg local stateful/postgres apply
-just tg local apps/payments apply
+# Or run one module at a time:
+just kind-tg networking/namespace apply
+just kind-tg stateful/postgres apply
 ```
 
 ### Develop environment (AWS)
@@ -132,9 +133,9 @@ just tg local apps/payments apply
 
 ```bash
 export AWS_PROFILE=your-profile
-just tg-validate develop
-just tg-plan develop
-just tg-apply develop
+just cloud-tg-validate
+just cloud-tg-plan
+just cloud-tg-apply
 ```
 
 ### Format Terraform/HCL
@@ -148,7 +149,7 @@ just tg-fmt
 > **Prerequisite:** `just deps` must be running.
 
 ```bash
-just migrate-local <service>
+just migrate <service>
 ```
 
 ## Layout
@@ -156,7 +157,7 @@ just migrate-local <service>
 | Path | What |
 |---|---|
 | `apps/` | Deployable services and frontends |
-| `libs/go/` | Shared Go libraries (auth, database, telemetry, …) |
+| `libs/go/` | Shared Go libraries (database, tracing, cserver, kafka, …) |
 | `libs/ts/` | Shared TypeScript libraries |
 | `proto/` | Protocol Buffer contracts |
 | `deployments/terraform/` | Terraform infrastructure |
