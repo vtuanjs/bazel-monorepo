@@ -9,7 +9,7 @@ Contributor guidance and architecture for `apps/iam-web`. For quickstart and por
 Always build/test via Bazel + Just from the repo root — never `next build` directly.
 
 ```bash
-just dev iam-web            # hot-reload dev server (port 3008)
+just dev iam-web            # hot-reload dev server (port 3000)
 bazel build //apps/iam-web/...
 bazel test //apps/iam-web/...   # includes //apps/iam-web:test (vitest)
 pnpm --filter @vtuanjsorg/iam-web test   # run vitest directly (watch: test:watch)
@@ -198,7 +198,7 @@ Styling rules:
 
 ## Build & deploy
 
-- Local: `just dev iam-web` (port 3008).
+- Local: `just dev iam-web` (port 3000).
 - Bazel: `nextjs_standalone_build` → `nextjs_standalone_server` → `js_image_layer` → `oci_image` (`load` tag `vtuanjsorg/iam-web:local`, `push` to `docker.io/vantuan1303/iam-web`). Container listens on 3000.
 - The image bakes `__NEXT_PUBLIC_*__` placeholders; `docker-entrypoint.sh` substitutes real env values at startup so one image works across environments.
 

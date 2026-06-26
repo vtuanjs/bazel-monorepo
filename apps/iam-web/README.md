@@ -13,7 +13,7 @@ A Next.js 15 admin portal for the Go `iam-service` (Connect-RPC backend). It is 
 
 | Context | Port |
 |---|---|
-| Local dev (`pnpm dev`) | 3008 |
+| Local dev (`pnpm dev`) | 3000 |
 | Container | 3000 |
 | Backend `iam-service` (Connect) | 4000 |
 
@@ -22,7 +22,7 @@ A Next.js 15 admin portal for the Go `iam-service` (Connect-RPC backend). It is 
 All build/test goes through Bazel and Just from the repo root — never `next build` / `go build` directly.
 
 ```bash
-just dev iam-web          # hot-reload dev server (port 3008)
+just dev iam-web          # hot-reload dev server (port 3000)
 bazel build //apps/iam-web/...
 bazel test //apps/iam-web/...
 just check                # gazelle + build + test all (run before pushing)
