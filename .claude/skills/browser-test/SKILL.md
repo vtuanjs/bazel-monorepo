@@ -8,7 +8,7 @@ Self-test (and fix) **$ARGUMENTS** in `apps/<domain>-web` by driving it in a rea
 browser. The default tier is **stubbed** (Connect-RPC intercepted, no backend) so
 the loop runs deterministically. This is the UI analog of `integration-test`.
 
-Harness lives in `apps/<domain>-web/e2e/` — read `apps/<domain>-web/e2e/README.md` for the
+Harness lives in `apps/<domain>-web/browser-tests/` — read `apps/<domain>-web/browser-tests/README.md` for the
 stub pattern, the `authedPage` fixture, and the real-backend tier.
 
 ## The loop
@@ -20,7 +20,7 @@ ls apps/<domain>-web/node_modules/@playwright/test >/dev/null 2>&1 || pnpm insta
 pnpm --filter @vtuanjsorg/<domain>-web exec playwright install chromium   # once per machine
 ```
 
-Playwright auto-starts `pnpm dev` on `:3008` (or reuses a running `just dev <domain>-web`).
+Playwright auto-starts `pnpm dev` (iam-web `:3000`, wms-web `:3001`), or reuses a running `just dev <domain>-web`.
 
 ### 2. Run the focused spec for what changed
 
@@ -32,9 +32,9 @@ Run the whole suite with bare `just browser`.
 
 ### 3. On failure, read the bundle — don't guess
 
-- `apps/<domain>-web/e2e/.report/results.json` — **read this first**: which test, which
+- `apps/<domain>-web/browser-tests/.report/results.json` — **read this first**: which test, which
   assertion (`error.message`), where (`error.location`).
-- `apps/<domain>-web/e2e/.report/artifacts/` — for the failing test:
+- `apps/<domain>-web/browser-tests/.report/artifacts/` — for the failing test:
   - `browser-errors.txt` — console errors + failed RPCs (often the real cause).
   - the screenshot (`Read` the PNG to see the rendered state).
   - the trace (`pnpm --filter @vtuanjsorg/<domain>-web exec playwright show-trace <trace.zip>`).
@@ -52,7 +52,7 @@ asked.
 
 ## Writing a new spec
 
-Copy `apps/<domain>-web/e2e/specs/dashboard.spec.ts` (authenticated private page) or
+Copy `apps/<domain>-web/browser-tests/specs/dashboard.spec.ts` (authenticated private page) or
 `auth.spec.ts` (flow that starts at login). Rules:
 
 - Auth via the `authedPage` fixture; stub RPCs with

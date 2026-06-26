@@ -21,7 +21,7 @@ TS strict mode is on via `tsconfig.base.json`; `apps/<domain>-web/tsconfig.json`
 
 ## Generated — never hand-edit
 
-`libs/ts/api-client/src/gen/**` (`*_pb.ts` message types, `*_connectquery.ts` service descriptors) is committed proto output. Regenerate with `just proto` after editing `.proto` (see `proto-style.md`). Gazelle owns `BUILD.bazel` — run `bazel run //:gazelle` after import changes; never hand-edit them.
+`libs/tsbuf/src/gen/**` (`*_pb.ts` message types, `*_connectquery.ts` service descriptors) is committed proto output. Regenerate with `just proto` after editing `.proto` (see `proto-style.md`). Gazelle owns `BUILD.bazel` — run `bazel run //:gazelle` after import changes; never hand-edit them.
 
 ## Feature folder layout (App Router)
 

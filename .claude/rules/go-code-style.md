@@ -75,10 +75,10 @@ Canonical: the **`role`** module — `repository/postgres.go` (`GetRoleByID`/`In
 ## Repository layer
 
 - Repository interfaces live in `domain/repository.go` and use **only domain types** (no pgx/pgconn/db-layer types). The impl in `repository/postgres.go` may use pgx types.
-- **One named mapper per aggregate** — never cast/assign DB row fields inline:
+- **One named mapper per aggregate** — never cast/assign DB row fields inline. Mappers take **value** types and return **value** types (never pointers); callers take `&result` when a `*T` is needed:
   ```go
-  func orgToDomain(row *orgdb.Organization) *domain.Organization {
-      return &domain.Organization{ID: row.ID, Name: row.Name /* ... */}
+  func orgToDomain(row orgdb.Organization) domain.Organization {
+      return domain.Organization{ID: row.ID, Name: row.Name /* ... */}
   }
   ```
 - **Unique constraint → duplicate error**: detect with `database.IsUniqueViolation(err)` (don't reimplement) and translate via `errs`. Don't define domain error vars for this. Error keys must be UPPERCASE:
@@ -103,7 +103,7 @@ Canonical: `libs/go/database/` + `libs/go/transaction/` (definitions); `role/use
 - **Event payload** = its own `<X>Event` type in `domain`, JSON-tagged, additive-only, with a `To<Aggregate>()` mapper. Cross-module events use a **local** mirror struct (no cross-module import).
 - When delivery must be atomic with the DB write, use the **outbox** (`event_store` + `libs/go/outboxevent`) instead of best-effort publish.
 
-Canonical: `libs/go/kafka/` (interfaces/client/runner); producer = `user/usecase/create_user.go` (`publishRegistered`) + `middlewares/audit_log.go`; consumer = `log/transport/consumer.go`; outbox = `event_store/outbox_event.go`; wiring = `cmd/api/main.go`; tests = `log/transport/consumer_test.go`.
+Canonical: `libs/go/kafka/` (interfaces/client/runner); direct producer = `middlewares/audit_log_interceptor.go` (`publishAuditLog`); consumer = `log/transport/consumer.go`; outbox = `user/usecase/create_user.go` + `event_store/outbox_event.go`; wiring = `cmd/api/main.go`; tests = `log/transport/consumer_test.go`.
 → To scaffold one: the **kafka-consumer** / **kafka-producer** skills (they chain `new-module`/`sqlc-writer`).
 
 ## Shared Go libs (`libs/go`)

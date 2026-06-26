@@ -6,11 +6,11 @@ argument-hint: "<module> <event, e.g. UserRegistered>"
 
 # Kafka Producer Scaffold
 
-Adds event publishing for **$ARGUMENTS** following the **`user`** module (`usecase/create_user.go`, `publishRegistered`) and `middleware.NewAuditLogger` (interceptor case).
+Adds event publishing for **$ARGUMENTS**. The canonical **direct-publish** example is the audit-log interceptor (`middlewares/audit_log_interceptor.go`, `NewAuditLogger` / `publishAuditLog`). Note: the `user` module (`usecase/create_user.go`) is the canonical **outbox** example, not direct publish — see the decision section below.
 
 **Read first** — this skill is the workflow; conventions live in the rule + canonical code, do not duplicate them:
 - `.claude/rules/go-code-style.md` → **Event-driven / Kafka** — the must-follow checklist (nil-safe, publish-after-commit, log-and-continue, event-payload types, outbox alternative).
-- Canonical producer: `user/usecase/create_user.go` (`publishRegistered`) and `middlewares/audit_log.go` (interceptor); wiring in `cmd/api/main.go`.
+- Canonical direct producer: `middlewares/audit_log_interceptor.go` (`NewAuditLogger` / `publishAuditLog`); wiring in `cmd/api/main.go`. Canonical outbox producer: `user/usecase/create_user.go` + `event_store/outbox_event.go`.
 
 ## Decide first — direct publish vs outbox
 
