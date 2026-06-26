@@ -75,8 +75,9 @@ Used when one team produces a library other teams consume directly.
 
 | Library | Owner | Consumers |
 |---|---|---|
-| `libs/go/auth` | `@vtuanjsorg/iam` | All Go services needing token validation |
-| `libs/go/telemetry` | `@vtuanjsorg/platform` | All Go services |
+| `libs/go/jwt` | `@vtuanjsorg/iam` | All Go services needing token validation |
+| `libs/gosdk/iam` | `@vtuanjsorg/iam` | Go services calling the IAM service (feature flags, auth) |
+| `libs/go/tracing` | `@vtuanjsorg/platform` | All Go services |
 | `libs/go/database` | `@vtuanjsorg/platform` | All Go services |
 | `libs/ts/ui` | `@vtuanjsorg/frontend` | All TS apps |
 

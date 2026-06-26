@@ -2,11 +2,15 @@
 
 | | |
 |---|---|
-| **Status** | Draft — for review |
+| **Status** | Implemented — see `apps/iam-web/browser-tests/` and the `browser-test` skill |
 | **Author** | (proposed by Claude Code) |
 | **Date** | 2026-06-11 |
 | **Scope** | `apps/iam-web` (Next.js frontend). Backend (`iam-service`) only as a test dependency. |
 | **Related** | `.claude/skills/verify`, `.claude/skills/integration-test`, `.claude/rules/go-test-style.md` |
+
+> **Implementation note:** This shipped under `apps/iam-web/browser-tests/` (not the
+> `e2e/` directory sketched below), and the dev server runs on `:3000` (not `:3008`).
+> The proposal text below is preserved as the original design record.
 
 ## 1. Summary
 

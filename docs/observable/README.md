@@ -76,7 +76,7 @@ files**, so they exist the moment Grafana starts:
   (request rate, error rate, latency p95, goroutines, plus Loki log-volume and a
   live logs panel).
 
-> Host ports 3000/3008 are taken by iam-web, so Grafana is exposed on **8001**.
+> Host ports 3000/3001 are taken by iam-web/wms-web, so Grafana is exposed on **8001**.
 
 ### Prometheus — `:9090` (metrics)
 Scrapes the service `/metrics` endpoint (OTel Prometheus exporter, served on

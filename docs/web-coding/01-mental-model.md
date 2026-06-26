@@ -172,7 +172,8 @@ exactly how, because we never do that by hand — `connect-query` does it for us
 - **`node_modules/`** ≈ the module cache, but vendored locally per package.
 - **pnpm** is the package manager (like `go mod`), and this is a **monorepo
   workspace**: `@vtuanjsorg/ui` and `@vtuanjsorg/api-client` are local packages
-  (`workspace:*`), not downloaded from the internet. They live in `libs/ts/`.
+  (`workspace:*`), not downloaded from the internet. `@vtuanjsorg/ui` lives in
+  `libs/ts/`; `@vtuanjsorg/api-client` (generated proto stubs) lives in `libs/tsbuf/`.
 - We **never** run `next build`/`pnpm build` directly — everything goes through
   **Bazel** and **Just**, exactly like the Go services. See chapter 07.
 

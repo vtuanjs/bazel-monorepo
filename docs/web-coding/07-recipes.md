@@ -6,7 +6,7 @@ assumes you've read chapters 04–06. Commands run from the **repo root**.
 ## Build, run, and test (do this via Bazel/Just — never `next build`)
 
 ```bash
-just dev iam-web                 # hot-reload dev server on http://localhost:3008
+just dev iam-web                 # hot-reload dev server on http://localhost:3000
 bazel build //apps/iam-web/...   # production-style build
 bazel test  //apps/iam-web/...   # run the vitest unit/component tests
 just check                       # gazelle + build + test everything (run before pushing)
@@ -18,8 +18,8 @@ cd apps/iam-web && pnpm lint        # next lint
 
 The dev server hot-reloads: save a file and the browser updates without a manual
 refresh. Log in locally with the seeded admin (`internal.admin@vtuan.js` /
-`123456`) at `http://localhost:3000/en/login` — but note the dev port is 3008 when
-using `just dev`; check `.claude/rules/local-dev.md` for the current mapping.
+`123456`) at `http://localhost:3000/en/login`. See `.claude/rules/local-dev.md` for
+the current port mapping.
 
 **Golden rule:** never hand-edit a `BUILD.bazel`. If you add a new file or a new
 import, run `bazel run //:gazelle` to regenerate build rules.
@@ -71,7 +71,7 @@ Add a "Department" field to the register-user modal.
 The backend RPC must exist in the proto and be regenerated. Then on the frontend:
 
 1. Make sure the proto change is generated: `just proto`. This regenerates both
-   Go (`libs/gobuf/`) and TS (`libs/ts/api-client/src/gen/`) stubs. The new method
+   Go (`libs/gobuf/`) and TS (`libs/tsbuf/src/gen/`) stubs. The new method
    appears on the relevant `XxxQuery` namespace.
 2. **Read** call → in the feature hook:
    ```ts

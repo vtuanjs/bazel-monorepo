@@ -52,7 +52,7 @@ oci_push(
 - [ ] Create `proto/<service>/v1/<service>.proto`
 - [ ] Add `proto/<service>/v1/BUILD.bazel` following existing proto packages
 - [ ] Run `bazel build //proto/...` to generate Go stubs (not committed)
-- [ ] Run `cd proto && buf generate --template buf.gen.ts.yaml` and commit TS stubs to `libs/ts/api-client/src/gen/`
+- [ ] Run `cd proto && buf generate --template buf.gen.ts.yaml` and commit TS stubs to `libs/tsbuf/src/gen/`
 
 ### 4. Helm values
 

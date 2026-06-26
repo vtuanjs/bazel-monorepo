@@ -248,4 +248,4 @@ flag — and the Go SDK's copy is pinned by a test so it can't drift from the se
 - **TS** does one call per read and is intentionally cache-free; pair it with your own
   request-scoped memoization if needed.
 - The TS SDK talks to IAM via the Connect protocol over `fetch`+JSON directly; it does **not**
-  depend on the generated `@vtuanjsorg/api-client` stubs (those are currently incomplete).
+  depend on the generated `@vtuanjsorg/api-client` stubs — it is a standalone client.
