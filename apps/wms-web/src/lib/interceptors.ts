@@ -1,3 +1,3 @@
 import "./web-runtime";
 
-export { authInterceptor, loggingInterceptor, resetRedirecting } from "@vtuanjsorg/lib";
+export { authInterceptor, contextInterceptor, loggingInterceptor, resetRedirecting } from "@vtuanjsorg/lib";
