@@ -71,6 +71,7 @@ func main() {
 
 	shutdown, err := tracing.Init(ctx, tracing.Config{
 		ServiceName:  "wms",
+		OTLPEnabled:  cfg.OTLPEnabled,
 		OTLPEndpoint: cfg.OTLPEndpoint,
 		MetricsPort:  cfg.MetricsPort,
 	})
@@ -99,12 +100,17 @@ func main() {
 	if err != nil {
 		log.Fatal(ctx, "otelconnect", err)
 	}
+	// Order is outermost→innermost. NewAuditLogger must run *inner* to the auth
+	// interceptor: auth enriches the context (user/org claims via SetAuthClaims)
+	// and passes it downward to next, so only interceptors below it observe those
+	// claims. The audit interceptor reads cserver.UserIDFromCtx to decide whether
+	// to log, so it has to sit after auth or it sees an empty user ID and skips
+	// every call.
 	opts := []connect.HandlerOption{
 		connect.WithInterceptors(otelInterceptor),
-		connect.WithInterceptors(middleware.NewRPCLogger(log)),
 		connect.WithInterceptors(middleware.NewRateLimiter(4, 80)),
-		connect.WithInterceptors(middleware.NewAuditLogger(nil, "wms", log)),
 		buildAuthInterceptor(iamClient, cfg.IAMServiceSecret),
+		connect.WithInterceptors(middleware.NewAuditLogger(nil, "wms", log)),
 	}
 
 	// Database pool for modules that need DB access.

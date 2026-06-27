@@ -17,6 +17,7 @@ type Config struct {
 	Log           LogConfig
 	SecretWeb     string
 	SecretService string
+	OTLPEnabled   bool
 	OTLPEndpoint  string
 	MetricsPort   string
 }
@@ -65,7 +66,7 @@ type JWTConfig struct {
 func Load() (*Config, error) {
 	return &Config{
 		Server: ServerConfig{
-			Port:                  getEnv("SERVER_PORT", "4000"),
+			Port:                  getEnv("PORT", "4000"),
 			AllowedOrigins:        corsOrigins(os.Getenv("CORS_ALLOWED_ORIGINS")),
 			RefreshCookieSameSite: parseSameSite(os.Getenv("REFRESH_COOKIE_SAMESITE")),
 		},
@@ -89,6 +90,7 @@ func Load() (*Config, error) {
 		},
 		SecretWeb:     os.Getenv("SECRET_WEB"),
 		SecretService: os.Getenv("SECRET_SERVICE"),
+		OTLPEnabled:   parseBool(os.Getenv("OTLP_ENABLED")),
 		OTLPEndpoint:  os.Getenv("OTLP_ENDPOINT"),
 		MetricsPort:   getEnv("METRICS_PORT", ":9001"),
 	}, nil

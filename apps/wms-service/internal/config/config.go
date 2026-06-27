@@ -18,6 +18,7 @@ type Config struct {
 	S3               S3Config
 	SecretWeb        string
 	SecretService    string
+	OTLPEnabled      bool
 	OTLPEndpoint     string
 	MetricsPort      string
 }
@@ -63,7 +64,7 @@ type DatabaseConfig struct {
 func Load() (*Config, error) {
 	return &Config{
 		Server: ServerConfig{
-			Port:           getEnv("SERVER_PORT", "4001"),
+			Port:           getEnv("PORT", "4001"),
 			AllowedOrigins: corsOrigins(os.Getenv("CORS_ALLOWED_ORIGINS")),
 		},
 		Database: DatabaseConfig{
@@ -90,6 +91,7 @@ func Load() (*Config, error) {
 		},
 		SecretWeb:     os.Getenv("SECRET_WEB"),
 		SecretService: os.Getenv("SECRET_SERVICE"),
+		OTLPEnabled:   parseBool(os.Getenv("OTLP_ENABLED")),
 		OTLPEndpoint:  os.Getenv("OTLP_ENDPOINT"),
 		MetricsPort:   getEnv("METRICS_PORT", ":9002"),
 	}, nil

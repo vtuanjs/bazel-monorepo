@@ -22,7 +22,7 @@ func TestLoad_defaults(t *testing.T) {
 }
 
 func TestLoad_envOverride(t *testing.T) {
-	t.Setenv("SERVER_PORT", "9999")
+	t.Setenv("PORT", "9999")
 	t.Setenv("DATABASE_URL", "postgres://user:pass@localhost/iam")
 	t.Setenv("JWT_SECRET", "supersecret")
 	t.Setenv("JWT_ACCESS_TTL", "30m")
