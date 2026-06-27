@@ -1,0 +1,340 @@
+version: "2"
+
+plugins:
+  - name: golang
+    wasm:
+      url: https://github.com/vtuanjs/sqlc-gen-go/releases/download/v3.0.1/sqlc-gen-go.wasm
+      sha256: f6a02c8cb363c56bb7a7de1d1012a65e800897696de9d28b938563af02e3ce81
+
+options:
+  golang:
+    overrides:
+      - db_type: "pg_catalog.timestamptz"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
+      - db_type: "pg_catalog.timestamptz"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+      - db_type: "pg_catalog.timestamp"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
+      - db_type: "pg_catalog.timestamp"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+      - db_type: "timestamp"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
+      - db_type: "timestamp"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+      - db_type: "timestamptz"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
+      - db_type: "timestamptz"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+      - db_type: "jsonb"
+        go_type:
+          type: "[]byte"
+          pointer: false
+      - db_type: "jsonb"
+        nullable: true
+        go_type:
+          pointer: true
+          type: "[]byte"
+      - db_type: "pg_catalog.numeric"
+        nullable: true
+        go_type:
+          import: "github.com/shopspring/decimal"
+          package: "decimal"
+          type: "Decimal"
+          pointer: true
+      - db_type: "pg_catalog.numeric"
+        go_type:
+          import: "github.com/shopspring/decimal"
+          package: "decimal"
+          type: "Decimal"
+
+sql:
+  - schema: sql/schema.sql
+    queries: internal/modules/counter/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/counter/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"CounterQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
+  - schema: sql/schema.sql
+    queries: internal/modules/attachments/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/attachments/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"AttachmentQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
+  - schema: sql/schema.sql
+    queries: internal/modules/product/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/product/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"ProductQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
+
+  - schema: sql/schema.sql
+    queries: internal/modules/unit_load/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/unit_load/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"UnitLoadQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
+  - schema: sql/schema.sql
+    queries: internal/modules/label/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/label/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"LabelQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
+  - schema: sql/schema.sql
+    queries: internal/modules/warehouse/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/warehouse/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"WarehouseQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
+  - schema: sql/schema.sql
+    queries: internal/modules/point/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/point/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"PointQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
+  - schema: sql/schema.sql
+    queries: internal/modules/checking/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/checking/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"CheckingQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true
+  - schema: sql/schema.sql
+    queries: internal/modules/partner/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/partner/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"PartnerQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true

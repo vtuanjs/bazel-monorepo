@@ -1,0 +1,20 @@
+name: wms-service
+
+image:
+  repository: registry.vtuanjsorg.com
+  pullPolicy: Always
+
+port: 4001
+
+migrationEnabled: true
+
+metrics:
+  enabled: true
+  podMonitor:
+    enabled: true
+
+networkPolicy:
+  enabled: true
+
+env:
+  OTLP_ENDPOINT: "jaeger-collector.monitoring.svc.cluster.local:4317"

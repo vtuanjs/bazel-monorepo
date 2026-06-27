@@ -53,7 +53,7 @@ Access parent locals via `include.<alias>.locals.<key>` after setting `expose = 
 
 ## Module Responsibilities
 
-**`k8s-postgres`** (local only): Deploys a `postgres:16-alpine` StatefulSet. Accepts a `services` list and automatically creates a `{service}-db-credentials` Kubernetes Secret with a `DATABASE_URL` pointing at `{name}.{namespace}.svc.cluster.local:5432/{service}` for each service. Also creates extra databases listed in `databases`.
+**`k8s-postgres`** (local only): Deploys a `postgres:16-alpine` StatefulSet. Accepts a `db` list and automatically creates a `{service}-db-credentials` Kubernetes Secret with a `DATABASE_URL` pointing at `{name}.{namespace}.svc.cluster.local:5432/{service}` for each service. Also creates extra databases listed in `databases`.
 
 **`rds-postgres`** (cloud only): Creates an RDS PostgreSQL 16 instance with `deletion_protection = true` and a final snapshot. Stores credentials as JSON in AWS Secrets Manager at `{identifier}/db-credentials`. Password changes are `ignore_changes` — rotate via Secrets Manager only.
 
@@ -69,5 +69,5 @@ Access parent locals via `include.<alias>.locals.<key>` after setting `expose = 
 ## Adding a New Environment or Component
 
 - To add a new cloud environment (e.g., `staging`): copy an existing `cloud/stateful/postgres-*` directory, update `identifier`, `instance_class`, and the `dependency` paths.
-- To register a new service with the local Postgres: add its name to the `services` list in `live/local/stateful/postgres/terragrunt.hcl`. This creates a `{service}-db-credentials` Secret automatically.
+- To register a new service with the local Postgres: add its name to the `db` list in `live/local/stateful/postgres/terragrunt.hcl`. This creates a `{service}-db-credentials` Secret automatically.
 - To add a new module: create `modules/<group>/<name>/`, then reference it from a live config with `terraform { source = "../../../../modules/<group>//<name>" }` (double slash separates module root from subdirectory).

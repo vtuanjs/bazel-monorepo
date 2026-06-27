@@ -37,7 +37,7 @@ variable "db_password" {
   sensitive   = true
 }
 
-variable "services" {
+variable "db" {
   type        = list(string)
   description = "Service names that need a DATABASE_URL secret pointing at this postgres instance."
   default     = []
@@ -45,6 +45,6 @@ variable "services" {
 
 variable "databases" {
   type        = list(string)
-  description = "Extra databases to create on startup (idempotent). Each service in var.services also gets its own database."
+  description = "Extra databases to create on startup (idempotent). Each service in var.db also gets its own database."
   default     = []
 }

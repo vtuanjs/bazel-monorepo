@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "google/protobuf/timestamp.proto";
+
+// ListInput is a common filter input for list/search RPCs.
+message ListInput {
+  string    search     = 1;
+  int32     page       = 2;
+  int32     limit      = 3;
+  Sort      sort       = 4;
+  DateRange date_range = 5;
+}
+
+// Sort defines ordering for list queries.
+message Sort {
+  string field     = 1;
+  string direction = 2; // ASC or DESC
+}
+
+// Paging is a lightweight page+limit carrier used inside embedded requests.
+message Paging {
+  int32 page  = 1;
+  int32 limit = 2;
+}
+
+// DateRange specifies an inclusive time window.
+message DateRange {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to   = 2;
+}
+
+// Metadata carries arbitrary key-value pairs attached to an entity.
+message Metadata {
+  map<string, string> data = 1;
+}
+
+// Attachment represents a file or document linked to an entity.
+message Attachment {
+  string url  = 1;
+  string name = 2;
+  string type = 3; // MIME type or file extension
+  int64  size = 4; // bytes
+}
+
+// Dimension captures physical measurements of an item or package.
+message Dimension {
+  double length = 1;
+  double width  = 2;
+  double height = 3;
+  double weight = 4;
+  string unit   = 5; // e.g. "cm", "kg"
+}
+
+// RefEntity is a lightweight reference to any named entity (e.g. warehouse, location).
+message RefEntity {
+  string id   = 1;
+  string name = 2;
+  string code = 3;
+}
+
+// RefPartner is a lightweight reference to a business partner (supplier, customer).
+message RefPartner {
+  string id   = 1;
+  string name = 2;
+  string code = 3;
+}
+
+// RefUser is a lightweight reference to a user embedded in responses.
+message RefUser {
+  string id    = 1;
+  string name  = 2;
+  string email = 3;
+}
+
+// ProductMeasure represents a quantity with its unit of measure.
+message ProductMeasure {
+  double quantity = 1;
+  string uom      = 2; // unit of measure, e.g. "PCS", "KG"
+}
+
+// Address is a structured postal address with optional geo-coordinates.
+message Address {
+  string street   = 1;
+  string district = 2;
+  string city     = 3;
+  string province = 4;
+  string country  = 5;
+  string zip_code = 6;
+  double lat      = 7;
+  double lon      = 8;
+}
+
+// BoolResponse is a generic success/failure response.
+message BoolResponse {
+  bool success = 1;
+}
+
+// GetByIdRequest is a generic single-entity lookup request.
+message GetByIdRequest {
+  string id = 1;
+}
+
+// ExportResponse returns a download URL for an exported file.
+message ExportResponse {
+  string url       = 1;
+  string file_name = 2;
+}
+
+// StatusCountResponse aggregates a count per status value.
+message StatusCountResponse {
+  string status = 1;
+  int32  count  = 2;
+}

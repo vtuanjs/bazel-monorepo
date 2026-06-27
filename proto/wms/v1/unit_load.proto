@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+enum UnitLoadStatus {
+  UNIT_LOAD_STATUS_UNSPECIFIED = 0;
+  UNIT_LOAD_STATUS_DRAFT       = 1;
+  UNIT_LOAD_STATUS_ACTIVE      = 2;
+  UNIT_LOAD_STATUS_CLOSED      = 3;
+}
+
+message UnitLoad {
+  string id = 1;
+  string org_id = 2;
+  string code = 3;
+  UnitLoadStatus status = 4;
+  bytes items = 5;
+  int32 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message CreateUnitLoadsRequest {
+  int32 quantity = 1;
+}
+
+message CreateUnitLoadsResponse {
+  repeated UnitLoad unit_loads = 1;
+}
+
+message UpdateUnitLoadRequest {
+  string id = 1;
+  UnitLoadStatus status = 2;
+  bytes items = 3;
+  int32 version = 4;
+}
+
+message UpdateUnitLoadResponse {
+  UnitLoad unit_load = 1;
+}
+
+message DeleteUnitLoadRequest {
+  string id = 1;
+  int32 version = 2;
+}
+
+message GetUnitLoadRequest {
+  string id = 1;
+}
+
+message GetUnitLoadResponse {
+  UnitLoad unit_load = 1;
+}
+
+message DeleteUnitLoadResponse {
+  bool success = 1;
+}
+
+message ListUnitLoadsRequest {
+  ListInput input = 1;
+  UnitLoadStatus status = 6;
+}
+
+message ListUnitLoadsResponse {
+  repeated UnitLoad unit_loads = 1;
+  int32 total = 2;
+}
+
+service UnitLoadService {
+  rpc CreateUnitLoads(CreateUnitLoadsRequest) returns (CreateUnitLoadsResponse) {}
+  rpc UpdateUnitLoad(UpdateUnitLoadRequest)   returns (UpdateUnitLoadResponse)  {}
+  rpc DeleteUnitLoad(DeleteUnitLoadRequest)   returns (DeleteUnitLoadResponse)  {}
+  rpc GetUnitLoad(GetUnitLoadRequest)         returns (GetUnitLoadResponse)     {}
+  rpc ListUnitLoads(ListUnitLoadsRequest)     returns (ListUnitLoadsResponse)   {}
+}

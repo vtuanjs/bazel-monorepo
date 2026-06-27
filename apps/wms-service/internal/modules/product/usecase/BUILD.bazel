@@ -1,0 +1,27 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "create_product_group.go",
+        "delete_product_group.go",
+        "get_product_group.go",
+        "list_product_groups.go",
+        "mapper_product_group.go",
+        "save_product.go",
+        "update_product_group.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/counter/usecase",
+        "//apps/wms-service/internal/modules/product/domain",
+        "//apps/wms-service/internal/modules/product/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)

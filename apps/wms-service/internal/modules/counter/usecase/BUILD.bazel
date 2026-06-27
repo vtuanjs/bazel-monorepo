@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "next_code.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/counter/domain",
+        "//libs/go/database",
+        "//libs/go/transaction",
+    ],
+)

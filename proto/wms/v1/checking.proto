@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+enum CheckingStatus {
+  CHECKING_STATUS_UNSPECIFIED = 0;
+  CHECKING_STATUS_DRAFT       = 1;
+  CHECKING_STATUS_CHECKING    = 2;
+  CHECKING_STATUS_APPROVED    = 3;
+  CHECKING_STATUS_REJECTED    = 4;
+}
+
+message Checking {
+  string          id            = 1;
+  string          org_id        = 2;
+  string          code          = 3;
+  CheckingStatus  status        = 4;
+  string          vehicle_plate = 5;
+  string          driver_name   = 6;
+  string          driver_phone  = 7;
+  string          driver_id_no  = 8;
+  google.protobuf.Timestamp scheduled_at = 9;
+  google.protobuf.Timestamp checked_at   = 10;
+  string          remark        = 11;
+  repeated Attachment attachments = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+message RegisterDriverRequest {
+  string org_id        = 1;
+  string vehicle_plate = 2;
+  string driver_name   = 3;
+  string driver_phone  = 4;
+  string driver_id_no  = 5;
+  google.protobuf.Timestamp scheduled_at = 6;
+}
+
+message CreateCheckingRequest {
+  string vehicle_plate = 1;
+  string driver_name   = 2;
+  string driver_phone  = 3;
+  string driver_id_no  = 4;
+  google.protobuf.Timestamp scheduled_at = 5;
+  string remark        = 6;
+  repeated Attachment attachments = 7;
+}
+
+message UpdateCheckingRequest {
+  string         id            = 1;
+  CheckingStatus status        = 2;
+  string         vehicle_plate = 3;
+  string         driver_name   = 4;
+  string         driver_phone  = 5;
+  string         driver_id_no  = 6;
+  google.protobuf.Timestamp scheduled_at = 7;
+  google.protobuf.Timestamp checked_at   = 8;
+  string         remark        = 9;
+  repeated Attachment attachments = 10;
+  int32          version       = 11;
+}
+
+message DeleteCheckingRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message ListCheckingsRequest {
+  ListInput input = 1;
+}
+
+message ListCheckingsResponse {
+  repeated Checking checkings = 1;
+  int32             total     = 2;
+}
+
+message RegisterDriverResponse  { Checking checking = 1; }
+message GetCheckingRequest      { string id = 1; }
+message GetCheckingResponse     { Checking checking = 1; }
+message CreateCheckingResponse  { Checking checking = 1; }
+message UpdateCheckingResponse  { Checking checking = 1; }
+message DeleteCheckingResponse  { bool success = 1; }
+message ExportCheckingsRequest  { ListInput input = 1; }
+message ExportCheckingsResponse { string url = 1; string file_name = 2; }
+
+service CheckingService {
+  // RegisterDriver is PUBLIC — no auth required (driver self-registration).
+  rpc RegisterDriver(RegisterDriverRequest) returns (RegisterDriverResponse)  {}
+  rpc ListCheckings(ListCheckingsRequest)   returns (ListCheckingsResponse)   {}
+  rpc GetChecking(GetCheckingRequest)       returns (GetCheckingResponse)     {}
+  rpc CreateChecking(CreateCheckingRequest) returns (CreateCheckingResponse)  {}
+  rpc UpdateChecking(UpdateCheckingRequest) returns (UpdateCheckingResponse)  {}
+  rpc DeleteChecking(DeleteCheckingRequest) returns (DeleteCheckingResponse)  {}
+  rpc ExportCheckings(ExportCheckingsRequest) returns (ExportCheckingsResponse) {}
+}

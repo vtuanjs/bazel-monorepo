@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+enum PartnerType {
+  PARTNER_TYPE_UNSPECIFIED = 0;
+  PARTNER_TYPE_CUSTOMER    = 1;
+  PARTNER_TYPE_SUPPLIER    = 2;
+  PARTNER_TYPE_BOTH        = 3;
+}
+
+message Partner {
+  string                    id           = 1;
+  string                    org_id       = 2;
+  string                    name         = 3;
+  string                    code         = 4;
+  PartnerType               partner_type = 5;
+  string                    phone        = 6;
+  string                    email        = 7;
+  string                    address      = 8;
+  string                    tax_code     = 9;
+  string                    remark       = 10;
+  repeated Attachment       attachments  = 11;
+  google.protobuf.Timestamp created_at   = 12;
+  google.protobuf.Timestamp updated_at   = 13;
+}
+
+message CreatePartnerRequest {
+  string              name         = 1;
+  PartnerType         partner_type = 2;
+  string              phone        = 3;
+  string              email        = 4;
+  string              address      = 5;
+  string              tax_code     = 6;
+  string              remark       = 7;
+  repeated Attachment attachments  = 8;
+}
+
+message UpdatePartnerRequest {
+  string              id           = 1;
+  string              name         = 2;
+  PartnerType         partner_type = 3;
+  string              phone        = 4;
+  string              email        = 5;
+  string              address      = 6;
+  string              tax_code     = 7;
+  string              remark       = 8;
+  repeated Attachment attachments  = 9;
+  int32               version      = 10;
+}
+
+message DeletePartnerRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message ListPartnersRequest {
+  ListInput input = 1;
+}
+
+message ListPartnersResponse {
+  repeated Partner partners = 1;
+  int32            total    = 2;
+}
+
+message GetPartnerRequest      { string id = 1; }
+message GetPartnerResponse     { Partner partner = 1; }
+message CreatePartnerResponse  { Partner partner = 1; }
+message UpdatePartnerResponse  { Partner partner = 1; }
+message DeletePartnerResponse  { bool success = 1; }
+message ExportPartnersRequest  { ListInput input = 1; }
+message ExportPartnersResponse { string url = 1; string file_name = 2; }
+
+service PartnerService {
+  rpc ListPartners(ListPartnersRequest)       returns (ListPartnersResponse)   {}
+  rpc GetPartner(GetPartnerRequest)           returns (GetPartnerResponse)     {}
+  rpc CreatePartner(CreatePartnerRequest)     returns (CreatePartnerResponse)  {}
+  rpc UpdatePartner(UpdatePartnerRequest)     returns (UpdatePartnerResponse)  {}
+  rpc DeletePartner(DeletePartnerRequest)     returns (DeletePartnerResponse)  {}
+  rpc ExportPartners(ExportPartnersRequest)   returns (ExportPartnersResponse) {}
+}

@@ -1,6 +1,6 @@
 locals {
   # Combine explicit databases + one per service, deduplicated.
-  all_databases = toset(concat(var.databases, var.services))
+  all_databases = toset(concat(var.databases, var.db))
 
   init_script = join("\n", concat(
     [
@@ -27,7 +27,7 @@ resource "kubernetes_secret_v1" "postgres" {
 }
 
 resource "kubernetes_secret_v1" "service_db_credentials" {
-  for_each = toset(var.services)
+  for_each = toset(var.db)
 
   metadata {
     name      = "${each.key}-db-credentials"

@@ -1,0 +1,26 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "create_label.go",
+        "delete_label.go",
+        "get_label.go",
+        "list_labels.go",
+        "mapper.go",
+        "update_label.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/counter/usecase",
+        "//apps/wms-service/internal/modules/label/domain",
+        "//apps/wms-service/internal/modules/label/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)

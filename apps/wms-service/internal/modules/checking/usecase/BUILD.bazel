@@ -1,0 +1,28 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "create_checking.go",
+        "delete_checking.go",
+        "get_checking.go",
+        "list_checkings.go",
+        "mapper.go",
+        "register_driver.go",
+        "update_checking.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/attachments/usecase",
+        "//apps/wms-service/internal/modules/checking/domain",
+        "//apps/wms-service/internal/modules/checking/repository/db",
+        "//apps/wms-service/internal/modules/counter/usecase",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)

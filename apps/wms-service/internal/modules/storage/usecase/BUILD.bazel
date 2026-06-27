@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = ["create_storage_link.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/config",
+        "@com_github_google_uuid//:uuid",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = ["create_storage_link_test.go"],
+    embed = [":usecase"],
+    deps = [
+        "//apps/wms-service/internal/config",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

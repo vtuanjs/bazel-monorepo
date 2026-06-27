@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+
+message UserProjection {
+  string id    = 1;
+  string name  = 2;
+  string email = 3;
+  string role  = 4;
+}
+
+message RoleProjection {
+  string id           = 1;
+  string name         = 2;
+  string display_name = 3;
+}
+
+message CompanyProjection {
+  string id   = 1;
+  string name = 2;
+  string code = 3;
+}
+
+message ListUserProjectionsRequest {
+  ListInput input = 1;
+}
+
+message ListUserProjectionsResponse {
+  repeated UserProjection users = 1;
+  int32                   total = 2;
+}
+
+message ListRoleProjectionsRequest {
+  ListInput input = 1;
+}
+
+message ListRoleProjectionsResponse {
+  repeated RoleProjection roles = 1;
+  int32                   total = 2;
+}
+
+message ListCompanyProjectionsRequest {
+  ListInput input = 1;
+}
+
+message ListCompanyProjectionsResponse {
+  repeated CompanyProjection companies = 1;
+  int32                      total     = 2;
+}
+
+service IamProjectionService {
+  rpc ListUserProjections(ListUserProjectionsRequest) returns (ListUserProjectionsResponse) {}
+  rpc ListRoleProjections(ListRoleProjectionsRequest) returns (ListRoleProjectionsResponse) {}
+  rpc ListCompanyProjections(ListCompanyProjectionsRequest) returns (ListCompanyProjectionsResponse) {}
+}

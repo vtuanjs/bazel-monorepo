@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+message Label {
+  string id      = 1;
+  string org_id  = 2;
+  string name    = 3;
+  string code    = 4;
+  string color   = 5;
+  string remark  = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message CreateLabelRequest {
+  string name   = 1;
+  string color  = 2;
+  string remark = 3;
+}
+
+message UpdateLabelRequest {
+  string id      = 1;
+  string name    = 2;
+  string color   = 3;
+  string remark  = 4;
+  int32  version = 5;
+}
+
+message DeleteLabelRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message ListLabelsRequest {
+  ListInput input = 1;
+}
+
+message ListLabelsResponse {
+  repeated Label labels = 1;
+  int32          total  = 2;
+}
+
+message GetLabelRequest      { string id = 1; }
+message GetLabelResponse     { Label label = 1; }
+message CreateLabelResponse  { Label label = 1; }
+message UpdateLabelResponse  { Label label = 1; }
+message DeleteLabelResponse  { bool success = 1; }
+message ExportLabelsRequest  { ListInput input = 1; }
+message ExportLabelsResponse { string url = 1; string file_name = 2; }
+
+service LabelService {
+  rpc ListLabels(ListLabelsRequest)       returns (ListLabelsResponse)   {}
+  rpc GetLabel(GetLabelRequest)           returns (GetLabelResponse)     {}
+  rpc CreateLabel(CreateLabelRequest)     returns (CreateLabelResponse)  {}
+  rpc UpdateLabel(UpdateLabelRequest)     returns (UpdateLabelResponse)  {}
+  rpc DeleteLabel(DeleteLabelRequest)     returns (DeleteLabelResponse)  {}
+  rpc ExportLabels(ExportLabelsRequest)   returns (ExportLabelsResponse) {}
+}

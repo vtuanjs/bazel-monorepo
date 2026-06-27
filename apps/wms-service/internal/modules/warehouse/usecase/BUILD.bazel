@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "create_location.go",
+        "create_zone.go",
+        "delete_location.go",
+        "delete_zone.go",
+        "get_location.go",
+        "get_zone.go",
+        "list_locations.go",
+        "list_zones.go",
+        "mapper_location.go",
+        "mapper_zone.go",
+        "update_location.go",
+        "update_zone.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/counter/usecase",
+        "//apps/wms-service/internal/modules/warehouse/domain",
+        "//apps/wms-service/internal/modules/warehouse/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)

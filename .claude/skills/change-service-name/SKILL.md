@@ -94,7 +94,7 @@ sed -i '' 's|apps/<old>/|apps/<new>/|g' local/docker-compose.yml
 
 ```bash
 sed -i '' 's/<old>/<new>/g' \
-  docs/CHECKLIST.md \
+  docs/NEW_SERVICE.md \
   docs/ONBOARDING.md \
   CLAUDE.md
 ```

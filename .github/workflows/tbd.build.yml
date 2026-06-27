@@ -11,7 +11,7 @@ on:
         description: 'Apps to build, comma-separated.'
         required: false
         # Keep in sync with .github/actions/app-list/action.yml
-        default: 'iam-service,iam-web'
+        default: 'iam-service,iam-web,wms-service'
       auto_deploy:
         description: 'Auto-deploy after build'
         type: boolean

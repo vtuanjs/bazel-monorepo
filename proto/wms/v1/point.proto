@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+message Point {
+  string                    id         = 1;
+  string                    org_id     = 2;
+  string                    name       = 3;
+  string                    code       = 4;
+  double                    latitude   = 5;
+  double                    longitude  = 6;
+  string                    address    = 7;
+  string                    remark     = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message CreatePointRequest {
+  string name      = 1;
+  double latitude  = 2;
+  double longitude = 3;
+  string address   = 4;
+  string remark    = 5;
+}
+
+message UpdatePointRequest {
+  string id        = 1;
+  string name      = 2;
+  double latitude  = 3;
+  double longitude = 4;
+  string address   = 5;
+  string remark    = 6;
+  int32  version   = 7;
+}
+
+message DeletePointRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message ListPointsRequest {
+  ListInput input = 1;
+}
+
+message ListPointsResponse {
+  repeated Point points = 1;
+  int32          total  = 2;
+}
+
+message GetPointRequest      { string id = 1; }
+message GetPointResponse     { Point point = 1; }
+message CreatePointResponse  { Point point = 1; }
+message UpdatePointResponse  { Point point = 1; }
+message DeletePointResponse  { bool success = 1; }
+message ExportPointsRequest  { ListInput input = 1; }
+message ExportPointsResponse { string url = 1; string file_name = 2; }
+
+service PointService {
+  rpc ListPoints(ListPointsRequest)       returns (ListPointsResponse)   {}
+  rpc GetPoint(GetPointRequest)           returns (GetPointResponse)     {}
+  rpc CreatePoint(CreatePointRequest)     returns (CreatePointResponse)  {}
+  rpc UpdatePoint(UpdatePointRequest)     returns (UpdatePointResponse)  {}
+  rpc DeletePoint(DeletePointRequest)     returns (DeletePointResponse)  {}
+  rpc ExportPoints(ExportPointsRequest)   returns (ExportPointsResponse) {}
+}

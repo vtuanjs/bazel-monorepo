@@ -1,0 +1,15 @@
+syntax = "proto3";
+package wms.v1;
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+message CreateStorageLinkRequest {
+  string file_name    = 1;
+  string content_type = 2;
+}
+message CreateStorageLinkResponse {
+  string upload_url = 1;
+  string file_url   = 2;
+}
+service StorageService {
+  rpc CreateStorageLink(CreateStorageLinkRequest) returns (CreateStorageLinkResponse) {}
+}

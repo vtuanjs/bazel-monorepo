@@ -19,3 +19,10 @@ dist/
 # Coverage
 coverage.out
 coverage.filtered.out
+apps/wms-web/node_modules
+libs/ts/hooks/node_modules
+libs/ts/components/node_modules
+libs/ts/lib/node_modules
+libs/tssdk/wms/node_modules
+apps/wms-web/.next
+.claude/

@@ -18,7 +18,7 @@ runs:
     - id: list
       shell: bash
       run: |
-        APPS="iam-service,iam-web"
+        APPS="iam-service,iam-web,wms-service"
         APPS_JSON=$(printf '%s' "$APPS" | tr ',' '\n' | jq -R -s -c '[split("\n")[] | select(length > 0)]')
         COUNT=$(printf '%s' "$APPS" | tr ',' '\n' | grep -c .)
         echo "apps=$APPS" >> "$GITHUB_OUTPUT"

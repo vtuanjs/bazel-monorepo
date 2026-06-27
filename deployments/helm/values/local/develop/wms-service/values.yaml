@@ -1,0 +1,21 @@
+name: wms-service
+
+image:
+  repository: vtuanjsorg
+  tag: local
+  pullPolicy: Never
+
+port: 4001
+
+migrationEnabled: true
+migration:
+  image: kukymbr/goose-docker:latest
+  imagePullPolicy: IfNotPresent
+
+metrics:
+  enabled: true
+  podMonitor:
+    enabled: true
+
+env:
+  OTLP_ENDPOINT: "jaeger-collector.monitoring.svc.cluster.local:4317"

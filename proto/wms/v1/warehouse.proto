@@ -1,0 +1,148 @@
+syntax = "proto3";
+package wms.v1;
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+message Warehouse {
+  string id   = 1;
+  string name = 2;
+  string code = 3;
+}
+message AllWarehousesRequest {}
+message AllWarehousesResponse {
+  repeated Warehouse warehouses = 1;
+}
+service WarehouseService {
+  rpc AllWarehouses(AllWarehousesRequest) returns (AllWarehousesResponse) {}
+
+  rpc ListWarehouseZones(ListWarehouseZonesRequest)       returns (ListWarehouseZonesResponse)   {}
+  rpc GetWarehouseZone(GetWarehouseZoneRequest)           returns (GetWarehouseZoneResponse)     {}
+  rpc CreateWarehouseZone(CreateWarehouseZoneRequest)     returns (CreateWarehouseZoneResponse)  {}
+  rpc UpdateWarehouseZone(UpdateWarehouseZoneRequest)     returns (UpdateWarehouseZoneResponse)  {}
+  rpc DeleteWarehouseZone(DeleteWarehouseZoneRequest)     returns (DeleteWarehouseZoneResponse)  {}
+  rpc ExportWarehouseZones(ExportWarehouseZonesRequest)   returns (ExportWarehouseZonesResponse) {}
+
+  rpc ListWarehouseLocations(ListWarehouseLocationsRequest)       returns (ListWarehouseLocationsResponse)   {}
+  rpc GetWarehouseLocation(GetWarehouseLocationRequest)           returns (GetWarehouseLocationResponse)     {}
+  rpc CreateWarehouseLocation(CreateWarehouseLocationRequest)     returns (CreateWarehouseLocationResponse)  {}
+  rpc UpdateWarehouseLocation(UpdateWarehouseLocationRequest)     returns (UpdateWarehouseLocationResponse)  {}
+  rpc DeleteWarehouseLocation(DeleteWarehouseLocationRequest)     returns (DeleteWarehouseLocationResponse)  {}
+  rpc ExportWarehouseLocations(ExportWarehouseLocationsRequest)   returns (ExportWarehouseLocationsResponse) {}
+}
+
+// ── WarehouseZone ─────────────────────────────────────────────────────────────
+
+message WarehouseZone {
+  string id             = 1;
+  string org_id         = 2;
+  string name           = 3;
+  string code           = 4;
+  string remark         = 5;
+  int32  total_rows     = 6;
+  int32  total_columns  = 7;
+  int32  total_levels   = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message CreateWarehouseZoneRequest {
+  string name          = 1;
+  string remark        = 2;
+  int32  total_rows    = 3;
+  int32  total_columns = 4;
+  int32  total_levels  = 5;
+}
+
+message UpdateWarehouseZoneRequest {
+  string id            = 1;
+  string name          = 2;
+  string remark        = 3;
+  int32  total_rows    = 4;
+  int32  total_columns = 5;
+  int32  total_levels  = 6;
+  int32  version       = 7;
+}
+
+message DeleteWarehouseZoneRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message ListWarehouseZonesRequest {
+  ListInput input = 1;
+}
+
+message ListWarehouseZonesResponse {
+  repeated WarehouseZone warehouse_zones = 1;
+  int32                  total           = 2;
+}
+
+message GetWarehouseZoneRequest      { string id = 1; }
+message GetWarehouseZoneResponse     { WarehouseZone warehouse_zone = 1; }
+message CreateWarehouseZoneResponse  { WarehouseZone warehouse_zone = 1; }
+message UpdateWarehouseZoneResponse  { WarehouseZone warehouse_zone = 1; }
+message DeleteWarehouseZoneResponse  { bool success = 1; }
+message ExportWarehouseZonesRequest  { ListInput input = 1; }
+message ExportWarehouseZonesResponse { string url = 1; string file_name = 2; }
+
+
+// ── WarehouseLocation ─────────────────────────────────────────────────────────
+
+message WarehouseLocation {
+  string id                = 1;
+  string org_id            = 2;
+  string warehouse_zone_id = 3;
+  string name              = 4;
+  string code              = 5;
+  int32  row_no            = 6;
+  int32  column_no         = 7;
+  int32  level_no          = 8;
+  string remark            = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message CreateWarehouseLocationRequest {
+  string warehouse_zone_id = 1;
+  string name              = 2;
+  int32  row_no            = 3;
+  int32  column_no         = 4;
+  int32  level_no          = 5;
+  string remark            = 6;
+}
+
+message UpdateWarehouseLocationRequest {
+  string id        = 1;
+  string name      = 2;
+  int32  row_no    = 3;
+  int32  column_no = 4;
+  int32  level_no  = 5;
+  string remark    = 6;
+  int32  version   = 7;
+}
+
+message DeleteWarehouseLocationRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message ListWarehouseLocationsRequest {
+  ListInput input             = 1;
+  string    warehouse_zone_id = 2;
+}
+
+message ListWarehouseLocationsResponse {
+  repeated WarehouseLocation warehouse_locations = 1;
+  int32                      total               = 2;
+}
+
+message GetWarehouseLocationRequest      { string id = 1; }
+message GetWarehouseLocationResponse     { WarehouseLocation warehouse_location = 1; }
+message CreateWarehouseLocationResponse  { WarehouseLocation warehouse_location = 1; }
+message UpdateWarehouseLocationResponse  { WarehouseLocation warehouse_location = 1; }
+message DeleteWarehouseLocationResponse  { bool success = 1; }
+message ExportWarehouseLocationsRequest  { ListInput input = 1; }
+message ExportWarehouseLocationsResponse { string url = 1; string file_name = 2; }
+

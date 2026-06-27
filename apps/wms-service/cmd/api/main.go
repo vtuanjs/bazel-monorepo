@@ -1,0 +1,251 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"connectrpc.com/connect"
+	"connectrpc.com/otelconnect"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/config"
+	middleware "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/middlewares"
+	attachmentsrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/repository"
+	attachmentsusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/usecase"
+	checkingrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/repository"
+	checkingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/transport"
+	checkingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/usecase"
+	counterrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/repository"
+	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
+	healthtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/health/transport"
+	iamprojectiontransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/iam_projection/transport"
+	labelrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/repository"
+	labeltransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/transport"
+	labelusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/usecase"
+	partnerrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/repository"
+	partnertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/transport"
+	partnerusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/usecase"
+	pointrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/repository"
+	pointtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/transport"
+	pointusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/usecase"
+	productrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/repository"
+	producttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/transport"
+	productusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/usecase"
+	storagetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/transport"
+	storageusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/usecase"
+	unitloadrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/repository"
+	unitloadtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/transport"
+	unitloadusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/usecase"
+	warehouserepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/repository"
+	warehousetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/transport"
+	warehouseusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/usecase"
+	"github.com/vtuanjsorg/monorepo/libs/go/database"
+	"github.com/vtuanjsorg/monorepo/libs/go/logger"
+	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1/wmsv1connect"
+	"go.opentelemetry.io/contrib/instrumentation/runtime"
+)
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("config", "error", err)
+		os.Exit(1)
+	}
+
+	log := logger.New(logger.Options{
+		PrintLevel: cfg.Log.PrintLevel,
+		FileLevel:  cfg.Log.FileLevel,
+		Persist:    cfg.Log.Persistence,
+		Dir:        cfg.Log.Dir,
+		Color:      cfg.Log.Color,
+	})
+	defer func() { _ = log.Sync() }()
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+
+	shutdown, err := tracing.Init(ctx, tracing.Config{
+		ServiceName:  "wms",
+		OTLPEndpoint: cfg.OTLPEndpoint,
+		MetricsPort:  cfg.MetricsPort,
+	})
+	if err != nil {
+		log.Fatal(ctx, "failed to init telemetry", err)
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		shutdown(ctx)
+	}()
+
+	// Export Go runtime metrics (GC, heap, goroutines) via the global meter provider.
+	if err := runtime.Start(); err != nil {
+		log.Fatal(ctx, "runtime metrics", err)
+	}
+
+	// IAM client for delegated token validation.
+	iamClient := iamv1connect.NewAuthServiceClient(
+		&http.Client{},
+		cfg.IAMServiceURL,
+	)
+
+	// ── Transport (ConnectRPC) ─────────────────────────────────────
+	otelInterceptor, err := otelconnect.NewInterceptor()
+	if err != nil {
+		log.Fatal(ctx, "otelconnect", err)
+	}
+	opts := []connect.HandlerOption{
+		connect.WithInterceptors(otelInterceptor),
+		connect.WithInterceptors(middleware.NewRPCLogger(log)),
+		connect.WithInterceptors(middleware.NewRateLimiter(4, 80)),
+		connect.WithInterceptors(middleware.NewAuditLogger(nil, "wms", log)),
+		buildAuthInterceptor(iamClient, cfg.IAMServiceSecret),
+	}
+
+	// Database pool for modules that need DB access.
+	pool, err := database.Connect(ctx, &database.Config{URL: cfg.Database.URL})
+	if err != nil {
+		log.Fatal(ctx, "db pool", err)
+	}
+	defer pool.Close()
+
+	// Counter
+	counterRepo := counterrepo.NewPostgres(pool)
+	counterCmd := counterusecase.NewCommand(pool, counterRepo)
+
+	// StorageService
+	storageCmd := storageusecase.NewCommand(cfg.S3)
+	storageHandler := storagetransport.NewHandler(storageCmd)
+
+	// ProductService (merged: product + product_group)
+	productProductRepo := productrepo.NewPostgres(pool)
+	productGroupRepo := productrepo.NewProductGroupPostgres(pool)
+	productCmd := productusecase.NewCommand(productProductRepo, productGroupRepo, counterCmd)
+	productQry := productusecase.NewQuery(pool)
+	productHandler := producttransport.NewHandler(pool, productCmd, productQry)
+
+	// WarehouseService (merged: zone + location)
+	zoneRepo := warehouserepo.NewZonePostgres(pool)
+	locRepo := warehouserepo.NewLocationPostgres(pool)
+	warehouseCmd := warehouseusecase.NewCommand(pool, zoneRepo, locRepo, counterCmd)
+	warehouseQry := warehouseusecase.NewQuery(pool)
+	warehouseHandler := warehousetransport.NewHandler(warehouseCmd, warehouseQry, warehouseCmd, warehouseQry)
+
+	// LabelService
+	labelRepo := labelrepo.NewPostgres(pool)
+	labelCmd := labelusecase.NewCommand(pool, labelRepo, counterCmd)
+	labelQry := labelusecase.NewQuery(pool)
+	labelHandler := labeltransport.NewHandler(labelCmd, labelQry)
+
+	// PointService
+	pointRepo := pointrepo.NewPostgres(pool)
+	pointCmd := pointusecase.NewCommand(pool, pointRepo, counterCmd)
+	pointQry := pointusecase.NewQuery(pool)
+	pointHandler := pointtransport.NewHandler(pointCmd, pointQry)
+
+	// UnitLoadService
+	ulRepo := unitloadrepo.NewPostgres(pool)
+	ulCmd := unitloadusecase.NewCommand(pool, ulRepo, counterCmd)
+	ulQry := unitloadusecase.NewQuery(pool)
+	unitLoadHandler := unitloadtransport.NewHandler(ulCmd, ulQry)
+
+	// IamProjectionService (pure proxy — no DB)
+	userIAMClient := iamv1connect.NewUserServiceClient(&http.Client{}, cfg.IAMServiceURL)
+	roleIAMClient := iamv1connect.NewRoleServiceClient(&http.Client{}, cfg.IAMServiceURL)
+	orgIAMClient := iamv1connect.NewOrganizationServiceClient(&http.Client{}, cfg.IAMServiceURL)
+	iamProjectionHandler := iamprojectiontransport.NewHandler(userIAMClient, roleIAMClient, orgIAMClient)
+
+	// Attachments (shared helper used by checking and partner)
+	attachRepo := attachmentsrepo.NewPostgres()
+	attachCmd := attachmentsusecase.NewCommand(pool, attachRepo)
+
+	// PartnerService
+	partnerRepo := partnerrepo.NewPostgres(pool)
+	partnerCmd := partnerusecase.NewCommand(pool, partnerRepo, counterCmd, attachRepo)
+	partnerQry := partnerusecase.NewQuery(pool)
+	partnerHandler := partnertransport.NewHandler(partnerCmd, partnerQry, attachRepo, pool)
+
+	// CheckingService
+	checkingRepo := checkingrepo.NewPostgres(pool)
+	checkingCmd := checkingusecase.NewCommand(pool, checkingRepo, counterCmd, attachCmd)
+	checkingQry := checkingusecase.NewQuery(pool)
+	checkingHandler := checkingtransport.NewHandler(checkingCmd, checkingQry)
+
+	mux := http.NewServeMux()
+
+	// HealthService
+	path, svc := wmsv1connect.NewHealthServiceHandler(healthtransport.NewHandler(), opts...)
+	mux.Handle(path, svc)
+
+	// StorageService
+	path, svc = wmsv1connect.NewStorageServiceHandler(storageHandler, opts...)
+	mux.Handle(path, svc)
+
+	// WarehouseService
+	path, svc = wmsv1connect.NewWarehouseServiceHandler(warehouseHandler, opts...)
+	mux.Handle(path, svc)
+
+	// ProductService
+	path, svc = wmsv1connect.NewProductServiceHandler(productHandler, opts...)
+	mux.Handle(path, svc)
+
+	// LabelService
+	path, svc = wmsv1connect.NewLabelServiceHandler(labelHandler, opts...)
+	mux.Handle(path, svc)
+
+	// PointService
+	path, svc = wmsv1connect.NewPointServiceHandler(pointHandler, opts...)
+	mux.Handle(path, svc)
+
+	// UnitLoadService
+	path, svc = wmsv1connect.NewUnitLoadServiceHandler(unitLoadHandler, opts...)
+	mux.Handle(path, svc)
+
+	// IamProjectionService
+	path, svc = wmsv1connect.NewIamProjectionServiceHandler(iamProjectionHandler, opts...)
+	mux.Handle(path, svc)
+
+	// PartnerService
+	path, svc = wmsv1connect.NewPartnerServiceHandler(partnerHandler, opts...)
+	mux.Handle(path, svc)
+
+	// CheckingService
+	path, svc = wmsv1connect.NewCheckingServiceHandler(checkingHandler, opts...)
+	mux.Handle(path, svc)
+
+	handler := middleware.Chain(mux,
+		middleware.RequestID,
+		middleware.NewErrorHandler(log),
+		middleware.SecureHeaders,
+		middleware.CORS(cfg.Server.AllowedOrigins...),
+	)
+
+	srv := &http.Server{
+		Addr:         ":" + cfg.Server.Port,
+		Handler:      handler,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+	}
+	srv.Protocols = new(http.Protocols)
+	srv.Protocols.SetHTTP1(true)
+	srv.Protocols.SetUnencryptedHTTP2(true)
+
+	go func() {
+		log.Info(ctx, "listening", "addr", srv.Addr)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal(ctx, "server", err)
+		}
+	}()
+
+	<-ctx.Done()
+
+	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_ = srv.Shutdown(shutCtx)
+	log.Info(ctx, "shutdown complete")
+}

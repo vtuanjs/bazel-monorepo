@@ -5,7 +5,15 @@ _dc := "docker compose -f local/docker-compose.yml --project-directory ."
 # ─── Local dev (Docker Compose) ───────────────────────────────────────────────
 
 deps:
+    #!/usr/bin/env bash
+    set -euo pipefail
     {{_dc}} up -d
+    echo "Waiting for Kafka Connect to be ready..."
+    until curl -sf http://localhost:8084/connectors > /dev/null; do sleep 3; done
+    curl -sf -X POST -H 'Content-Type: application/json' \
+      --data @local/debezium/iam-outbox-connector.json \
+      http://localhost:8084/connectors > /dev/null 2>&1 || true
+    echo "Outbox connector registered."
 
 down:
     {{_dc}} --profile full down
@@ -20,28 +28,58 @@ obs-down:
 
 # ─── Outbox relay (Debezium / Kafka Connect) ──────────────────────────────────
 
-# Start the Debezium connect service (opt-in "outbox" profile).
-outbox-up:
-    {{_dc}} --profile outbox up -d connect
-
-# Register the IAM outbox connector against Kafka Connect (requires: just outbox-up).
-register-outbox-connector:
-    curl -sf -X POST -H 'Content-Type: application/json' \
-      --data @local/debezium/iam-outbox-connector.json \
-      http://localhost:8084/connectors | jq .
-
 outbox-connector-status:
     curl -sf http://localhost:8084/connectors/iam-outbox-connector/status | jq .
 
 outbox-connector-delete:
     curl -sf -X DELETE http://localhost:8084/connectors/iam-outbox-connector
 
-run: deps build-all
-    just decrypt-env iam-service
-    just decrypt-env web
-    just migrate iam-service
-    {{_dc}} --profile full up -d
-    @echo "All services running at: web=:3000 iam-service=:8083"
+# Start services in Docker. Usage: just run [app...] — defaults to all.
+# Example: just run iam-service iam-web
+run +APPS="all":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    get_profile() {
+        case "$1" in
+            iam-service) echo "iam" ;;
+            wms-service) echo "wms" ;;
+            iam-web)     echo "iam-web" ;;
+            wms-web)     echo "wms-web" ;;
+            *) echo "" ;;
+        esac
+    }
+    needs_migrate() {
+        case "$1" in
+            iam-service|wms-service) return 0 ;;
+            *) return 1 ;;
+        esac
+    }
+    if [[ "{{APPS}}" == "all" ]]; then
+        just deps
+        just build-all
+        just decrypt-env iam-service
+        just decrypt-env wms-service
+        just decrypt-env iam-web
+        just migrate iam-service
+        just migrate wms-service
+        {{_dc}} --profile full up -d
+        echo "All services running at: iam-web=:3008 iam-service=:4000 wms-service=:4001"
+    else
+        IFS=' ' read -ra apps <<< "{{APPS}}"
+        just deps
+        profile_args=()
+        for app in "${apps[@]}"; do
+            just build "$app"
+            [[ -f "apps/$app/.env.enc" ]] && just decrypt-env "$app" || true
+            needs_migrate "$app" && just migrate "$app" || true
+            profile=$(get_profile "$app")
+            [[ -n "$profile" ]] && profile_args+=(--profile "$profile")
+        done
+        if [[ ${#profile_args[@]} -gt 0 ]]; then
+            {{_dc}} "${profile_args[@]}" up -d
+        fi
+        echo "Started: ${apps[*]}"
+    fi
 
 ps:
     {{_dc}} ps
@@ -86,6 +124,7 @@ build-all:
     just build iam-service
     just build iam-web
     just build wms-web
+    just build wms-service
     @echo "All service images built"
 
 test APP:
@@ -549,6 +588,7 @@ kind-helm-rollback SERVICE:
 kind-helm-deploy-all:
     just kind-helm-deploy iam-service
     just kind-helm-deploy web
+    just kind-helm-deploy wms-service
 
 # Show status of all releases.
 # Usage: just kind-helm-status

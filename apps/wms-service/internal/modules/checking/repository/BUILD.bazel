@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "repository",
+    srcs = ["postgres.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/repository",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/checking/domain",
+        "//apps/wms-service/internal/modules/checking/repository/db",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)

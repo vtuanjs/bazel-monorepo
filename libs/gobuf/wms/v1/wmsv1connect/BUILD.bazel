@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "wmsv1connect",
+    srcs = [
+        "checking.connect.go",
+        "health.connect.go",
+        "iam_projection.connect.go",
+        "label.connect.go",
+        "partner.connect.go",
+        "point.connect.go",
+        "product.connect.go",
+        "storage.connect.go",
+        "unit_load.connect.go",
+        "warehouse.connect.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1/wmsv1connect",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/gobuf/wms/v1:wms",
+        "@com_connectrpc_connect//:connect",
+    ],
+)

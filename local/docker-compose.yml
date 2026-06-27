@@ -9,7 +9,7 @@ services:
         docker-entrypoint.sh postgres -c wal_level=logical -c max_replication_slots=4 -c max_wal_senders=4 -c max_slot_wal_keep_size=1GB &
         PG_PID=$$!
         until pg_isready -U postgres; do sleep 1; done
-        for db in iam; do
+        for db in iam wms; do
           psql -U postgres -c "CREATE DATABASE \"$$db\"" 2>/dev/null || true
         done
         wait $$PG_PID
@@ -72,13 +72,11 @@ services:
       retries: 15
 
   # Debezium / Kafka Connect — the outbox relay. Tails the Postgres WAL via a
-  # logical replication slot and ships outbox_events rows to Kafka. Opt-in via
-  # the "outbox" profile so the default `just deps` is unchanged; register the
-  # connector once it's up with `just register-outbox-connector`.
+  # logical replication slot and ships outbox_events rows to Kafka. Starts with
+  # `just deps`; connector is auto-registered by that recipe.
   connect:
-    image: debezium/connect:2.7
+    image: quay.io/debezium/connect:2.7
     restart: unless-stopped
-    profiles: ["outbox", "full"]
     ports:
       # Host 8084 → container 8083 (Kafka Connect's REST API default port).
       - "8084:8083"
@@ -128,6 +126,24 @@ services:
       # localhost:4317 in apps/iam-service/.env used by `just dev`).
       OTLP_ENDPOINT: jaeger:4317
 
+  wms-service:
+    image: vtuanjsorg/wms-service:local
+    profiles: ["wms", "team-wms", "full"]
+    ports:
+      - "4001:4001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    env_file:
+      - apps/wms-service/.env
+      - path: apps/wms-service/.env.local
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/wms?sslmode=disable
+      KAFKA_BROKERS: kafka:9092
+
   iam-web:
     image: vtuanjsorg/iam-web:local
     profiles: ["iam-web", "team-frontend", "full"]
@@ -149,7 +165,7 @@ services:
   jaeger:
     image: jaegertracing/all-in-one:1.62.0
     restart: unless-stopped
-    profiles: ["obs", "full"]
+    profiles: ["obs"]
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
       SPAN_STORAGE_TYPE: badger
@@ -166,7 +182,7 @@ services:
   prometheus:
     image: prom/prometheus:v2.55.1
     restart: unless-stopped
-    profiles: ["obs", "full"]
+    profiles: ["obs"]
     command:
       - --config.file=/etc/prometheus/prometheus.yml
     ports:
@@ -184,7 +200,7 @@ services:
   loki:
     image: grafana/loki:3.2.1
     restart: unless-stopped
-    profiles: ["obs", "full"]
+    profiles: ["obs"]
     command: -config.file=/etc/loki/loki.yml
     ports:
       - "3100:3100"
@@ -197,7 +213,7 @@ services:
   alloy:
     image: grafana/alloy:v1.5.1
     restart: unless-stopped
-    profiles: ["obs", "full"]
+    profiles: ["obs"]
     depends_on:
       - loki
     command:
@@ -217,7 +233,7 @@ services:
   grafana:
     image: grafana/grafana:11.3.0
     restart: unless-stopped
-    profiles: ["obs", "full"]
+    profiles: ["obs"]
     depends_on:
       - prometheus
       - jaeger

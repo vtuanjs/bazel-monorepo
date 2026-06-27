@@ -33,5 +33,5 @@ inputs = {
   db_name       = "vtuanjsorg"
   db_user       = "postgres"
   db_password   = include.env.locals.tokens.db_password
-  services      = ["api-gateway", "identity", "iam", "payments"]
+  db            = ["api-gateway", "identity", "iam", "payments", "wms"]
 }

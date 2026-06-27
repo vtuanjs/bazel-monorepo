@@ -16,7 +16,7 @@ on:
         description: 'Apps to deploy, comma-separated.'
         required: false
         # Keep in sync with .github/actions/app-list/action.yml
-        default: 'iam-service,iam-web'
+        default: 'iam-service,iam-web,wms-service'
       deployment_id:
         description: 'Do not manually input'
         required: false

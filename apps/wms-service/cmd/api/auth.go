@@ -1,0 +1,132 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	"connectrpc.com/connect"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/constants"
+	cserver "github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
+	"github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1/wmsv1connect"
+)
+
+// proceduleRules declares every gRPC procedure and its required access level.
+//
+//	nil        = unauthenticated (public)
+//	[]Role{}   = valid token required (any authenticated caller)
+//	[]Role{…}  = valid token + one of the listed roles required
+var proceduleRules = map[string][]constants.Role{
+	// HealthService — public
+	wmsv1connect.HealthServiceCheckProcedure: nil,
+	// StorageService — any authenticated user
+	wmsv1connect.StorageServiceCreateStorageLinkProcedure: {},
+	// WarehouseService — any authenticated user
+	wmsv1connect.WarehouseServiceAllWarehousesProcedure:            {},
+	wmsv1connect.WarehouseServiceListWarehouseZonesProcedure:       {},
+	wmsv1connect.WarehouseServiceGetWarehouseZoneProcedure:         {},
+	wmsv1connect.WarehouseServiceCreateWarehouseZoneProcedure:      {},
+	wmsv1connect.WarehouseServiceUpdateWarehouseZoneProcedure:      {},
+	wmsv1connect.WarehouseServiceDeleteWarehouseZoneProcedure:      {},
+	wmsv1connect.WarehouseServiceExportWarehouseZonesProcedure:     {},
+	wmsv1connect.WarehouseServiceListWarehouseLocationsProcedure:   {},
+	wmsv1connect.WarehouseServiceGetWarehouseLocationProcedure:     {},
+	wmsv1connect.WarehouseServiceCreateWarehouseLocationProcedure:  {},
+	wmsv1connect.WarehouseServiceUpdateWarehouseLocationProcedure:  {},
+	wmsv1connect.WarehouseServiceDeleteWarehouseLocationProcedure:  {},
+	wmsv1connect.WarehouseServiceExportWarehouseLocationsProcedure: {},
+	wmsv1connect.ProductServiceListProductGroupsProcedure:          {},
+	wmsv1connect.ProductServiceGetProductGroupProcedure:            {},
+	wmsv1connect.ProductServiceCreateProductGroupProcedure:         {},
+	wmsv1connect.ProductServiceUpdateProductGroupProcedure:         {},
+	wmsv1connect.ProductServiceDeleteProductGroupProcedure:         {},
+	wmsv1connect.ProductServiceExportProductGroupsProcedure:        {},
+	// LabelService — any authenticated user
+	wmsv1connect.LabelServiceListLabelsProcedure:   {},
+	wmsv1connect.LabelServiceGetLabelProcedure:     {},
+	wmsv1connect.LabelServiceCreateLabelProcedure:  {},
+	wmsv1connect.LabelServiceUpdateLabelProcedure:  {},
+	wmsv1connect.LabelServiceDeleteLabelProcedure:  {},
+	wmsv1connect.LabelServiceExportLabelsProcedure: {},
+	// UnitLoadService — any authenticated user
+	wmsv1connect.UnitLoadServiceCreateUnitLoadsProcedure: {},
+	wmsv1connect.UnitLoadServiceUpdateUnitLoadProcedure:  {},
+	wmsv1connect.UnitLoadServiceDeleteUnitLoadProcedure:  {},
+	wmsv1connect.UnitLoadServiceGetUnitLoadProcedure:     {},
+	wmsv1connect.UnitLoadServiceListUnitLoadsProcedure:   {},
+	// PointService — any authenticated user
+	wmsv1connect.PointServiceListPointsProcedure:   {},
+	wmsv1connect.PointServiceGetPointProcedure:     {},
+	wmsv1connect.PointServiceCreatePointProcedure:  {},
+	wmsv1connect.PointServiceUpdatePointProcedure:  {},
+	wmsv1connect.PointServiceDeletePointProcedure:  {},
+	wmsv1connect.PointServiceExportPointsProcedure: {},
+	// IamProjectionService — any authenticated user
+	wmsv1connect.IamProjectionServiceListUserProjectionsProcedure:    {},
+	wmsv1connect.IamProjectionServiceListRoleProjectionsProcedure:    {},
+	wmsv1connect.IamProjectionServiceListCompanyProjectionsProcedure: {},
+	// PartnerService — any authenticated user
+	wmsv1connect.PartnerServiceListPartnersProcedure:   {},
+	wmsv1connect.PartnerServiceGetPartnerProcedure:     {},
+	wmsv1connect.PartnerServiceCreatePartnerProcedure:  {},
+	wmsv1connect.PartnerServiceUpdatePartnerProcedure:  {},
+	wmsv1connect.PartnerServiceDeletePartnerProcedure:  {},
+	wmsv1connect.PartnerServiceExportPartnersProcedure: {},
+	// CheckingService — RegisterDriver is PUBLIC; others require auth
+	wmsv1connect.CheckingServiceRegisterDriverProcedure:  nil,
+	wmsv1connect.CheckingServiceListCheckingsProcedure:   {},
+	wmsv1connect.CheckingServiceGetCheckingProcedure:     {},
+	wmsv1connect.CheckingServiceCreateCheckingProcedure:  {},
+	wmsv1connect.CheckingServiceUpdateCheckingProcedure:  {},
+	wmsv1connect.CheckingServiceDeleteCheckingProcedure:  {},
+	wmsv1connect.CheckingServiceExportCheckingsProcedure: {},
+}
+
+// buildAuthInterceptor returns a single ConnectRPC HandlerOption that delegates
+// token validation to IAM's Authenticate RPC, then enforces proceduleRules.
+func buildAuthInterceptor(iamClient iamv1connect.AuthServiceClient, iamSecret string) connect.HandlerOption {
+	return connect.WithInterceptors(connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			perms, ok := proceduleRules[req.Spec().Procedure]
+			if !ok {
+				return nil, connect.NewError(connect.CodeUnimplemented, fmt.Errorf("auth: undeclared procedure %q", req.Spec().Procedure))
+			}
+			if perms == nil {
+				return next(ctx, req)
+			}
+
+			authHeader := req.Header().Get("Authorization")
+			parts := strings.SplitN(authHeader, " ", 2)
+			if len(parts) != 2 || !strings.EqualFold(parts[0], "bearer") {
+				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
+			}
+
+			authReq := connect.NewRequest(&iamv1.AuthenticateRequest{AccessToken: parts[1]})
+			authReq.Header().Set("secret-key", iamSecret)
+			resp, err := iamClient.Authenticate(ctx, authReq)
+			if err != nil {
+				return nil, connect.NewError(connect.CodeUnauthenticated, nil)
+			}
+
+			r := resp.Msg
+			ctx = cserver.SetAuthClaims(ctx, r.UserId, r.Jti, r.Role)
+			ctx = cserver.SetOrgContext(ctx, r.OrgId, r.OrgCode, r.OrgRoles)
+
+			if !roleAllowed(perms, r.Role) {
+				return nil, connect.NewError(connect.CodePermissionDenied, nil)
+			}
+
+			return next(ctx, req)
+		}
+	}))
+}
+
+// roleAllowed reports whether a caller holding role may invoke a procedure with
+// the given perms. An empty perms slice means "any authenticated caller";
+// a non-empty slice requires role to be one of the listed roles.
+func roleAllowed(perms []constants.Role, role string) bool {
+	return len(perms) == 0 || slices.Contains(perms, constants.Role(role))
+}

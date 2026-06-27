@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "domain",
+    srcs = [
+        "attachment.go",
+        "repository.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/domain",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = ["//libs/go/database"],
+)

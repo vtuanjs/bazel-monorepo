@@ -1,0 +1,633 @@
+{
+  "project": "WMS Re-Platform (apps/wms-service Go+Postgres, apps/wms-web Next.js+Connect-RPC)",
+  "source_plan": "plan.md",
+  "generated_for": "Per-task implementation with Sonnet. Each task is a self-contained vertical slice. Read the referenced plan.md sections before starting a task; the DDL/proto detail lives there.",
+  "conventions": {
+    "build": "Always build/test via Bazel; run `just check` before pushing. Never read/edit BUILD.bazel; run `bazel run //:gazelle` after Go import changes.",
+    "module_layout": "apps/wms-service/internal/modules/<module>/{domain,repository,usecase,transport} mirroring apps/iam-service/internal/modules/role.",
+    "codegen": "Per plan.md §8.2: add sqlc block to apps/wms-service/sqlc.yaml -> write repository/queries/<table>.sql -> `just sqlc wms-service` -> `just mock wms-service` -> `just proto` after proto edits -> `just generate` after Go import changes.",
+    "rules_files": [
+      ".claude/rules/go-code-style.md (before Go code)",
+      ".claude/rules/go-test-style.md (before Go tests)",
+      ".claude/rules/sqlc-queries.md (before SQL)",
+      ".claude/rules/proto-style.md (before protos)",
+      ".claude/rules/web-ts-style.md (before TS/React)"
+    ],
+    "skills": {
+      "new-module": "Scaffold a new Go module (domain/usecase/repository/transport + sqlc + mocks + main.go wiring).",
+      "sqlc-setup": "Add a module entry to apps/wms-service/sqlc.yaml.",
+      "sqlc-writer": "Write sqlc SQL queries (SaveX upsert, UpdateX CAS, GetXByID, ListX/CountX with -- :if filters, child bulk upsert).",
+      "integration-test": "usecase/integration_test.go with testify/suite, tx-isolated, TRUNCATE in SetupTest.",
+      "kafka-consumer": "Scaffold transport/consumer.go.",
+      "kafka-producer": "Publish a Kafka event via transactional outbox."
+    },
+    "base_columns": "Every business table includes the §0.1 base columns (id, org_id, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version).",
+    "org_scoping": "Every query is org-scoped: WHERE org_id = @org_id AND deleted_at IS NULL. org_id comes from cserver claims (Authenticate response), never from a request header.",
+    "actor_id": "Extract cserver.UserIDFromCtx(ctx) inside the usecase for created_by_id/updated_by_id; never pass actor id from transport.",
+    "mobile_rpcs": "All Mobile* rpcs are DEFERRED (plan §9.3, §10). Do NOT build them in any task; build web-parity rpcs only."
+  },
+  "phases": [
+    {
+      "phase": 0,
+      "name": "Foundations",
+      "tasks": [
+        {
+          "id": "wms-0.1-scaffold-service",
+          "title": "Scaffold apps/wms-service (cmd/api, config, health rpc, IAM-delegated auth interceptor)",
+          "kind": "foundation",
+          "depends_on": [],
+          "plan_refs": ["§8.1.0", "§6.3"],
+          "deliverables": [
+            "apps/wms-service skeleton mirroring apps/iam-service (cmd/api, internal/config, internal/constants, internal/middlewares).",
+            "Health rpc + proto/wms/v1/health.proto.",
+            "Auth interceptor that validates bearer tokens by calling iam.v1.AuthService/Authenticate with the `secret-key` header (IAM_SERVICE_SECRET).",
+            "Connect AuthServiceClient wired in main.go (IAM_SERVICE_URL + IAM_SERVICE_SECRET env).",
+            "Map AuthenticateResponse -> ctx via cserver.SetAuthClaims (user_id, jti, role) + cserver.SetOrgContext (org_id/code + org_roles[]).",
+            "cmd/api/auth.go with empty proceduleRules map (filled per module)."
+          ],
+          "skills": [],
+          "verification": "bazel build //apps/wms-service/... ; health rpc reachable; an authenticated request resolves ctx claims via a mocked Authenticate.",
+          "notes": "No JWT secret in wms-service. See §6.3 carefully — wms presents IAM's service secret, IAM is single source of truth for token validation."
+        },
+        {
+          "id": "wms-0.2-proto-common",
+          "title": "proto/wms/v1/common.proto shared messages",
+          "kind": "shared",
+          "depends_on": [],
+          "plan_refs": ["§0.4"],
+          "deliverables": [
+            "proto/wms/v1/common.proto: ListInput, Sort, Paging, DateRange, Metadata, Attachment, Dimension, RefEntity, RefPartner, RefUser, ProductMeasure, Address.",
+            "package wms.v1; option go_package = '.../libs/gobuf/wms/v1;wmsv1'.",
+            "Common reusable messages: Empty, BoolResponse, GetByIdRequest, ExportResponse, StatusCountResponse (reused across modules)."
+          ],
+          "skills": [],
+          "verification": "`just proto` regenerates libs/gobuf/wms/v1 + libs/ts/api-client gen; both compile.",
+          "notes": "Lists embed wms.v1.ListInput; responses are repeated <T> + shared.v1.Pagination."
+        },
+        {
+          "id": "wms-0.3-web-shell",
+          "title": "apps/wms-web shell: login/token/org-select + AppLayout",
+          "kind": "web",
+          "depends_on": ["wms-0.1-scaffold-service"],
+          "plan_refs": ["§7", "docs-wms-migration/04-pages.md"],
+          "deliverables": [
+            "Reuse iam-web src/lib/{transport,interceptors,auth,refresh-token,connect-error}.ts.",
+            "Login + org/project selection flow (port WMS /token selection into iam token flow; JWT scoped to chosen org).",
+            "Authorization: Bearer only — NO X-TENANT-ID/org header.",
+            "AppLayout, CommonProvider exposing selected org.",
+            "next-intl + SCSS modules + @vtuanjsorg/ui + @vtuanjsorg/api-client wiring. No axios, no wms-models."
+          ],
+          "skills": [],
+          "verification": "pnpm/vitest builds; login at localhost:3000 reaches authenticated layout (browser-test skill).",
+          "notes": "apps/wms-web already partially exists (locales, src, browser-tests). Audit existing scaffold first."
+        },
+        {
+          "id": "wms-0.4-counter",
+          "title": "counter module (internal code minting; no public API)",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.1-scaffold-service"],
+          "plan_refs": ["§1.2 counters", "§9.7"],
+          "tables": ["counters (PK org_id,name)"],
+          "enums": [],
+          "proto": null,
+          "skills": ["sqlc-setup", "sqlc-writer"],
+          "deliverables": [
+            "counters table + repository with row-lock UPDATE...RETURNING per (org,name).",
+            "Per-day current_date reset semantics preserved.",
+            "Internal usecase NextCode(org,name) used by other modules; no rpc/proto."
+          ],
+          "verification": "Integration test: concurrent NextCode calls produce monotonic, gap-free codes; date reset works.",
+          "notes": "§9.7 per-(org,name) counter table with row-lock. Other modules depend on this for `code` minting."
+        }
+      ]
+    },
+    {
+      "phase": 1,
+      "name": "Master Data & Warehouse",
+      "shared_dependency_note": "All depend on wms-0.* foundations. attachments shared table (wms-1.0) is a dependency for any module with attachments.",
+      "tasks": [
+        {
+          "id": "wms-1.0-attachments-shared",
+          "title": "Shared attachments table + helper",
+          "kind": "shared",
+          "depends_on": ["wms-0.4-counter"],
+          "plan_refs": ["§0.2 (attachments row)", "§1.2 attachments"],
+          "tables": ["attachments (polymorphic ref_id+ref_type+seq)"],
+          "skills": ["sqlc-setup", "sqlc-writer"],
+          "deliverables": ["attachments table + a shared repository/helper to attach/list/replace rows by ref_id+ref_type. No inline jsonb attachment columns anywhere."],
+          "verification": "Integration test: attach N rows to a ref, list by (org_id, ref_id, ref_type), replace-whole semantics.",
+          "notes": "Used by inbound/outbound/adjust/transfer/partner/checking. Drops all *attachment* jsonb columns per §10."
+        },
+        {
+          "id": "wms-1.1-product",
+          "title": "product module (synced from OMS; read-only API)",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.4-counter"],
+          "plan_refs": ["§1.1", "§1.2 products", "§1.3 product.proto"],
+          "tables": ["products"],
+          "enums": ["product_type", "storage_type"],
+          "proto": {"file": "product.proto", "service": "ProductService", "web_rpcs": ["ExportProducts", "ListProducts", "GetProduct", "GetProductByDetail"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["No create/update API (synced via Kafka consumer.oms later). additional_uoms + combo_items kept JSONB."],
+          "verification": "Unit (mock repo) + integration test for List/Get; transport mapping test.",
+          "notes": "ITEM_ACCESS permission on all rpcs. Skip MobileGetProductByDetail."
+        },
+        {
+          "id": "wms-1.2-product-group",
+          "title": "product_group module",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.4-counter"],
+          "plan_refs": ["§1.2 product_groups", "§1.3 product_group.proto"],
+          "tables": ["product_groups"],
+          "enums": [],
+          "proto": {"file": "product_group.proto", "service": "ProductGroupService", "web_rpcs": ["CreateProductGroup", "UpdateProductGroup", "ListProductGroups", "AllProductGroups", "GetProductGroup", "DeleteProductGroup"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "verification": "Full CRUD usecase tests + integration; CAS update via version.",
+          "notes": "All rpcs authenticated-only ([])."
+        },
+        {
+          "id": "wms-1.3-partner",
+          "title": "partner module",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.4-counter", "wms-1.0-attachments-shared"],
+          "plan_refs": ["§1.1", "§1.2 partners", "§1.3 partner.proto"],
+          "tables": ["partners"],
+          "enums": ["partner_status", "partner_source"],
+          "proto": {"file": "partner.proto", "service": "PartnerService", "web_rpcs": ["CreatePartner", "UpdatePartner", "ListPartners", "GetPartner", "DeletePartner"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "verification": "CRUD + integration; certs via shared attachments (ref_type 'partner_cert').",
+          "notes": "PARTNER_* permissions. Skip MobileListPartners."
+        },
+        {
+          "id": "wms-1.4-label",
+          "title": "label module",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.4-counter"],
+          "plan_refs": ["§1.1", "§1.2 labels", "§1.3 label.proto"],
+          "tables": ["labels"],
+          "enums": ["label_entity"],
+          "proto": {"file": "label.proto", "service": "LabelService", "web_rpcs": ["CreateLabel", "ListLabels", "GetLabel", "UpdateLabel", "DeleteLabel"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "verification": "CRUD + integration.",
+          "notes": "All authenticated-only."
+        },
+        {
+          "id": "wms-1.5-warehouse-zone",
+          "title": "warehouse_zone module (+ row/column/level grid ops)",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.4-counter"],
+          "plan_refs": ["§1.1", "§1.2 warehouse_zones", "§1.3 warehouse_zone.proto"],
+          "tables": ["warehouse_zones"],
+          "enums": ["zone_type", "zone_function"],
+          "proto": {"file": "warehouse_zone.proto", "service": "WarehouseZoneService", "web_rpcs": ["CreateZone", "ListZones", "GetZone", "UpdateZone", "DeleteZone (cascades)", "ListRecommendPicklist", "ListRecommendPutAway", "AddRow", "AddColumn", "AddLevel", "RenameRow", "RenameFloorColumn", "RenameRackColumn", "RenameLevel"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["capacity_by_uoms JSONB. Grid mutation ops (AddRow/Column/Level, Rename*) generate/rename child locations — coordinate with warehouse_location module."],
+          "verification": "Integration: create zone, AddRow generates locations, DeleteZone cascades.",
+          "notes": "Higher complexity due to grid/location generation. LOCATION_* permissions; grid ops are [] auth-only."
+        },
+        {
+          "id": "wms-1.6-warehouse-location",
+          "title": "warehouse_location module (+ warehouse_location_items child)",
+          "kind": "backend-module",
+          "depends_on": ["wms-1.5-warehouse-zone"],
+          "plan_refs": ["§1.2 warehouse_locations + warehouse_location_items", "§1.3 warehouse_location.proto"],
+          "tables": ["warehouse_locations", "warehouse_location_items"],
+          "enums": ["location_status"],
+          "proto": {"file": "warehouse_location.proto", "service": "WarehouseLocationService", "web_rpcs": ["CreateLocation", "ListLocations", "ListRecommend", "RecommendPicklist", "AllLocations", "GetLocation", "GetLocationItems", "UpdateLocation", "DeleteLocation", "AllLocationDetails"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["warehouse_location_items child table (one row per inventory entry, updated by inventory job). capacity_by_uoms JSONB."],
+          "verification": "Integration: CRUD, GetLocationItems joins child rows, recommend queries.",
+          "notes": "Skip all Mobile* rpcs. zone_id extracted for FK/joins."
+        },
+        {
+          "id": "wms-1.7-point",
+          "title": "point module (geo; plain lat/lon, no PostGIS)",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.4-counter"],
+          "plan_refs": ["§2.2 points", "§2.4 point.proto", "§9.2"],
+          "tables": ["points"],
+          "enums": [],
+          "proto": {"file": "point.proto", "service": "PointService", "web_rpcs": ["CreatePoint", "ListPoints", "GetPoint", "UpdatePoint", "DeletePoint"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "verification": "CRUD + integration.",
+          "notes": "latitude/longitude double precision columns; PostGIS deferred (§9.2). All authenticated-only."
+        },
+        {
+          "id": "wms-1.8-storage-warehouse",
+          "title": "storage + warehouse rpcs (no tables)",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.1-scaffold-service"],
+          "plan_refs": ["§1.3 storage.proto + warehouse.proto", "§6.1"],
+          "tables": [],
+          "enums": [],
+          "proto": {"file": "storage.proto + warehouse.proto", "service": "StorageService + WarehouseService", "web_rpcs": ["StorageService.CreateStorageLink (S3 presign)", "WarehouseService.AllWarehouses (IAM projection)"]},
+          "skills": [],
+          "deliverables": ["StorageService: S3 presign link. WarehouseService.AllWarehouses: thin call to iam-service (Connect client), maps projects->warehouses. warehouse = org_id."],
+          "verification": "Unit test for presign; AllWarehouses against mocked IAM client.",
+          "notes": "No tables. WarehouseService is a projection (see §6.1)."
+        },
+        {
+          "id": "wms-1.9-web-master-data",
+          "title": "wms-web pages: master data & warehouse",
+          "kind": "web",
+          "depends_on": ["wms-1.1-product", "wms-1.2-product-group", "wms-1.3-partner", "wms-1.4-label", "wms-1.5-warehouse-zone", "wms-1.6-warehouse-location", "wms-1.7-point"],
+          "plan_refs": ["§7", "docs-wms-migration/04-pages.md"],
+          "deliverables": ["Pages for product/product_group/partner/label/zone/location/point. Lists = PageCard+FilterForm+BaseTable; details = Tabs+*Tab. Each old *.service.ts -> connect-query hook. Mapbox for location maps."],
+          "verification": "vitest component tests + Playwright e2e (browser-test skill).",
+          "notes": "One use* hook in _logic/, presentational in _ui/, thin page shell."
+        }
+      ]
+    },
+    {
+      "phase": 2,
+      "name": "Inventory & Stock Control",
+      "tasks": [
+        {
+          "id": "wms-2.1-inventory",
+          "title": "inventory module (+ inventory_trans ledger + inventory_period)",
+          "kind": "backend-module",
+          "depends_on": ["wms-1.6-warehouse-location"],
+          "plan_refs": ["§2.1", "§2.2 inventories/inventory_trans/inventory_period", "§2.3 ledger rules", "§2.4 inventory.proto"],
+          "tables": ["inventories", "inventory_trans", "inventory_period"],
+          "enums": ["inventory_trans_type"],
+          "proto": {"file": "inventory.proto", "service": "InventoryService", "web_rpcs": ["WaitingImport", "WaitingExport", "AtPoint", "Total", "TransferRequestStock", "AdjustRequestStock", "RecommendPickup", "RecommendPutawayByZone", "RecommendPicklistByZone"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": [
+            "Ledger rules in usecase inside one transaction.WithTx (§2.3): enrichInventoryTrans sign logic; allowCreateInventory (only INBOUND_IN inserts); allowIncreaseInventory; each command writes one inventory_trans (unique transaction_id, swallow conflict) + updates warehouse_locations items.",
+            "inventory_period upsert (once/day, YYYYMMDD); locations JSONB snapshot."
+          ],
+          "verification": "Integration tests for each ledger rule + idempotency (duplicate transaction_id swallowed) + balance >= 0 enforcement.",
+          "notes": "Read/calc-only rpcs, all authenticated-only. The ledger usecase is reused by inbound/outbound/adjust/transfer/packing. CORE module — implement carefully. Skip Mobile*."
+        },
+        {
+          "id": "wms-2.2-adjust-request",
+          "title": "adjust_request module (+ adjust_request_items child)",
+          "kind": "backend-module",
+          "depends_on": ["wms-2.1-inventory", "wms-1.0-attachments-shared"],
+          "plan_refs": ["§2.1", "§2.2 adjust_requests + items", "§2.4 adjust_request.proto"],
+          "tables": ["adjust_requests", "adjust_request_items"],
+          "enums": ["adjust_reason", "inventory_trans_type (reused)"],
+          "proto": {"file": "adjust_request.proto", "service": "AdjustRequestService", "web_rpcs": ["CreateAdjustRequest", "ListAdjustRequests", "GetAdjustRequest"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["CreateAdjustRequest emits ADJUST_IN/ADJUST_OUT inventory_trans per item inside one tx. adjust_requests.general dropped -> flat remark (§10)."],
+          "verification": "Integration: create adjust applies ledger deltas + child items persisted.",
+          "notes": "STOCKADJUSTMENT_* permissions."
+        },
+        {
+          "id": "wms-2.3-transfer-request",
+          "title": "transfer_request module (+ transfer_request_items child with data jsonb overflow)",
+          "kind": "backend-module",
+          "depends_on": ["wms-2.1-inventory"],
+          "plan_refs": ["§2.2 transfer_requests + items", "§2.4 transfer_request.proto", "§9.5"],
+          "tables": ["transfer_requests", "transfer_request_items"],
+          "enums": ["inventory_trans_type (reused)"],
+          "proto": {"file": "transfer_request.proto", "service": "TransferRequestService", "web_rpcs": ["CreateTransferRequest", "ListTransferRequests", "GetTransferRequest"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["transfer_request_items promoted to child table with `data jsonb` overflow for source Mixed fields (§9.5). Create emits TRANSFER_IN/TRANSFER_OUT pairs."],
+          "verification": "Integration: transfer applies paired ledger deltas; overflow fields round-trip.",
+          "notes": "STOCKTRANSFER_* permissions. Skip Mobile*."
+        },
+        {
+          "id": "wms-2.4-unit-load",
+          "title": "unit_load module (items JSONB)",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.4-counter"],
+          "plan_refs": ["§2.1", "§2.2 unit_loads", "§2.4 unit_load.proto"],
+          "tables": ["unit_loads"],
+          "enums": ["unit_load_status"],
+          "proto": {"file": "unit_load.proto", "service": "UnitLoadService", "web_rpcs": ["CreateUnitLoads", "UpdateUnitLoad (deprecated)", "GetUnitLoad", "ListUnitLoads", "DeleteUnitLoad"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["items kept JSONB (loaded/saved whole)."],
+          "verification": "CRUD + integration.",
+          "notes": "All authenticated-only. Skip Mobile*."
+        },
+        {
+          "id": "wms-2.5-web-inventory",
+          "title": "wms-web pages: inventory & stock control",
+          "kind": "web",
+          "depends_on": ["wms-2.1-inventory", "wms-2.2-adjust-request", "wms-2.3-transfer-request", "wms-2.4-unit-load"],
+          "plan_refs": ["§7", "docs-wms-migration/04-pages.md"],
+          "deliverables": ["Inventory views, adjust/transfer request create+list+detail, unit load pages."],
+          "verification": "vitest + Playwright e2e."
+        }
+      ]
+    },
+    {
+      "phase": 3,
+      "name": "Inbound",
+      "tasks": [
+        {
+          "id": "wms-3.1-inbound-order",
+          "title": "inbound_order module (+ inbound_order_items child)",
+          "kind": "backend-module",
+          "depends_on": ["wms-2.1-inventory", "wms-1.0-attachments-shared"],
+          "plan_refs": ["§3.1", "§3.2 inbound_orders + items", "§3.3 inbound_order.proto"],
+          "tables": ["inbound_orders", "inbound_order_items"],
+          "enums": ["wms_status_inbound", "quality_control", "order_source"],
+          "proto": {"file": "inbound_order.proto", "service": "InboundOrderService", "web_rpcs": ["ListInboundOrders", "ExportInboundOrders", "CountInboundOrders", "FilteringOptions", "GetInboundOrder", "GetInboundOrderDetail", "GetActivities", "GetTracking", "AcceptInboundOrder", "CancelInboundOrder", "CompleteInboundOrder"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["Status transitions (Accept/Cancel/Complete with qc). Item-level search needs child table."],
+          "verification": "Integration: status transition rules; CompleteInboundOrder qc handling.",
+          "notes": "INBOUNDORDER_* permissions. Skip all Mobile* variants."
+        },
+        {
+          "id": "wms-3.2-receipt-note",
+          "title": "receipt_note module (+ receipt_note_items child)",
+          "kind": "backend-module",
+          "depends_on": ["wms-3.1-inbound-order"],
+          "plan_refs": ["§3.2 receipt_notes + items", "§3.3 receipt_note.proto"],
+          "tables": ["receipt_notes", "receipt_note_items"],
+          "enums": ["receipt_note_status"],
+          "proto": {"file": "receipt_note.proto", "service": "ReceiptNoteService", "web_rpcs": ["CreateReceiptNote", "CreateCompleteReceiptNote", "UpdateReceiptNote", "CompleteReceiptNote", "AllReceiptNotes", "GetReceiptNote", "GetReceiptNoteDetail", "CalcRemain", "GetActivities", "ImportReceiptNotes", "ExportReceiptNotes", "FilteringOptions", "DeleteReceiptNote"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["CompleteReceiptNote emits inventory_trans (INBOUND_IN) via inventory usecase. CalcRemain over items."],
+          "verification": "Integration: complete creates inventory; CalcRemain math.",
+          "notes": "RECEIPT_* permissions. Skip all Mobile* variants."
+        },
+        {
+          "id": "wms-3.3-receipt-issue",
+          "title": "receipt_issue module (no line items)",
+          "kind": "backend-module",
+          "depends_on": ["wms-3.1-inbound-order"],
+          "plan_refs": ["§3.2 receipt_issues", "§3.3 receipt_issue.proto"],
+          "tables": ["receipt_issues"],
+          "enums": [],
+          "proto": {"file": "receipt_issue.proto", "service": "ReceiptIssueService", "web_rpcs": ["CreateReceiptIssue", "UpdateReceiptIssue", "GetReceiptIssue", "AllReceiptIssues", "GetReceiptIssues"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "verification": "CRUD + integration.",
+          "notes": "All authenticated-only. Skip Mobile mirror."
+        },
+        {
+          "id": "wms-3.4-put-away",
+          "title": "put_away module (+ put_away_items + put_away_item_locations children)",
+          "kind": "backend-module",
+          "depends_on": ["wms-3.2-receipt-note", "wms-1.6-warehouse-location"],
+          "plan_refs": ["§3.2 put_away_notes + items + item_locations", "§3.3 put_away.proto"],
+          "tables": ["put_away_notes", "put_away_items", "put_away_item_locations"],
+          "enums": ["put_away_status"],
+          "proto": {"file": "put_away.proto", "service": "PutAwayService", "web_rpcs": ["CreatePutAway", "ListPutAway", "GetPutAway", "UpdatePutAway", "UpdatePutAwayItems", "RemoveLocation", "RemovePlanning", "StartPutAway", "CompletePutAway", "SendPutAway", "CountPutAway", "GetActivities", "FilteringOptions", "ExportPutAway"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["put_away_item_locations child (is_planning flag distinguishes planning vs actual). RemoveLocation/RemovePlanning mutate single child rows. CompletePutAway emits PUT inventory_trans + updates location items."],
+          "verification": "Integration: remove-location/remove-planning per-row; complete moves stock.",
+          "notes": "PUTAWAY_* permissions; SendPutAway is []. Skip all Mobile* variants."
+        },
+        {
+          "id": "wms-3.5-checking",
+          "title": "checking module (gate control; includes PUBLIC unauth rpcs)",
+          "kind": "backend-module",
+          "depends_on": ["wms-1.0-attachments-shared"],
+          "plan_refs": ["§3.2 checkings", "§3.3 checking.proto"],
+          "tables": ["checkings"],
+          "enums": ["checking_status", "checking_purpose", "checking_issue_case"],
+          "proto": {"file": "checking.proto", "service": "CheckingService", "web_rpcs": ["ListCheckings", "GetChecking", "CheckIn", "CheckOut", "Counting", "PublicCreateChecking (PUBLIC + reCAPTCHA)", "PublicGetChecking (PUBLIC)"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["Public* rpcs excluded from auth interceptor; reCAPTCHA on PublicCreateChecking. PartnerAuth on the rest. checking_driver/checking_security attachments via shared table."],
+          "verification": "Integration: check-in/check-out lifecycle; public create reachable unauthenticated.",
+          "notes": "Wire public exclusion in cmd/api/auth.go. Skip all Mobile* variants."
+        },
+        {
+          "id": "wms-3.6-web-inbound",
+          "title": "wms-web pages: inbound + public driver register",
+          "kind": "web",
+          "depends_on": ["wms-3.1-inbound-order", "wms-3.2-receipt-note", "wms-3.3-receipt-issue", "wms-3.4-put-away", "wms-3.5-checking"],
+          "plan_refs": ["§7", "docs-wms-migration/04-pages.md"],
+          "deliverables": ["Inbound order/receipt/put-away/checking pages under (private)/...; public driver-register under (public)/...."],
+          "verification": "vitest + Playwright e2e."
+        }
+      ]
+    },
+    {
+      "phase": 4,
+      "name": "Outbound",
+      "tasks": [
+        {
+          "id": "wms-4.1-outbound-order",
+          "title": "outbound_order module (+ outbound_order_items child)",
+          "kind": "backend-module",
+          "depends_on": ["wms-2.1-inventory", "wms-1.0-attachments-shared"],
+          "plan_refs": ["§4.1", "§4.2 outbound_orders + items", "§4.3 outbound_order.proto"],
+          "tables": ["outbound_orders", "outbound_order_items"],
+          "enums": ["wms_status_outbound", "order_type", "order_priority", "order_destination", "transportation_type", "third_party_logistic"],
+          "proto": {"file": "outbound_order.proto", "service": "OutboundOrderService", "web_rpcs": ["ExportOutboundOrders", "ListOutboundOrders", "GetOutboundOrder", "CountOutboundOrders", "GetActivities", "FilteringOptions", "AcceptOutboundOrder", "CancelOutboundOrder", "AllOutboundOrders", "ShippingCarriers", "GetTracking", "CreateFromBatchOrder"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["Status transitions; batch_order linkage (batch_order_id, ix_outbound_batch); CreateFromBatchOrder. outbound_orders.note -> text (§10)."],
+          "verification": "Integration: status transitions; CreateFromBatchOrder.",
+          "notes": "OUTBOUNDORDER_* permissions; several []. Skip MobileGetOutboundOrder."
+        },
+        {
+          "id": "wms-4.2-batch-order",
+          "title": "batch_order module (+ batch_order_items child; NO unique code)",
+          "kind": "backend-module",
+          "depends_on": ["wms-4.1-outbound-order"],
+          "plan_refs": ["§4.1", "§4.2 batch_orders + items", "§4.3 batch_order.proto", "§0.1 (code exception)"],
+          "tables": ["batch_orders", "batch_order_items"],
+          "enums": ["batch_order_status", "order_type (reused)", "order_priority (reused)"],
+          "proto": {"file": "batch_order.proto", "service": "BatchOrderService", "web_rpcs": ["ListBatchOrders", "GetBatchOrder", "CountBatchOrders", "AcceptBatchOrder", "GetBatchOrderOrders"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["NON-unique code (ix_batch_code non-unique by design — preserve). batch_order_items = outbound_order_items cols + remaining_item."],
+          "verification": "Integration: AcceptBatchOrder; GetBatchOrderOrders joins outbound orders.",
+          "notes": "All authenticated-only. IMPORTANT: do NOT add UNIQUE(org_id,code) here."
+        },
+        {
+          "id": "wms-4.3-picklist",
+          "title": "picklist module (+ picklist_outbound_orders + picklist_items + picklist_item_locations)",
+          "kind": "backend-module",
+          "depends_on": ["wms-4.1-outbound-order", "wms-1.6-warehouse-location"],
+          "plan_refs": ["§4.2 picklists + 3 child tables", "§4.3 picklist.proto"],
+          "tables": ["picklists", "picklist_outbound_orders", "picklist_items", "picklist_item_locations"],
+          "enums": ["picklist_status"],
+          "proto": {"file": "picklist.proto", "service": "PicklistService", "web_rpcs": ["CreatePicklist", "ListPicklists", "AllPicklists", "GetPicklist", "GetPicklistDetail", "StartPicklist", "CompletePicklist", "SendPicklist", "OutboundPicked", "UpdatePicklist", "UpdateLocations", "GetActivities", "ExportPicklists", "ImportPicklists", "CountPicklists", "UpdateAssignees"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["3-level child hierarchy (oo grouping -> items -> item_locations). UpdateLocations mutates per-item locations. CompletePicklist emits PICK inventory_trans."],
+          "verification": "Integration: UpdateLocations per-row; complete decrements stock.",
+          "notes": "Most complex outbound module. PICK_* permissions; many []. Skip all Mobile* variants."
+        },
+        {
+          "id": "wms-4.4-packing",
+          "title": "packing module (items JSONB)",
+          "kind": "backend-module",
+          "depends_on": ["wms-4.3-picklist"],
+          "plan_refs": ["§4.2 packings", "§4.3 packing.proto"],
+          "tables": ["packings"],
+          "enums": ["packing_status", "order_type (reused)", "order_priority (reused)"],
+          "proto": {"file": "packing.proto", "service": "PackingService", "web_rpcs": ["CreatePacking", "ListPackings", "StartPacking", "CompletePacking", "GetPacking", "CountPackings"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["items (+ per-item locations) kept JSONB. CompletePacking rewrites whole item set + emits PACKING_IN/PACKING_OUT inventory_trans by iterating items in memory inside the Complete usecase."],
+          "verification": "Integration: complete rewrites items and emits paired trans.",
+          "notes": "PACK_* permissions."
+        },
+        {
+          "id": "wms-4.5-delivery-note",
+          "title": "delivery_note module (outbound_orders + items JSONB)",
+          "kind": "backend-module",
+          "depends_on": ["wms-4.4-packing"],
+          "plan_refs": ["§4.2 delivery_notes", "§4.3 delivery_note.proto"],
+          "tables": ["delivery_notes"],
+          "enums": ["delivery_note_status", "order_type (reused)"],
+          "proto": {"file": "delivery_note.proto", "service": "DeliveryNoteService", "web_rpcs": ["CreateDeliveryNote", "ExportDeliveryNotes", "ListDeliveryNotes", "GetDeliveryNote", "GetDeliveryNoteDetail", "UpdateDeliveryNote", "GetActivities", "FilteringOptions", "ConfirmDeliveryNote", "Counting"]},
+          "skills": ["new-module", "sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["outbound_orders + items kept JSONB (read/print artifact; no per-item mutation)."],
+          "verification": "CRUD + integration; ConfirmDeliveryNote.",
+          "notes": "DELIVERY_* permissions."
+        },
+        {
+          "id": "wms-4.6-web-outbound",
+          "title": "wms-web pages: outbound",
+          "kind": "web",
+          "depends_on": ["wms-4.1-outbound-order", "wms-4.2-batch-order", "wms-4.3-picklist", "wms-4.4-packing", "wms-4.5-delivery-note"],
+          "plan_refs": ["§7", "docs-wms-migration/04-pages.md"],
+          "deliverables": ["Outbound order/batch/picklist/packing/delivery-note pages. Barcode/QR/RFID label printing, Excel export preserved as transport-agnostic components."],
+          "verification": "vitest + Playwright e2e."
+        }
+      ]
+    },
+    {
+      "phase": 5,
+      "name": "Admin / Reporting / Projections",
+      "tasks": [
+        {
+          "id": "wms-5.1-iam-projections",
+          "title": "user/role/company projections (call iam-service; no tables)",
+          "kind": "projection",
+          "depends_on": ["wms-1.8-storage-warehouse"],
+          "plan_refs": ["§5.3 user/role/company.proto", "§6.1"],
+          "tables": [],
+          "enums": [],
+          "proto": {"file": "user.proto + role.proto + company.proto", "service": "UserService + RoleService + CompanyService", "web_rpcs": ["UserService: ListUsers, AllUsers, InviteUser, GetUser, UpdateUser, DeleteUser, CurrentUser(+permissions)", "RoleService: CreateRole, ListRoles, GetRole, GetRoleUsers, UpdateRole, DeleteRole", "CompanyService: ListCompanies, GetCompanyWarehouses (super-admin)"]},
+          "skills": [],
+          "deliverables": ["Thin transport+usecase calling iam-service Connect client per request; map IAM results into WMS response shapes. CurrentUser returns permissions."],
+          "verification": "Unit tests against mocked IAM client.",
+          "notes": "Synchronous Connect calls (§6.1). No WMS tables. Skip MobileUpdateDevice."
+        },
+        {
+          "id": "wms-5.2-report",
+          "title": "report module (read-only over inventory tables; computed live)",
+          "kind": "backend-module",
+          "depends_on": ["wms-2.1-inventory"],
+          "plan_refs": ["§5.3 report.proto", "§9.6"],
+          "tables": [],
+          "enums": [],
+          "proto": {"file": "report.proto", "service": "ReportService", "web_rpcs": ["OnHand", "OnHandExport", "Summary", "SummaryExport", "Transaction", "ExpiryDate", "ExpiryDateExport", "ItemHistory", "ItemHistoryExport", "StockInOut", "StockInOutExport"]},
+          "skills": ["sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["Read-only queries over inventory_trans/inventory_period, computed live (§9.6; rollup deferred). No own tables."],
+          "verification": "Integration: report math against seeded inventory_trans.",
+          "notes": "REPORT*_ACCESS / *_EXPORT permissions. Read path may call repo directly from transport."
+        },
+        {
+          "id": "wms-5.3-dashboard",
+          "title": "dashboard module (aggregations)",
+          "kind": "backend-module",
+          "depends_on": ["wms-2.1-inventory", "wms-3.1-inbound-order", "wms-4.1-outbound-order"],
+          "plan_refs": ["§5.3 dashboard.proto"],
+          "tables": [],
+          "enums": [],
+          "proto": {"file": "dashboard.proto", "service": "DashboardService", "web_rpcs": ["Overview", "Statics", "StaticsStatuses", "TopFiveDamaged", "TopFiveExpired"]},
+          "skills": ["sqlc-setup", "sqlc-writer", "integration-test"],
+          "deliverables": ["Aggregation queries over inventory + orders."],
+          "verification": "Integration over seeded data.",
+          "notes": "All authenticated-only."
+        },
+        {
+          "id": "wms-5.4-upload",
+          "title": "upload module (S3 presign; web-relevant rpcs)",
+          "kind": "backend-module",
+          "depends_on": ["wms-0.1-scaffold-service"],
+          "plan_refs": ["§5.3 upload.proto"],
+          "tables": [],
+          "enums": [],
+          "proto": {"file": "upload.proto", "service": "UploadService", "web_rpcs": []},
+          "skills": [],
+          "deliverables": ["S3 presign. NOTE: upload.proto only documents MobileUploadAvatar/MobileUpload (both Mobile*, deferred). If web needs a presign rpc, add a non-Mobile CreateUploadLink; otherwise StorageService.CreateStorageLink (wms-1.8) already covers web. Confirm scope before building."],
+          "verification": "Unit test for presign if a web rpc is added.",
+          "notes": "Likely thin/empty for MVP since both documented rpcs are Mobile*. Verify whether StorageService already suffices."
+        },
+        {
+          "id": "wms-5.5-web-admin-reporting",
+          "title": "wms-web pages: admin (user/role/company) + reports + dashboard",
+          "kind": "web",
+          "depends_on": ["wms-5.1-iam-projections", "wms-5.2-report", "wms-5.3-dashboard"],
+          "plan_refs": ["§7", "docs-wms-migration/04-pages.md"],
+          "deliverables": ["User/role/company admin pages, report pages (with Excel export), dashboard."],
+          "verification": "vitest + Playwright e2e."
+        }
+      ]
+    },
+    {
+      "phase": 6,
+      "name": "Integration (Kafka consumers + outbox + cron)",
+      "tasks": [
+        {
+          "id": "wms-6.1-consumer-oms",
+          "title": "consumer.oms (InboundOrder/OutboundOrder/Product create/cancel/update)",
+          "kind": "integration",
+          "depends_on": ["wms-1.1-product", "wms-3.1-inbound-order", "wms-4.1-outbound-order"],
+          "plan_refs": ["§6.2"],
+          "skills": ["kafka-consumer"],
+          "deliverables": ["transport/consumer.go subscribing to OMS topics; decode -> call usecase command. Preserve source topic names/payloads."],
+          "verification": "Consumer integration test: message -> persisted entity.",
+          "notes": "Product is OMS-synced (no create/update API), so this consumer is how products land."
+        },
+        {
+          "id": "wms-6.2-consumer-iam",
+          "title": "consumer.iam (PROJECT_CREATED org bootstrap; PROJECT_CONNECTED partner)",
+          "kind": "integration",
+          "depends_on": ["wms-1.5-warehouse-zone", "wms-1.3-partner"],
+          "plan_refs": ["§6.2", "§10 (org bootstrap)"],
+          "skills": ["kafka-consumer"],
+          "deliverables": ["PROJECT_CREATED -> org bootstrap seeding ONLY the 5 system zones (no default metadata/custom-fields/config). PROJECT_CONNECTED (OMS<->WMS) -> create partner."],
+          "verification": "Consumer integration test: PROJECT_CREATED seeds 5 system zones.",
+          "notes": "§10: bootstrap seeds 5 system zones only."
+        },
+        {
+          "id": "wms-6.3-consumer-platform",
+          "title": "consumer.platform (warehouse-contract created/deleted -> partner sync)",
+          "kind": "integration",
+          "depends_on": ["wms-1.3-partner"],
+          "plan_refs": ["§6.2"],
+          "skills": ["kafka-consumer"],
+          "deliverables": ["warehouse-contract created/deleted -> partner sync."],
+          "verification": "Consumer integration test."
+        },
+        {
+          "id": "wms-6.4-consumer-wms",
+          "title": "consumer.wms (internal state cascades)",
+          "kind": "integration",
+          "depends_on": ["wms-4.3-picklist", "wms-4.4-packing", "wms-3.4-put-away", "wms-2.1-inventory"],
+          "plan_refs": ["§6.2"],
+          "skills": ["kafka-consumer", "kafka-producer"],
+          "deliverables": ["Order/inventory/zone state cascades: picking->picked, packing->packed, putaway->inbound status, special-zone location creation. Emit WMS events via transactional outbox (write inside same transaction.WithTx)."],
+          "verification": "Consumer integration test for each cascade.",
+          "notes": "Use transactional outbox for all WMS-emitted events. Highest coupling — schedule last among consumers."
+        },
+        {
+          "id": "wms-6.5-consumer-message",
+          "title": "consumer.message (synchronous RPC-style data exposure)",
+          "kind": "integration",
+          "depends_on": ["wms-2.1-inventory"],
+          "plan_refs": ["§6.2"],
+          "skills": ["kafka-consumer", "kafka-producer"],
+          "deliverables": ["RPC-style request/response over Kafka for other services."],
+          "verification": "Consumer integration test."
+        },
+        {
+          "id": "wms-6.6-cron-job",
+          "title": "cron.job (daily inventory_period; 30-min draft-checking cleanup)",
+          "kind": "integration",
+          "depends_on": ["wms-2.1-inventory", "wms-3.5-checking"],
+          "plan_refs": ["§6.2"],
+          "skills": [],
+          "deliverables": ["Daily inventory_period create (Redis lock, fan-out per org). 30-min draft-checking cleanup."],
+          "verification": "Integration test for period creation + cleanup with Redis lock.",
+          "notes": "Mirror iam-service cron wiring."
+        }
+      ]
+    }
+  ],
+  "global_notes": [
+    "DEFERRED (do NOT build): all Mobile* rpcs; PostGIS; auth claims cache; data migration/ETL; configurations/migrations/metadatas/custom_fields/custom_field_mappings/user_settings tables+enums+services (§10).",
+    "JSONB (not child tables): products.additional_uoms+combo_items, warehouse_zones/locations.capacity_by_uoms, inventory_period.locations, unit_loads.items, packings.items(+locations), delivery_notes.outbound_orders+items(+locations) (§9.4, §10).",
+    "Dropped columns: base created_by/updated_by jsonb + active; adjust_requests.general (->remark); outbound/batch note (->text); all attachment jsonb (->shared attachments table); custom_field_mapping on receipt_notes/picklists/delivery_notes (§10).",
+    "Migrations follow expand-contract; goose scripts under apps/wms-service/sql/migration/ or migrations/. No Go migration code.",
+    "Per-task DoD: domain+repo+usecase+transport+proto+wiring+tests; `just check` green; bazel test //apps/wms-service/... ; web vitest+Playwright where applicable."
+  ]
+}

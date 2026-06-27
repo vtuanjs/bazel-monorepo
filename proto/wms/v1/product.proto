@@ -1,0 +1,126 @@
+syntax = "proto3";
+package wms.v1;
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+enum ProductType {
+  PRODUCT_TYPE_UNSPECIFIED = 0;
+  PRODUCT_TYPE_MATERIAL    = 1;
+  PRODUCT_TYPE_PRODUCT     = 2;
+  PRODUCT_TYPE_COMBO       = 3;
+}
+
+enum StorageType {
+  STORAGE_TYPE_UNSPECIFIED = 0;
+  STORAGE_TYPE_NORMAL      = 1;
+  STORAGE_TYPE_COLD        = 2;
+  STORAGE_TYPE_FROZEN      = 3;
+}
+
+message Product {
+  string id = 1;
+  string org_id = 2;
+  string name = 3;
+  string code = 4;
+  string sku = 5;
+  string barcode = 6;
+  ProductType product_type = 7;
+  StorageType storage_type = 8;
+  string uom = 9;
+  double weight = 10;
+  bytes additional_uoms = 11;
+  bytes combo_items = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+message ListProductsRequest {
+  ListInput input = 1;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+  int32 total = 2;
+}
+
+message GetProductRequest {
+  string id = 1;
+}
+
+message GetProductResponse {
+  Product product = 1;
+}
+
+message GetProductByDetailRequest {
+  string sku = 1;
+  string barcode = 2;
+}
+
+message ExportProductsRequest {
+  ListInput input = 1;
+}
+
+message GetProductByDetailResponse { Product product = 1; }
+message ExportProductsResponse     { string url = 1; string file_name = 2; }
+
+service ProductService {
+  rpc ListProducts(ListProductsRequest)               returns (ListProductsResponse)       {}
+  rpc GetProduct(GetProductRequest)                   returns (GetProductResponse)         {}
+  rpc GetProductByDetail(GetProductByDetailRequest)   returns (GetProductByDetailResponse) {}
+  rpc ExportProducts(ExportProductsRequest)           returns (ExportProductsResponse)     {}
+
+  rpc ListProductGroups(ListProductGroupsRequest)     returns (ListProductGroupsResponse)   {}
+  rpc GetProductGroup(GetProductGroupRequest)         returns (GetProductGroupResponse)     {}
+  rpc CreateProductGroup(CreateProductGroupRequest)   returns (CreateProductGroupResponse)  {}
+  rpc UpdateProductGroup(UpdateProductGroupRequest)   returns (UpdateProductGroupResponse)  {}
+  rpc DeleteProductGroup(DeleteProductGroupRequest)   returns (DeleteProductGroupResponse)  {}
+  rpc ExportProductGroups(ExportProductGroupsRequest) returns (ExportProductGroupsResponse) {}
+}
+
+// ── ProductGroup ─────────────────────────────────────────────────────────────
+
+message ProductGroup {
+  string id      = 1;
+  string org_id  = 2;
+  string name    = 3;
+  string code    = 4;
+  string remark  = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message CreateProductGroupRequest {
+  string name   = 1;
+  string remark = 2;
+}
+
+message UpdateProductGroupRequest {
+  string id      = 1;
+  string name    = 2;
+  string remark  = 3;
+  int32  version = 4;
+}
+
+message DeleteProductGroupRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message ListProductGroupsRequest {
+  ListInput input = 1;
+}
+
+message ListProductGroupsResponse {
+  repeated ProductGroup product_groups = 1;
+  int32                 total          = 2;
+}
+
+message GetProductGroupRequest      { string id = 1; }
+message GetProductGroupResponse     { ProductGroup product_group = 1; }
+message CreateProductGroupResponse  { ProductGroup product_group = 1; }
+message UpdateProductGroupResponse  { ProductGroup product_group = 1; }
+message DeleteProductGroupResponse  { bool success = 1; }
+message ExportProductGroupsRequest  { ListInput input = 1; }
+message ExportProductGroupsResponse { string url = 1; string file_name = 2; }
+
