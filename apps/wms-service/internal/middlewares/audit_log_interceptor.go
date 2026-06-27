@@ -12,8 +12,11 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
 	"github.com/vtuanjsorg/monorepo/libs/go/logger"
+	"github.com/vtuanjsorg/monorepo/libs/go/topic"
+	auditv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/audit/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // sensitiveRequestHeaders are dropped before storing request metadata so that
@@ -42,30 +45,8 @@ var sensitiveFields = map[string]struct{}{
 	"secret_key":   {},
 }
 
-// auditLogTopic is the Kafka topic for audit log events.
-const auditLogTopic = "wms.audit_log"
-
-// auditLogEvent is the Kafka message payload published by the audit interceptor.
-// Keep it additive-only — downstream consumers rely on the JSON field names.
-type auditLogEvent struct {
-	ID          string          `json:"id"`
-	TraceID     string          `json:"trace_id"`
-	URL         string          `json:"url"`
-	Header      json.RawMessage `json:"header"`
-	Request     json.RawMessage `json:"request"`
-	Response    json.RawMessage `json:"response"`
-	Status      string          `json:"status"`
-	Err         string          `json:"err"`
-	RequestedAt time.Time       `json:"requested_at"`
-	RespondedAt time.Time       `json:"responded_at"`
-	Duration    int64           `json:"duration"`
-	OrgID       string          `json:"org_id"`
-	UserID      *string         `json:"user_id,omitempty"`
-	Source      string          `json:"source"`
-}
-
 // NewAuditLogger returns a ConnectRPC unary interceptor that publishes an
-// auditLogEvent to Kafka for every call. source identifies the originating
+// audit.v1.AuditLog to Kafka for every call. source identifies the originating
 // service (e.g. "wms"). Sensitive header keys and payload fields are redacted
 // before publishing. A nil publisher is a no-op.
 func NewAuditLogger(publisher kafka.Publisher, source string, log logger.Logger) connect.UnaryInterceptorFunc {
@@ -82,19 +63,22 @@ func NewAuditLogger(publisher kafka.Publisher, source string, log logger.Logger)
 			respondedAt := time.Now().UTC()
 			event := buildAuditEvent(ctx, req, res, err, requestedAt, respondedAt, source)
 
-			payload, marshalErr := json.Marshal(event)
-			if marshalErr != nil {
-				log.Error(ctx, "audit interceptor: marshal event", marshalErr)
-				return res, err
-			}
-
 			// Persist the full audit record to the log file as a single JSON blob so
 			// it can be grepped/re-ingested straight from logs/app.log (gated by
 			// LOG_PERSISTENCE/LOG_FILE_LEVEL). This is independent of the Kafka path
 			// below, so the audit pipeline can be dropped later without losing data.
-			log.Info(ctx, "audit log", "audit", json.RawMessage(payload))
+			if jsonPayload, jsonErr := protojson.Marshal(event); jsonErr == nil {
+				log.Info(ctx, "audit log", "audit", json.RawMessage(jsonPayload))
+			}
 
 			if publisher != nil {
+				// The wire format is binary protobuf (audit.v1.AuditLog); the
+				// audit-log-service consumer decodes it with proto.Unmarshal.
+				payload, marshalErr := proto.Marshal(event)
+				if marshalErr != nil {
+					log.Error(ctx, "audit interceptor: marshal event", marshalErr)
+					return res, err
+				}
 				publishAuditLog(ctx, publisher, payload, log)
 			}
 
@@ -110,7 +94,7 @@ func buildAuditEvent(
 	callErr error,
 	requestedAt, respondedAt time.Time,
 	source string,
-) auditLogEvent {
+) *auditv1.AuditLog {
 	status := "OK"
 	errText := ""
 	if callErr != nil {
@@ -123,25 +107,22 @@ func buildAuditEvent(
 		responseMsg = res.Any()
 	}
 
-	var userID *string
-	if id := cserver.UserIDFromCtx(ctx); id != "" {
-		userID = &id
-	}
-
-	return auditLogEvent{
-		ID:          idutil.Uuidv7(),
-		TraceID:     cserver.RequestIDFromCtx(ctx),
-		URL:         req.Spec().Procedure,
-		Header:      safeHeaders(req.Header()),
-		Request:     marshalPayload(req.Any()),
-		Response:    marshalPayload(responseMsg),
+	return &auditv1.AuditLog{
+		Id:      idutil.Uuidv7(),
+		TraceId: cserver.RequestIDFromCtx(ctx),
+		Url:     req.Spec().Procedure,
+		Header:  string(safeHeaders(req.Header())),
+		Request: string(marshalPayload(req.Any())),
+		// UserId is empty for unauthenticated calls; the consumer treats the
+		// empty string as "no user".
+		Response:    string(marshalPayload(responseMsg)),
 		Status:      status,
 		Err:         errText,
-		RequestedAt: requestedAt,
-		RespondedAt: respondedAt,
+		RequestedAt: timestamppb.New(requestedAt),
+		RespondedAt: timestamppb.New(respondedAt),
 		Duration:    respondedAt.Sub(requestedAt).Milliseconds(),
-		OrgID:       cserver.OrgIDFromCtx(ctx),
-		UserID:      userID,
+		OrgId:       cserver.OrgIDFromCtx(ctx),
+		UserId:      cserver.UserIDFromCtx(ctx),
 		Source:      source,
 	}
 }
@@ -173,7 +154,7 @@ func publishAuditLog(ctx context.Context, publisher kafka.Publisher, payload []b
 	ctx = context.WithoutCancel(ctx)
 
 	if err := publisher.Publish(ctx, kafka.PublishMessage{
-		Topic: auditLogTopic,
+		Topic: topic.Audit,
 		Value: payload,
 	}); err != nil {
 		log.Error(ctx, "audit interceptor: publish event", err)

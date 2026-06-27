@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "auditv1connect",
+    srcs = ["audit_log.connect.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/libs/gobuf/audit/v1/auditv1connect",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//libs/gobuf/audit/v1:audit",
+        "@com_connectrpc_connect//:connect",
+    ],
+)
