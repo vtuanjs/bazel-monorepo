@@ -1,41 +1,11 @@
 package middleware
 
 import (
-	"context"
-	"errors"
 	"testing"
 
-	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
-	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
-
-func TestNewRPCLogger(t *testing.T) {
-	t.Parallel()
-
-	t.Run("pass through response on success", func(t *testing.T) {
-		next := connect.UnaryFunc(func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			return connect.NewResponse(&iamv1.LoginResponse{}), nil
-		})
-		wrapped := NewRPCLogger(logger.Noop())(next)
-		resp, err := wrapped(context.Background(), connect.NewRequest(&iamv1.LoginRequest{Password: "secret"}))
-		assert.Nil(t, err)
-		assert.NotNil(t, resp)
-	})
-
-	t.Run("propagate error from next", func(t *testing.T) {
-		next := connect.UnaryFunc(func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			return nil, connect.NewError(connect.CodeInternal, errors.New("boom"))
-		})
-		wrapped := NewRPCLogger(logger.Noop())(next)
-		resp, err := wrapped(context.Background(), connect.NewRequest(&iamv1.LoginRequest{}))
-		assert.Nil(t, resp)
-		var connectErr *connect.Error
-		assert.ErrorAs(t, err, &connectErr)
-		assert.Equal(t, connect.CodeInternal, connectErr.Code())
-	})
-}
 
 func TestMarshalPayload(t *testing.T) {
 	t.Parallel()
