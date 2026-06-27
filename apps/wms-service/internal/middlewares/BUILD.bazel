@@ -10,7 +10,6 @@ go_library(
         "locale_http.go",
         "rate_limiter_interceptor.go",
         "request_id_http.go",
-        "rpc_logger_interceptor.go",
         "security_headers_http.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/middlewares",
@@ -28,10 +27,14 @@ go_library(
 
 go_test(
     name = "middlewares_test",
-    srcs = ["locale_http_test.go"],
+    srcs = [
+        "audit_log_interceptor_test.go",
+        "locale_http_test.go",
+    ],
     embed = [":middlewares"],
     deps = [
         "//libs/go/cserver",
+        "//libs/gobuf/wms/v1:wms",
         "@com_github_stretchr_testify//assert",
     ],
 )
