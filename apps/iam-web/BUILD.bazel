@@ -109,7 +109,7 @@ genrule(
 
 oci_image(
     name = "image",
-    base = "@node_alpine",
+    base = "@node_slim",
     entrypoint = ["/app/entrypoint.sh"],
     env = {"PORT": "3000"},
     tars = [

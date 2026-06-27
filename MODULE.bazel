@@ -77,7 +77,17 @@ oci.pull(
     ],
     tag = "22-alpine",
 )
-use_repo(oci, "distroless_base", "distroless_base_linux_amd64", "distroless_base_linux_arm64_v8", "node_alpine", "node_alpine_linux_amd64", "node_alpine_linux_arm64_v8")
+oci.pull(
+    name = "node_slim",
+    digest = "sha256:813a7480f28fdadac1f7f5c824bcdad435b5bc1322a5968bbbdef8d058f9dff4",
+    image = "node",
+    platforms = [
+        "linux/amd64",
+        "linux/arm64/v8",
+    ],
+    tag = "22-slim",
+)
+use_repo(oci, "distroless_base", "distroless_base_linux_amd64", "distroless_base_linux_arm64_v8", "node_alpine", "node_alpine_linux_amd64", "node_alpine_linux_arm64_v8", "node_slim", "node_slim_linux_amd64", "node_slim_linux_arm64_v8")
 
 # TypeScript toolchain for aspect_rules_ts
 rules_ts_ext = use_extension("@aspect_rules_ts//ts:extensions.bzl", "ext")

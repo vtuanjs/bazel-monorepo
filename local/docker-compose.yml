@@ -148,11 +148,25 @@ services:
     image: vtuanjsorg/iam-web:local
     profiles: ["iam-web", "team-frontend", "full"]
     ports:
-      - "3008:3000"
+      - "3000:3000"
     env_file:
       - apps/iam-web/.env
       - path: apps/iam-web/.env.local
         required: false
+
+  wms-web:
+    image: vtuanjsorg/wms-web:local
+    profiles: ["wms-web", "team-frontend", "full"]
+    ports:
+      - "3001:3000"
+    env_file:
+      - apps/wms-web/.env
+      - path: apps/wms-web/.env.local
+        required: false
+    # .env carries PORT=3001 for local `just dev`; in Docker the container must
+    # stay on 3000 (the port published above maps host 3001 -> container 3000).
+    environment:
+      PORT: "3000"
 
   pg_dump:
     image: postgres:16-alpine

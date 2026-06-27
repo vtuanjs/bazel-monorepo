@@ -2,10 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict RUCUArblhRkOnSmWUB0Z55N0fHkmavzj5IW2Bf0ZVrIQKIyB4C5iWgQwOoicf0w
-
 -- Dumped from database version 16.14 (Debian 16.14-1.pgdg13+1)
--- Dumped by pg_dump version 16.14
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -617,6 +614,4 @@ CREATE UNIQUE INDEX uq_warehouse_zones_org_code ON public.warehouse_zones USING 
 --
 -- PostgreSQL database dump complete
 --
-
-\unrestrict RUCUArblhRkOnSmWUB0Z55N0fHkmavzj5IW2Bf0ZVrIQKIyB4C5iWgQwOoicf0w
 

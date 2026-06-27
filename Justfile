@@ -60,10 +60,11 @@ run +APPS="all":
         just decrypt-env iam-service
         just decrypt-env wms-service
         just decrypt-env iam-web
+        just decrypt-env wms-web
         just migrate iam-service
         just migrate wms-service
         {{_dc}} --profile full up -d
-        echo "All services running at: iam-web=:3008 iam-service=:4000 wms-service=:4001"
+        echo "All services running at: iam-web=:3000 wms-web=:3001 iam-service=:4000 wms-service=:4001"
     else
         IFS=' ' read -ra apps <<< "{{APPS}}"
         just deps
