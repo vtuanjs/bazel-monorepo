@@ -220,6 +220,7 @@ func main() {
 
 	handler := middleware.Chain(mux,
 		middleware.RequestID,
+		middleware.Locale,
 		middleware.NewErrorHandler(log),
 		middleware.SecureHeaders,
 		middleware.CORS(cfg.Server.AllowedOrigins...),
