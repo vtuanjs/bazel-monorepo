@@ -34,9 +34,9 @@ outbox-connector-status:
 outbox-connector-delete:
     curl -sf -X DELETE http://localhost:8084/connectors/iam-outbox-connector
 
-# Start services in Docker. Usage: just run [app...] — defaults to all.
-# Example: just run iam-service iam-web
-run +APPS="all":
+# Start services in Docker. Usage: just up [app...] — defaults to all.
+# Example: just up iam-service iam-web
+up +APPS="all":
     #!/usr/bin/env bash
     set -euo pipefail
     get_profile() {
