@@ -1,43 +1,22 @@
 "use client";
 
-import { Tag } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+import type { WarehouseZone } from "@vtuanjsorg/api-client";
+import { BaseTable, EntityFormModal, PageCard, buildActionColumn } from "@vtuanjsorg/components";
+import type { FieldDef } from "@vtuanjsorg/components";
+import { Button } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslations } from "next-intl";
 
-import { EntityListPage } from "@/components/common";
-import type { FieldDef } from "@/components/common";
-import { usePageMeta } from "@/hooks";
-import { mockId, useEntityCrud, zones } from "@/lib/mock";
-import type { Zone } from "@/lib/mock";
+import { useFormModal, usePageMeta } from "@/hooks";
 
-interface ZoneForm {
-  code: string;
-  name: string;
-  prefix: string;
-  type: Zone["type"];
-  function: Zone["function"];
-  capacityByTon?: number;
-  remark?: string;
-}
-
-const FUNCTION_OPTIONS = [
-  { label: "Inbound", value: "INBOUND" },
-  { label: "Outbound", value: "OUTBOUND" },
-  { label: "Storage", value: "STORAGE" },
-  { label: "Damaged", value: "DAMAGED" },
-  { label: "Packing", value: "PACKING" },
-];
+import { useZones, type ZoneFormValues } from "./_logic/useZones";
 
 const fields: FieldDef[] = [
-  { name: "code", label: "Code", required: true },
   { name: "name", label: "Name", required: true },
-  { name: "prefix", label: "Prefix", required: true },
-  { name: "type", label: "Type", type: "select", required: true, options: [
-    { label: "Floor", value: "FLOOR" },
-    { label: "Rack", value: "RACK" },
-  ] },
-  { name: "function", label: "Function", type: "select", required: true, options: FUNCTION_OPTIONS },
-  { name: "capacityByTon", label: "Capacity", type: "number", suffix: "ton" },
+  { name: "totalRows", label: "Rows", type: "number", required: true },
+  { name: "totalColumns", label: "Columns", type: "number", required: true },
+  { name: "totalLevels", label: "Levels", type: "number", required: true },
   { name: "remark", label: "Remark", type: "textarea" },
 ];
 
@@ -45,41 +24,90 @@ export default function ZonesPage() {
   const t = useTranslations("Nav");
   usePageMeta("zones", [{ title: t("MasterData") }, { title: t("Zones") }]);
 
-  const crud = useEntityCrud<Zone, ZoneForm>({
-    seed: zones,
-    fields,
-    matches: (row, q) => [row.code, row.name, row.prefix].some((v) => v.toLowerCase().includes(q)),
-    toValues: (row) => row,
-    fromValues: (values, editing) => ({
-      id: editing?.id ?? mockId("z"),
-      code: values.code,
-      name: values.name,
-      prefix: values.prefix,
-      type: values.type ?? "FLOOR",
-      function: values.function ?? "STORAGE",
-      capacityByTon: Number(values.capacityByTon ?? 0),
-      remark: values.remark ?? "",
+  const {
+    zones, total, page, pageSize, setPage, setPageSize,
+    isLoading, createZone, updateZone, deleteZone, isCreating, isUpdating,
+  } = useZones();
+
+  const modal = useFormModal<ZoneFormValues, WarehouseZone>({
+    onSubmit: async (values, editing) => {
+      if (editing) {
+        await updateZone(editing.id, values);
+      } else {
+        await createZone(values);
+      }
+    },
+    getInitialValues: (zone) => ({
+      name: zone.name,
+      remark: zone.remark,
+      totalRows: zone.totalRows,
+      totalColumns: zone.totalColumns,
+      totalLevels: zone.totalLevels,
     }),
   });
 
-  const columns: ColumnsType<Zone> = [
+  const actionColumn = buildActionColumn<WarehouseZone>({
+    labels: { title: "Actions", edit: "Edit", delete: "Delete" },
+    onEdit: modal.openEdit,
+    onDelete: (zone) => deleteZone(zone.id),
+    deleteConfirm: { title: "Delete zone?", okText: "Delete", cancelText: "Cancel" },
+  });
+
+  const columns: ColumnsType<WarehouseZone> = [
     { title: "Code", dataIndex: "code", key: "code" },
     { title: "Name", dataIndex: "name", key: "name" },
-    { title: "Prefix", dataIndex: "prefix", key: "prefix" },
-    { title: "Type", dataIndex: "type", key: "type", render: (v: string) => <Tag color={v === "RACK" ? "geekblue" : "default"}>{v}</Tag> },
-    { title: "Function", dataIndex: "function", key: "function", render: (v: string) => <Tag>{v}</Tag> },
-    { title: "Capacity (ton)", dataIndex: "capacityByTon", key: "capacityByTon" },
+    { title: "Rows", dataIndex: "totalRows", key: "totalRows" },
+    { title: "Columns", dataIndex: "totalColumns", key: "totalColumns" },
+    { title: "Levels", dataIndex: "totalLevels", key: "totalLevels" },
     { title: "Remark", dataIndex: "remark", key: "remark" },
+    actionColumn,
   ];
 
   return (
-    <EntityListPage<Zone>
-      testId="zones-page"
-      title={t("Zones")}
-      entityName="Zone"
-      columns={columns}
-      crud={crud}
-      searchPlaceholder="Search by code, name, prefix"
-    />
+    <>
+      <PageCard
+        data-testid="zones-page"
+        title={t("Zones")}
+        action={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={modal.openCreate}
+            data-testid="zones-page-create"
+          >
+            Create Zone
+          </Button>
+        }
+      >
+        <BaseTable<WarehouseZone>
+          rowKey="id"
+          columns={columns}
+          dataSource={zones}
+          loading={isLoading}
+          data-testid="zones-page-table"
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            onChange: (p, ps) => { setPage(p); setPageSize(ps); },
+            showSizeChanger: true,
+            showTotal: (count) => `${count}`,
+          }}
+        />
+      </PageCard>
+
+      <EntityFormModal
+        open={modal.open}
+        title={modal.isEdit ? "Edit Zone" : "Create Zone"}
+        form={modal.form}
+        fields={fields}
+        onOk={modal.handleOk}
+        onCancel={modal.close}
+        okText="Save"
+        cancelText="Cancel"
+        confirmLoading={modal.isEdit ? isUpdating : isCreating}
+        data-testid="zones-page-modal"
+      />
+    </>
   );
 }

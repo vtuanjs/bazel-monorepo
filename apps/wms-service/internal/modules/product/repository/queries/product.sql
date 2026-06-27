@@ -14,16 +14,12 @@ SELECT * FROM products WHERE id = @id AND org_id = @org_id AND deleted_at IS NUL
 -- name: ListProducts :many
 SELECT * FROM products
 WHERE org_id = @org_id AND deleted_at IS NULL
--- :if @search
-  AND (name ILIKE '%' || @search || '%' OR code ILIKE '%' || @search || '%' OR sku ILIKE '%' || @search || '%')
--- :end
+  AND (name ILIKE '%' || @search || '%' OR code ILIKE '%' || @search || '%' OR sku ILIKE '%' || @search || '%') -- :if @search
 ORDER BY created_at DESC
 LIMIT @lmt OFFSET @off;
 
 -- name: CountProducts :one
 SELECT COUNT(*) FROM products
 WHERE org_id = @org_id AND deleted_at IS NULL
--- :if @search
-  AND (name ILIKE '%' || @search || '%' OR code ILIKE '%' || @search || '%' OR sku ILIKE '%' || @search || '%')
--- :end
+  AND (name ILIKE '%' || @search || '%' OR code ILIKE '%' || @search || '%' OR sku ILIKE '%' || @search || '%') -- :if @search
 ;

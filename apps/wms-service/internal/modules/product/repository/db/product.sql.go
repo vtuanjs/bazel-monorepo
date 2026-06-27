@@ -14,20 +14,21 @@ import (
 const countProducts = `-- name: CountProducts :one
 SELECT COUNT(*) FROM products
 WHERE org_id = $1 AND deleted_at IS NULL
-  AND (name ILIKE '%' || $2 || '%' OR code ILIKE '%' || $2 || '%' OR sku ILIKE '%' || $2 || '%')
+  AND (name ILIKE '%' || $2 || '%' OR code ILIKE '%' || $2 || '%' OR sku ILIKE '%' || $2 || '%') -- :if $2
 `
+
+var _countProductsDynQ = dynCompile(countProducts)
 
 type CountProductsParams struct {
 	OrgID  string
 	Search *string
 }
 
-// :if @search
-// :end
 func (q *Queries) CountProducts(ctx context.Context, db DBTX, arg CountProductsParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "ProductQuerier.CountProducts")
 	defer span.End()
-	row := db.QueryRow(ctx, countProducts, arg.OrgID, arg.Search)
+	dynQuery, dynArgs := _countProductsDynQ.Build([]any{arg.OrgID, arg.Search})
+	row := db.QueryRow(ctx, dynQuery, dynArgs...)
 	var count int64
 	err := row.Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -79,10 +80,12 @@ func (q *Queries) GetProductByID(ctx context.Context, db DBTX, arg GetProductByI
 const listProducts = `-- name: ListProducts :many
 SELECT id, org_id, name, code, sku, barcode, product_type, storage_type, uom, weight, additional_uoms, combo_items, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version FROM products
 WHERE org_id = $1 AND deleted_at IS NULL
-  AND (name ILIKE '%' || $2 || '%' OR code ILIKE '%' || $2 || '%' OR sku ILIKE '%' || $2 || '%')
+  AND (name ILIKE '%' || $2 || '%' OR code ILIKE '%' || $2 || '%' OR sku ILIKE '%' || $2 || '%') -- :if $2
 ORDER BY created_at DESC
 LIMIT $4 OFFSET $3
 `
+
+var _listProductsDynQ = dynCompile(listProducts)
 
 type ListProductsParams struct {
 	OrgID  string
@@ -91,17 +94,11 @@ type ListProductsParams struct {
 	Lmt    int32
 }
 
-// :if @search
-// :end
 func (q *Queries) ListProducts(ctx context.Context, db DBTX, arg ListProductsParams) ([]Product, error) {
 	ctx, span := tracing.StartTracing(ctx, "ProductQuerier.ListProducts")
 	defer span.End()
-	rows, err := db.Query(ctx, listProducts,
-		arg.OrgID,
-		arg.Search,
-		arg.Off,
-		arg.Lmt,
-	)
+	dynQuery, dynArgs := _listProductsDynQ.Build([]any{arg.OrgID, arg.Search, arg.Off, arg.Lmt})
+	rows, err := db.Query(ctx, dynQuery, dynArgs...)
 	if err != nil {
 		return nil, err
 	}

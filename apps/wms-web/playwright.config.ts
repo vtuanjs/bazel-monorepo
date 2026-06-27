@@ -40,6 +40,9 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_IAM_API_URL: BASE_URL,
       NEXT_PUBLIC_IAM_WEB_URL: BASE_URL,
+      // Tests stub WMS RPCs via page.route — pointing at the test server's origin
+      // means stubConnect() intercepts the requests before they leave the browser.
+      NEXT_PUBLIC_WMS_API_URL: BASE_URL,
     },
   },
 });

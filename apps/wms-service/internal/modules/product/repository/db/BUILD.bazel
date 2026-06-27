@@ -4,6 +4,7 @@ go_library(
     name = "db",
     srcs = [
         "db.go",
+        "dynfilter.go",
         "models.go",
         "product.sql.go",
         "product_group.sql.go",

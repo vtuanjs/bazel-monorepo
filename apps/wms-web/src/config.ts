@@ -15,11 +15,17 @@
 
 const DEFAULT_API_URL = "http://localhost:4000";
 const DEFAULT_IAM_WEB_URL = "http://localhost:3000";
+const DEFAULT_WMS_API_URL = "http://localhost:4001";
 
 export const config = {
   /** Base URL of the iam-service Connect-RPC backend (auth + current user). */
   get apiUrl(): string {
     return process.env.NEXT_PUBLIC_IAM_API_URL || DEFAULT_API_URL;
+  },
+
+  /** Base URL of the wms-service Connect-RPC backend. */
+  get wmsApiUrl(): string {
+    return process.env.NEXT_PUBLIC_WMS_API_URL || DEFAULT_WMS_API_URL;
   },
 
   /**

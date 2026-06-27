@@ -1,65 +1,105 @@
 "use client";
 
-import { StatusTag } from "@vtuanjsorg/ui";
+import { PlusOutlined } from "@ant-design/icons";
+import type { ProductGroup } from "@vtuanjsorg/api-client";
+import { BaseTable, EntityFormModal, PageCard, buildActionColumn } from "@vtuanjsorg/components";
+import type { FieldDef } from "@vtuanjsorg/components";
+import { Button } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslations } from "next-intl";
 
-import { EntityListPage } from "@/components/common";
-import type { FieldDef } from "@/components/common";
-import { usePageMeta } from "@/hooks";
-import { mockId, productGroups, statusTone, useEntityCrud } from "@/lib/mock";
-import type { ProductGroup } from "@/lib/mock";
+import { useFormModal, usePageMeta } from "@/hooks";
 
-interface GroupForm {
-  code: string;
-  name: string;
-  status: ProductGroup["status"];
-  customer?: string;
-}
+import { useItemGroups, type ItemGroupFormValues } from "./_logic/useItemGroups";
 
 const fields: FieldDef[] = [
-  { name: "code", label: "Code", required: true },
   { name: "name", label: "Name", required: true },
-  { name: "status", label: "Status", type: "select", required: true, options: [
-    { label: "Active", value: "ACTIVE" },
-    { label: "Inactive", value: "INACTIVE" },
-  ] },
-  { name: "customer", label: "Customer" },
+  { name: "remark", label: "Remark", type: "textarea" },
 ];
 
 export default function ItemGroupsPage() {
   const t = useTranslations("Nav");
   usePageMeta("item-groups", [{ title: t("MasterData") }, { title: t("ItemGroups") }]);
 
-  const crud = useEntityCrud<ProductGroup, GroupForm>({
-    seed: productGroups,
-    fields,
-    matches: (row, q) => [row.code, row.name, row.customer].some((v) => v.toLowerCase().includes(q)),
-    toValues: (row) => row,
-    fromValues: (values, editing) => ({
-      id: editing?.id ?? mockId("pg"),
-      code: values.code,
-      name: values.name,
-      status: values.status ?? "ACTIVE",
-      customer: values.customer ?? "",
+  const {
+    groups, total, page, pageSize, setPage, setPageSize,
+    isLoading, createGroup, updateGroup, deleteGroup,
+    isCreating, isUpdating,
+  } = useItemGroups();
+
+  const modal = useFormModal<ItemGroupFormValues, ProductGroup>({
+    onSubmit: async (values, editing) => {
+      if (editing) {
+        await updateGroup(editing.id, values);
+      } else {
+        await createGroup(values);
+      }
+    },
+    getInitialValues: (group) => ({
+      name: group.name,
+      remark: group.remark,
     }),
+  });
+
+  const actionColumn = buildActionColumn<ProductGroup>({
+    labels: { title: "Actions", edit: "Edit", delete: "Delete" },
+    onEdit: modal.openEdit,
+    onDelete: (group) => deleteGroup(group.id),
+    deleteConfirm: { title: "Delete item group?", okText: "Delete", cancelText: "Cancel" },
   });
 
   const columns: ColumnsType<ProductGroup> = [
     { title: "Code", dataIndex: "code", key: "code" },
     { title: "Name", dataIndex: "name", key: "name" },
-    { title: "Customer", dataIndex: "customer", key: "customer" },
-    { title: "Status", dataIndex: "status", key: "status", render: (v: string) => <StatusTag tone={statusTone(v)}>{v}</StatusTag> },
+    { title: "Remark", dataIndex: "remark", key: "remark" },
+    actionColumn,
   ];
 
   return (
-    <EntityListPage<ProductGroup>
-      testId="item-groups-page"
-      title={t("ItemGroups")}
-      entityName="Item Group"
-      columns={columns}
-      crud={crud}
-      searchPlaceholder="Search by code, name, customer"
-    />
+    <>
+      <PageCard
+        data-testid="item-groups-page"
+        title={t("ItemGroups")}
+        action={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={modal.openCreate}
+            data-testid="item-groups-page-create"
+          >
+            Create Item Group
+          </Button>
+        }
+      >
+        <BaseTable<ProductGroup>
+          rowKey="id"
+          columns={columns}
+          dataSource={groups}
+          loading={isLoading}
+          data-testid="item-groups-page-table"
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            onChange: (p, ps) => { setPage(p); setPageSize(ps); },
+            showSizeChanger: true,
+            showTotal: (count) => `${count}`,
+          }}
+        />
+      </PageCard>
+
+      <EntityFormModal
+        open={modal.open}
+        title={modal.isEdit ? "Edit Item Group" : "Create Item Group"}
+        form={modal.form}
+        fields={fields}
+        onOk={modal.handleOk}
+        onCancel={modal.close}
+        okText="Save"
+        cancelText="Cancel"
+        confirmLoading={modal.isEdit ? isUpdating : isCreating}
+        data-testid="item-groups-page-modal"
+      />
+    </>
   );
 }
