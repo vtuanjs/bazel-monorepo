@@ -50,8 +50,6 @@ var proceduleRules = map[string][]constants.Role{
 	iamv1connect.RoleServiceDeleteRoleProcedure: {},
 	iamv1connect.RoleServiceGetRoleProcedure:    {},
 	iamv1connect.RoleServiceListRolesProcedure:  {},
-	// HealthService
-	iamv1connect.HealthServiceCheckProcedure: nil,
 	// OrganizationService
 	iamv1connect.OrganizationServiceCreateOrganizationProcedure: {
 		constants.RoleAdmin,

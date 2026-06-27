@@ -19,10 +19,6 @@ import (
 	featureflagrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository"
 	featureflagtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/transport"
 	featureflaguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase"
-	healthtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/health/transport"
-	logrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/repository"
-	logtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/transport"
-	loguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/log/usecase"
 	orgconfigrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository"
 	orgconfigtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/transport"
 	orgconfiguc "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/usecase"
@@ -101,10 +97,9 @@ func main() {
 		log.Fatal(ctx, "jwt", err)
 	}
 
-	// Kafka is optional: when no brokers are configured all publishers and
-	// subscribers stay nil and Kafka-dependent paths are silently skipped.
+	// Kafka is optional: when no brokers are configured the publisher stays nil
+	// and Kafka-dependent paths are silently skipped.
 	var kafkaPublisher kafka.Publisher
-	var kafkaSubscriber kafka.Subscriber
 	if len(cfg.Kafka.Brokers) > 0 {
 		kafkaClient := kafka.New(kafka.Config{Brokers: cfg.Kafka.Brokers})
 		// Fail fast: Publish is async/lazy and never reports a bad broker, so
@@ -117,7 +112,6 @@ func main() {
 		cancel()
 		defer kafkaClient.Close()
 		kafkaPublisher = kafkaClient
-		kafkaSubscriber = kafkaClient
 	}
 
 	// ── Repositories ──────────────────────────────────────────────
@@ -146,18 +140,6 @@ func main() {
 	ruleCmd := ruleuc.NewCommand(rulePostgres)
 	ruleQry := ruleuc.NewQuery(pool)
 
-	// ── Audit log consumer ────────────────────────────────────────
-	if kafkaSubscriber != nil {
-		logPostgres := logrepo.NewPostgres(pool)
-		logCmd := loguc.NewCommand(logPostgres)
-		logConsumer := logtransport.NewConsumer(logCmd, kafkaSubscriber, log)
-		go func() {
-			if err := logConsumer.Run(ctx); err != nil && ctx.Err() == nil {
-				log.Error(ctx, "audit consumer: exited", err)
-			}
-		}()
-	}
-
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
 	// otelConnect runs outermost so every RPC gets a span + metrics covering
 	// the whole interceptor chain. It uses the global tracer/meter providers
@@ -181,6 +163,24 @@ func main() {
 
 	mux := http.NewServeMux()
 
+	// Liveness probe: a plain GET so k8s/Docker HTTP probes work without speaking
+	// ConnectRPC. It bypasses the auth interceptor chain (those apply per RPC handler).
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
+	// Readiness probe: reports 503 until the database is reachable.
+	mux.HandleFunc("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		var ok int
+		if err := pool.QueryRow(r.Context(), "SELECT 1").Scan(&ok); err != nil {
+			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
 	// AuthService
 	path, svc := iamv1connect.NewAuthServiceHandler(authtransport.NewHandler(authCmd, cfg.Server.RefreshCookieSameSite), opts...)
 	mux.Handle(path, svc)
@@ -191,10 +191,6 @@ func main() {
 
 	// RoleService
 	path, svc = iamv1connect.NewRoleServiceHandler(roletransport.NewHandler(roleCmd, roleQry), opts...)
-	mux.Handle(path, svc)
-
-	// HealthService
-	path, svc = iamv1connect.NewHealthServiceHandler(healthtransport.NewHandler(), opts...)
 	mux.Handle(path, svc)
 
 	// OrganizationService
