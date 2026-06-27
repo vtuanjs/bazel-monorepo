@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "middlewares",
@@ -7,6 +7,7 @@ go_library(
         "chain_http.go",
         "cors_http.go",
         "error_handler_http.go",
+        "locale_http.go",
         "rate_limiter_interceptor.go",
         "request_id_http.go",
         "rpc_logger_interceptor.go",
@@ -22,5 +23,15 @@ go_library(
         "@com_connectrpc_connect//:connect",
         "@org_golang_google_protobuf//encoding/protojson",
         "@org_golang_google_protobuf//proto",
+    ],
+)
+
+go_test(
+    name = "middlewares_test",
+    srcs = ["locale_http_test.go"],
+    embed = [":middlewares"],
+    deps = [
+        "//libs/go/cserver",
+        "@com_github_stretchr_testify//assert",
     ],
 )
