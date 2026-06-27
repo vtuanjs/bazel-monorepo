@@ -122,15 +122,20 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:dev@postgres:5432/iam?sslmode=disable
       KAFKA_BROKERS: kafka:9092
+      # Trace export is opt-in: off unless OTLP_ENABLED=true is exported.
+      # Bring up jaeger (obs/full profile) and enable with e.g.
+      #   OTLP_ENABLED=true docker compose --profile full up
+      OTLP_ENABLED: ${OTLP_ENABLED:-false}
       # Reach Jaeger over the compose network (overrides the host-oriented
       # localhost:4317 in apps/iam-service/.env used by `just dev`).
       OTLP_ENDPOINT: jaeger:4317
+      PORT: "4000"
 
   wms-service:
     image: vtuanjsorg/wms-service:local
     profiles: ["wms", "team-wms", "full"]
     ports:
-      - "4001:4001"
+      - "4001:4000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -143,8 +148,12 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:dev@postgres:5432/wms?sslmode=disable
       KAFKA_BROKERS: kafka:9092
+      # Trace export is opt-in: off unless OTLP_ENABLED=true is exported.
+      OTLP_ENABLED: ${OTLP_ENABLED:-false}
+      OTLP_ENDPOINT: jaeger:4317
       # Reach iam-service over the compose network (localhost in .env is for `just dev`).
       IAM_SERVICE_URL: http://iam-service:4000
+      PORT: "4000"
 
   iam-web:
     image: vtuanjsorg/iam-web:local

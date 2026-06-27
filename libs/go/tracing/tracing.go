@@ -27,6 +27,10 @@ import (
 type Config struct {
 	// ServiceName is the logical name reported in traces and metrics.
 	ServiceName string
+	// OTLPEnabled is the master switch for trace export. When false, no OTLP
+	// exporter is created regardless of OTLPEndpoint, so the service never dials
+	// a collector. Metrics export is unaffected.
+	OTLPEnabled bool
 	// OTLPEndpoint is the gRPC address of an OpenTelemetry collector,
 	// e.g. "otel-collector:4317". Leave empty to disable trace export.
 	OTLPEndpoint string
@@ -51,7 +55,13 @@ func Init(ctx context.Context, cfg Config) (func(context.Context) error, error) 
 		return nil, fmt.Errorf("create otel resource: %w", err)
 	}
 
-	tp, err := newTraceProvider(ctx, res, cfg.OTLPEndpoint)
+	// Trace export requires both the master switch and a collector endpoint;
+	// otherwise fall back to a no-export provider that never dials out.
+	traceEndpoint := cfg.OTLPEndpoint
+	if !cfg.OTLPEnabled {
+		traceEndpoint = ""
+	}
+	tp, err := newTraceProvider(ctx, res, traceEndpoint)
 	if err != nil {
 		return nil, err
 	}
