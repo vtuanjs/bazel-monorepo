@@ -27,20 +27,34 @@ export * as RuleQuery from "./gen/iam/v1/rule-RuleService_connectquery";
 export * as UserQuery from "./gen/iam/v1/user-UserService_connectquery";
 
 // ---- WMS: generated message types ----
-// Use the authoritative combined file for each domain to avoid duplicate exports.
-// warehouse_pb contains: Warehouse, WarehouseZone, WarehouseLocation + all request/response types.
-// product_pb contains: Product, ProductGroup + all request/response types.
-export * from "./gen/wms/v1/warehouse_zone_pb";
-export * from "./gen/wms/v1/warehouse_location_pb";
-export * from "./gen/wms/v1/product_group_pb";
+// One service per proto file after the product/warehouse merges.
+// warehouse_pb contains: WarehouseService + Warehouse, WarehouseZone, WarehouseLocation + req/resp.
+// product_pb contains: ProductService + Product, ProductGroup + req/resp.
+export * from "./gen/wms/v1/warehouse_pb";
+export * from "./gen/wms/v1/product_pb";
 export * from "./gen/wms/v1/partner_pb";
+export * from "./gen/wms/v1/checking_pb";
+export * from "./gen/wms/v1/iam_projection_pb";
+export * from "./gen/wms/v1/label_pb";
+export * from "./gen/wms/v1/point_pb";
+export * from "./gen/wms/v1/storage_pb";
+export * from "./gen/wms/v1/unit_load_pb";
 export * from "./gen/wms/v1/common_pb";
+// Note: wms/v1/health_pb is intentionally not re-exported — its HealthService/Check* types
+// collide with iam/v1/health_pb. Use HealthQuery (iam) for health checks.
 
 // ---- WMS: generated Connect-Query helpers, namespaced per service ----
-// Use the separate proto-file-based descriptors (warehouse_zone_pb has WarehouseZoneService,
-// warehouse_location_pb has WarehouseLocationService, product_group_pb has ProductGroupService).
-export * as WarehouseZoneQuery from "./gen/wms/v1/warehouse_zone-WarehouseZoneService_connectquery";
-export * as WarehouseLocationQuery from "./gen/wms/v1/warehouse_location-WarehouseLocationService_connectquery";
+// ProductGroup* RPCs are merged into ProductService; WarehouseZone*/WarehouseLocation* into WarehouseService.
+// The *Query aliases below are kept for call-site compatibility but all resolve to the merged service.
+export * as WarehouseQuery from "./gen/wms/v1/warehouse-WarehouseService_connectquery";
+export * as WarehouseZoneQuery from "./gen/wms/v1/warehouse-WarehouseService_connectquery";
+export * as WarehouseLocationQuery from "./gen/wms/v1/warehouse-WarehouseService_connectquery";
 export * as ProductQuery from "./gen/wms/v1/product-ProductService_connectquery";
-export * as ProductGroupQuery from "./gen/wms/v1/product_group-ProductGroupService_connectquery";
+export * as ProductGroupQuery from "./gen/wms/v1/product-ProductService_connectquery";
 export * as PartnerQuery from "./gen/wms/v1/partner-PartnerService_connectquery";
+export * as CheckingQuery from "./gen/wms/v1/checking-CheckingService_connectquery";
+export * as IamProjectionQuery from "./gen/wms/v1/iam_projection-IamProjectionService_connectquery";
+export * as LabelQuery from "./gen/wms/v1/label-LabelService_connectquery";
+export * as PointQuery from "./gen/wms/v1/point-PointService_connectquery";
+export * as StorageQuery from "./gen/wms/v1/storage-StorageService_connectquery";
+export * as UnitLoadQuery from "./gen/wms/v1/unit_load-UnitLoadService_connectquery";
