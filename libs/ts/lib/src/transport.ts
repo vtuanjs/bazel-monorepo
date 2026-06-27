@@ -1,5 +1,6 @@
 import { createConnectTransport } from "@connectrpc/connect-web";
 
+import { contextInterceptor } from "./context-headers";
 import { authInterceptor, loggingInterceptor } from "./interceptors";
 import { webRuntime } from "./runtime-config";
 
@@ -23,7 +24,7 @@ export function makeTransport() {
   return createConnectTransport({
     baseUrl: webRuntime().apiUrl,
     defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
-    interceptors: [loggingInterceptor, authInterceptor],
+    interceptors: [loggingInterceptor, authInterceptor, contextInterceptor],
     fetch: (input, init) => {
       const headers = new Headers(init?.headers);
       headers.set("X-App-Name", webRuntime().appName);

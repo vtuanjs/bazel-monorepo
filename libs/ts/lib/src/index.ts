@@ -30,6 +30,7 @@ export { refreshAccessToken } from "./refresh-token";
 // Connect transport + interceptors
 export { makeTransport, DEFAULT_TIMEOUT_MS } from "./transport";
 export { authInterceptor, loggingInterceptor, resetRedirecting } from "./interceptors";
+export { contextInterceptor, uuidv7 } from "./context-headers";
 
 // Connect error helpers
 export {
