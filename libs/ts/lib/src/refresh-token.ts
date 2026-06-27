@@ -49,7 +49,7 @@ export async function refreshAccessToken(): Promise<string | null> {
 /**
  * withRefreshLock serializes `fn` across tabs via the Web Locks API. When it's
  * unavailable (SSR, jsdom, older browsers) the in-tab `refreshPromise` dedup
- * still applies, so we just run directly.
+ * still applies, so we just up directly.
  */
 function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
   const locks =
