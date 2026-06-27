@@ -1,0 +1,36 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "auditlog",
+    srcs = [
+        "audit_log.go",
+        "consumer.go",
+        "handler.go",
+        "service.go",
+        "store.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/audit-log-service/internal/auditlog",
+    visibility = ["//apps/audit-log-service:__subpackages__"],
+    deps = [
+        "//libs/go/database",
+        "//libs/go/idutil",
+        "//libs/go/kafka",
+        "//libs/go/logger",
+        "//libs/go/topic",
+        "//libs/gobuf/audit/v1:audit",
+        "@com_connectrpc_connect//:connect",
+        "@org_golang_google_protobuf//proto",
+    ],
+)
+
+go_test(
+    name = "auditlog_test",
+    srcs = ["audit_log_test.go"],
+    embed = [":auditlog"],
+    deps = [
+        "//libs/gobuf/audit/v1:audit",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//types/known/timestamppb",
+    ],
+)

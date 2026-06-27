@@ -1,0 +1,36 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_cross_binary", "go_library")
+
+go_library(
+    name = "api_lib",
+    srcs = [
+        "auth.go",
+        "main.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/audit-log-service/cmd/api",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//apps/audit-log-service/internal/auditlog",
+        "//apps/audit-log-service/internal/config",
+        "//libs/go/database",
+        "//libs/go/kafka",
+        "//libs/go/logger",
+        "//libs/go/tracing",
+        "//libs/gobuf/audit/v1/auditv1connect",
+        "@com_connectrpc_connect//:connect",
+        "@com_connectrpc_otelconnect//:otelconnect",
+        "@io_opentelemetry_go_contrib_instrumentation_runtime//:runtime",
+    ],
+)
+
+go_binary(
+    name = "audit-log-service",
+    embed = [":api_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_cross_binary(
+    name = "audit-log-service_linux",
+    platform = "@rules_go//go/toolchain:linux_arm64",
+    target = ":audit-log-service",
+    visibility = ["//visibility:public"],
+)

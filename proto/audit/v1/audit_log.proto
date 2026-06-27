@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package audit.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/audit/v1;auditv1";
+
+import "google/protobuf/timestamp.proto";
+
+// AuditLog is a single audit record submitted for storage. header, request and
+// response carry JSON objects encoded as strings (stored as jsonb).
+message AuditLog {
+  string id = 1;
+  string trace_id = 2;
+  string url = 3;
+  string header = 4;
+  string request = 5;
+  string response = 6;
+  string status = 7;
+  string err = 8;
+  google.protobuf.Timestamp requested_at = 9;
+  google.protobuf.Timestamp responded_at = 10;
+  int64 duration = 11; // milliseconds
+  string org_id = 12;
+  string user_id = 13; // empty when the caller is unauthenticated
+  string source = 14;
+}
+
+message CreateAuditLogsRequest {
+  repeated AuditLog logs = 1;
+}
+
+message CreateAuditLogsResponse {
+  int32 inserted = 1;
+}
+
+// AuditLogService receives audit log records and persists them in batches.
+// Liveness is served separately over a plain GET /healthz endpoint.
+service AuditLogService {
+  rpc CreateAuditLogs(CreateAuditLogsRequest) returns (CreateAuditLogsResponse) {}
+}
