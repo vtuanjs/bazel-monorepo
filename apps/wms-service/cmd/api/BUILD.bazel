@@ -19,7 +19,6 @@ go_library(
         "//apps/wms-service/internal/modules/checking/usecase",
         "//apps/wms-service/internal/modules/counter/repository",
         "//apps/wms-service/internal/modules/counter/usecase",
-        "//apps/wms-service/internal/modules/health/transport",
         "//apps/wms-service/internal/modules/iam_projection/transport",
         "//apps/wms-service/internal/modules/label/repository",
         "//apps/wms-service/internal/modules/label/transport",

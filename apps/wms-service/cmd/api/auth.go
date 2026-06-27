@@ -20,8 +20,6 @@ import (
 //	[]Role{}   = valid token required (any authenticated caller)
 //	[]Role{…}  = valid token + one of the listed roles required
 var proceduleRules = map[string][]constants.Role{
-	// HealthService — public
-	wmsv1connect.HealthServiceCheckProcedure: nil,
 	// StorageService — any authenticated user
 	wmsv1connect.StorageServiceCreateStorageLinkProcedure: {},
 	// WarehouseService — any authenticated user

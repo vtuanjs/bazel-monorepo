@@ -20,7 +20,6 @@ import (
 	checkingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/usecase"
 	counterrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/repository"
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
-	healthtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/health/transport"
 	iamprojectiontransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/iam_projection/transport"
 	labelrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/repository"
 	labeltransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/transport"
@@ -184,12 +183,26 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	// HealthService
-	path, svc := wmsv1connect.NewHealthServiceHandler(healthtransport.NewHandler(), opts...)
-	mux.Handle(path, svc)
+	// Liveness probe: a plain GET so k8s/Docker HTTP probes work without speaking
+	// ConnectRPC. It bypasses the auth interceptor chain (those apply per RPC handler).
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
+	// Readiness probe: reports 503 until the database is reachable.
+	mux.HandleFunc("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		var ok int
+		if err := pool.QueryRow(r.Context(), "SELECT 1").Scan(&ok); err != nil {
+			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
 
 	// StorageService
-	path, svc = wmsv1connect.NewStorageServiceHandler(storageHandler, opts...)
+	path, svc := wmsv1connect.NewStorageServiceHandler(storageHandler, opts...)
 	mux.Handle(path, svc)
 
 	// WarehouseService
