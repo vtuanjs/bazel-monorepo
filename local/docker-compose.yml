@@ -9,7 +9,7 @@ services:
         docker-entrypoint.sh postgres -c wal_level=logical -c max_replication_slots=4 -c max_wal_senders=4 -c max_slot_wal_keep_size=1GB &
         PG_PID=$$!
         until pg_isready -U postgres; do sleep 1; done
-        for db in iam wms; do
+        for db in iam wms audit; do
           psql -U postgres -c "CREATE DATABASE \"$$db\"" 2>/dev/null || true
         done
         wait $$PG_PID
@@ -130,6 +130,27 @@ services:
       # localhost:4317 in apps/iam-service/.env used by `just dev`).
       OTLP_ENDPOINT: jaeger:4317
       PORT: "4000"
+
+  audit-log-service:
+    image: vtuanjsorg/audit-log-service:local
+    profiles: ["audit", "full"]
+    ports:
+      - "4002:4002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    env_file:
+      - apps/audit-log-service/.env
+      - path: apps/audit-log-service/.env.local
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@postgres:5432/audit?sslmode=disable
+      KAFKA_BROKERS: kafka:9092
+      OTLP_ENABLED: ${OTLP_ENABLED:-false}
+      OTLP_ENDPOINT: jaeger:4317
+      PORT: "4002"
 
   wms-service:
     image: vtuanjsorg/wms-service:local

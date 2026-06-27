@@ -41,8 +41,9 @@ up +APPS="all":
     set -euo pipefail
     get_profile() {
         case "$1" in
-            iam-service) echo "iam" ;;
-            wms-service) echo "wms" ;;
+            iam-service)       echo "iam" ;;
+            wms-service)       echo "wms" ;;
+            audit-log-service) echo "audit" ;;
             iam-web)     echo "iam-web" ;;
             wms-web)     echo "wms-web" ;;
             *) echo "" ;;
@@ -50,7 +51,7 @@ up +APPS="all":
     }
     needs_migrate() {
         case "$1" in
-            iam-service|wms-service) return 0 ;;
+            iam-service|wms-service|audit-log-service) return 0 ;;
             *) return 1 ;;
         esac
     }
@@ -59,10 +60,12 @@ up +APPS="all":
         just build-all
         just decrypt-env iam-service
         just decrypt-env wms-service
+        just decrypt-env audit-log-service
         just decrypt-env iam-web
         just decrypt-env wms-web
         just migrate iam-service
         just migrate wms-service
+        just migrate audit-log-service
         {{_dc}} --profile full up -d
         echo "All services running at: iam-web=:3000 wms-web=:3001 iam-service=:4000 wms-service=:4001"
     else
@@ -126,6 +129,7 @@ build-all:
     just build iam-web
     just build wms-web
     just build wms-service
+    just build audit-log-service
     @echo "All service images built"
 
 test APP:
@@ -187,7 +191,7 @@ integration-test APP MODULE="":
     if [[ -n "{{MODULE}}" ]]; then
         go test -tags=integration -run Suite -v ./apps/{{APP}}/internal/modules/{{MODULE}}/usecase/...
     else
-        pkgs=$(find ./apps/{{APP}}/internal/modules -type d -name usecase | sed 's|$|/...|' | tr '\n' ' ')
+        pkgs=$(find ./apps/{{APP}}/internal -name integration_test.go -exec dirname {} \; | sort -u | sed 's|$|/...|' | tr '\n' ' ')
         go test -tags=integration -run Suite -v $pkgs
     fi
 
