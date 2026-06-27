@@ -118,7 +118,7 @@ just dev web
 | Can't decrypt `.env.enc` | Verify age key in `./secrets/age.txt` |
 | `buf generate` fails with auth error | Add your buf.build token to `./secrets/buf.txt` |
 | Tests pass locally, fail in CI | `just check` locally first |
-| ibazel restarts too often | Use `just run <service>` for stability |
+| ibazel restarts too often | Use `just up <service>` for stability |
 
 ---
 

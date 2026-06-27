@@ -102,12 +102,13 @@ The generated files in `repository/db/` (`models.go`, `querier.go`, `*.sql.go`) 
 
 | Variable | Default | Notes |
 |---|---|---|
-| `SERVER_PORT` | `4000` | |
+| `PORT` | `4000` | |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4000,http://localhost:3000,http://localhost:3001` | CSV of web origins (4000 iam-service, 3000 iam-web, 3001 wms-web); credentialed (refresh-cookie) CORS forbids `*` |
 | `DATABASE_URL` | — | pgx connection string |
 | `JWT_SECRET` | — | HMAC signing key |
 | `JWT_ACCESS_TTL` | `15m` | |
 | `JWT_REFRESH_TTL` | `7d` | |
+| `OTLP_ENABLED` | `false` | Master switch for trace export; traces export only when this is truthy **and** `OTLP_ENDPOINT` is set |
 | `OTLP_ENDPOINT` | — | OpenTelemetry collector |
 | `METRICS_PORT` | `:9001` | Prometheus scrape port |
 | `LOG_PERSISTENCE` | `false` | When truthy, also write logs to a rotating file (in addition to stdout) |
