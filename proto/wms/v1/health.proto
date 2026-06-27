@@ -1,9 +1,0 @@
-syntax = "proto3";
-package wms.v1;
-option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
-
-message CheckRequest { string type = 1; }
-message CheckResponse { string status = 1; }
-service HealthService {
-  rpc Check(CheckRequest) returns (CheckResponse) {}
-}

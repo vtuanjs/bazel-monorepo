@@ -6,7 +6,6 @@ proto_library(
     srcs = [
         "checking.proto",
         "common.proto",
-        "health.proto",
         "iam_projection.proto",
         "label.proto",
         "partner.proto",
