@@ -12,6 +12,8 @@ const (
 	ctxRole
 	ctxOrgCode
 	ctxOrgRoles
+	ctxLocale
+	ctxTimezone
 )
 
 // SetAuthClaims stores JWT auth claims in the context.
@@ -79,5 +81,28 @@ func OrgCodeFromCtx(ctx context.Context) string {
 // OrgRolesFromCtx retrieves the org-scoped roles from the context.
 func OrgRolesFromCtx(ctx context.Context) []string {
 	v, _ := ctx.Value(ctxOrgRoles).([]string)
+	return v
+}
+
+// SetLocale stores the request locale (e.g. "en", "vi") in the context.
+func SetLocale(ctx context.Context, locale string) context.Context {
+	return context.WithValue(ctx, ctxLocale, locale)
+}
+
+// LocaleFromCtx retrieves the request locale from the context.
+func LocaleFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(ctxLocale).(string)
+	return v
+}
+
+// SetTimezone stores the request timezone offset in hours (e.g. "9", "-4",
+// "4.5") in the context.
+func SetTimezone(ctx context.Context, tz string) context.Context {
+	return context.WithValue(ctx, ctxTimezone, tz)
+}
+
+// TimezoneFromCtx retrieves the request timezone offset in hours from the context.
+func TimezoneFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(ctxTimezone).(string)
 	return v
 }
