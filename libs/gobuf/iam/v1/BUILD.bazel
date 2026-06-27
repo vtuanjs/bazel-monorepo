@@ -6,7 +6,6 @@ go_library(
         "auth.pb.go",
         "common.pb.go",
         "feature_flag.pb.go",
-        "health.pb.go",
         "org_config.pb.go",
         "organization.pb.go",
         "role.pb.go",

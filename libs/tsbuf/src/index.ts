@@ -6,7 +6,6 @@ export { createConnectTransport } from "@connectrpc/connect-web";
 export * from "./gen/iam/v1/auth_pb";
 export * from "./gen/iam/v1/common_pb";
 export * from "./gen/iam/v1/feature_flag_pb";
-export * from "./gen/iam/v1/health_pb";
 export * from "./gen/iam/v1/org_config_pb";
 export * from "./gen/iam/v1/organization_pb";
 export * from "./gen/iam/v1/role_pb";
@@ -19,7 +18,6 @@ export * from "./gen/shared/v1/pagination_pb";
 //        useQuery(UserQuery.getUser, { id })
 export * as AuthQuery from "./gen/iam/v1/auth-AuthService_connectquery";
 export * as FeatureFlagQuery from "./gen/iam/v1/feature_flag-FeatureFlagService_connectquery";
-export * as HealthQuery from "./gen/iam/v1/health-HealthService_connectquery";
 export * as OrgConfigQuery from "./gen/iam/v1/org_config-OrgConfigService_connectquery";
 export * as OrganizationQuery from "./gen/iam/v1/organization-OrganizationService_connectquery";
 export * as RoleQuery from "./gen/iam/v1/role-RoleService_connectquery";
@@ -40,8 +38,6 @@ export * from "./gen/wms/v1/point_pb";
 export * from "./gen/wms/v1/storage_pb";
 export * from "./gen/wms/v1/unit_load_pb";
 export * from "./gen/wms/v1/common_pb";
-// Note: wms/v1/health_pb is intentionally not re-exported — its HealthService/Check* types
-// collide with iam/v1/health_pb. Use HealthQuery (iam) for health checks.
 
 // ---- WMS: generated Connect-Query helpers, namespaced per service ----
 // ProductGroup* RPCs are merged into ProductService; WarehouseZone*/WarehouseLocation* into WarehouseService.

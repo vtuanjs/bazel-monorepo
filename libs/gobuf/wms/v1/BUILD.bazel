@@ -5,7 +5,6 @@ go_library(
     srcs = [
         "checking.pb.go",
         "common.pb.go",
-        "health.pb.go",
         "iam_projection.pb.go",
         "label.pb.go",
         "partner.pb.go",

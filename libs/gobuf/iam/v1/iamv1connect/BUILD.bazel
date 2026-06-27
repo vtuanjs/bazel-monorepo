@@ -5,7 +5,6 @@ go_library(
     srcs = [
         "auth.connect.go",
         "feature_flag.connect.go",
-        "health.connect.go",
         "org_config.connect.go",
         "organization.connect.go",
         "role.connect.go",

@@ -4,7 +4,6 @@ go_library(
     name = "wmsv1connect",
     srcs = [
         "checking.connect.go",
-        "health.connect.go",
         "iam_projection.connect.go",
         "label.connect.go",
         "partner.connect.go",
