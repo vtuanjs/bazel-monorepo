@@ -55,9 +55,9 @@ func (c *Consumer) Run(ctx context.Context) error {
 // handleBatch accumulates up to batchSize records — the first message plus any
 // further records pulled via next — then persists them in one insert. It stops
 // at batchSize or once batchWindow elapses, whichever comes first. Returning nil
-// acks the whole batch; this consumer is best-effort, so a decode or insert
-// failure is logged and still acked to avoid a stuck offset. Only an
-// unrecoverable Kafka read error leaves offsets uncommitted for redelivery.
+// acks the whole batch; an insert error is returned to leave offsets uncommitted
+// so the batch is redelivered. Only decode failures are skipped (logged + acked)
+// since malformed payloads would block the offset forever.
 func (c *Consumer) handleBatch(ctx context.Context, msg kafka.Message, next kafka.NextFunc) error {
 	logs := make([]AuditLog, 0, batchSize)
 	if log, ok := c.decode(ctx, msg); ok {
@@ -85,7 +85,7 @@ func (c *Consumer) handleBatch(ctx context.Context, msg kafka.Message, next kafk
 		return nil // nothing decodable; ack to skip
 	}
 	if err := c.svc.Insert(ctx, logs); err != nil {
-		c.log.Warn(ctx, "audit consumer: insert failed", "count", len(logs), "error", err.Error())
+		return err // don't ack → redeliver the batch
 	}
 	return nil
 }

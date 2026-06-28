@@ -36,7 +36,7 @@ SELECT
     unnest($12::text[]),
     unnest($13::text[]),
     unnest($14::text[])
-ON CONFLICT (id) DO NOTHING
+ON CONFLICT (id, requested_at) DO NOTHING
 `
 
 // batchInsert writes all logs in one statement. An empty batch is a no-op.
