@@ -2,13 +2,12 @@ package auditlog
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
+	auditevent "github.com/vtuanjsorg/monorepo/libs/go/events/auditlog"
 	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
 	"github.com/vtuanjsorg/monorepo/libs/go/logger"
-	"github.com/vtuanjsorg/monorepo/libs/go/topic"
-	auditv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/audit/v1"
-	"google.golang.org/protobuf/proto"
 )
 
 // batchSize caps how many records one handler invocation accumulates before
@@ -47,7 +46,7 @@ func NewConsumer(svc *Service, subscriber kafka.Subscriber, groupID string, log 
 func (c *Consumer) Run(ctx context.Context) error {
 	return kafka.RunSubscriptions(ctx, c.subscriber, []kafka.Subscription{
 		{
-			Config:  kafka.SubscribeConfig{Topic: topic.Audit, GroupID: c.groupID},
+			Config:  kafka.SubscribeConfig{Topic: auditevent.TopicAuditLog, GroupID: c.groupID},
 			Handler: c.handleBatch,
 		},
 	})
@@ -91,15 +90,15 @@ func (c *Consumer) handleBatch(ctx context.Context, msg kafka.Message, next kafk
 	return nil
 }
 
-// decode parses a Kafka record into an AuditLog. The wire format is binary
-// protobuf (audit.v1.AuditLog) published by iam-service's audit interceptor. A
-// malformed payload is logged and skipped (ok=false) so it doesn't block the
+// decode parses a Kafka record into an AuditLog. The wire format is JSON
+// (libs/go/events/auditlog.AuditLog) published by services' audit interceptors.
+// A malformed payload is logged and skipped (ok=false) so it doesn't block the
 // rest of the batch.
 func (c *Consumer) decode(ctx context.Context, msg kafka.Message) (AuditLog, bool) {
-	var event auditv1.AuditLog
-	if err := proto.Unmarshal(msg.Value, &event); err != nil {
+	var event auditevent.AuditLog
+	if err := json.Unmarshal(msg.Value, &event); err != nil {
 		c.log.Error(ctx, "audit consumer: unmarshal failed", err)
 		return AuditLog{}, false
 	}
-	return fromProto(&event), true
+	return fromEvent(event), true
 }

@@ -8,7 +8,8 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
+	auditevent "github.com/vtuanjsorg/monorepo/libs/go/events/auditlog"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 	auditv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/audit/v1"
 )
 
@@ -30,45 +31,54 @@ type AuditLog struct {
 	Source      string
 }
 
-// fromProto converts an incoming proto record — from either the Kafka consumer
-// or the RPC handler — into the persisted record.
+// fromEvent converts an audit event consumed from Kafka into the persisted
+// record. header/request/response arrive as nested JSON (json.RawMessage) and
+// are stored verbatim.
+func fromEvent(e auditevent.AuditLog) AuditLog {
+	var userID *string
+	if e.UserID != "" {
+		userID = &e.UserID
+	}
+	return AuditLog{
+		ID:          val.OrNewID(e.ID),
+		TraceID:     e.TraceID,
+		URL:         e.URL,
+		Header:      e.Header,
+		Request:     e.Request,
+		Response:    e.Response,
+		Status:      e.Status,
+		Err:         e.Err,
+		RequestedAt: val.TimeOrNow(e.RequestedAt),
+		RespondedAt: val.TimeOrNow(e.RespondedAt),
+		Duration:    e.Duration,
+		OrgID:       e.OrgID,
+		UserID:      userID,
+		Source:      e.Source,
+	}
+}
+
+// fromProto converts an incoming proto record from the gRPC CreateAuditLogs RPC
+// into the persisted record. header/request/response arrive as
+// google.protobuf.Struct and are stored as the JSON they encode.
 func fromProto(p *auditv1.AuditLog) AuditLog {
 	var userID *string
 	if v := p.GetUserId(); v != "" {
 		userID = &v
 	}
 	return AuditLog{
-		ID:          orNewID(p.GetId()),
+		ID:          val.OrNewID(p.GetId()),
 		TraceID:     p.GetTraceId(),
 		URL:         p.GetUrl(),
-		Header:      json.RawMessage(p.GetHeader()),
-		Request:     json.RawMessage(p.GetRequest()),
-		Response:    json.RawMessage(p.GetResponse()),
+		Header:      val.StructToJSON(p.GetHeader()),
+		Request:     val.StructToJSON(p.GetRequest()),
+		Response:    val.StructToJSON(p.GetResponse()),
 		Status:      p.GetStatus(),
 		Err:         p.GetErr(),
-		RequestedAt: tsOrZero(p.GetRequestedAt().AsTime(), p.GetRequestedAt() != nil),
-		RespondedAt: tsOrZero(p.GetRespondedAt().AsTime(), p.GetRespondedAt() != nil),
+		RequestedAt: val.TimeOrNow(p.GetRequestedAt().AsTime()),
+		RespondedAt: val.TimeOrNow(p.GetRespondedAt().AsTime()),
 		Duration:    p.GetDuration(),
 		OrgID:       p.GetOrgId(),
 		UserID:      userID,
 		Source:      p.GetSource(),
 	}
-}
-
-// orNewID returns id, or a fresh UUIDv7 when the caller didn't supply one, so
-// every record has a primary key regardless of source.
-func orNewID(id string) string {
-	if id == "" {
-		return idutil.Uuidv7()
-	}
-	return id
-}
-
-// tsOrZero returns t when the proto timestamp was set, else the current UTC
-// time, so the NOT NULL requested_at/responded_at columns always have a value.
-func tsOrZero(t time.Time, set bool) time.Time {
-	if set {
-		return t.UTC()
-	}
-	return time.Now().UTC()
 }
