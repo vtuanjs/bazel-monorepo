@@ -11,7 +11,7 @@ func getRoleByIDRowToOutput(row roledb.GetRoleByIDRow) *domain.RoleOutput {
 		ID:          row.ID,
 		Name:        row.Name,
 		Group:       row.Group,
-		Description: val.DerefStr(row.Description, ""),
+		Description: val.DerefStr(row.Description),
 		CreatedAt:   row.CreatedAt,
 	}
 }
@@ -21,7 +21,7 @@ func listRolesRowToOutput(row roledb.ListRolesRow) domain.RoleOutput {
 		ID:          row.ID,
 		Name:        row.Name,
 		Group:       row.Group,
-		Description: val.DerefStr(row.Description, ""),
+		Description: val.DerefStr(row.Description),
 		CreatedAt:   row.CreatedAt,
 	}
 }
