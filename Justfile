@@ -549,6 +549,8 @@ tg-fmt:
 
 kind-up:
     kind create cluster --config deployments/kind.yaml || true
+    docker build -t vtuanjsorg/postgres-partman:18 local/postgres
+    kind load docker-image vtuanjsorg/postgres-partman:18 --name vtuanjsorg
     terragrunt run-all apply --working-dir=deployments/terraform/live/local --auto-approve --terragrunt-non-interactive
     just kind-helm-deploy-all
 
