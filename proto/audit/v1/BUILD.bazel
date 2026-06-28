@@ -9,6 +9,7 @@ proto_library(
     strip_import_prefix = "/proto",
     visibility = ["//visibility:public"],
     deps = [
+        "@protobuf//:struct_proto",
         "@protobuf//:timestamp_proto",
     ],
 )

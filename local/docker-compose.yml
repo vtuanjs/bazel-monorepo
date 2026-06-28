@@ -105,6 +105,23 @@ services:
       timeout: 5s
       retries: 20
 
+  # Kafka UI — browse topics, messages, consumer groups, and the Connect cluster.
+  # Comes up with the base infra (`just deps`); UI on http://localhost:8088.
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    restart: unless-stopped
+    ports:
+      - "8088:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      DYNAMIC_CONFIG_ENABLED: "true"
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: connect
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://connect:8083
+
   iam-service:
     image: vtuanjsorg/iam-service:local
     profiles: ["iam", "team-iam", "full"]
