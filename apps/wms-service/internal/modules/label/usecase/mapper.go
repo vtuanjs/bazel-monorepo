@@ -12,8 +12,8 @@ func rowToOutput(row labeldb.Label) *domain.LabelOutput {
 		OrgID:     row.OrgID,
 		Name:      row.Name,
 		Code:      row.Code,
-		Color:     val.DerefStr(row.Color, ""),
-		Remark:    val.DerefStr(row.Remark, ""),
+		Color:     val.DerefStr(row.Color),
+		Remark:    val.DerefStr(row.Remark),
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: row.UpdatedAt,
 	}
@@ -25,8 +25,8 @@ func listRowToOutput(row labeldb.Label) domain.LabelOutput {
 		OrgID:     row.OrgID,
 		Name:      row.Name,
 		Code:      row.Code,
-		Color:     val.DerefStr(row.Color, ""),
-		Remark:    val.DerefStr(row.Remark, ""),
+		Color:     val.DerefStr(row.Color),
+		Remark:    val.DerefStr(row.Remark),
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: row.UpdatedAt,
 	}

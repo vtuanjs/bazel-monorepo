@@ -16,7 +16,7 @@ func locationRowToOutput(row warehousedb.WarehouseLocation) *domain.WarehouseLoc
 		RowNo:           row.RowNo,
 		ColumnNo:        row.ColumnNo,
 		LevelNo:         row.LevelNo,
-		Remark:          val.DerefStr(row.Remark, ""),
+		Remark:          val.DerefStr(row.Remark),
 		CreatedAt:       row.CreatedAt,
 		UpdatedAt:       row.UpdatedAt,
 	}
@@ -32,7 +32,7 @@ func locationListRowToOutput(row warehousedb.WarehouseLocation) domain.Warehouse
 		RowNo:           row.RowNo,
 		ColumnNo:        row.ColumnNo,
 		LevelNo:         row.LevelNo,
-		Remark:          val.DerefStr(row.Remark, ""),
+		Remark:          val.DerefStr(row.Remark),
 		CreatedAt:       row.CreatedAt,
 		UpdatedAt:       row.UpdatedAt,
 	}

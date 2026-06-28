@@ -12,7 +12,7 @@ func pgRowToOutput(row productdb.ProductGroup) *domain.ProductGroupOutput {
 		OrgID:     row.OrgID,
 		Name:      row.Name,
 		Code:      row.Code,
-		Remark:    val.DerefStr(row.Remark, ""),
+		Remark:    val.DerefStr(row.Remark),
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: row.UpdatedAt,
 	}
@@ -24,7 +24,7 @@ func pgListRowToOutput(row productdb.ProductGroup) domain.ProductGroupOutput {
 		OrgID:     row.OrgID,
 		Name:      row.Name,
 		Code:      row.Code,
-		Remark:    val.DerefStr(row.Remark, ""),
+		Remark:    val.DerefStr(row.Remark),
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: row.UpdatedAt,
 	}
