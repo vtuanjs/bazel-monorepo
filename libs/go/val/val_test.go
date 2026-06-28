@@ -2,8 +2,10 @@ package val_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 func TestOr(t *testing.T) {
@@ -49,13 +51,13 @@ func TestPtrStr(t *testing.T) {
 func TestDerefStr(t *testing.T) {
 	t.Run("returns value when pointer is non-nil", func(t *testing.T) {
 		s := "world"
-		if got := val.DerefStr(&s, "fallback"); got != "world" {
+		if got := val.DerefStr(&s); got != "world" {
 			t.Fatalf("got %q, want %q", got, "world")
 		}
 	})
-	t.Run("returns fallback when pointer is nil", func(t *testing.T) {
-		if got := val.DerefStr(nil, "fallback"); got != "fallback" {
-			t.Fatalf("got %q, want %q", got, "fallback")
+	t.Run("returns empty string when pointer is nil", func(t *testing.T) {
+		if got := val.DerefStr(nil); got != "" {
+			t.Fatalf("got %q, want %q", got, "")
 		}
 	})
 }
@@ -103,6 +105,9 @@ func TestDerefInt64(t *testing.T) {
 	if got := val.DerefInt64(&v); got != 55 {
 		t.Fatalf("got %d, want 55", got)
 	}
+	if got := val.DerefInt64(nil); got != 0 {
+		t.Fatalf("got %d, want 0", got)
+	}
 }
 
 func TestPtrBool(t *testing.T) {
@@ -142,10 +147,54 @@ func TestPtrFloat64(t *testing.T) {
 
 func TestDerefFloat64(t *testing.T) {
 	v := 2.71
-	if got := val.DerefFloat64(&v, 0); got != 2.71 {
+	if got := val.DerefFloat64(&v); got != 2.71 {
 		t.Fatalf("got %f, want 2.71", got)
 	}
-	if got := val.DerefFloat64(nil, 9.9); got != 9.9 {
-		t.Fatalf("got %f, want 9.9", got)
+	if got := val.DerefFloat64(nil); got != 0 {
+		t.Fatalf("got %f, want 0", got)
 	}
+}
+
+func TestOrNewID(t *testing.T) {
+	t.Run("keeps the supplied id", func(t *testing.T) {
+		if got := val.OrNewID("given"); got != "given" {
+			t.Fatalf("got %q, want %q", got, "given")
+		}
+	})
+	t.Run("generates an id when empty", func(t *testing.T) {
+		if got := val.OrNewID(""); got == "" {
+			t.Fatal("expected a generated id, got empty")
+		}
+	})
+}
+
+func TestTimeOrNow(t *testing.T) {
+	t.Run("returns t in UTC when set", func(t *testing.T) {
+		in := time.Date(2026, 6, 28, 10, 0, 0, 0, time.UTC)
+		if got := val.TimeOrNow(in); !got.Equal(in) {
+			t.Fatalf("got %v, want %v", got, in)
+		}
+	})
+	t.Run("returns now when not set", func(t *testing.T) {
+		if got := val.TimeOrNow(time.Time{}); got.IsZero() {
+			t.Fatal("expected current time, got zero")
+		}
+	})
+}
+
+func TestStructToJSON(t *testing.T) {
+	t.Run("marshals struct to JSON", func(t *testing.T) {
+		s, err := structpb.NewStruct(map[string]any{"a": float64(1)})
+		if err != nil {
+			t.Fatalf("NewStruct: %v", err)
+		}
+		if got := string(val.StructToJSON(s)); got != `{"a":1}` {
+			t.Fatalf("got %q, want %q", got, `{"a":1}`)
+		}
+	})
+	t.Run("returns nil for nil struct", func(t *testing.T) {
+		if got := val.StructToJSON(nil); got != nil {
+			t.Fatalf("expected nil, got %q", string(got))
+		}
+	})
 }

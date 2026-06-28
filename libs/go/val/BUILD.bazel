@@ -5,10 +5,17 @@ go_library(
     srcs = ["val.go"],
     importpath = "github.com/vtuanjsorg/monorepo/libs/go/val",
     visibility = ["//visibility:public"],
+    deps = [
+        "//libs/go/idutil",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
 )
 
 go_test(
     name = "val_test",
     srcs = ["val_test.go"],
-    deps = [":val"],
+    deps = [
+        ":val",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
 )
