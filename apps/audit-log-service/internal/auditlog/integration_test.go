@@ -4,6 +4,7 @@ package auditlog
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -11,19 +12,16 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	auditevent "github.com/vtuanjsorg/monorepo/libs/go/events/auditlog"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
 	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
-	"github.com/vtuanjsorg/monorepo/libs/go/topic"
-	auditv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/audit/v1"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// testTopic must match the topic the consumer subscribes to (topic.Audit), so
-// the published record actually reaches it.
-const testTopic = topic.Audit
+// testTopic must match the topic the consumer subscribes to
+// (auditevent.TopicAuditLog), so the published record actually reaches it.
+const testTopic = auditevent.TopicAuditLog
 
 type ConsumerSuite struct {
 	testutil.DBSuite
@@ -57,18 +55,18 @@ func (s *ConsumerSuite) TestPublishLandsInDB() {
 
 	id := idutil.Uuidv7()
 	now := time.Now().UTC()
-	payload, err := proto.Marshal(&auditv1.AuditLog{
-		Id:          id,
-		TraceId:     "trace-smoke",
-		Url:         "/audit.v1.AuditLogService/CreateAuditLogs",
-		Header:      `{"x-source":"smoke"}`,
-		Request:     `{"a":1}`,
-		Response:    `{"ok":true}`,
+	payload, err := json.Marshal(auditevent.AuditLog{
+		ID:          id,
+		TraceID:     "trace-smoke",
+		URL:         "/audit.v1.AuditLogService/CreateAuditLogs",
+		Header:      json.RawMessage(`{"x-source":"smoke"}`),
+		Request:     json.RawMessage(`{"a":1}`),
+		Response:    json.RawMessage(`{"ok":true}`),
 		Status:      "OK",
-		RequestedAt: timestamppb.New(now),
-		RespondedAt: timestamppb.New(now),
+		RequestedAt: now,
+		RespondedAt: now,
 		Duration:    7,
-		OrgId:       "org-smoke",
+		OrgID:       "org-smoke",
 		Source:      "smoke-test",
 	})
 	s.Require().NoError(err)
