@@ -60,7 +60,7 @@ func (q *query) EvaluateLabel(ctx context.Context, in domain.EvaluateInput) (*do
 		if err != nil {
 			return nil, errs.NewInternalError("RULE_OUTPUT_EVAL_FAILED", "failed to evaluate rule output", err)
 		}
-		return &domain.EvaluateResult{Matched: true, RuleID: r.ID, RuleName: val.DerefStr(r.Name, ""), Output: out}, nil
+		return &domain.EvaluateResult{Matched: true, RuleID: r.ID, RuleName: val.DerefStr(r.Name), Output: out}, nil
 	}
 
 	// No rule matched → label default output.

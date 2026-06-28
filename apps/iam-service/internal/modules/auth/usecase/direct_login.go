@@ -37,7 +37,7 @@ func (c *command) DirectLogin(ctx context.Context, in authdomain.LoginInput) (*a
 				ID:      r.ID,
 				Name:    r.Name,
 				Code:    r.Code,
-				LogoURL: val.DerefStr(r.LogoUrl, ""),
+				LogoURL: val.DerefStr(r.LogoUrl),
 			})
 		}
 	}

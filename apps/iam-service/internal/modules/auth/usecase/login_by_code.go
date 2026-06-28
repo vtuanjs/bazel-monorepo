@@ -44,7 +44,7 @@ func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.Log
 				ID:      r.ID,
 				Name:    r.Name,
 				Code:    r.Code,
-				LogoURL: val.DerefStr(r.LogoUrl, ""),
+				LogoURL: val.DerefStr(r.LogoUrl),
 			})
 		}
 	}
