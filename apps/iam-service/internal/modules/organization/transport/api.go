@@ -33,10 +33,10 @@ func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 		Name:      o.Name,
 		Locked:    o.Locked,
 		CreatedAt: timestamppb.New(o.CreatedAt),
-		LogoUrl:   val.DerefStr(o.LogoURL, ""),
-		Metadata:  val.DerefStr(o.Metadata, ""),
-		Address:   val.DerefStr(o.Address, ""),
-		OwnerId:   val.DerefStr(o.OwnerID, ""),
+		LogoUrl:   val.DerefStr(o.LogoURL),
+		Metadata:  val.DerefStr(o.Metadata),
+		Address:   val.DerefStr(o.Address),
+		OwnerId:   val.DerefStr(o.OwnerID),
 		UpdatedAt: api.NulableTimeToProto(o.UpdatedAt),
 	}
 }
@@ -47,7 +47,7 @@ func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
 		Id:          r.ID,
 		Name:        r.Name,
 		CreatedAt:   timestamppb.New(r.CreatedAt),
-		Description: val.DerefStr(r.Description, ""),
+		Description: val.DerefStr(r.Description),
 		UpdatedAt:   api.NulableTimeToProto(r.UpdatedAt),
 	}
 }
@@ -61,7 +61,7 @@ func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
 		RoleIds:       m.RoleIDs,
 		Disabled:      m.Disabled,
 		CreatedAt:     timestamppb.New(m.CreatedAt),
-		JobTitle:      val.DerefStr(m.JobTitle, ""),
+		JobTitle:      val.DerefStr(m.JobTitle),
 		IsMainContact: val.DerefBool(m.IsMainContact),
 		UpdatedAt:     api.NulableTimeToProto(m.UpdatedAt),
 	}
