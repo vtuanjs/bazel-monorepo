@@ -9,6 +9,7 @@ package auditv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -22,16 +23,18 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// AuditLog is a single audit record submitted for storage. header, request and
-// response carry JSON objects encoded as strings (stored as jsonb).
+// AuditLog is a single audit record submitted for storage over the gRPC
+// CreateAuditLogs RPC. header, request and response carry JSON objects as
+// google.protobuf.Struct (stored as jsonb). The Kafka ingestion path does not
+// use this message — see libs/go/events/auditlog for that JSON wire contract.
 type AuditLog struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	TraceId       string                 `protobuf:"bytes,2,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
 	Url           string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
-	Header        string                 `protobuf:"bytes,4,opt,name=header,proto3" json:"header,omitempty"`
-	Request       string                 `protobuf:"bytes,5,opt,name=request,proto3" json:"request,omitempty"`
-	Response      string                 `protobuf:"bytes,6,opt,name=response,proto3" json:"response,omitempty"`
+	Header        *structpb.Struct       `protobuf:"bytes,4,opt,name=header,proto3" json:"header,omitempty"`
+	Request       *structpb.Struct       `protobuf:"bytes,5,opt,name=request,proto3" json:"request,omitempty"`
+	Response      *structpb.Struct       `protobuf:"bytes,6,opt,name=response,proto3" json:"response,omitempty"`
 	Status        string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
 	Err           string                 `protobuf:"bytes,8,opt,name=err,proto3" json:"err,omitempty"`
 	RequestedAt   *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
@@ -95,25 +98,25 @@ func (x *AuditLog) GetUrl() string {
 	return ""
 }
 
-func (x *AuditLog) GetHeader() string {
+func (x *AuditLog) GetHeader() *structpb.Struct {
 	if x != nil {
 		return x.Header
 	}
-	return ""
+	return nil
 }
 
-func (x *AuditLog) GetRequest() string {
+func (x *AuditLog) GetRequest() *structpb.Struct {
 	if x != nil {
 		return x.Request
 	}
-	return ""
+	return nil
 }
 
-func (x *AuditLog) GetResponse() string {
+func (x *AuditLog) GetResponse() *structpb.Struct {
 	if x != nil {
 		return x.Response
 	}
-	return ""
+	return nil
 }
 
 func (x *AuditLog) GetStatus() string {
@@ -264,14 +267,14 @@ var File_audit_v1_audit_log_proto protoreflect.FileDescriptor
 
 const file_audit_v1_audit_log_proto_rawDesc = "" +
 	"\n" +
-	"\x18audit/v1/audit_log.proto\x12\baudit.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa1\x03\n" +
+	"\x18audit/v1/audit_log.proto\x12\baudit.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xec\x03\n" +
 	"\bAuditLog\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\btrace_id\x18\x02 \x01(\tR\atraceId\x12\x10\n" +
-	"\x03url\x18\x03 \x01(\tR\x03url\x12\x16\n" +
-	"\x06header\x18\x04 \x01(\tR\x06header\x12\x18\n" +
-	"\arequest\x18\x05 \x01(\tR\arequest\x12\x1a\n" +
-	"\bresponse\x18\x06 \x01(\tR\bresponse\x12\x16\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\x12/\n" +
+	"\x06header\x18\x04 \x01(\v2\x17.google.protobuf.StructR\x06header\x121\n" +
+	"\arequest\x18\x05 \x01(\v2\x17.google.protobuf.StructR\arequest\x123\n" +
+	"\bresponse\x18\x06 \x01(\v2\x17.google.protobuf.StructR\bresponse\x12\x16\n" +
 	"\x06status\x18\a \x01(\tR\x06status\x12\x10\n" +
 	"\x03err\x18\b \x01(\tR\x03err\x12=\n" +
 	"\frequested_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vrequestedAt\x12=\n" +
@@ -305,19 +308,23 @@ var file_audit_v1_audit_log_proto_goTypes = []any{
 	(*AuditLog)(nil),                // 0: audit.v1.AuditLog
 	(*CreateAuditLogsRequest)(nil),  // 1: audit.v1.CreateAuditLogsRequest
 	(*CreateAuditLogsResponse)(nil), // 2: audit.v1.CreateAuditLogsResponse
-	(*timestamppb.Timestamp)(nil),   // 3: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),         // 3: google.protobuf.Struct
+	(*timestamppb.Timestamp)(nil),   // 4: google.protobuf.Timestamp
 }
 var file_audit_v1_audit_log_proto_depIdxs = []int32{
-	3, // 0: audit.v1.AuditLog.requested_at:type_name -> google.protobuf.Timestamp
-	3, // 1: audit.v1.AuditLog.responded_at:type_name -> google.protobuf.Timestamp
-	0, // 2: audit.v1.CreateAuditLogsRequest.logs:type_name -> audit.v1.AuditLog
-	1, // 3: audit.v1.AuditLogService.CreateAuditLogs:input_type -> audit.v1.CreateAuditLogsRequest
-	2, // 4: audit.v1.AuditLogService.CreateAuditLogs:output_type -> audit.v1.CreateAuditLogsResponse
-	4, // [4:5] is the sub-list for method output_type
-	3, // [3:4] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	3, // 0: audit.v1.AuditLog.header:type_name -> google.protobuf.Struct
+	3, // 1: audit.v1.AuditLog.request:type_name -> google.protobuf.Struct
+	3, // 2: audit.v1.AuditLog.response:type_name -> google.protobuf.Struct
+	4, // 3: audit.v1.AuditLog.requested_at:type_name -> google.protobuf.Timestamp
+	4, // 4: audit.v1.AuditLog.responded_at:type_name -> google.protobuf.Timestamp
+	0, // 5: audit.v1.CreateAuditLogsRequest.logs:type_name -> audit.v1.AuditLog
+	1, // 6: audit.v1.AuditLogService.CreateAuditLogs:input_type -> audit.v1.CreateAuditLogsRequest
+	2, // 7: audit.v1.AuditLogService.CreateAuditLogs:output_type -> audit.v1.CreateAuditLogsResponse
+	7, // [7:8] is the sub-list for method output_type
+	6, // [6:7] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_audit_v1_audit_log_proto_init() }

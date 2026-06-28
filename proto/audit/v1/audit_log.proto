@@ -4,17 +4,20 @@ package audit.v1;
 
 option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/audit/v1;auditv1";
 
+import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
-// AuditLog is a single audit record submitted for storage. header, request and
-// response carry JSON objects encoded as strings (stored as jsonb).
+// AuditLog is a single audit record submitted for storage over the gRPC
+// CreateAuditLogs RPC. header, request and response carry JSON objects as
+// google.protobuf.Struct (stored as jsonb). The Kafka ingestion path does not
+// use this message — see libs/go/events/auditlog for that JSON wire contract.
 message AuditLog {
   string id = 1;
   string trace_id = 2;
   string url = 3;
-  string header = 4;
-  string request = 5;
-  string response = 6;
+  google.protobuf.Struct header = 4;
+  google.protobuf.Struct request = 5;
+  google.protobuf.Struct response = 6;
   string status = 7;
   string err = 8;
   google.protobuf.Timestamp requested_at = 9;

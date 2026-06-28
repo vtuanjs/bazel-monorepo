@@ -5,18 +5,20 @@
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Message } from "@bufbuild/protobuf";
+import { file_google_protobuf_struct, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import type { JsonObject, Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file audit/v1/audit_log.proto.
  */
 export const file_audit_v1_audit_log: GenFile = /*@__PURE__*/
-  fileDesc("ChhhdWRpdC92MS9hdWRpdF9sb2cucHJvdG8SCGF1ZGl0LnYxIqwCCghBdWRpdExvZxIKCgJpZBgBIAEoCRIQCgh0cmFjZV9pZBgCIAEoCRILCgN1cmwYAyABKAkSDgoGaGVhZGVyGAQgASgJEg8KB3JlcXVlc3QYBSABKAkSEAoIcmVzcG9uc2UYBiABKAkSDgoGc3RhdHVzGAcgASgJEgsKA2VychgIIAEoCRIwCgxyZXF1ZXN0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDHJlc3BvbmRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIZHVyYXRpb24YCyABKAMSDgoGb3JnX2lkGAwgASgJEg8KB3VzZXJfaWQYDSABKAkSDgoGc291cmNlGA4gASgJIjoKFkNyZWF0ZUF1ZGl0TG9nc1JlcXVlc3QSIAoEbG9ncxgBIAMoCzISLmF1ZGl0LnYxLkF1ZGl0TG9nIisKF0NyZWF0ZUF1ZGl0TG9nc1Jlc3BvbnNlEhAKCGluc2VydGVkGAEgASgFMmsKD0F1ZGl0TG9nU2VydmljZRJYCg9DcmVhdGVBdWRpdExvZ3MSIC5hdWRpdC52MS5DcmVhdGVBdWRpdExvZ3NSZXF1ZXN0GiEuYXVkaXQudjEuQ3JlYXRlQXVkaXRMb2dzUmVzcG9uc2UiAEI8WjpnaXRodWIuY29tL3Z0dWFuanNvcmcvbW9ub3JlcG8vbGlicy9nb2J1Zi9hdWRpdC92MTthdWRpdHYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChhhdWRpdC92MS9hdWRpdF9sb2cucHJvdG8SCGF1ZGl0LnYxIvcCCghBdWRpdExvZxIKCgJpZBgBIAEoCRIQCgh0cmFjZV9pZBgCIAEoCRILCgN1cmwYAyABKAkSJwoGaGVhZGVyGAQgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIoCgdyZXF1ZXN0GAUgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIpCghyZXNwb25zZRgGIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSDgoGc3RhdHVzGAcgASgJEgsKA2VychgIIAEoCRIwCgxyZXF1ZXN0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDHJlc3BvbmRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIZHVyYXRpb24YCyABKAMSDgoGb3JnX2lkGAwgASgJEg8KB3VzZXJfaWQYDSABKAkSDgoGc291cmNlGA4gASgJIjoKFkNyZWF0ZUF1ZGl0TG9nc1JlcXVlc3QSIAoEbG9ncxgBIAMoCzISLmF1ZGl0LnYxLkF1ZGl0TG9nIisKF0NyZWF0ZUF1ZGl0TG9nc1Jlc3BvbnNlEhAKCGluc2VydGVkGAEgASgFMmsKD0F1ZGl0TG9nU2VydmljZRJYCg9DcmVhdGVBdWRpdExvZ3MSIC5hdWRpdC52MS5DcmVhdGVBdWRpdExvZ3NSZXF1ZXN0GiEuYXVkaXQudjEuQ3JlYXRlQXVkaXRMb2dzUmVzcG9uc2UiAEI8WjpnaXRodWIuY29tL3Z0dWFuanNvcmcvbW9ub3JlcG8vbGlicy9nb2J1Zi9hdWRpdC92MTthdWRpdHYxYgZwcm90bzM", [file_google_protobuf_struct, file_google_protobuf_timestamp]);
 
 /**
- * AuditLog is a single audit record submitted for storage. header, request and
- * response carry JSON objects encoded as strings (stored as jsonb).
+ * AuditLog is a single audit record submitted for storage over the gRPC
+ * CreateAuditLogs RPC. header, request and response carry JSON objects as
+ * google.protobuf.Struct (stored as jsonb). The Kafka ingestion path does not
+ * use this message — see libs/go/events/auditlog for that JSON wire contract.
  *
  * @generated from message audit.v1.AuditLog
  */
@@ -37,19 +39,19 @@ export type AuditLog = Message<"audit.v1.AuditLog"> & {
   url: string;
 
   /**
-   * @generated from field: string header = 4;
+   * @generated from field: google.protobuf.Struct header = 4;
    */
-  header: string;
+  header?: JsonObject | undefined;
 
   /**
-   * @generated from field: string request = 5;
+   * @generated from field: google.protobuf.Struct request = 5;
    */
-  request: string;
+  request?: JsonObject | undefined;
 
   /**
-   * @generated from field: string response = 6;
+   * @generated from field: google.protobuf.Struct response = 6;
    */
-  response: string;
+  response?: JsonObject | undefined;
 
   /**
    * @generated from field: string status = 7;
