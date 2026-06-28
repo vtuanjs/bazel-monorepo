@@ -1,12 +1,12 @@
 services:
   postgres:
-    image: postgres:16
+    build: ./local/postgres
     restart: unless-stopped
     entrypoint:
       - sh
       - -c
       - |
-        docker-entrypoint.sh postgres -c wal_level=logical -c max_replication_slots=4 -c max_wal_senders=4 -c max_slot_wal_keep_size=1GB &
+        docker-entrypoint.sh postgres -c wal_level=logical -c max_replication_slots=4 -c max_wal_senders=4 -c max_slot_wal_keep_size=1GB -c shared_preload_libraries=pg_partman_bgw -c pg_partman_bgw.dbname=audit &
         PG_PID=$$!
         until pg_isready -U postgres; do sleep 1; done
         for db in iam wms audit; do
@@ -19,7 +19,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -218,7 +218,7 @@ services:
       PORT: "3000"
 
   pg_dump:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     profiles: ["tools"]
     entrypoint: ["pg_dump"]
 
