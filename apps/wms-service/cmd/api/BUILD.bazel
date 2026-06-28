@@ -42,6 +42,7 @@ go_library(
         "//apps/wms-service/internal/modules/warehouse/usecase",
         "//libs/go/cserver",
         "//libs/go/database",
+        "//libs/go/kafka",
         "//libs/go/logger",
         "//libs/go/tracing",
         "//libs/gobuf/iam/v1:iam",

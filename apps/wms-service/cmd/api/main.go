@@ -42,6 +42,7 @@ import (
 	warehousetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/transport"
 	warehouseusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
+	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
 	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
@@ -94,6 +95,21 @@ func main() {
 		cfg.IAMServiceURL,
 	)
 
+	// Kafka is optional: when no brokers are configured the publisher stays nil
+	// and Kafka-dependent paths are silently skipped.
+	var kafkaPublisher kafka.Publisher
+	if len(cfg.Kafka.Brokers) > 0 {
+		kafkaClient := kafka.New(kafka.Config{Brokers: cfg.Kafka.Brokers})
+		pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		if err := kafkaClient.Ping(pingCtx); err != nil {
+			cancel()
+			log.Fatal(ctx, "kafka: connect", err)
+		}
+		cancel()
+		defer kafkaClient.Close()
+		kafkaPublisher = kafkaClient
+	}
+
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
 	otelInterceptor, err := otelconnect.NewInterceptor()
 	if err != nil {
@@ -109,7 +125,7 @@ func main() {
 		connect.WithInterceptors(otelInterceptor),
 		connect.WithInterceptors(middleware.NewRateLimiter(4, 80)),
 		buildAuthInterceptor(iamClient, cfg.IAMServiceSecret),
-		connect.WithInterceptors(middleware.NewAuditLogger(nil, "wms", log)),
+		connect.WithInterceptors(middleware.NewAuditLogger(kafkaPublisher, "wms", log)),
 	}
 
 	// Database pool for modules that need DB access.
