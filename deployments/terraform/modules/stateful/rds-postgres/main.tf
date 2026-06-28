@@ -15,10 +15,27 @@ resource "aws_db_subnet_group" "this" {
   subnet_ids = length(var.subnet_ids) > 0 ? var.subnet_ids : data.aws_subnets.default.ids
 }
 
+resource "aws_db_parameter_group" "this" {
+  name   = "${var.identifier}-pg18"
+  family = "postgres18"
+
+  parameter {
+    name         = "shared_preload_libraries"
+    value        = "pg_partman_bgw"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    name         = "pg_partman_bgw.dbname"
+    value        = var.partman_dbname
+    apply_method = "pending-reboot"
+  }
+}
+
 resource "aws_db_instance" "this" {
   identifier                = var.identifier
   engine                    = "postgres"
-  engine_version            = "16"
+  engine_version            = "18"
   instance_class            = var.instance_class
   allocated_storage         = var.allocated_storage
   storage_encrypted         = true
@@ -27,6 +44,7 @@ resource "aws_db_instance" "this" {
   password                  = random_password.db.result
   db_subnet_group_name      = aws_db_subnet_group.this.name
   vpc_security_group_ids    = var.vpc_security_group_ids
+  parameter_group_name      = aws_db_parameter_group.this.name
   skip_final_snapshot       = false
   final_snapshot_identifier = "${var.identifier}-final"
   deletion_protection       = true

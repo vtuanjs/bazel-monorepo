@@ -48,3 +48,15 @@ variable "databases" {
   description = "Extra databases to create on startup (idempotent). Each service in var.db also gets its own database."
   default     = []
 }
+
+variable "image" {
+  type        = string
+  description = "Postgres container image. Override with a custom image to include extensions like pg_partman."
+  default     = "postgres:18"
+}
+
+variable "postgres_flags" {
+  type        = string
+  description = "Extra flags passed to the postgres server process (e.g. -c shared_preload_libraries=pg_partman_bgw)."
+  default     = ""
+}

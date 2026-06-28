@@ -4,7 +4,7 @@ locals {
 
   init_script = join("\n", concat(
     [
-      "docker-entrypoint.sh postgres &",
+      "docker-entrypoint.sh postgres ${var.postgres_flags} &",
       "PG_PID=$!",
       "until pg_isready -U ${var.db_user}; do sleep 1; done",
     ],
@@ -62,7 +62,7 @@ resource "kubernetes_stateful_set_v1" "postgres" {
       spec {
         container {
           name    = "postgres"
-          image   = "postgres:16-alpine"
+          image   = var.image
           command = ["sh", "-c"]
           args    = [local.init_script]
 

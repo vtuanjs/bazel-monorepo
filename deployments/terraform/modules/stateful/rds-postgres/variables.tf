@@ -34,3 +34,9 @@ variable "vpc_security_group_ids" {
   default     = []
   description = "Security groups that can reach the RDS instance."
 }
+
+variable "partman_dbname" {
+  type        = string
+  description = "Comma-separated list of databases where pg_partman_bgw should run maintenance."
+  default     = "audit"
+}
