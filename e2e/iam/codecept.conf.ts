@@ -69,16 +69,13 @@ export const config: CodeceptJS.MainConfig = {
           // valid. That token is what the authInterceptor sends directly, so a
           // valid one means zero generateToken calls. Reading localStorage is
           // enough — no navigation, no RPC.
-          check: async (I: CodeceptJS.I) => {
-            const valid = await I.executeScript(() => {
-              const token = localStorage.getItem('iam_access_token');
-              const expires = localStorage.getItem('iam_access_token_expires');
-              return Boolean(token) && Boolean(expires)
-                && Number(expires) > Date.now();
+          check: (I: CodeceptJS.I) => {
+            I.executeScript(() => {
+              const sessionExpires = localStorage.getItem('iam_session_expires');
+              if (!sessionExpires || Number(sessionExpires) <= Date.now()) {
+                throw new Error('auth: refresh session missing/expired — forcing fresh login');
+              }
             });
-            if (!valid) {
-              throw new Error('auth: access token missing/expired — forcing fresh login');
-            }
           },
           // Capture the access token (+ its expiry) alongside the session/user
           // keys and the refresh cookie. The access token is the bit that lets a
@@ -98,11 +95,11 @@ export const config: CodeceptJS.MainConfig = {
           // localStorage are scoped to the app origin; the scenario's first
           // navigation then reloads the app, and hydrateAccessToken() pulls the
           // restored token back into memory before the first RPC.
-          restore: async (I: CodeceptJS.I, session: { cookies?: any; storage?: string }) => {
-            await I.amOnPage('/en/login');
-            if (session?.cookies) await I.setCookie(session.cookies);
+          restore: (I: CodeceptJS.I, session: { cookies?: any; storage?: string }) => {
+            I.amOnPage('/en/login');
+            if (session?.cookies) I.setCookie(session.cookies);
             if (session?.storage) {
-              await I.executeScript((raw: string) => {
+              I.executeScript((raw: string) => {
                 const data = JSON.parse(raw);
                 Object.keys(data).forEach((k) => {
                   if (data[k] !== null) localStorage.setItem(k, data[k]);

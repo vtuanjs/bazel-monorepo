@@ -168,9 +168,11 @@ e2e-login APP:
 e2e-headed APP:
     cd e2e/{{APP}} && npm run test:headed
 
+# This test only work when NEXT_PUBLIC_PERSIST_ACCESS_TOKEN-true
 e2e-parallel APP:
     cd e2e/{{APP}} && npm run test:parallel
 
+# This test only work when NEXT_PUBLIC_PERSIST_ACCESS_TOKEN-true
 e2e-parallel-headed APP:
     cd e2e/{{APP}} && npm run test:parallel:headed
 
