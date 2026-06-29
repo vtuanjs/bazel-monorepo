@@ -1,5 +1,6 @@
 import { expect, stubConnect, test } from "../fixtures";
 import { mockListOrganizationsResponse } from "../mocks";
+import { testIds } from "../../src/testIds";
 
 test.describe("organizations", () => {
   test("renders the organizations list page", async ({ authedPage }) => {
@@ -11,7 +12,7 @@ test.describe("organizations", () => {
 
     await authedPage.goto("/en/organizations");
 
-    await expect(authedPage.getByTestId("organizations-page")).toBeVisible();
+    await expect(authedPage.getByTestId(testIds.organizationsPage)).toBeVisible();
     await expect(authedPage.getByRole("table")).toBeVisible();
   });
 
@@ -23,7 +24,7 @@ test.describe("organizations", () => {
     );
 
     await authedPage.goto("/en/organizations");
-    await authedPage.getByTestId("organizations-create-button").click();
+    await authedPage.getByTestId(testIds.organizationsCreateButton).click();
 
     await expect(authedPage.getByRole("dialog")).toBeVisible();
   });

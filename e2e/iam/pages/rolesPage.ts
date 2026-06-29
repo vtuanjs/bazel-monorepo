@@ -1,3 +1,5 @@
+import { locators } from '../testIds';
+
 const { I } = inject();
 
 export default {
@@ -5,15 +7,15 @@ export default {
 
   open() {
     I.amOnPage(this.url);
-    I.waitForElement('[data-testid="roles-page"]', 10);
+    I.waitForElement(locators.rolesPage, 10);
   },
 
   seePage() {
-    I.seeElement('[data-testid="roles-page"]');
+    I.seeElement(locators.rolesPage);
   },
 
   seeCreateButton() {
-    I.seeElement('[data-testid="roles-create-button"]');
+    I.seeElement(locators.rolesCreateButton);
   },
 
   // A table data row only renders once ListRoles returns data; an auth/RPC

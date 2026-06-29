@@ -26,6 +26,7 @@ import { routes } from "@/config";
 import { useAuth } from "@/lib/auth";
 import { useCommon } from "@/lib/context";
 import { Link, locales, usePathname, useRouter } from "@/navigation";
+import { testIds } from "@/testIds";
 
 import styles from "./styles.module.scss";
 
@@ -147,7 +148,7 @@ export function Sidebar() {
     {
       key: "language",
       icon: <GlobalOutlined />,
-      label: t("Common.Language"),
+      label: <span data-testid={testIds.localeSwitcher}>{t("Common.Language")}</span>,
       children: locales.map((locale) => ({
         key: locale,
         label: localeLabels[locale] ?? locale,
@@ -175,7 +176,7 @@ export function Sidebar() {
       theme="light"
       trigger={null}
       className={styles.sider}
-      data-testid="app-sidebar"
+      data-testid={testIds.appDrawer}
     >
       <div className={styles.logo}>
         {!collapsed && (
@@ -199,12 +200,12 @@ export function Sidebar() {
           selectedKeys={[selectedKey]}
           defaultOpenKeys={defaultOpenKeys}
           items={items}
-          data-testid="sidebar-menu"
+          data-testid={testIds.appDrawerMenu}
         />
       </div>
 
       <Dropdown menu={{ items: profileMenuItems }} trigger={["click"]} placement="topRight">
-        <div className={styles.profile} data-testid="sidebar-profile">
+        <div className={styles.profile} data-testid={testIds.appDrawerProfile}>
           <Avatar size="small" icon={<UserOutlined />} />
           {!collapsed && displayName ? <span className={styles.profileName}>{displayName}</span> : null}
         </div>

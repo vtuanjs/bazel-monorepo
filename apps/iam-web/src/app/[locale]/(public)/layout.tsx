@@ -3,6 +3,8 @@
 import { Layout } from "antd";
 import type { ReactNode } from "react";
 
+import { testIds } from "@/testIds";
+
 const { Content } = Layout;
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
@@ -16,7 +18,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
           padding: 24,
         }}
       >
-        <div style={{ width: "100%", maxWidth: 420 }} data-testid="public-layout">{children}</div>
+        <div style={{ width: "100%", maxWidth: 420 }} data-testid={testIds.publicLayout}>{children}</div>
       </Content>
     </Layout>
   );

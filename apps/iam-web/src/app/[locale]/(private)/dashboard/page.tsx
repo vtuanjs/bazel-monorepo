@@ -17,6 +17,7 @@ import { ErrorResult, StatusTag } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
 
 import { usePageMeta } from "@/hooks";
+import { testIds } from "@/testIds";
 
 const RECENT_USERS_LIMIT = 5;
 
@@ -87,7 +88,7 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div data-testid="dashboard-page">
+    <div data-testid={testIds.dashboardPage}>
       <h1 style={{ marginBottom: 24 }}>{t("Title")}</h1>
 
       <Row gutter={[16, 16]}>
@@ -142,7 +143,7 @@ export default function DashboardPage() {
           dataSource={recentUsers.data?.users ?? []}
           loading={recentUsers.isLoading}
           pagination={false}
-          data-testid="dashboard-recent-users-table"
+          data-testid={testIds.dashboardRecentUsersTable}
         />
       </Card>
     </div>

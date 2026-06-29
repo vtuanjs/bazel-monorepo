@@ -9,6 +9,7 @@ import { useMemo } from "react";
 
 import { buildActionColumn, BaseTable } from "@/components/common";
 import { useFormModal } from "@/hooks";
+import { testIds } from "@/testIds";
 import { formatTimestamp } from "@/utils/format";
 
 import {
@@ -145,9 +146,9 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
   ];
 
   return (
-    <div data-testid="org-members-tab">
+    <div data-testid={testIds.orgMembersTab}>
       <Flex justify="flex-end" style={{ marginBottom: 16 }}>
-        <Button data-testid="org-member-add-btn" type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+        <Button data-testid={testIds.orgMemberAddBtn} type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {tOrg("AddMember")}
         </Button>
       </Flex>
@@ -180,7 +181,7 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
         onCancel={closeModal}
         destroyOnHidden
         maskClosable={false}
-        data-testid="org-member-modal"
+        data-testid={testIds.orgMemberModal}
       >
         <Form
           form={form}

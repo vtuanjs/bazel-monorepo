@@ -1,3 +1,5 @@
+import { locators } from '../testIds';
+
 const { I } = inject();
 
 export default {
@@ -5,11 +7,11 @@ export default {
 
   open() {
     I.amOnPage(this.url);
-    I.waitForElement('[data-testid="feature-flags-page"]', 10);
+    I.waitForElement(locators.featureFlagsPage, 10);
   },
 
   seePage() {
-    I.seeElement('[data-testid="feature-flags-page"]');
+    I.seeElement(locators.featureFlagsPage);
   },
 
   // A table data row only renders once ListFeatureFlags returns data; an

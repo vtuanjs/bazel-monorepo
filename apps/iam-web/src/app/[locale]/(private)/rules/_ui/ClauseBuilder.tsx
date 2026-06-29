@@ -14,6 +14,8 @@ import {
 } from "antd";
 import { useTranslations } from "next-intl";
 
+import { testIds } from "@/testIds";
+
 import { isListOperator, type SelectOption } from "../_logic/fieldTypes";
 import { valueToJs } from "../_logic/value";
 
@@ -122,7 +124,7 @@ export function ClauseBuilder({
         const field = byKey.get(clause.field);
         const ops = field ? operatorsByType[field.fieldType] ?? [] : [];
         return (
-          <Flex key={idx} gap="small" align="start" data-testid="clause-row">
+          <Flex key={idx} gap="small" align="start" data-testid={testIds.clauseRow}>
             <Select
               style={{ width: 180, flexShrink: 0 }}
               value={clause.field || undefined}
@@ -149,7 +151,7 @@ export function ClauseBuilder({
               danger
               icon={<DeleteOutlined />}
               onClick={() => removeClause(idx)}
-              data-testid="clause-remove"
+              data-testid={testIds.clauseRemove}
             />
           </Flex>
         );
@@ -159,7 +161,7 @@ export function ClauseBuilder({
         type="dashed"
         icon={<PlusOutlined />}
         onClick={addClause}
-        data-testid="clause-add"
+        data-testid={testIds.clauseAdd}
         block
       >
         {tRules("AddClause")}

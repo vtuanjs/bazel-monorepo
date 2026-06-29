@@ -5,6 +5,8 @@ import { Form, Input, Modal } from "antd";
 import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 
+import { testIds } from "@/testIds";
+
 import type { RuleLabelFormValues } from "../_logic/useRuleLabels";
 import { isValidValueText, valueToText } from "../_logic/value";
 
@@ -60,7 +62,7 @@ export function RuleLabelFormModal({
   return (
     <Modal
       open={open}
-      data-testid="rule-label-modal"
+      data-testid={testIds.ruleLabelModal}
       title={isEdit ? tRules("EditLabel") : tRules("CreateLabel")}
       okText={isEdit ? t("Save") : t("Create")}
       cancelText={t("Cancel")}

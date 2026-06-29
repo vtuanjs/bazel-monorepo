@@ -15,6 +15,7 @@ import { buildCodeRedirect, isAllowedCallbackUrl, isInternalPath } from "@/lib/c
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { Link, useRouter } from "@/navigation";
+import { testIds } from "@/testIds";
 
 export const dynamic = "force-dynamic";
 
@@ -128,7 +129,7 @@ function LoginForm() {
 
   return (
     <Spin spinning={isPending}>
-      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid="login-page">
+      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid={testIds.loginCard}>
         <div style={{ textAlign: "center" }}>
           <Title level={3} style={{ marginBottom: 4 }}>
             {t("Auth.WelcomeBack")}
@@ -142,7 +143,7 @@ function LoginForm() {
           requiredMark={false}
           onFinish={handleSubmit}
           disabled={isPending}
-          data-testid="login-form"
+          data-testid={testIds.loginForm}
         >
           <Form.Item
             label={t("Common.Username")}
@@ -154,7 +155,7 @@ function LoginForm() {
               autoComplete="username"
               prefix={<UserOutlined />}
               placeholder={t("Common.Username")}
-              data-testid="login-username-input"
+              data-testid={testIds.usernameField}
             />
           </Form.Item>
 
@@ -168,7 +169,7 @@ function LoginForm() {
               autoComplete="current-password"
               prefix={<LockOutlined />}
               placeholder={t("Common.Password")}
-              data-testid="login-password-input"
+              data-testid={testIds.passwordField}
             />
           </Form.Item>
 
@@ -179,7 +180,7 @@ function LoginForm() {
               size="large"
               block
               loading={isPending}
-              data-testid="login-submit-button"
+              data-testid={testIds.loginButton}
             >
               {t("Common.Login")}
             </Button>
@@ -189,10 +190,10 @@ function LoginForm() {
         <div
           style={{ display: "flex", justifyContent: "space-between" }}
         >
-          <Link href={routes.forgotPassword} data-testid="login-forgot-password-link">
+          <Link href={routes.forgotPassword} data-testid={testIds.forgotPasswordLink}>
             {t("Auth.ForgotPassword")}
           </Link>
-          <Link href={routes.resend} data-testid="login-resend-link">
+          <Link href={routes.resend} data-testid={testIds.resendLink}>
             {t("Auth.ResendVerification")}
           </Link>
         </div>

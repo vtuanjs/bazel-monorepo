@@ -6,6 +6,7 @@ import type { ColumnsType } from "antd/es/table";
 import { ConfirmButton } from "@vtuanjsorg/ui";
 
 import { Link } from "@/navigation";
+import { testIds } from "@/testIds";
 import type { AppTranslations } from "@/lib/i18n-types";
 import { formatTimestamp } from "@/utils/format";
 
@@ -71,7 +72,7 @@ export function buildLabelColumns({
       render: (_, record) => (
         <Space size="small">
           <Link href={`/rules/${record.id}`}>
-            <Button type="link" size="small" data-testid="rule-label-view-btn">
+            <Button type="link" size="small" data-testid={testIds.ruleLabelViewBtn}>
               {t("Common.View")}
             </Button>
           </Link>

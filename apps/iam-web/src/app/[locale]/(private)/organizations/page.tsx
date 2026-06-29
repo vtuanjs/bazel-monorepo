@@ -11,6 +11,7 @@ import { useState } from "react";
 import { PageCard, BaseTable } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
+import { testIds } from "@/testIds";
 import { formatTimestamp } from "@/utils/format";
 
 import {
@@ -138,14 +139,14 @@ export default function OrganizationsPage() {
 
   return (
     <PageCard
-      data-testid="organizations-page"
+      data-testid={testIds.organizationsPage}
       title={tOrg("Title")}
       action={
         <Button
           type="primary"
           icon={<PlusOutlined />}
           onClick={openCreate}
-          data-testid="organizations-create-button"
+          data-testid={testIds.organizationsCreateButton}
         >
           {tOrg("CreateOrganization")}
         </Button>

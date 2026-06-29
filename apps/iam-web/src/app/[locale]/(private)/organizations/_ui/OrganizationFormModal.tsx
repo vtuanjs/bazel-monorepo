@@ -5,6 +5,8 @@ import { Form, Input, Modal } from "antd";
 import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 
+import { testIds } from "@/testIds";
+
 import type { OrgFormValues } from "../_logic/useOrganizations";
 
 interface OrganizationFormModalProps {
@@ -71,7 +73,7 @@ export function OrganizationFormModal({
       afterOpenChange={handleAfterOpenChange}
       destroyOnHidden
       maskClosable={false}
-      data-testid="organization-form-modal"
+      data-testid={testIds.orgForm}
     >
       <Form form={form} layout="vertical" preserve={false}>
         {!isEdit && (
@@ -80,7 +82,7 @@ export function OrganizationFormModal({
             label={t("Code")}
             rules={[{ required: true, message: tOrg("CodeRequired") }]}
           >
-            <Input placeholder={t("Code")} />
+            <Input placeholder={t("Code")} data-testid={testIds.orgFieldCode} />
           </Form.Item>
         )}
         <Form.Item
@@ -88,7 +90,7 @@ export function OrganizationFormModal({
           label={t("Name")}
           rules={[{ required: true, message: tOrg("NameRequired") }]}
         >
-          <Input placeholder={t("Name")} />
+          <Input placeholder={t("Name")} data-testid={testIds.orgFieldName} />
         </Form.Item>
         <Form.Item name="logoUrl" label={tOrg("LogoUrl")}>
           <Input placeholder={tOrg("LogoUrl")} />

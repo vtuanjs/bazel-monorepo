@@ -6,6 +6,7 @@ import type { TableProps } from "antd";
 import type { FeatureFlagMessage } from "@vtuanjsorg/api-client";
 
 import type { AppTranslations } from "@/lib/i18n-types";
+import { testIds } from "@/testIds";
 
 interface BuildColumnsArgs {
   t: AppTranslations;
@@ -68,7 +69,7 @@ export function buildFeatureFlagColumns({
           size="small"
           icon={<EditOutlined />}
           onClick={() => onEdit(flag)}
-          data-testid="feature-flag-edit-button"
+          data-testid={testIds.featureFlagEditButton}
         >
           {t("Common.Manage")}
         </Button>

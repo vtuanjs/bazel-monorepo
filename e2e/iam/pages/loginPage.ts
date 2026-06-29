@@ -1,11 +1,13 @@
 import { secret } from 'codeceptjs';
 
+import { locators } from '../testIds';
+
 const { I } = inject();
 
-// Selectors — keyed off stable HTML attributes rather than AntD-generated classes.
-const usernameInput = 'input[autocomplete="username"]';
-const passwordInput = 'input[autocomplete="current-password"]';
-const submitButton = { xpath: '//button[@type="submit"]' };
+// Selectors come from the shared testid registry (../testIds).
+const usernameInput = locators.usernameField;
+const passwordInput = locators.passwordField;
+const submitButton = locators.loginButton;
 
 export default {
   url: '/en/login',

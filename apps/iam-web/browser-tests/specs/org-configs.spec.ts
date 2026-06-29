@@ -1,16 +1,16 @@
-import { expect, test } from "../fixtures";
+import { expect, stubConnect, test } from "../fixtures";
+import { mockListConfigsResponse } from "../mocks";
+import { testIds } from "../../src/testIds";
 
 test.describe("org-configs", () => {
-  // The list query is disabled until an org id is entered (see the page's
-  // `enabled: hasOrg`), so the initial render needs no stub — it shows an empty
-  // prompt and no table. Entering an org id + stubbing ListOrgConfigs is the
-  // next step when this page gets deeper coverage.
   test("renders the org-configs page in its empty state", async ({
     authedPage,
   }) => {
+    await stubConnect(authedPage, "iam.v1.OrgConfigService/ListConfigs", mockListConfigsResponse);
+
     await authedPage.goto("/en/configs");
 
-    await expect(authedPage.getByTestId("configs-page")).toBeVisible();
-    await expect(authedPage.getByRole("table")).toHaveCount(0);
+    await expect(authedPage.getByTestId(testIds.configsPage)).toBeVisible();
+    await expect(authedPage.getByTestId(testIds.configsTable)).toBeVisible();
   });
 });

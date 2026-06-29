@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { PageCard, BaseTable } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
+import { testIds } from "@/testIds";
 
 import {
   type RuleLabelFormValues,
@@ -67,14 +68,14 @@ export default function RulesPage() {
 
   return (
     <PageCard
-      data-testid="rules-page"
+      data-testid={testIds.rulesPage}
       title={tRules("Title")}
       action={
         <Button
           type="primary"
           icon={<PlusOutlined />}
           onClick={openCreate}
-          data-testid="rules-create-button"
+          data-testid={testIds.rulesCreateButton}
         >
           {tRules("CreateLabel")}
         </Button>
@@ -90,7 +91,7 @@ export default function RulesPage() {
         loading={isLoading}
         columns={columns}
         dataSource={ruleLabels}
-        data-testid="rules-table"
+        data-testid={testIds.rulesTable}
         rowClassName={freshRowClassName(pendingIds)}
         pagination={false}
       />

@@ -22,6 +22,7 @@ import { use, useState } from "react";
 import { BaseTable } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
+import { testIds } from "@/testIds";
 import { formatTimestamp } from "@/utils/format";
 
 import {
@@ -154,7 +155,7 @@ export default function RuleLabelDetailPage({
       direction="vertical"
       size="large"
       style={{ width: "100%" }}
-      data-testid="rule-label-detail-page"
+      data-testid={testIds.ruleLabelDetailPage}
     >
       <Card>
         <Flex justify="space-between" align="center" style={{ marginBottom: 16 }}>
@@ -210,7 +211,7 @@ export default function RuleLabelDetailPage({
             icon={<PlusOutlined />}
             onClick={openCreateField}
             disabled={!label}
-            data-testid="field-add-button"
+            data-testid={testIds.fieldAddButton}
           >
             {tRules("AddField")}
           </Button>
@@ -221,7 +222,7 @@ export default function RuleLabelDetailPage({
           loading={isFieldsLoading}
           columns={fieldColumns}
           dataSource={fields}
-          data-testid="fields-table"
+          data-testid={testIds.fieldsTable}
           pagination={false}
         />
       </Card>
@@ -234,7 +235,7 @@ export default function RuleLabelDetailPage({
             icon={<PlusOutlined />}
             onClick={openCreate}
             disabled={!label}
-            data-testid="rule-add-button"
+            data-testid={testIds.ruleAddButton}
           >
             {tRules("AddRule")}
           </Button>
@@ -245,7 +246,7 @@ export default function RuleLabelDetailPage({
           loading={isRulesLoading}
           columns={columns}
           dataSource={rules}
-          data-testid="rules-detail-table"
+          data-testid={testIds.rulesDetailTable}
           rowClassName={freshRowClassName(pendingIds)}
           pagination={false}
         />

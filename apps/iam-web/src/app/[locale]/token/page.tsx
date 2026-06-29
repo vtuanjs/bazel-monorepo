@@ -14,6 +14,7 @@ import { isInternalPath } from "@/lib/callback-url";
 import { connectMessage } from "@/lib/connect-error";
 import { useCommon } from "@/lib/context";
 import { useRouter } from "@/navigation";
+import { testIds } from "@/testIds";
 
 // Exchanges the ?code query param for a session at request time.
 export const dynamic = "force-dynamic";
@@ -76,7 +77,7 @@ function TokenExchange() {
 
   return (
     <div
-      data-testid="token-page"
+      data-testid={testIds.tokenPage}
       style={{
         display: "flex",
         alignItems: "center",

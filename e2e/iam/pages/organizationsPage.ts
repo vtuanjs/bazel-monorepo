@@ -1,3 +1,5 @@
+import { locators } from '../testIds';
+
 const { I } = inject();
 
 export default {
@@ -5,15 +7,15 @@ export default {
 
   open() {
     I.amOnPage(this.url);
-    I.waitForElement('[data-testid="organizations-page"]', 10);
+    I.waitForElement(locators.organizationsPage, 10);
   },
 
   seePage() {
-    I.seeElement('[data-testid="organizations-page"]');
+    I.seeElement(locators.organizationsPage);
   },
 
   seeCreateButton() {
-    I.seeElement('[data-testid="organizations-create-button"]');
+    I.seeElement(locators.organizationsCreateButton);
   },
 
   // A table data row only renders once ListOrganizations returns data; an

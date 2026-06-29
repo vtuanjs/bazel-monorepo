@@ -1,3 +1,5 @@
+import { locators } from '../testIds';
+
 const { I } = inject();
 
 export default {
@@ -5,15 +7,15 @@ export default {
 
   open() {
     I.amOnPage(this.url);
-    I.waitForElement('[data-testid="users-page"]', 10);
+    I.waitForElement(locators.usersPage, 10);
   },
 
   seePage() {
-    I.seeElement('[data-testid="users-page"]');
+    I.seeElement(locators.usersPage);
   },
 
   seeRegisterButton() {
-    I.seeElement('[data-testid="users-register-button"]');
+    I.seeElement(locators.usersRegisterButton);
   },
 
   // A table data row only renders once ListUsers actually returns data. On an
@@ -24,6 +26,6 @@ export default {
   },
 
   clickRegister() {
-    I.click('[data-testid="users-register-button"]');
+    I.click(locators.usersRegisterButton);
   },
 };

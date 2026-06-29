@@ -4,6 +4,7 @@ import {
   mockListFeatureFlagsResponse,
   mockListOrgsResponse,
 } from "../mocks";
+import { testIds } from "../../src/testIds";
 
 test.describe("feature-flags", () => {
   test("renders the feature-flags list page", async ({ authedPage }) => {
@@ -15,7 +16,7 @@ test.describe("feature-flags", () => {
 
     await authedPage.goto("/en/feature-flags");
 
-    await expect(authedPage.getByTestId("feature-flags-page")).toBeVisible();
+    await expect(authedPage.getByTestId(testIds.featureFlagsPage)).toBeVisible();
     await expect(authedPage.getByRole("table")).toBeVisible();
   });
 
@@ -38,9 +39,9 @@ test.describe("feature-flags", () => {
 
     await authedPage.goto("/en/feature-flags");
 
-    await authedPage.getByTestId("feature-flag-edit-button").first().click();
+    await authedPage.getByTestId(testIds.featureFlagEditButton).first().click();
 
     await expect(authedPage.getByRole("dialog")).toBeVisible();
-    await expect(authedPage.getByTestId("feature-flag-org-picker")).toBeVisible();
+    await expect(authedPage.getByTestId(testIds.featureFlagOrgPicker)).toBeVisible();
   });
 });

@@ -5,6 +5,8 @@ import { useQuery } from "@connectrpc/connect-query";
 import { Select } from "antd";
 import { useTranslations } from "next-intl";
 
+import { testIds } from "@/testIds";
+
 interface OrgSelectProps {
   value?: string;
   onChange?: (value: string) => void;
@@ -42,7 +44,7 @@ export function OrgSelect({ value, onChange, placeholder }: OrgSelectProps) {
           .includes(input.toLowerCase())
       }
       style={{ width: "100%" }}
-      data-testid="rule-org-select"
+      data-testid={testIds.ruleOrgSelect}
     />
   );
 }

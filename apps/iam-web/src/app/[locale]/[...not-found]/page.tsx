@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { routes } from "@/config";
 import { Link } from "@/navigation";
+import { testIds } from "@/testIds";
 
 export default function NotFoundPage() {
   const t = useTranslations("NotFound");
@@ -20,12 +21,12 @@ export default function NotFoundPage() {
       }}
     >
       <Result
-        data-testid="not-found-page"
+        data-testid={testIds.notFoundPage}
         status="404"
         title={t("Title")}
         subTitle={t("Message")}
         extra={
-          <Link href={routes.dashboard} data-testid="not-found-dashboard-link">
+          <Link href={routes.dashboard} data-testid={testIds.notFoundDashboardLink}>
             <Button type="primary">{tNav("Dashboard")}</Button>
           </Link>
         }

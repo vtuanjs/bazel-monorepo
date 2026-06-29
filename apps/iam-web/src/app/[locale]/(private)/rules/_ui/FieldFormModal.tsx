@@ -14,6 +14,8 @@ import {
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 
+import { testIds } from "@/testIds";
+
 import { FIELD_TYPES, type SelectOption } from "../_logic/fieldTypes";
 import type { FieldFormValues } from "../_logic/useRuleLabelFields";
 import { valueToJs } from "../_logic/value";
@@ -113,7 +115,7 @@ export function FieldFormModal({
   return (
     <Modal
       open={open}
-      data-testid="rule-field-modal"
+      data-testid={testIds.ruleFieldModal}
       title={isEdit ? tRules("EditField") : tRules("AddField")}
       okText={isEdit ? t("Save") : t("Create")}
       cancelText={t("Cancel")}

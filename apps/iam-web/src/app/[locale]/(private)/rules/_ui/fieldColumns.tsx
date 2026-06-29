@@ -6,6 +6,7 @@ import type { ColumnsType } from "antd/es/table";
 import { ConfirmButton } from "@vtuanjsorg/ui";
 
 import type { AppTranslations } from "@/lib/i18n-types";
+import { dynamicTestIds } from "@/testIds";
 
 import { type SelectOption } from "../_logic/fieldTypes";
 import { valueToJs } from "../_logic/value";
@@ -75,7 +76,7 @@ export function buildFieldColumns({
       width: 160,
       render: (_, record) => (
         <Space size="small">
-          <Button data-testid={`field-edit-btn-${record.id}`} type="link" size="small" onClick={() => onEdit(record)}>
+          <Button data-testid={dynamicTestIds.fieldEditBtn(record.id)} type="link" size="small" onClick={() => onEdit(record)}>
             {t("Common.Edit")}
           </Button>
           <ConfirmButton
@@ -87,7 +88,7 @@ export function buildFieldColumns({
             cancelText={t("Common.No")}
             popconfirmProps={{ okButtonProps: { danger: true, loading: isDeleting } }}
             onConfirm={() => onDelete(record.id)}
-            data-testid={`field-delete-btn-${record.id}`}
+            data-testid={dynamicTestIds.fieldDeleteBtn(record.id)}
           >
             {t("Common.Delete")}
           </ConfirmButton>

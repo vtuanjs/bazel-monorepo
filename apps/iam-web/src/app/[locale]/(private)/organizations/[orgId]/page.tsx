@@ -16,6 +16,7 @@ import { use } from "react";
 
 import { usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
+import { testIds } from "@/testIds";
 
 import { useOrganizationDetail } from "../_logic/useOrganizationDetail";
 import { OrgDetailTab } from "../_ui/OrgDetailTab";
@@ -68,11 +69,11 @@ export default function OrganizationDetailPage({
     : [];
 
   return (
-    <Card data-testid="org-detail-page">
+    <Card data-testid={testIds.orgDetailPage}>
       <Flex justify="space-between" align="center" style={{ marginBottom: 16 }}>
         <Space>
           <Link href="/organizations">
-            <Button data-testid="org-detail-back-btn" icon={<ArrowLeftOutlined />}>{t("Back")}</Button>
+            <Button data-testid={testIds.orgDetailBackBtn} icon={<ArrowLeftOutlined />}>{t("Back")}</Button>
           </Link>
           <Typography.Title level={3} style={{ margin: 0 }}>
             {organization?.name ?? tOrg("Title")}

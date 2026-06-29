@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { FilterForm, PageCard, BaseTable } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
+import { testIds } from "@/testIds";
 
 import { useUsers } from "./_logic/useUsers";
 import type { TriState } from "./_logic/useUsers";
@@ -54,14 +55,14 @@ export default function UsersPage() {
   return (
     <>
       <PageCard
-        data-testid="users-page"
+        data-testid={testIds.usersPage}
         title={t("Nav.Users")}
         action={
           <Button
             type="primary"
             icon={<PlusOutlined />}
             onClick={openRegister}
-            data-testid="users-register-button"
+            data-testid={testIds.usersRegisterButton}
           >
             {t("Users.RegisterUser")}
           </Button>

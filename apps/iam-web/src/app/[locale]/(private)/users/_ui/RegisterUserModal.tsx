@@ -6,6 +6,7 @@ import { UserQuery } from "@vtuanjsorg/api-client";
 import { useTranslations } from "next-intl";
 
 import { useConnectError } from "@/lib/connect-error";
+import { testIds } from "@/testIds";
 
 interface RegisterUserFormValues {
   email: string;
@@ -75,7 +76,7 @@ export function RegisterUserModal({ open, onClose, onSuccess }: RegisterUserModa
       confirmLoading={register.isPending}
       maskClosable={false}
       destroyOnHidden
-      data-testid="register-user-modal"
+      data-testid={testIds.registerUserModal}
     >
       <Form
         form={form}

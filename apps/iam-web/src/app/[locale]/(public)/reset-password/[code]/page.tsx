@@ -9,6 +9,7 @@ import { useParams } from "next/navigation";
 
 import { connectMessage } from "@/lib/connect-error";
 import { useRouter } from "@/navigation";
+import { testIds } from "@/testIds";
 
 const { Title, Text } = Typography;
 
@@ -46,7 +47,7 @@ export default function ResetPasswordPage() {
 
   return (
     <Spin spinning={resetMutation.isPending}>
-      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid="reset-password-page">
+      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid={testIds.resetPasswordPage}>
         <div style={{ textAlign: "center" }}>
           <Title level={3} style={{ marginBottom: 4 }}>
             {t("Auth.ResetPassword")}
@@ -60,7 +61,7 @@ export default function ResetPasswordPage() {
           requiredMark={false}
           onFinish={handleSubmit}
           disabled={resetMutation.isPending}
-          data-testid="reset-password-form"
+          data-testid={testIds.resetPasswordForm}
         >
           <Form.Item
             label={t("Auth.NewPassword")}
@@ -76,7 +77,7 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               prefix={<LockOutlined />}
               placeholder={t("Auth.NewPassword")}
-              data-testid="reset-password-new-input"
+              data-testid={testIds.resetPasswordNewInput}
             />
           </Form.Item>
 
@@ -102,7 +103,7 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               prefix={<LockOutlined />}
               placeholder={t("Auth.ConfirmPassword")}
-              data-testid="reset-password-confirm-input"
+              data-testid={testIds.resetPasswordConfirmInput}
             />
           </Form.Item>
 
@@ -113,7 +114,7 @@ export default function ResetPasswordPage() {
               size="large"
               block
               loading={resetMutation.isPending}
-              data-testid="reset-password-submit-button"
+              data-testid={testIds.resetPasswordSubmitButton}
             >
               {t("Common.Submit")}
             </Button>

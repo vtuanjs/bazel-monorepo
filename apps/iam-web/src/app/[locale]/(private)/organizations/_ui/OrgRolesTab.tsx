@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { buildActionColumn, BaseTable } from "@/components/common";
 import { useFormModal } from "@/hooks";
+import { testIds } from "@/testIds";
 import { formatTimestamp } from "@/utils/format";
 
 import { type RoleFormValues, useOrgRoles } from "../_logic/useOrgRoles";
@@ -96,9 +97,9 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
   ];
 
   return (
-    <div data-testid="org-roles-tab">
+    <div data-testid={testIds.orgRolesTab}>
       <Flex justify="flex-end" style={{ marginBottom: 16 }}>
-        <Button data-testid="org-role-create-btn" type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+        <Button data-testid={testIds.orgRoleCreateBtn} type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {tOrg("CreateRole")}
         </Button>
       </Flex>
@@ -131,7 +132,7 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
         onCancel={closeModal}
         destroyOnHidden
         maskClosable={false}
-        data-testid="org-role-modal"
+        data-testid={testIds.orgRoleModal}
       >
         <Form form={form} layout="vertical" preserve={false}>
           <Form.Item

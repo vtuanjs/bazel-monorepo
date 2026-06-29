@@ -31,6 +31,7 @@ import { useTranslations } from "next-intl";
 import { PageCard } from "@/components/common";
 import { usePageMeta } from "@/hooks";
 import { useConnectError } from "@/lib/connect-error";
+import { testIds } from "@/testIds";
 import { formatUnixSeconds } from "@/utils/format";
 
 interface CreateRoleFormValues {
@@ -132,14 +133,14 @@ export default function RolesPage() {
 
   return (
     <PageCard
-      data-testid="roles-page"
+      data-testid={testIds.rolesPage}
       title={t("Nav.Roles")}
       action={
         <Button
           type="primary"
           icon={<PlusOutlined />}
           onClick={() => setCreateOpen(true)}
-          data-testid="roles-create-button"
+          data-testid={testIds.rolesCreateButton}
         >
           {t("Roles.CreateRole")}
         </Button>

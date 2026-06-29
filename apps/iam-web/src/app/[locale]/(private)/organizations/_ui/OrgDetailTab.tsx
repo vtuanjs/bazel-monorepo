@@ -5,6 +5,7 @@ import { Button, Descriptions, Form, Input, Space, Tag } from "antd";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { testIds } from "@/testIds";
 import { formatTimestamp } from "@/utils/format";
 import type { OrgDetailFormValues } from "../_logic/useOrganizationDetail";
 
@@ -54,7 +55,7 @@ export function OrgDetailTab({
   };
 
   return (
-    <div data-testid="org-detail-tab">
+    <div data-testid={testIds.orgDetailTab}>
       <Descriptions
         bordered
         column={1}
@@ -88,7 +89,7 @@ export function OrgDetailTab({
         layout="vertical"
         disabled={!editing}
         style={{ maxWidth: 560 }}
-        data-testid="org-detail-form"
+        data-testid={testIds.orgDetailForm}
       >
         <Form.Item
           name="name"
@@ -111,15 +112,15 @@ export function OrgDetailTab({
       <Space>
         {editing ? (
           <>
-            <Button data-testid="org-detail-save-btn" type="primary" loading={isUpdating} onClick={handleSave}>
+            <Button data-testid={testIds.orgDetailSaveBtn} type="primary" loading={isUpdating} onClick={handleSave}>
               {t("Save")}
             </Button>
-            <Button data-testid="org-detail-cancel-btn" onClick={handleCancel} disabled={isUpdating}>
+            <Button data-testid={testIds.orgDetailCancelBtn} onClick={handleCancel} disabled={isUpdating}>
               {t("Cancel")}
             </Button>
           </>
         ) : (
-          <Button data-testid="org-detail-edit-btn" type="primary" onClick={() => setEditing(true)}>
+          <Button data-testid={testIds.orgDetailEditBtn} type="primary" onClick={() => setEditing(true)}>
             {t("Edit")}
           </Button>
         )}

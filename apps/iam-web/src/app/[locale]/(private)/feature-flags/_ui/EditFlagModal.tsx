@@ -5,6 +5,7 @@ import { Form, Input, Modal, Switch, Typography } from "antd";
 import type { FeatureFlagMessage } from "@vtuanjsorg/api-client";
 
 import type { AppTranslations } from "@/lib/i18n-types";
+import { testIds } from "@/testIds";
 import { OrgPicker } from "./OrgPicker";
 
 export interface EditFlagFormValues {
@@ -57,7 +58,7 @@ export function EditFlagModal({
 
   return (
     <Modal
-      data-testid="feature-flag-edit-modal"
+      data-testid={testIds.featureFlagEditModal}
       title={t("FeatureFlags.EditFlag")}
       open={open}
       okText={t("Common.Save")}
@@ -96,7 +97,7 @@ export function EditFlagModal({
               <OrgPicker
                 featureFlagId={flag?.id ?? ""}
                 placeholder={t("FeatureFlags.SelectOrgs")}
-                data-testid="feature-flag-org-picker"
+                data-testid={testIds.featureFlagOrgPicker}
               />
             </Form.Item>
           </>

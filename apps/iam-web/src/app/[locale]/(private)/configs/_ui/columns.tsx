@@ -7,6 +7,7 @@ import type { ConfigKeyMessage } from "@vtuanjsorg/api-client";
 
 import { Link } from "@/navigation";
 import type { AppTranslations } from "@/lib/i18n-types";
+import { testIds } from "@/testIds";
 
 interface BuildColumnsArgs {
   t: AppTranslations;
@@ -59,7 +60,7 @@ export function buildConfigColumns({
           <Button
             size="small"
             icon={<EyeOutlined />}
-            data-testid="config-view-btn"
+            data-testid={testIds.configViewBtn}
           >
             {t("Common.View")}
           </Button>

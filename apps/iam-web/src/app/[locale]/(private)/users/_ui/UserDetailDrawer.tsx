@@ -8,6 +8,7 @@ import { ConfirmButton } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
 
 import { formatTimestamp } from "@/utils/format";
+import { testIds } from "@/testIds";
 
 interface UserDetailDrawerProps {
   userId: string | null;
@@ -49,7 +50,7 @@ export function UserDetailDrawer({
           okText={t("Common.Yes")}
           cancelText={t("Common.No")}
           onConfirm={() => { onActivate(user.id); onClose(); }}
-          data-testid="user-activate-btn"
+          data-testid={testIds.userActivateBtn}
         >
           {t("Users.Activate")}
         </ConfirmButton>
@@ -63,7 +64,7 @@ export function UserDetailDrawer({
           okText={t("Common.Yes")}
           cancelText={t("Common.No")}
           onConfirm={() => { onBlock(user.id); onClose(); }}
-          data-testid="user-block-btn"
+          data-testid={testIds.userBlockBtn}
         >
           {t("Users.Block")}
         </ConfirmButton>
@@ -76,7 +77,7 @@ export function UserDetailDrawer({
           okText={t("Common.Yes")}
           cancelText={t("Common.No")}
           onConfirm={() => { onUnlock(user.id); onClose(); }}
-          data-testid="user-unlock-btn"
+          data-testid={testIds.userUnlockBtn}
         >
           {t("Users.Unlock")}
         </ConfirmButton>
@@ -92,7 +93,7 @@ export function UserDetailDrawer({
       width={520}
       destroyOnHidden
       footer={footer}
-      data-testid="user-detail-drawer"
+      data-testid={testIds.userDetailDrawer}
     >
       {isLoading ? (
         <div style={{ textAlign: "center", padding: 48 }}>

@@ -100,9 +100,9 @@ export const config: CodeceptJS.MainConfig = {
           // restored token back into memory before the first RPC.
           restore: async (I: CodeceptJS.I, session: { cookies?: any; storage?: string }) => {
             await I.amOnPage('/en/login');
-            if (session?.cookies) I.setCookie(session.cookies);
+            if (session?.cookies) await I.setCookie(session.cookies);
             if (session?.storage) {
-              I.executeScript((raw: string) => {
+              await I.executeScript((raw: string) => {
                 const data = JSON.parse(raw);
                 Object.keys(data).forEach((k) => {
                   if (data[k] !== null) localStorage.setItem(k, data[k]);

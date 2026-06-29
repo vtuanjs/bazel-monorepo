@@ -4,6 +4,7 @@ import {
   mockListOrganizationsResponse,
   mockListUsersResponse,
 } from "../mocks";
+import { testIds } from "../../src/testIds";
 
 /**
  * The direct-login journey with the backend stubbed:
@@ -19,10 +20,10 @@ test("logs in through the form and lands on the dashboard", async ({ page }) => 
   await stubConnect(page, "iam.v1.OrganizationService/ListOrganizations", mockListOrganizationsResponse);
 
   await page.goto("/en/login");
-  await page.locator('input[autocomplete="username"]').fill("admin");
-  await page.locator('input[autocomplete="current-password"]').fill("secret");
-  await page.locator('button[type="submit"]').click();
+  await page.getByTestId(testIds.usernameField).fill("admin");
+  await page.getByTestId(testIds.passwordField).fill("secret");
+  await page.getByTestId(testIds.loginButton).click();
 
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
-  await expect(page.locator('input[autocomplete="username"]')).toHaveCount(0);
+  await expect(page.getByTestId(testIds.usernameField)).toHaveCount(0);
 });

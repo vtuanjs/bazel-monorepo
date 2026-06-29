@@ -19,6 +19,7 @@ import { use } from "react";
 
 import { usePageMeta } from "@/hooks";
 import { Link } from "@/navigation";
+import { dynamicTestIds, testIds } from "@/testIds";
 import { formatTimestamp } from "@/utils/format";
 
 import { useConfigDetail } from "../_logic/useConfigDetail";
@@ -74,7 +75,7 @@ export default function ConfigDetailPage({ params }: ConfigDetailPageProps) {
           editable={{
             onChange: (newValue) => saveEdit(record.orgId, newValue),
           }}
-          data-testid={`edit-org-config-${record.orgId}`}
+          data-testid={dynamicTestIds.orgConfigEditBtn(record.orgId)}
         >
           {value || "-"}
         </Typography.Text>
@@ -130,7 +131,7 @@ export default function ConfigDetailPage({ params }: ConfigDetailPageProps) {
             loading={isOrgConfigsLoading}
             columns={orgColumns}
             dataSource={orgConfigs}
-            data-testid="org-config-orgs-table"
+            data-testid={testIds.orgConfigOrgsTable}
             pagination={{
               current: orgConfigsPage,
               pageSize: orgConfigsPageSize,

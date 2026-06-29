@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import type { JsonValue } from "@bufbuild/protobuf";
 
 import { useConnectError } from "@/lib/connect-error";
+import { testIds } from "@/testIds";
 import {
   buildFactsFromExpr,
   isValidStructText,
@@ -100,7 +101,7 @@ export function EvaluatePanel({ labelKey, rules = [] }: EvaluatePanelProps) {
         form={form}
         layout="vertical"
         initialValues={{ orgId: "", facts: "{}" }}
-        data-testid="rule-evaluate-form"
+        data-testid={testIds.ruleEvaluateForm}
       >
         {ruleOptions.length > 0 && (
           <Form.Item label={tRules("FillFromRule")}>
@@ -147,14 +148,14 @@ export function EvaluatePanel({ labelKey, rules = [] }: EvaluatePanelProps) {
           icon={<PlayCircleOutlined />}
           loading={evaluateMutation.isPending}
           onClick={handleRun}
-          data-testid="rule-evaluate-run"
+          data-testid={testIds.ruleEvaluateRun}
         >
           {tRules("RunEvaluate")}
         </Button>
       </Form>
 
       {result ? (
-        <div data-testid="rule-evaluate-result">
+        <div data-testid={testIds.ruleEvaluateResult}>
           {result.matched ? (
             <Alert
               type="success"

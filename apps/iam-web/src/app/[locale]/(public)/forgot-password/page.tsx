@@ -10,6 +10,7 @@ import { useState } from "react";
 import { routes } from "@/config";
 import { connectMessage } from "@/lib/connect-error";
 import { Link } from "@/navigation";
+import { testIds } from "@/testIds";
 
 const { Title, Text } = Typography;
 
@@ -40,7 +41,7 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <Result
-        data-testid="forgot-password-success"
+        data-testid={testIds.forgotPasswordSuccess}
         status="success"
         title={t("Auth.ResetEmailSent")}
         subTitle={t("Auth.CheckInboxForReset")}
@@ -55,7 +56,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <Spin spinning={forgotMutation.isPending}>
-      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid="forgot-password-page">
+      <Space direction="vertical" size="large" style={{ width: "100%" }} data-testid={testIds.forgotPasswordPage}>
         <div style={{ textAlign: "center" }}>
           <Title level={3} style={{ marginBottom: 4 }}>
             {t("Auth.ForgotPassword")}
@@ -69,7 +70,7 @@ export default function ForgotPasswordPage() {
           requiredMark={false}
           onFinish={handleSubmit}
           disabled={forgotMutation.isPending}
-          data-testid="forgot-password-form"
+          data-testid={testIds.forgotPasswordForm}
         >
           <Form.Item
             label={t("Common.Email")}
@@ -81,7 +82,7 @@ export default function ForgotPasswordPage() {
               autoComplete="username"
               prefix={<MailOutlined />}
               placeholder={t("Common.Email")}
-              data-testid="forgot-password-email-input"
+              data-testid={testIds.forgotPasswordEmailInput}
             />
           </Form.Item>
 
@@ -92,7 +93,7 @@ export default function ForgotPasswordPage() {
               size="large"
               block
               loading={forgotMutation.isPending}
-              data-testid="forgot-password-submit-button"
+              data-testid={testIds.forgotPasswordSubmitButton}
             >
               {t("Common.Submit")}
             </Button>
@@ -100,7 +101,7 @@ export default function ForgotPasswordPage() {
         </Form>
 
         <div style={{ textAlign: "center" }}>
-          <Link href={routes.login} data-testid="forgot-password-back-link">{t("Common.Back")}</Link>
+          <Link href={routes.login} data-testid={testIds.forgotPasswordBackLink}>{t("Common.Back")}</Link>
         </div>
       </Space>
     </Spin>

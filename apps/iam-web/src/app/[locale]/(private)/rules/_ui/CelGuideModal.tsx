@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Modal, Space, Table, Typography } from "antd";
 
+import { testIds } from "@/testIds";
+
 const { Title, Text, Paragraph } = Typography;
 
 interface CelGuideModalProps {
@@ -80,7 +82,7 @@ export function CelGuideModal({ open, onClose }: CelGuideModalProps) {
       width={640}
       cancelButtonProps={{ style: { display: "none" } }}
       okText="Got it"
-      data-testid="cel-guide-modal"
+      data-testid={testIds.celGuideModal}
     >
       <Space direction="vertical" style={{ width: "100%" }} size="large">
         <div>

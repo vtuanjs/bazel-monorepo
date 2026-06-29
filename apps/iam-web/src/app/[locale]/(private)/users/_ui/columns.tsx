@@ -8,6 +8,7 @@ import { StatusTag } from "@vtuanjsorg/ui";
 
 import { formatTimestamp } from "@/utils/format";
 import type { AppTranslations } from "@/lib/i18n-types";
+import { dynamicTestIds } from "@/testIds";
 
 interface BuildColumnsArgs {
   t: AppTranslations;
@@ -29,7 +30,7 @@ export function buildUserColumns({
           [record.firstName, record.lastName].filter(Boolean).join(" ") ||
           "-";
         return (
-          <Button data-testid={`user-view-btn-${record.id}`} type="link" style={{ padding: 0 }} onClick={() => onView(record.id)}>
+          <Button data-testid={dynamicTestIds.userViewBtn(record.id)} type="link" style={{ padding: 0 }} onClick={() => onView(record.id)}>
             {displayName}
           </Button>
         );

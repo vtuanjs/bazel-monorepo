@@ -10,6 +10,8 @@ import { CelGuideModal } from "./CelGuideModal";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
+import { testIds } from "@/testIds";
+
 import type { RuleFormValues } from "../_logic/useRuleLabelDetail";
 import { isListOperator } from "../_logic/fieldTypes";
 import { valueToJs } from "../_logic/value";
@@ -129,7 +131,7 @@ export function RuleFormModal({
   return (
     <Modal
       open={open}
-      data-testid="rule-modal"
+      data-testid={testIds.ruleModal}
       title={isEdit ? tRules("EditRule") : tRules("AddRule")}
       okText={isEdit ? t("Save") : t("Create")}
       cancelText={t("Cancel")}

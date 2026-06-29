@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { BaseTable, PageCard } from "@/components/common";
 import { freshRowClassName, usePageMeta } from "@/hooks";
+import { testIds } from "@/testIds";
 
 import { useFeatureFlags } from "./_logic/useFeatureFlags";
 import { buildFeatureFlagColumns } from "./_ui/columns";
@@ -36,7 +37,7 @@ export default function FeatureFlagsPage() {
   });
 
   return (
-    <PageCard title={t("Nav.FeatureFlags")} data-testid="feature-flags-page">
+    <PageCard title={t("Nav.FeatureFlags")} data-testid={testIds.featureFlagsPage}>
       <BaseTable<FeatureFlagMessage>
         rowKey="id"
         error={error}

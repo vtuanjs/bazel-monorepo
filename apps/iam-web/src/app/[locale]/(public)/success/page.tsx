@@ -7,6 +7,7 @@ import { Suspense } from "react";
 
 import { routes } from "@/config";
 import { Link } from "@/navigation";
+import { testIds } from "@/testIds";
 
 // Reads the optional ?message query param at request time.
 export const dynamic = "force-dynamic";
@@ -27,12 +28,12 @@ function SuccessResult() {
 
   return (
     <Result
-      data-testid="success-page"
+      data-testid={testIds.successPage}
       status="success"
       title={customMessage || t("Common.Success")}
       subTitle={t("Auth.SuccessHint")}
       extra={
-        <Link href={routes.login} data-testid="success-login-link">
+        <Link href={routes.login} data-testid={testIds.successLoginLink}>
           <Button type="primary">{t("Common.Login")}</Button>
         </Link>
       }

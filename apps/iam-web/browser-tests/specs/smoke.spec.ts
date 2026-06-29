@@ -1,4 +1,5 @@
 import { expect, test } from "../fixtures";
+import { testIds } from "../../src/testIds";
 
 /**
  * Bedrock smoke tests — NO backend, NO stubs, locale-agnostic selectors.
@@ -12,11 +13,9 @@ test.describe("smoke", () => {
   test("login page renders the credential form", async ({ page }) => {
     await page.goto("/en/login");
 
-    await expect(page.locator('input[autocomplete="username"]')).toBeVisible();
-    await expect(
-      page.locator('input[autocomplete="current-password"]'),
-    ).toBeVisible();
-    await expect(page.locator('button[type="submit"]')).toBeVisible();
+    await expect(page.getByTestId(testIds.usernameField)).toBeVisible();
+    await expect(page.getByTestId(testIds.passwordField)).toBeVisible();
+    await expect(page.getByTestId(testIds.loginButton)).toBeVisible();
   });
 
   test("unauthenticated access to a private route redirects to login", async ({
@@ -27,6 +26,6 @@ test.describe("smoke", () => {
     // The (private) layout guard checks isAuthenticated() on mount and replaces
     // the route with /login?callbackUrl=… when there's no valid token.
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.locator('input[autocomplete="username"]')).toBeVisible();
+    await expect(page.getByTestId(testIds.usernameField)).toBeVisible();
   });
 });

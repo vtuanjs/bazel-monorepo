@@ -9,6 +9,7 @@ import { useEffect, useRef } from "react";
 
 import { routes } from "@/config";
 import { Link } from "@/navigation";
+import { testIds } from "@/testIds";
 
 export default function VerifyPage() {
   const t = useTranslations();
@@ -28,7 +29,7 @@ export default function VerifyPage() {
   if (!code) {
     return (
       <Result
-        data-testid="verify-invalid"
+        data-testid={testIds.verifyInvalid}
         status="error"
         title={t("Auth.InvalidVerificationLink")}
         extra={
@@ -43,7 +44,7 @@ export default function VerifyPage() {
   if (verifyMutation.isError) {
     return (
       <Result
-        data-testid="verify-failed"
+        data-testid={testIds.verifyFailed}
         status="error"
         title={t("Auth.VerificationFailed")}
         subTitle={verifyMutation.error?.message}
@@ -59,7 +60,7 @@ export default function VerifyPage() {
   if (verifyMutation.isSuccess) {
     return (
       <Result
-        data-testid="verify-success"
+        data-testid={testIds.verifySuccess}
         status="success"
         title={t("Auth.EmailVerified")}
         subTitle={t("Auth.EmailVerifiedHint")}
@@ -73,7 +74,7 @@ export default function VerifyPage() {
   }
 
   return (
-    <div style={{ textAlign: "center", padding: "48px 0" }} data-testid="verify-loading">
+    <div style={{ textAlign: "center", padding: "48px 0" }} data-testid={testIds.verifyLoading}>
       <Spin size="large" tip={t("Auth.VerifyingEmail")}>
         <div style={{ minHeight: 80 }} />
       </Spin>
