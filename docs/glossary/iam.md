@@ -18,7 +18,8 @@ owning module is noted so you can jump to the code.
 | **User** | A person account: credentials (bcrypt), profile, a single `role`, and boolean state flags (`Activated`, `Locked`, `ChangePassRequired`). Registers, verifies email, logs in. | `user` |
 | **Active user** | A derived state, not a stored enum: `IsActive() = Activated && !Locked && not deleted`. The web app renders "Active"/"Pending"/etc. from these flags. | `user` |
 | **Role (internal)** | A platform-wide access level, encoded in the JWT as a single `role` string. One of `INTERNAL_ADMIN`, `INTERNAL_VIEWER`, `INTERNAL_OPERATOR`, `USER`. | `role` / `constants` |
-| **Role record** | The role aggregate: `name`, `group`, `description`. `group` buckets related roles. Read with `RoleFromCtx`; RBAC is enforced via the procedure-rules map and `NewRequireRole`. | `role` |
+| **Role record** | The role aggregate: `name`, `app_id`, `description`. `app_id` buckets the role under an **App** (FK to `apps`, nullable). Read with `RoleFromCtx`; RBAC is enforced via the procedure-rules map and `NewRequireRole`. Roles are reference data — created via seed/refdata, not the admin UI. | `role` |
+| **App** | A grouping that roles belong to: `id` + `description` (catalog in the `apps` table). Both internal roles and org roles carry an `app_id` referencing it. Listed via `ListApps`; surfaced in the web app's Apps page. | `organization` |
 | **Actor** | The authenticated user performing a write. Read from context (`cserver.UserIDFromCtx`) inside the usecase and stamped onto `created_by_id` / `updated_by_id` — never passed from transport. | cross-cutting |
 
 ## Organizations
@@ -27,7 +28,7 @@ owning module is noted so you can jump to the code.
 |---|---|---|
 | **Organization (Org)** | A tenant/customer container. Users join orgs as members. | `organization` |
 | **Org Member** | The membership link between a user and an org (a user can belong to many orgs); may be disabled, may be the main contact. | `organization` |
-| **Org Role** | A role scoped to one organization (distinct from the platform-wide internal Role). Carried in the JWT as `org_roles[]`. | `organization` |
+| **Org Role** | A role scoped to one organization (distinct from the platform-wide internal Role). Carried in the JWT as `org_roles[]`; also buckets under an **App** via `app_id`. | `organization` |
 | **`org_roles[]` / Org context** | The caller's per-org roles + org id/code, set on context via `cserver.SetOrgContext` and read with `cserver.OrgRolesFromCtx`. RBAC gates (`NewRequireRole`) match against it. | `auth` |
 
 ## Authentication & tokens
