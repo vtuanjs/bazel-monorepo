@@ -67,6 +67,11 @@ type role struct {
 	Description *string `yaml:"description"`
 }
 
+type app struct {
+	ID          string  `yaml:"id"`
+	Description *string `yaml:"description"`
+}
+
 // rule_labels and rule_label_fields are idempotent by their business key, not
 // by id: the API/UI creates them with app-generated UUID ids the YAML can't
 // control, but key is stable and uniquely constrained. So labels/fields carry
@@ -132,6 +137,7 @@ type catalogs struct {
 	FeatureFlags []featureFlag `yaml:"-"`
 	Roles        []role        `yaml:"-"`
 	Labels       []ruleLabel   `yaml:"-"` // each label nests its Fields
+	Apps         []app         `yaml:"-"`
 }
 
 // Batch row payloads. Their JSON field names match the jsonb_to_recordset
@@ -167,6 +173,11 @@ type roleRow struct {
 	ID          string  `json:"id"`
 	Name        string  `json:"name"`
 	Group       string  `json:"group"`
+	Description *string `json:"description"`
+}
+
+type appRow struct {
+	ID          string  `json:"id"`
 	Description *string `json:"description"`
 }
 
@@ -239,6 +250,9 @@ func load() (*catalogs, error) {
 		{"data/rules.yaml", &struct {
 			V *[]ruleLabel `yaml:"labels"`
 		}{V: &c.Labels}},
+		{"data/apps.yaml", &struct {
+			V *[]app `yaml:"apps"`
+		}{V: &c.Apps}},
 	}
 	for _, f := range files {
 		if err := parseYAML(f.name, f.out); err != nil {
@@ -278,6 +292,9 @@ func (c *catalogs) validate() error {
 		}
 	}
 	if err := requireUniqueIDs("role", roleIDs(c.Roles)); err != nil {
+		return err
+	}
+	if err := requireUniqueIDs("app", appIDs(c.Apps)); err != nil {
 		return err
 	}
 	// Labels are idempotent by key (uniquely constrained), so keys must be
@@ -377,6 +394,9 @@ func (c *catalogs) insert(ctx context.Context, tx database.DBTX, q db.Querier) e
 		}},
 		{"roles", c.roleRows(), func(r []byte) error {
 			return q.InsertRoles(ctx, tx, db.InsertRolesParams{Rows: r})
+		}},
+		{"apps", c.appRows(), func(r []byte) error {
+			return q.InsertApps(ctx, tx, db.InsertAppsParams{Rows: r})
 		}},
 		{"rule_labels", c.ruleLabelRows(), func(r []byte) error {
 			return q.InsertRuleLabels(ctx, tx, db.InsertRuleLabelsParams{Rows: r})
@@ -518,6 +538,14 @@ func (c *catalogs) roleRows() []roleRow {
 	rows := make([]roleRow, len(c.Roles))
 	for i, r := range c.Roles {
 		rows[i] = roleRow{ID: r.ID, Name: r.Name, Group: r.Group, Description: r.Description}
+	}
+	return rows
+}
+
+func (c *catalogs) appRows() []appRow {
+	rows := make([]appRow, len(c.Apps))
+	for i, a := range c.Apps {
+		rows[i] = appRow{ID: a.ID, Description: a.Description}
 	}
 	return rows
 }
@@ -690,6 +718,14 @@ func featureFlagIDs(in []featureFlag) []string {
 }
 
 func roleIDs(in []role) []string {
+	ids := make([]string, len(in))
+	for i, v := range in {
+		ids[i] = v.ID
+	}
+	return ids
+}
+
+func appIDs(in []app) []string {
 	ids := make([]string, len(in))
 	for i, v := range in {
 		ids[i] = v.ID

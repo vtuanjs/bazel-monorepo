@@ -7,6 +7,11 @@ option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1;iamv1";
 import "google/protobuf/timestamp.proto";
 import "shared/v1/pagination.proto";
 
+message AppMessage {
+  string id          = 1;
+  string description = 2;
+}
+
 message RoleMessage {
   string                    id          = 1;
   string                    name        = 2;
@@ -27,6 +32,7 @@ message OrganizationMessage {
   string                    owner_id   = 8;
   google.protobuf.Timestamp created_at = 9;
   google.protobuf.Timestamp updated_at = 10;
+  repeated string           apps       = 11;
 }
 
 message OrgRoleMessage {
@@ -58,6 +64,7 @@ service OrganizationService {
   rpc DeleteOrganization(DeleteOrganizationRequest) returns (DeleteOrganizationResponse) {}
   rpc GetOrganization(GetOrganizationRequest)       returns (GetOrganizationResponse) {}
   rpc ListOrganizations(ListOrganizationsRequest)   returns (ListOrganizationsResponse) {}
+  rpc ListApps(ListAppsRequest)                     returns (ListAppsResponse) {}
 
   rpc CreateOrgRole(CreateOrgRoleRequest)           returns (CreateOrgRoleResponse) {}
   rpc UpdateOrgRole(UpdateOrgRoleRequest)           returns (UpdateOrgRoleResponse) {}
@@ -73,23 +80,25 @@ service OrganizationService {
 }
 
 message CreateOrganizationRequest {
-  string code             = 1;
-  string name             = 2;
-  string logo_url         = 3;
-  string address          = 4;
-  string metadata         = 5;
-  string admin_email      = 6;
-  string admin_first_name = 7;
-  string admin_last_name  = 8;
+  string          code             = 1;
+  string          name             = 2;
+  string          logo_url         = 3;
+  string          address          = 4;
+  string          metadata         = 5;
+  string          admin_email      = 6;
+  string          admin_first_name = 7;
+  string          admin_last_name  = 8;
+  repeated string apps             = 9;
 }
 message CreateOrganizationResponse { OrganizationMessage organization = 1; }
 
 message UpdateOrganizationRequest {
-  string id       = 1;
-  string name     = 2;
-  string logo_url = 3;
-  string address  = 4;
-  string metadata = 5;
+  string          id       = 1;
+  string          name     = 2;
+  string          logo_url = 3;
+  string          address  = 4;
+  string          metadata = 5;
+  repeated string apps     = 6;
 }
 message UpdateOrganizationResponse { OrganizationMessage organization = 1; }
 
@@ -181,3 +190,6 @@ message ListOrgMembersResponse {
   repeated OrgMemberMessage members    = 1;
   shared.v1.PaginationResponse        pagination = 2;
 }
+
+message ListAppsRequest {}
+message ListAppsResponse { repeated AppMessage apps = 1; }

@@ -1,9 +1,9 @@
 "use client";
 
-import type { OrganizationMessage } from "@vtuanjsorg/api-client";
-import { Button, Descriptions, Form, Input, Space, Tag } from "antd";
+import type { AppMessage, OrganizationMessage } from "@vtuanjsorg/api-client";
+import { Button, Descriptions, Form, Input, Select, Space, Tag } from "antd";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { testIds } from "@/testIds";
 import { formatTimestamp } from "@/utils/format";
@@ -12,6 +12,7 @@ import type { OrgDetailFormValues } from "../_logic/useOrganizationDetail";
 interface OrgDetailTabProps {
   organization: OrganizationMessage;
   isUpdating: boolean;
+  availableApps: AppMessage[];
   onSave: (values: OrgDetailFormValues) => void | Promise<void>;
 }
 
@@ -22,6 +23,7 @@ interface OrgDetailTabProps {
 export function OrgDetailTab({
   organization,
   isUpdating,
+  availableApps,
   onSave,
 }: OrgDetailTabProps) {
   const t = useTranslations("Common");
@@ -29,12 +31,18 @@ export function OrgDetailTab({
   const [form] = Form.useForm<OrgDetailFormValues>();
   const [editing, setEditing] = useState(false);
 
+  const appOptions = useMemo(
+    () => availableApps.map((a) => ({ value: a.id, label: a.id })),
+    [availableApps],
+  );
+
   useEffect(() => {
     form.setFieldsValue({
       name: organization.name,
       logoUrl: organization.logoUrl,
       address: organization.address,
       metadata: organization.metadata,
+      apps: organization.apps ?? [],
     });
   }, [organization, form]);
 
@@ -50,6 +58,7 @@ export function OrgDetailTab({
       logoUrl: organization.logoUrl,
       address: organization.address,
       metadata: organization.metadata,
+      apps: organization.apps ?? [],
     });
     setEditing(false);
   };
@@ -75,6 +84,11 @@ export function OrgDetailTab({
         </Descriptions.Item>
         <Descriptions.Item label={tOrg("OwnerId")}>
           {organization.ownerId || "-"}
+        </Descriptions.Item>
+        <Descriptions.Item label={tOrg("Apps")}>
+          {organization.apps?.length
+            ? organization.apps.map((id) => <Tag key={id}>{id}</Tag>)
+            : "-"}
         </Descriptions.Item>
         <Descriptions.Item label={tOrg("CreatedAt")}>
           {formatTimestamp(organization.createdAt)}
@@ -106,6 +120,13 @@ export function OrgDetailTab({
         </Form.Item>
         <Form.Item name="metadata" label={tOrg("Metadata")}>
           <Input.TextArea rows={3} placeholder={tOrg("MetadataHint")} />
+        </Form.Item>
+        <Form.Item name="apps" label={tOrg("Apps")}>
+          <Select
+            mode="multiple"
+            placeholder={tOrg("AppsHint")}
+            options={appOptions}
+          />
         </Form.Item>
       </Form>
 

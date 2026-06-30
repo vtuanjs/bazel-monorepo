@@ -109,6 +109,16 @@ SET description = EXCLUDED.description,
     version     = rules.version + 1
 WHERE rules.description IS DISTINCT FROM EXCLUDED.description;
 
+-- name: InsertApps :exec
+-- Upsert apps. On conflict only description is synced; deleted_at is never
+-- touched so manually-deleted apps aren't revived on re-run.
+INSERT INTO apps (id, description)
+SELECT id, description
+FROM jsonb_to_recordset(@rows::jsonb) AS x(id text, description text)
+ON CONFLICT (id) DO UPDATE
+SET description = EXCLUDED.description
+WHERE apps.description IS DISTINCT FROM EXCLUDED.description;
+
 -- name: GetOrgIDsByCodes :many
 -- Resolves many org codes in one round-trip; codes absent from the result are
 -- treated as "not found" by the loader and skipped.

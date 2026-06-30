@@ -22,4 +22,5 @@ type OrgQueryPort interface {
 	ListOrgRoles(ctx context.Context, input ListOrgRolesInput) ([]*OrgRole, int64, error)
 	GetOrgMember(ctx context.Context, orgID, memberID string) (*OrgMember, error)
 	ListOrgMembers(ctx context.Context, input ListOrgMembersInput) ([]*OrgMember, int64, error)
+	ListApps(ctx context.Context) ([]*App, error)
 }

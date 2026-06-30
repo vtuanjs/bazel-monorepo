@@ -8,6 +8,7 @@ go_library(
         "data/roles.yaml",
         "data/configs.yaml",
         "data/rules.yaml",
+        "data/apps.yaml",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/refdata",
     visibility = ["//visibility:public"],

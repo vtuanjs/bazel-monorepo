@@ -7,6 +7,12 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
+// App represents an application that can be assigned to an organization.
+type App struct {
+	ID          string
+	Description *string
+}
+
 // Organization represents a tenant organization.
 type Organization struct {
 	ID          string
@@ -23,6 +29,7 @@ type Organization struct {
 	Metadata    *string // JSONB stored as string
 	Address     *string
 	OwnerID     *string
+	Apps        []string
 }
 
 // OrgRole is a role within an organization.
@@ -57,6 +64,10 @@ type OrgMember struct {
 }
 
 func NewOrganization(input CreateOrganizationInput) Organization {
+	apps := input.Apps
+	if apps == nil {
+		apps = []string{}
+	}
 	return Organization{
 		ID:        idutil.Uuidv7(),
 		Code:      input.Code,
@@ -65,6 +76,7 @@ func NewOrganization(input CreateOrganizationInput) Organization {
 		Address:   val.PtrStr(input.Address),
 		Metadata:  val.PtrStr(input.Metadata),
 		Locked:    false,
+		Apps:      apps,
 		CreatedAt: time.Now().UTC(),
 	}
 }
@@ -104,6 +116,7 @@ type CreateOrganizationInput struct {
 	AdminEmail     string
 	AdminFirstName string
 	AdminLastName  string
+	Apps           []string
 }
 
 type UpdateOrganizationInput struct {
@@ -112,6 +125,7 @@ type UpdateOrganizationInput struct {
 	LogoURL  string
 	Address  string
 	Metadata string
+	Apps     []string
 }
 
 type CreateOrgRoleInput struct {

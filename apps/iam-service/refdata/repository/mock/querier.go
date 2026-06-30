@@ -56,6 +56,20 @@ func (mr *MockQuerierMockRecorder) GetOrgIDsByCodes(ctx, arg1, arg any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgIDsByCodes", reflect.TypeOf((*MockQuerier)(nil).GetOrgIDsByCodes), ctx, arg1, arg)
 }
 
+// InsertApps mocks base method.
+func (m *MockQuerier) InsertApps(ctx context.Context, arg1 db.DBTX, arg db.InsertAppsParams) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InsertApps", ctx, arg1, arg)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// InsertApps indicates an expected call of InsertApps.
+func (mr *MockQuerierMockRecorder) InsertApps(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertApps", reflect.TypeOf((*MockQuerier)(nil).InsertApps), ctx, arg1, arg)
+}
+
 // InsertConfigKeys mocks base method.
 func (m *MockQuerier) InsertConfigKeys(ctx context.Context, arg1 db.DBTX, arg db.InsertConfigKeysParams) error {
 	m.ctrl.T.Helper()

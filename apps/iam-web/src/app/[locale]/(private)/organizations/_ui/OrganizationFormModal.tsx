@@ -1,9 +1,9 @@
 "use client";
 
-import type { OrganizationMessage } from "@vtuanjsorg/api-client";
-import { Form, Input, Modal } from "antd";
+import type { AppMessage, OrganizationMessage } from "@vtuanjsorg/api-client";
+import { Form, Input, Modal, Select } from "antd";
 import { useTranslations } from "next-intl";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { testIds } from "@/testIds";
 
@@ -14,6 +14,7 @@ interface OrganizationFormModalProps {
   /** When set, the modal edits an existing org; otherwise it creates one. */
   organization: OrganizationMessage | null;
   confirmLoading: boolean;
+  availableApps: AppMessage[];
   onCancel: () => void;
   onSubmit: (values: OrgFormValues) => void | Promise<void>;
 }
@@ -27,6 +28,7 @@ export function OrganizationFormModal({
   open,
   organization,
   confirmLoading,
+  availableApps,
   onCancel,
   onSubmit,
 }: OrganizationFormModalProps) {
@@ -34,6 +36,11 @@ export function OrganizationFormModal({
   const tOrg = useTranslations("Organizations");
   const [form] = Form.useForm<OrgFormValues>();
   const isEdit = Boolean(organization);
+
+  const appOptions = useMemo(
+    () => availableApps.map((a) => ({ value: a.id, label: a.id })),
+    [availableApps],
+  );
 
   const handleAfterOpenChange = useCallback(
     (visible: boolean) => {
@@ -45,6 +52,7 @@ export function OrganizationFormModal({
           logoUrl: organization.logoUrl,
           address: organization.address,
           metadata: organization.metadata,
+          apps: organization.apps ?? [],
           adminEmail: "",
           adminFirstName: "",
           adminLastName: "",
@@ -100,6 +108,13 @@ export function OrganizationFormModal({
         </Form.Item>
         <Form.Item name="metadata" label={tOrg("Metadata")}>
           <Input.TextArea rows={2} placeholder={tOrg("MetadataHint")} />
+        </Form.Item>
+        <Form.Item name="apps" label={tOrg("Apps")}>
+          <Select
+            mode="multiple"
+            placeholder={tOrg("AppsHint")}
+            options={appOptions}
+          />
         </Form.Item>
         {!isEdit && (
           <>

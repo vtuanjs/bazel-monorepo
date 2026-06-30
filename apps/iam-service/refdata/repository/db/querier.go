@@ -12,6 +12,9 @@ type Querier interface {
 	// Resolves many org codes in one round-trip; codes absent from the result are
 	// treated as "not found" by the loader and skipped.
 	GetOrgIDsByCodes(ctx context.Context, db DBTX, arg GetOrgIDsByCodesParams) ([]GetOrgIDsByCodesRow, error)
+	// Upsert apps. On conflict only description is synced; deleted_at is never
+	// touched so manually-deleted apps aren't revived on re-run.
+	InsertApps(ctx context.Context, db DBTX, arg InsertAppsParams) error
 	// All inserts are batch: one statement per catalog. The loader marshals the
 	// whole slice to a single JSONB array (@rows) and jsonb_to_recordset expands it
 	// into rows server-side — one round-trip, not one Exec per row. JSON null maps

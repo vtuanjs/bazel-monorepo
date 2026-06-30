@@ -68,6 +68,10 @@ var proceduleRules = map[string][]constants.Role{
 	iamv1connect.OrganizationServiceDeleteOrganizationProcedure: {
 		constants.RoleAdmin,
 	},
+	iamv1connect.OrganizationServiceListAppsProcedure: {
+		constants.RoleAdmin,
+		constants.RoleViewer,
+	},
 	iamv1connect.OrganizationServiceCreateOrgMemberProcedure: {
 		constants.RoleAdmin,
 	},

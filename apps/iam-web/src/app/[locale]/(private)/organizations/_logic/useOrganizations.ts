@@ -28,6 +28,7 @@ export interface OrgFormValues {
   adminEmail: string;
   adminFirstName: string;
   adminLastName: string;
+  apps: string[];
 }
 
 /**
@@ -46,6 +47,8 @@ export function useOrganizations() {
   const listQuery = useQuery(OrganizationQuery.listOrganizations, {
     pagination: { page, limit: pageSize, skip: 0, cursor: "" },
   });
+
+  const appsQuery = useQuery(OrganizationQuery.listApps, {});
 
   const listedOrgs: OrganizationMessage[] = useMemo(
     () => listQuery.data?.organizations ?? [],
@@ -86,6 +89,7 @@ export function useOrganizations() {
         adminEmail: values.adminEmail,
         adminFirstName: values.adminFirstName,
         adminLastName: values.adminLastName,
+        apps: values.apps ?? [],
       });
       message.success("Organization created");
       if (res.organization) rememberOrg(res.organization);
@@ -95,13 +99,14 @@ export function useOrganizations() {
   );
 
   const updateOrg = useCallback(
-    async (id: string, values: Pick<OrgFormValues, "name" | "logoUrl" | "address" | "metadata">) => {
+    async (id: string, values: Pick<OrgFormValues, "name" | "logoUrl" | "address" | "metadata" | "apps">) => {
       const res = await updateMutation.mutateAsync({
         id,
         name: values.name,
         logoUrl: values.logoUrl,
         address: values.address,
         metadata: values.metadata,
+        apps: values.apps ?? [],
       });
       message.success("Organization updated");
       if (res.organization) rememberOrg(res.organization);
@@ -136,5 +141,6 @@ export function useOrganizations() {
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
+    availableApps: appsQuery.data?.apps ?? [],
   };
 }

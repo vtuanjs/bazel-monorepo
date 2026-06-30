@@ -77,6 +77,19 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: apps; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.apps (
+    id text NOT NULL,
+    description text,
+    deleted_at timestamp with time zone
+);
+
+
+ALTER TABLE public.apps OWNER TO postgres;
+
+--
 -- Name: audit_logs; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -302,7 +315,8 @@ CREATE TABLE public.organizations (
     locked boolean DEFAULT false NOT NULL,
     metadata jsonb,
     address text,
-    owner_id text
+    owner_id text,
+    apps text[] DEFAULT '{}'::text[] NOT NULL
 );
 
 
@@ -526,6 +540,14 @@ CREATE TABLE public.users (
 
 
 ALTER TABLE public.users OWNER TO postgres;
+
+--
+-- Name: apps apps_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.apps
+    ADD CONSTRAINT apps_pkey PRIMARY KEY (id);
+
 
 --
 -- Name: audit_logs audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres

@@ -43,7 +43,8 @@ SELECT
     locked,
     metadata,
     address,
-    owner_id
+    owner_id,
+    apps
 FROM organizations
 WHERE code = $1
   AND deleted_at IS NULL
@@ -74,6 +75,7 @@ func (q *Queries) GetOrganizationByCode(ctx context.Context, db DBTX, arg GetOrg
 		&i.Metadata,
 		&i.Address,
 		&i.OwnerID,
+		&i.Apps,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -96,7 +98,8 @@ SELECT
     locked,
     metadata,
     address,
-    owner_id
+    owner_id,
+    apps
 FROM organizations
 WHERE id = $1
   AND deleted_at IS NULL
@@ -127,6 +130,7 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrgan
 		&i.Metadata,
 		&i.Address,
 		&i.OwnerID,
+		&i.Apps,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -149,7 +153,8 @@ SELECT
     locked,
     metadata,
     address,
-    owner_id
+    owner_id,
+    apps
 FROM organizations
 WHERE deleted_at IS NULL
 ORDER BY created_at DESC
@@ -187,6 +192,7 @@ func (q *Queries) ListOrganizations(ctx context.Context, db DBTX, arg ListOrgani
 			&i.Metadata,
 			&i.Address,
 			&i.OwnerID,
+			&i.Apps,
 		); err != nil {
 			return nil, err
 		}
@@ -213,7 +219,8 @@ SELECT
     o.locked,
     o.metadata,
     o.address,
-    o.owner_id
+    o.owner_id,
+    o.apps
 FROM organizations o
 INNER JOIN org_members m ON m.org_id = o.id
 WHERE m.user_id = $1
@@ -253,6 +260,7 @@ func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg Li
 			&i.Metadata,
 			&i.Address,
 			&i.OwnerID,
+			&i.Apps,
 		); err != nil {
 			return nil, err
 		}
@@ -265,14 +273,15 @@ func (q *Queries) ListOrganizationsByUserID(ctx context.Context, db DBTX, arg Li
 }
 
 const saveOrganization = `-- name: SaveOrganization :one
-INSERT INTO organizations (id, code, name, logo_url, locked, metadata, address, owner_id, created_by_id, updated_by_id, deleted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+INSERT INTO organizations (id, code, name, logo_url, locked, metadata, address, owner_id, apps, created_by_id, updated_by_id, deleted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (id) DO UPDATE
 SET name          = EXCLUDED.name,
     logo_url      = EXCLUDED.logo_url,
     address       = EXCLUDED.address,
     metadata      = EXCLUDED.metadata,
     locked        = EXCLUDED.locked,
+    apps          = EXCLUDED.apps,
     updated_at    = now(),
     updated_by_id = EXCLUDED.updated_by_id,
     version       = organizations.version + 1,
@@ -291,7 +300,8 @@ RETURNING
     locked,
     metadata,
     address,
-    owner_id
+    owner_id,
+    apps
 `
 
 type SaveOrganizationParams struct {
@@ -303,6 +313,7 @@ type SaveOrganizationParams struct {
 	Metadata    *[]byte
 	Address     *string
 	OwnerID     *string
+	Apps        []string
 	CreatedByID *string
 	UpdatedByID *string
 	DeletedAt   *time.Time
@@ -320,6 +331,7 @@ func (q *Queries) SaveOrganization(ctx context.Context, db DBTX, arg SaveOrganiz
 		arg.Metadata,
 		arg.Address,
 		arg.OwnerID,
+		arg.Apps,
 		arg.CreatedByID,
 		arg.UpdatedByID,
 		arg.DeletedAt,
@@ -340,6 +352,7 @@ func (q *Queries) SaveOrganization(ctx context.Context, db DBTX, arg SaveOrganiz
 		&i.Metadata,
 		&i.Address,
 		&i.OwnerID,
+		&i.Apps,
 	)
 	return &i, err
 }
@@ -353,12 +366,13 @@ SET code          = $2,
     metadata      = $6,
     address       = $7,
     owner_id      = $8,
+    apps          = $9,
     updated_at    = now(),
-    updated_by_id = $9,
-    deleted_at    = $10,
+    updated_by_id = $10,
+    deleted_at    = $11,
     version       = version + 1
 WHERE id = $1
-  AND version = $11
+  AND version = $12
 RETURNING
     id,
     created_at,
@@ -373,7 +387,8 @@ RETURNING
     locked,
     metadata,
     address,
-    owner_id
+    owner_id,
+    apps
 `
 
 type UpdateOrganizationParams struct {
@@ -385,6 +400,7 @@ type UpdateOrganizationParams struct {
 	Metadata    *[]byte
 	Address     *string
 	OwnerID     *string
+	Apps        []string
 	UpdatedByID *string
 	DeletedAt   *time.Time
 	Version     int32
@@ -405,6 +421,7 @@ func (q *Queries) UpdateOrganization(ctx context.Context, db DBTX, arg UpdateOrg
 		arg.Metadata,
 		arg.Address,
 		arg.OwnerID,
+		arg.Apps,
 		arg.UpdatedByID,
 		arg.DeletedAt,
 		arg.Version,
@@ -425,6 +442,7 @@ func (q *Queries) UpdateOrganization(ctx context.Context, db DBTX, arg UpdateOrg
 		&i.Metadata,
 		&i.Address,
 		&i.OwnerID,
+		&i.Apps,
 	)
 	return &i, err
 }

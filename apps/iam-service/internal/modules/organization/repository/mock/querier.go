@@ -190,6 +190,21 @@ func (mr *MockQuerierMockRecorder) InsertOrgMemberRole(ctx, arg1, arg any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertOrgMemberRole", reflect.TypeOf((*MockQuerier)(nil).InsertOrgMemberRole), ctx, arg1, arg)
 }
 
+// ListApps mocks base method.
+func (m *MockQuerier) ListApps(ctx context.Context, arg1 db.DBTX) ([]db.ListAppsRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListApps", ctx, arg1)
+	ret0, _ := ret[0].([]db.ListAppsRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListApps indicates an expected call of ListApps.
+func (mr *MockQuerierMockRecorder) ListApps(ctx, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListApps", reflect.TypeOf((*MockQuerier)(nil).ListApps), ctx, arg1)
+}
+
 // ListOrgMembers mocks base method.
 func (m *MockQuerier) ListOrgMembers(ctx context.Context, arg1 db.DBTX, arg db.ListOrgMembersParams) ([]db.OrgMember, error) {
 	m.ctrl.T.Helper()

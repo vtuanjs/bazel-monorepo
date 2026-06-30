@@ -36,6 +36,7 @@ type Organization struct {
 	Metadata    *[]byte
 	Address     *string
 	OwnerID     *string
+	Apps        []string
 }
 
 type Role struct {

@@ -48,6 +48,9 @@ const (
 	// OrganizationServiceListOrganizationsProcedure is the fully-qualified name of the
 	// OrganizationService's ListOrganizations RPC.
 	OrganizationServiceListOrganizationsProcedure = "/iam.v1.OrganizationService/ListOrganizations"
+	// OrganizationServiceListAppsProcedure is the fully-qualified name of the OrganizationService's
+	// ListApps RPC.
+	OrganizationServiceListAppsProcedure = "/iam.v1.OrganizationService/ListApps"
 	// OrganizationServiceCreateOrgRoleProcedure is the fully-qualified name of the
 	// OrganizationService's CreateOrgRole RPC.
 	OrganizationServiceCreateOrgRoleProcedure = "/iam.v1.OrganizationService/CreateOrgRole"
@@ -88,6 +91,7 @@ var (
 	organizationServiceDeleteOrganizationMethodDescriptor = organizationServiceServiceDescriptor.Methods().ByName("DeleteOrganization")
 	organizationServiceGetOrganizationMethodDescriptor    = organizationServiceServiceDescriptor.Methods().ByName("GetOrganization")
 	organizationServiceListOrganizationsMethodDescriptor  = organizationServiceServiceDescriptor.Methods().ByName("ListOrganizations")
+	organizationServiceListAppsMethodDescriptor           = organizationServiceServiceDescriptor.Methods().ByName("ListApps")
 	organizationServiceCreateOrgRoleMethodDescriptor      = organizationServiceServiceDescriptor.Methods().ByName("CreateOrgRole")
 	organizationServiceUpdateOrgRoleMethodDescriptor      = organizationServiceServiceDescriptor.Methods().ByName("UpdateOrgRole")
 	organizationServiceDeleteOrgRoleMethodDescriptor      = organizationServiceServiceDescriptor.Methods().ByName("DeleteOrgRole")
@@ -107,6 +111,7 @@ type OrganizationServiceClient interface {
 	DeleteOrganization(context.Context, *connect.Request[v1.DeleteOrganizationRequest]) (*connect.Response[v1.DeleteOrganizationResponse], error)
 	GetOrganization(context.Context, *connect.Request[v1.GetOrganizationRequest]) (*connect.Response[v1.GetOrganizationResponse], error)
 	ListOrganizations(context.Context, *connect.Request[v1.ListOrganizationsRequest]) (*connect.Response[v1.ListOrganizationsResponse], error)
+	ListApps(context.Context, *connect.Request[v1.ListAppsRequest]) (*connect.Response[v1.ListAppsResponse], error)
 	CreateOrgRole(context.Context, *connect.Request[v1.CreateOrgRoleRequest]) (*connect.Response[v1.CreateOrgRoleResponse], error)
 	UpdateOrgRole(context.Context, *connect.Request[v1.UpdateOrgRoleRequest]) (*connect.Response[v1.UpdateOrgRoleResponse], error)
 	DeleteOrgRole(context.Context, *connect.Request[v1.DeleteOrgRoleRequest]) (*connect.Response[v1.DeleteOrgRoleResponse], error)
@@ -157,6 +162,12 @@ func NewOrganizationServiceClient(httpClient connect.HTTPClient, baseURL string,
 			httpClient,
 			baseURL+OrganizationServiceListOrganizationsProcedure,
 			connect.WithSchema(organizationServiceListOrganizationsMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		listApps: connect.NewClient[v1.ListAppsRequest, v1.ListAppsResponse](
+			httpClient,
+			baseURL+OrganizationServiceListAppsProcedure,
+			connect.WithSchema(organizationServiceListAppsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		createOrgRole: connect.NewClient[v1.CreateOrgRoleRequest, v1.CreateOrgRoleResponse](
@@ -229,6 +240,7 @@ type organizationServiceClient struct {
 	deleteOrganization *connect.Client[v1.DeleteOrganizationRequest, v1.DeleteOrganizationResponse]
 	getOrganization    *connect.Client[v1.GetOrganizationRequest, v1.GetOrganizationResponse]
 	listOrganizations  *connect.Client[v1.ListOrganizationsRequest, v1.ListOrganizationsResponse]
+	listApps           *connect.Client[v1.ListAppsRequest, v1.ListAppsResponse]
 	createOrgRole      *connect.Client[v1.CreateOrgRoleRequest, v1.CreateOrgRoleResponse]
 	updateOrgRole      *connect.Client[v1.UpdateOrgRoleRequest, v1.UpdateOrgRoleResponse]
 	deleteOrgRole      *connect.Client[v1.DeleteOrgRoleRequest, v1.DeleteOrgRoleResponse]
@@ -264,6 +276,11 @@ func (c *organizationServiceClient) GetOrganization(ctx context.Context, req *co
 // ListOrganizations calls iam.v1.OrganizationService.ListOrganizations.
 func (c *organizationServiceClient) ListOrganizations(ctx context.Context, req *connect.Request[v1.ListOrganizationsRequest]) (*connect.Response[v1.ListOrganizationsResponse], error) {
 	return c.listOrganizations.CallUnary(ctx, req)
+}
+
+// ListApps calls iam.v1.OrganizationService.ListApps.
+func (c *organizationServiceClient) ListApps(ctx context.Context, req *connect.Request[v1.ListAppsRequest]) (*connect.Response[v1.ListAppsResponse], error) {
+	return c.listApps.CallUnary(ctx, req)
 }
 
 // CreateOrgRole calls iam.v1.OrganizationService.CreateOrgRole.
@@ -323,6 +340,7 @@ type OrganizationServiceHandler interface {
 	DeleteOrganization(context.Context, *connect.Request[v1.DeleteOrganizationRequest]) (*connect.Response[v1.DeleteOrganizationResponse], error)
 	GetOrganization(context.Context, *connect.Request[v1.GetOrganizationRequest]) (*connect.Response[v1.GetOrganizationResponse], error)
 	ListOrganizations(context.Context, *connect.Request[v1.ListOrganizationsRequest]) (*connect.Response[v1.ListOrganizationsResponse], error)
+	ListApps(context.Context, *connect.Request[v1.ListAppsRequest]) (*connect.Response[v1.ListAppsResponse], error)
 	CreateOrgRole(context.Context, *connect.Request[v1.CreateOrgRoleRequest]) (*connect.Response[v1.CreateOrgRoleResponse], error)
 	UpdateOrgRole(context.Context, *connect.Request[v1.UpdateOrgRoleRequest]) (*connect.Response[v1.UpdateOrgRoleResponse], error)
 	DeleteOrgRole(context.Context, *connect.Request[v1.DeleteOrgRoleRequest]) (*connect.Response[v1.DeleteOrgRoleResponse], error)
@@ -369,6 +387,12 @@ func NewOrganizationServiceHandler(svc OrganizationServiceHandler, opts ...conne
 		OrganizationServiceListOrganizationsProcedure,
 		svc.ListOrganizations,
 		connect.WithSchema(organizationServiceListOrganizationsMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	organizationServiceListAppsHandler := connect.NewUnaryHandler(
+		OrganizationServiceListAppsProcedure,
+		svc.ListApps,
+		connect.WithSchema(organizationServiceListAppsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	organizationServiceCreateOrgRoleHandler := connect.NewUnaryHandler(
@@ -443,6 +467,8 @@ func NewOrganizationServiceHandler(svc OrganizationServiceHandler, opts ...conne
 			organizationServiceGetOrganizationHandler.ServeHTTP(w, r)
 		case OrganizationServiceListOrganizationsProcedure:
 			organizationServiceListOrganizationsHandler.ServeHTTP(w, r)
+		case OrganizationServiceListAppsProcedure:
+			organizationServiceListAppsHandler.ServeHTTP(w, r)
 		case OrganizationServiceCreateOrgRoleProcedure:
 			organizationServiceCreateOrgRoleHandler.ServeHTTP(w, r)
 		case OrganizationServiceUpdateOrgRoleProcedure:
@@ -490,6 +516,10 @@ func (UnimplementedOrganizationServiceHandler) GetOrganization(context.Context, 
 
 func (UnimplementedOrganizationServiceHandler) ListOrganizations(context.Context, *connect.Request[v1.ListOrganizationsRequest]) (*connect.Response[v1.ListOrganizationsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.OrganizationService.ListOrganizations is not implemented"))
+}
+
+func (UnimplementedOrganizationServiceHandler) ListApps(context.Context, *connect.Request[v1.ListAppsRequest]) (*connect.Response[v1.ListAppsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("iam.v1.OrganizationService.ListApps is not implemented"))
 }
 
 func (UnimplementedOrganizationServiceHandler) CreateOrgRole(context.Context, *connect.Request[v1.CreateOrgRoleRequest]) (*connect.Response[v1.CreateOrgRoleResponse], error) {

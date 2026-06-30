@@ -27,6 +27,10 @@ func NewHandler(cmd domain.OrgCommandPort, qry domain.OrgQueryPort) *Handler {
 
 // toOrgMsg converts a domain org to proto message.
 func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
+	apps := o.Apps
+	if apps == nil {
+		apps = []string{}
+	}
 	return &iamv1.OrganizationMessage{
 		Id:        o.ID,
 		Code:      o.Code,
@@ -38,6 +42,7 @@ func toOrgMsg(o *domain.Organization) *iamv1.OrganizationMessage {
 		Address:   val.DerefStr(o.Address),
 		OwnerId:   val.DerefStr(o.OwnerID),
 		UpdatedAt: api.NulableTimeToProto(o.UpdatedAt),
+		Apps:      apps,
 	}
 }
 
@@ -67,6 +72,31 @@ func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
 	}
 }
 
+// toAppMsg converts a domain app to proto message.
+func toAppMsg(a *domain.App) *iamv1.AppMessage {
+	return &iamv1.AppMessage{
+		Id:          a.ID,
+		Description: val.DerefStr(a.Description),
+	}
+}
+
+// ── Apps RPCs ──────────────────────────────────────────────────────
+
+func (h *Handler) ListApps(
+	ctx context.Context,
+	_ *connect.Request[iamv1.ListAppsRequest],
+) (*connect.Response[iamv1.ListAppsResponse], error) {
+	apps, err := h.qry.ListApps(ctx)
+	if err != nil {
+		return nil, api.NewRPCError(err)
+	}
+	msgs := make([]*iamv1.AppMessage, len(apps))
+	for i, a := range apps {
+		msgs[i] = toAppMsg(a)
+	}
+	return api.ResOK(&iamv1.ListAppsResponse{Apps: msgs})
+}
+
 // ── Organization RPCs ──────────────────────────────────────────────
 
 func (h *Handler) CreateOrganization(
@@ -82,6 +112,7 @@ func (h *Handler) CreateOrganization(
 		AdminEmail:     req.Msg.AdminEmail,
 		AdminFirstName: req.Msg.AdminFirstName,
 		AdminLastName:  req.Msg.AdminLastName,
+		Apps:           req.Msg.Apps,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
@@ -99,6 +130,7 @@ func (h *Handler) UpdateOrganization(
 		LogoURL:  req.Msg.LogoUrl,
 		Address:  req.Msg.Address,
 		Metadata: req.Msg.Metadata,
+		Apps:     req.Msg.Apps,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)

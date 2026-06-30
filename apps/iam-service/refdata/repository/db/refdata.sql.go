@@ -48,6 +48,28 @@ func (q *Queries) GetOrgIDsByCodes(ctx context.Context, db DBTX, arg GetOrgIDsBy
 	return items, nil
 }
 
+const insertApps = `-- name: InsertApps :exec
+INSERT INTO apps (id, description)
+SELECT id, description
+FROM jsonb_to_recordset($1::jsonb) AS x(id text, description text)
+ON CONFLICT (id) DO UPDATE
+SET description = EXCLUDED.description
+WHERE apps.description IS DISTINCT FROM EXCLUDED.description
+`
+
+type InsertAppsParams struct {
+	Rows []byte
+}
+
+// Upsert apps. On conflict only description is synced; deleted_at is never
+// touched so manually-deleted apps aren't revived on re-run.
+func (q *Queries) InsertApps(ctx context.Context, db DBTX, arg InsertAppsParams) error {
+	ctx, span := tracing.StartTracing(ctx, "RefdataQuerier.InsertApps")
+	defer span.End()
+	_, err := db.Exec(ctx, insertApps, arg.Rows)
+	return err
+}
+
 const insertConfigKeys = `-- name: InsertConfigKeys :exec
 
 INSERT INTO config_keys (id, name, description)

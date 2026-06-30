@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "db",
     srcs = [
+        "apps.sql.go",
         "db.go",
         "models.go",
         "org_member_roles.sql.go",

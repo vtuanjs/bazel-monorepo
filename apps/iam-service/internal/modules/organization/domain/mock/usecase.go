@@ -245,6 +245,21 @@ func (mr *MockOrgQueryPortMockRecorder) GetOrganization(ctx, id any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrganization", reflect.TypeOf((*MockOrgQueryPort)(nil).GetOrganization), ctx, id)
 }
 
+// ListApps mocks base method.
+func (m *MockOrgQueryPort) ListApps(ctx context.Context) ([]*domain.App, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListApps", ctx)
+	ret0, _ := ret[0].([]*domain.App)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListApps indicates an expected call of ListApps.
+func (mr *MockOrgQueryPortMockRecorder) ListApps(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListApps", reflect.TypeOf((*MockOrgQueryPort)(nil).ListApps), ctx)
+}
+
 // ListOrgMembers mocks base method.
 func (m *MockOrgQueryPort) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) ([]*domain.OrgMember, int64, error) {
 	m.ctrl.T.Helper()

@@ -5,6 +5,13 @@ import (
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 )
 
+func appToDomain(row orgdb.ListAppsRow) domain.App {
+	return domain.App{
+		ID:          row.ID,
+		Description: row.Description,
+	}
+}
+
 func orgToDomain(row orgdb.Organization) domain.Organization {
 	var metadata *string
 	if row.Metadata != nil && len(*row.Metadata) > 0 {
@@ -26,6 +33,7 @@ func orgToDomain(row orgdb.Organization) domain.Organization {
 		Metadata:    metadata,
 		Address:     row.Address,
 		OwnerID:     row.OwnerID,
+		Apps:        row.Apps,
 	}
 }
 

@@ -30,6 +30,11 @@ export const getOrganization = OrganizationService.method.getOrganization;
 export const listOrganizations = OrganizationService.method.listOrganizations;
 
 /**
+ * @generated from rpc iam.v1.OrganizationService.ListApps
+ */
+export const listApps = OrganizationService.method.listApps;
+
+/**
  * @generated from rpc iam.v1.OrganizationService.CreateOrgRole
  */
 export const createOrgRole = OrganizationService.method.createOrgRole;

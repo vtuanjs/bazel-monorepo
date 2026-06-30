@@ -209,7 +209,9 @@
     "CreateRole": "Create role",
     "EditRole": "Edit role",
     "RoleNameRequired": "Role name is required.",
-    "DeleteRoleConfirm": "Are you sure you want to delete this role?"
+    "DeleteRoleConfirm": "Are you sure you want to delete this role?",
+    "Apps": "Apps",
+    "AppsHint": "Enter app identifiers (e.g. wms, crm)."
   },
   "NotFound": {
     "Title": "Page not found",

@@ -1,0 +1,9 @@
+# apps — global app catalog, seeded by the refdata command after deploy.
+#
+# Upsert by `id` (slug). `description` describes the app.
+apps:
+  - id: lms
+    description: Learning Management System
+
+  - id: cms
+    description: Content Management System

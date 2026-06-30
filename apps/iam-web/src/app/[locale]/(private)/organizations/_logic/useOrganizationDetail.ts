@@ -18,6 +18,7 @@ export interface OrgDetailFormValues {
   logoUrl: string;
   address: string;
   metadata: string;
+  apps: string[];
 }
 
 /**
@@ -34,6 +35,8 @@ export function useOrganizationDetail(orgId: string) {
   const detailQuery = useQuery(OrganizationQuery.getOrganization, { id: orgId });
   const organization = detailQuery.data?.organization;
 
+  const appsQuery = useQuery(OrganizationQuery.listApps, {});
+
   const updateMutation = useMutation(OrganizationQuery.updateOrganization, { onError: (err) => handleError(err) });
 
   const updateOrg = useCallback(
@@ -44,6 +47,7 @@ export function useOrganizationDetail(orgId: string) {
         logoUrl: values.logoUrl,
         address: values.address,
         metadata: values.metadata,
+        apps: values.apps ?? [],
       });
       message.success("Organization updated");
       await Promise.all([
@@ -72,5 +76,6 @@ export function useOrganizationDetail(orgId: string) {
     error: detailQuery.error,
     updateOrg,
     isUpdating: updateMutation.isPending,
+    availableApps: appsQuery.data?.apps ?? [],
   };
 }

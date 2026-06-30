@@ -13,6 +13,7 @@ go_library(
         "get_org_member.go",
         "get_org_role.go",
         "get_organization.go",
+        "list_apps.go",
         "list_org_members.go",
         "list_org_roles.go",
         "list_organizations.go",

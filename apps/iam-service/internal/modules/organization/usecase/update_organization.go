@@ -14,6 +14,9 @@ func (c *command) UpdateOrganization(ctx context.Context, input domain.UpdateOrg
 		org.LogoURL = val.PtrStr(input.LogoURL)
 		org.Address = val.PtrStr(input.Address)
 		org.Metadata = val.PtrStr(input.Metadata)
+		if input.Apps != nil {
+			org.Apps = input.Apps
+		}
 		actorID := cserver.UserIDFromCtx(ctx)
 		org.UpdatedByID = &actorID
 		return nil

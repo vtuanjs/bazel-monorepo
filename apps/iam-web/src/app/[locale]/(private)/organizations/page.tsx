@@ -2,7 +2,7 @@
 
 import { PlusOutlined } from "@ant-design/icons";
 import type { OrganizationMessage } from "@vtuanjsorg/api-client";
-import { Button, Space } from "antd";
+import { Button, Space, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ConfirmButton, StatusTag } from "@vtuanjsorg/ui";
 import { useTranslations } from "next-intl";
@@ -40,6 +40,7 @@ export default function OrganizationsPage() {
     isCreating,
     isUpdating,
     isDeleting,
+    availableApps,
   } = useOrganizations();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -95,10 +96,12 @@ export default function OrganizationsPage() {
       ),
     },
     {
-      title: tOrg("Address"),
-      dataIndex: "address",
-      key: "address",
-      ellipsis: true,
+      title: tOrg("Apps"),
+      key: "apps",
+      render: (_: unknown, record: OrganizationMessage) =>
+        record.apps?.length
+          ? record.apps.map((id) => <Tag key={id}>{id}</Tag>)
+          : "-",
     },
     {
       title: tOrg("CreatedAt"),
@@ -175,6 +178,7 @@ export default function OrganizationsPage() {
         open={modalOpen}
         organization={editing}
         confirmLoading={isCreating || isUpdating}
+        availableApps={availableApps}
         onCancel={() => {
           setModalOpen(false);
           setEditing(null);

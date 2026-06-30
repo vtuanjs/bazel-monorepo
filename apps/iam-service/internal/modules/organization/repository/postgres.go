@@ -37,6 +37,10 @@ func orgToDomain(row orgdb.Organization) domain.Organization {
 		s := string(*row.Metadata)
 		metadata = &s
 	}
+	apps := row.Apps
+	if apps == nil {
+		apps = []string{}
+	}
 	return domain.Organization{
 		ID:          row.ID,
 		CreatedAt:   row.CreatedAt,
@@ -52,6 +56,7 @@ func orgToDomain(row orgdb.Organization) domain.Organization {
 		Metadata:    metadata,
 		Address:     row.Address,
 		OwnerID:     row.OwnerID,
+		Apps:        apps,
 	}
 }
 
@@ -125,6 +130,7 @@ func (r *orgRepo) InsertOrganization(ctx context.Context, org *domain.Organizati
 		Metadata:    orgMetadataBytes(org.Metadata),
 		Address:     org.Address,
 		OwnerID:     org.OwnerID,
+		Apps:        org.Apps,
 		CreatedByID: org.CreatedByID,
 		UpdatedByID: org.UpdatedByID,
 		DeletedAt:   org.DeletedAt,
@@ -161,6 +167,7 @@ func (r *orgRepo) RetryUpdateOrganization(ctx context.Context, id string, mutate
 			Metadata:    orgMetadataBytes(org.Metadata),
 			Address:     org.Address,
 			OwnerID:     org.OwnerID,
+			Apps:        org.Apps,
 			UpdatedByID: org.UpdatedByID,
 			DeletedAt:   org.DeletedAt,
 			Version:     org.Version,

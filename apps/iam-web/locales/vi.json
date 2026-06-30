@@ -209,7 +209,9 @@
     "CreateRole": "Tạo vai trò",
     "EditRole": "Sửa vai trò",
     "RoleNameRequired": "Vui lòng nhập tên vai trò.",
-    "DeleteRoleConfirm": "Bạn có chắc muốn xóa vai trò này không?"
+    "DeleteRoleConfirm": "Bạn có chắc muốn xóa vai trò này không?",
+    "Apps": "Ứng dụng",
+    "AppsHint": "Nhập định danh ứng dụng (ví dụ: wms, crm)."
   },
   "NotFound": {
     "Title": "Không tìm thấy trang",

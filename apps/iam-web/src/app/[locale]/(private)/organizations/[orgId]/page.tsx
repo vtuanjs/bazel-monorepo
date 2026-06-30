@@ -34,7 +34,7 @@ export default function OrganizationDetailPage({
   const t = useTranslations("Common");
   const tOrg = useTranslations("Organizations");
 
-  const { organization, isLoading, error, updateOrg, isUpdating } =
+  const { organization, isLoading, error, updateOrg, isUpdating, availableApps } =
     useOrganizationDetail(orgId);
 
   usePageMeta("organizations", [
@@ -51,6 +51,7 @@ export default function OrganizationDetailPage({
             <OrgDetailTab
               organization={organization}
               isUpdating={isUpdating}
+              availableApps={availableApps}
               onSave={updateOrg}
             />
           ),
