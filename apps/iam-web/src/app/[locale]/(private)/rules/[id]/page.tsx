@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftOutlined, PlusOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, DownOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import type {
   RuleLabelFieldMessage,
   RuleMessage,
@@ -84,6 +84,9 @@ export default function RuleLabelDetailPage({
   const [editingField, setEditingField] = useState<RuleLabelFieldMessage | null>(
     null,
   );
+  const [fieldsCollapsed, setFieldsCollapsed] = useState(false);
+  const [rulesCollapsed, setRulesCollapsed] = useState(false);
+  const [evaluateCollapsed, setEvaluateCollapsed] = useState(false);
 
   usePageMeta("rules", [
     { title: tRules("Title"), href: "/rules" },
@@ -205,55 +208,87 @@ export default function RuleLabelDetailPage({
 
       <Card
         title={tRules("FieldsTitle")}
+        styles={{ body: fieldsCollapsed ? { padding: 0 } : undefined }}
         extra={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={openCreateField}
-            disabled={!label}
-            data-testid={testIds.fieldAddButton}
-          >
-            {tRules("AddField")}
-          </Button>
+          <Space>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={openCreateField}
+              disabled={!label}
+              data-testid={testIds.fieldAddButton}
+            >
+              {tRules("AddField")}
+            </Button>
+            <Button
+              type="text"
+              icon={fieldsCollapsed ? <RightOutlined /> : <DownOutlined />}
+              onClick={() => setFieldsCollapsed((c) => !c)}
+            />
+          </Space>
         }
       >
-        <BaseTable<RuleLabelFieldMessage>
-          rowKey="id"
-          loading={isFieldsLoading}
-          columns={fieldColumns}
-          dataSource={fields}
-          data-testid={testIds.fieldsTable}
-          pagination={false}
-        />
+        {!fieldsCollapsed && (
+          <BaseTable<RuleLabelFieldMessage>
+            rowKey="id"
+            loading={isFieldsLoading}
+            columns={fieldColumns}
+            dataSource={fields}
+            data-testid={testIds.fieldsTable}
+            pagination={false}
+          />
+        )}
       </Card>
 
       <Card
         title={tRules("RulesTitle")}
+        styles={{ body: rulesCollapsed ? { padding: 0 } : undefined }}
         extra={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={openCreate}
-            disabled={!label}
-            data-testid={testIds.ruleAddButton}
-          >
-            {tRules("AddRule")}
-          </Button>
+          <Space>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={openCreate}
+              disabled={!label}
+              data-testid={testIds.ruleAddButton}
+            >
+              {tRules("AddRule")}
+            </Button>
+            <Button
+              type="text"
+              icon={rulesCollapsed ? <RightOutlined /> : <DownOutlined />}
+              onClick={() => setRulesCollapsed((c) => !c)}
+            />
+          </Space>
         }
       >
-        <BaseTable<RuleMessage>
-          rowKey="id"
-          loading={isRulesLoading}
-          columns={columns}
-          dataSource={rules}
-          data-testid={testIds.rulesDetailTable}
-          rowClassName={freshRowClassName(pendingIds)}
-          pagination={false}
-        />
+        {!rulesCollapsed && (
+          <BaseTable<RuleMessage>
+            rowKey="id"
+            loading={isRulesLoading}
+            columns={columns}
+            dataSource={rules}
+            data-testid={testIds.rulesDetailTable}
+            rowClassName={freshRowClassName(pendingIds)}
+            pagination={false}
+          />
+        )}
       </Card>
 
-      <Card title={tRules("EvaluateTitle")}>
-        <EvaluatePanel labelKey={label?.key ?? ""} rules={rules} />
+      <Card
+        title={tRules("EvaluateTitle")}
+        styles={{ body: evaluateCollapsed ? { padding: 0 } : undefined }}
+        extra={
+          <Button
+            type="text"
+            icon={evaluateCollapsed ? <RightOutlined /> : <DownOutlined />}
+            onClick={() => setEvaluateCollapsed((c) => !c)}
+          />
+        }
+      >
+        {!evaluateCollapsed && (
+          <EvaluatePanel labelKey={label?.key ?? ""} rules={rules} />
+        )}
       </Card>
 
       <RuleFormModal
