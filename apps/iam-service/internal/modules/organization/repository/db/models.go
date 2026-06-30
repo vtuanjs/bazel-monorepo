@@ -48,6 +48,6 @@ type Role struct {
 	CreatedByID *string
 	UpdatedByID *string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 }

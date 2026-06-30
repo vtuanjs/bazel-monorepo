@@ -1,23 +1,23 @@
 -- name: GetRoleByID :one
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, name, app_id, description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE id = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
 -- name: GetRoleByName :one
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, name, app_id, description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE name = $1
   AND deleted_at IS NULL
 LIMIT 1;
 
 -- name: SaveRole :one
-INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+INSERT INTO roles (id, name, app_id, description, created_by_id, updated_by_id, deleted_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO UPDATE
 SET name          = EXCLUDED.name,
-    "group"       = EXCLUDED."group",
+    app_id        = EXCLUDED.app_id,
     description   = EXCLUDED.description,
     updated_at    = now(),
     updated_by_id = EXCLUDED.updated_by_id,
@@ -26,7 +26,7 @@ SET name          = EXCLUDED.name,
 RETURNING
     id,
     name,
-    "group",
+    app_id,
     description,
     created_at,
     updated_at,
@@ -41,7 +41,7 @@ RETURNING
 -- nil), which the repo translates into a conflict error to retry.
 UPDATE roles
 SET name          = $2,
-    "group"       = $3,
+    app_id        = $3,
     description   = $4,
     updated_at    = now(),
     updated_by_id = $5,
@@ -52,7 +52,7 @@ WHERE id = $1
 RETURNING
     id,
     name,
-    "group",
+    app_id,
     description,
     created_at,
     updated_at,
@@ -62,7 +62,7 @@ RETURNING
     updated_by_id;
 
 -- name: ListRoles :many
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, name, app_id, description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE deleted_at IS NULL
 ORDER BY name;

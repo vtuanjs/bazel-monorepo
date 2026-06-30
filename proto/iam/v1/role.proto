@@ -9,6 +9,7 @@ import "iam/v1/common.proto";
 message CreateRoleRequest {
   string name        = 1;
   string description = 2;
+  string app_id      = 3;
 }
 
 message CreateRoleResponse {

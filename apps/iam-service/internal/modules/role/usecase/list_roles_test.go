@@ -48,8 +48,8 @@ func TestQuery_List(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		rows := []roledb.ListRolesRow{
-			{ID: "r1", Name: "Admin", Group: "INTERNAL"},
-			{ID: "r2", Name: "Member", Group: "INTERNAL"},
+			{ID: "r1", Name: "Admin"},
+			{ID: "r2", Name: "Member"},
 		}
 		s.mockQ.EXPECT().ListRoles(ctx, gomock.Any()).Return(rows, nil)
 		out, err := s.sut.List(ctx)

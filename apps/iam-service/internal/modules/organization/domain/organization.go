@@ -42,7 +42,7 @@ type OrgRole struct {
 	CreatedByID *string
 	UpdatedByID *string
 	Name        string
-	Group       string
+	AppID       string
 	Description *string
 }
 
@@ -85,7 +85,7 @@ func NewOrgRole(input CreateOrgRoleInput) OrgRole {
 	return OrgRole{
 		ID:          idutil.Uuidv7(),
 		Name:        input.Name,
-		Group:       input.Group,
+		AppID:       input.AppID,
 		Description: val.PtrStr(input.Description),
 		CreatedAt:   time.Now().UTC(),
 	}
@@ -130,7 +130,7 @@ type UpdateOrganizationInput struct {
 
 type CreateOrgRoleInput struct {
 	Name        string
-	Group       string
+	AppID       string
 	Description string
 }
 

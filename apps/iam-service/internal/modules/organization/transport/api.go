@@ -51,6 +51,7 @@ func toOrgRoleMsg(r *domain.OrgRole) *iamv1.OrgRoleMessage {
 	return &iamv1.OrgRoleMessage{
 		Id:          r.ID,
 		Name:        r.Name,
+		AppId:       r.AppID,
 		CreatedAt:   timestamppb.New(r.CreatedAt),
 		Description: val.DerefStr(r.Description),
 		UpdatedAt:   api.NulableTimeToProto(r.UpdatedAt),
@@ -190,7 +191,7 @@ func (h *Handler) CreateOrgRole(
 ) (*connect.Response[iamv1.CreateOrgRoleResponse], error) {
 	role, err := h.cmd.CreateOrgRole(ctx, domain.CreateOrgRoleInput{
 		Name:        req.Msg.Name,
-		Group:       "ORG",
+		AppID:       req.Msg.AppId,
 		Description: req.Msg.Description,
 	})
 	if err != nil {

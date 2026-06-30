@@ -46,7 +46,7 @@ func (q *Queries) GetOrgByID(ctx context.Context, db DBTX, arg GetOrgByIDParams)
 }
 
 const listOrgRolesByUserAndOrg = `-- name: ListOrgRolesByUserAndOrg :many
-SELECT r.id, r.name, r."group"
+SELECT r.id, r.name, r.app_id
 FROM org_member_roles omr
 JOIN org_members om ON om.id = omr.org_member_id AND om.deleted_at IS NULL
 JOIN roles r ON r.id = omr.role_id AND r.deleted_at IS NULL
@@ -64,7 +64,7 @@ type ListOrgRolesByUserAndOrgParams struct {
 type ListOrgRolesByUserAndOrgRow struct {
 	ID    string
 	Name  string
-	Group string
+	AppID *string
 }
 
 func (q *Queries) ListOrgRolesByUserAndOrg(ctx context.Context, db DBTX, arg ListOrgRolesByUserAndOrgParams) ([]ListOrgRolesByUserAndOrgRow, error) {
@@ -78,7 +78,7 @@ func (q *Queries) ListOrgRolesByUserAndOrg(ctx context.Context, db DBTX, arg Lis
 	var items []ListOrgRolesByUserAndOrgRow
 	for rows.Next() {
 		var i ListOrgRolesByUserAndOrgRow
-		if err := rows.Scan(&i.ID, &i.Name, &i.Group); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.AppID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

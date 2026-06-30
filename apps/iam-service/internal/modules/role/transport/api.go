@@ -30,7 +30,7 @@ func (h *Handler) CreateRole(
 ) (*connect.Response[iamv1.CreateRoleResponse], error) {
 	out, err := h.cmd.Create(ctx, domain.CreateInput{
 		Name:        req.Msg.Name,
-		Group:       "INTERNAL",
+		AppID:       req.Msg.AppId,
 		Description: req.Msg.Description,
 	})
 	if err != nil {
@@ -79,6 +79,7 @@ func toRoleMsg(r *domain.RoleOutput) *iamv1.SystemRoleMessage {
 	return &iamv1.SystemRoleMessage{
 		Id:          r.ID,
 		Name:        r.Name,
+		AppId:       r.AppID,
 		Description: r.Description,
 		CreatedAt:   timestamppb.New(r.CreatedAt),
 	}

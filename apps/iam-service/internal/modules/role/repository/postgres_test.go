@@ -62,7 +62,6 @@ func TestRoleRepo_GetRoleByID(t *testing.T) {
 		row := &roledb.GetRoleByIDRow{
 			ID:          "role-1",
 			Name:        "Admin",
-			Group:       "INTERNAL",
 			CreatedAt:   now,
 			Description: &desc,
 			Version:     3,
@@ -100,7 +99,7 @@ func TestRoleRepo_InsertRole(t *testing.T) {
 		s.mockQ.EXPECT().SaveRole(ctx, gomock.Any(), gomock.Any()).
 			Return(nil, errors.New("db error"))
 		// act
-		out, err := s.sut.InsertRole(ctx, &domain.Role{ID: "role-1", Name: "Admin", Group: "INTERNAL"})
+		out, err := s.sut.InsertRole(ctx, &domain.Role{ID: "role-1", Name: "Admin", AppID: ""})
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -112,7 +111,7 @@ func TestRoleRepo_InsertRole(t *testing.T) {
 		s.mockQ.EXPECT().SaveRole(ctx, gomock.Any(), gomock.Any()).
 			Return(nil, &pgconn.PgError{Code: "23505"})
 		// act
-		out, err := s.sut.InsertRole(ctx, &domain.Role{ID: "role-1", Name: "Admin", Group: "INTERNAL"})
+		out, err := s.sut.InsertRole(ctx, &domain.Role{ID: "role-1", Name: "Admin", AppID: ""})
 		// assert
 		assert.Nil(t, out)
 		assert.True(t, errs.IsDuplicateError(err))
@@ -122,10 +121,10 @@ func TestRoleRepo_InsertRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		row := &roledb.SaveRoleRow{ID: "role-1", Name: "Admin", Group: "INTERNAL", CreatedAt: now, Version: 1}
+		row := &roledb.SaveRoleRow{ID: "role-1", Name: "Admin", CreatedAt: now, Version: 1}
 		s.mockQ.EXPECT().SaveRole(ctx, gomock.Any(), gomock.Any()).Return(row, nil)
 		// act
-		out, err := s.sut.InsertRole(ctx, &domain.Role{ID: "role-1", Name: "Admin", Group: "INTERNAL"})
+		out, err := s.sut.InsertRole(ctx, &domain.Role{ID: "role-1", Name: "Admin", AppID: ""})
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "role-1", out.ID)

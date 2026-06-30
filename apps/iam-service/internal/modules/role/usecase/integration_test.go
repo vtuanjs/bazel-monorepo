@@ -51,7 +51,7 @@ func (s *RoleSuite) SetupTest() {
 func (s *RoleSuite) TestCreate_Success() {
 	in := domain.CreateInput{
 		Name:        "integration-role",
-		Group:       "test-group",
+		AppID:       "test-app-id",
 		Description: "a test role",
 	}
 
@@ -60,7 +60,7 @@ func (s *RoleSuite) TestCreate_Success() {
 	s.NoError(err)
 	s.NotEmpty(out.ID)
 	s.Equal(in.Name, out.Name)
-	s.Equal(in.Group, out.Group)
+	s.Equal(in.AppID, out.AppID)
 
 	// Verify the row was actually persisted — read columns straight from the
 	// table (via s.Tx) rather than through the query usecase under test. The
@@ -68,23 +68,27 @@ func (s *RoleSuite) TestCreate_Success() {
 	// committed, so s.Pool (a separate connection) would not see it; s.Tx does.
 	var (
 		name        string
-		group       string
+		appID       *string
 		description *string
 		createdBy   *string
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT name, "group", description, created_by_id FROM roles WHERE id = $1`, out.ID,
-	).Scan(&name, &group, &description, &createdBy))
+		`SELECT name, app_id, description, created_by_id FROM roles WHERE id = $1`, out.ID,
+	).Scan(&name, &appID, &description, &createdBy))
 	s.Equal(in.Name, name)
-	s.Equal(in.Group, group)
 	s.Require().NotNil(description)
 	s.Equal(in.Description, *description)
 	s.Require().NotNil(createdBy)
 	s.Equal("actor-id", *createdBy)
+	// app_id is nullable; if non-empty it should match
+	if in.AppID != "" {
+		s.Require().NotNil(appID)
+		s.Equal(in.AppID, *appID)
+	}
 }
 
 func (s *RoleSuite) TestCreate_DuplicateName() {
-	in := domain.CreateInput{Name: "dup-role", Group: "g", Description: ""}
+	in := domain.CreateInput{Name: "dup-role", AppID: "", Description: ""}
 	_, err := s.cmd.Create(s.Ctx, in)
 	s.Require().NoError(err)
 
@@ -100,7 +104,7 @@ func (s *RoleSuite) TestGetByID_NotFound() {
 }
 
 func (s *RoleSuite) TestUpdate_Success() {
-	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "before-update", Group: "g", Description: "old"})
+	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "before-update", AppID: "", Description: "old"})
 	s.Require().NoError(err)
 
 	out, err := s.cmd.Update(s.Ctx, domain.UpdateInput{ID: created.ID, Name: "after-update", Description: "new"})
@@ -130,7 +134,7 @@ func (s *RoleSuite) TestUpdate_Success() {
 }
 
 func (s *RoleSuite) TestDelete_Success() {
-	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "to-delete", Group: "g", Description: ""})
+	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "to-delete", AppID: "", Description: ""})
 	s.Require().NoError(err)
 
 	err = s.cmd.Delete(s.Ctx, created.ID)
@@ -160,7 +164,6 @@ func (s *RoleSuite) TestGetByID_ReturnsSeedRole() {
 	s.NoError(err)
 	s.Equal("role-developer", out.ID)
 	s.Equal("Developer", out.Name)
-	s.Equal("ENGINEERING", out.Group)
 }
 
 func (s *RoleSuite) TestUpdate_NotFound() {
@@ -174,7 +177,7 @@ func (s *RoleSuite) TestUpdate_NotFound() {
 // RetryUpdateRole turns into a retryable ConflictError), and the current
 // version updates the row and bumps version by one.
 func (s *RoleSuite) TestUpdateRole_OptimisticLock() {
-	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "ol-role", Group: "g", Description: "d"})
+	created, err := s.cmd.Create(s.Ctx, domain.CreateInput{Name: "ol-role", AppID: "", Description: "d"})
 	s.Require().NoError(err)
 
 	q := roledb.New()
@@ -183,7 +186,7 @@ func (s *RoleSuite) TestUpdateRole_OptimisticLock() {
 	// stale version → no row matched. UPDATE ... RETURNING surfaces this as
 	// ErrNoRows (not a nil row), which RetryUpdateRole maps to a ConflictError.
 	_, err = q.UpdateRole(s.Ctx, s.Tx, roledb.UpdateRoleParams{
-		ID: created.ID, Name: "x", Group: "g", Description: &desc,
+		ID: created.ID, Name: "x", AppID: nil, Description: &desc,
 		UpdatedByID: val.PtrStr("actor-id"), Version: 999,
 	})
 	s.Require().ErrorIs(err, database.ErrNoRows)
@@ -192,7 +195,7 @@ func (s *RoleSuite) TestUpdateRole_OptimisticLock() {
 	cur, err := q.GetRoleByID(s.Ctx, s.Tx, roledb.GetRoleByIDParams{ID: created.ID})
 	s.Require().NoError(err)
 	ok, err := q.UpdateRole(s.Ctx, s.Tx, roledb.UpdateRoleParams{
-		ID: created.ID, Name: "ol-role-renamed", Group: "g", Description: &desc,
+		ID: created.ID, Name: "ol-role-renamed", AppID: nil, Description: &desc,
 		UpdatedByID: val.PtrStr("actor-id"), Version: cur.Version,
 	})
 	s.Require().NoError(err)

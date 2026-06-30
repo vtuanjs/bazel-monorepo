@@ -248,10 +248,10 @@ func TestOrgHandler_CreateOrgRole(t *testing.T) {
 	t.Run("return error when command fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{Name: "Manager", Group: "ORG", Description: "manages org"}).
+		s.mockCmd.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{Name: "Manager", AppID: "app-org", Description: "manages org"}).
 			Return(nil, errors.New("duplicate"))
 		// act
-		resp, err := s.sut.CreateOrgRole(ctx, connect.NewRequest(&iamv1.CreateOrgRoleRequest{Name: "Manager", Description: "manages org"}))
+		resp, err := s.sut.CreateOrgRole(ctx, connect.NewRequest(&iamv1.CreateOrgRoleRequest{Name: "Manager", AppId: "app-org", Description: "manages org"}))
 		// assert
 		assert.Nil(t, resp)
 		assert.Error(t, err)
@@ -261,11 +261,11 @@ func TestOrgHandler_CreateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		role := &domain.OrgRole{ID: "role-1", Name: "Manager", Group: "ORG", CreatedAt: now}
-		s.mockCmd.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{Name: "Manager", Group: "ORG", Description: "manages org"}).
+		role := &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org", CreatedAt: now}
+		s.mockCmd.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{Name: "Manager", AppID: "app-org", Description: "manages org"}).
 			Return(role, nil)
 		// act
-		resp, err := s.sut.CreateOrgRole(ctx, connect.NewRequest(&iamv1.CreateOrgRoleRequest{Name: "Manager", Description: "manages org"}))
+		resp, err := s.sut.CreateOrgRole(ctx, connect.NewRequest(&iamv1.CreateOrgRoleRequest{Name: "Manager", AppId: "app-org", Description: "manages org"}))
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "role-1", resp.Msg.Role.Id)
@@ -304,7 +304,7 @@ func TestOrgHandler_UpdateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		role := &domain.OrgRole{ID: "role-1", Name: "Updated", Group: "ORG", CreatedAt: now}
+		role := &domain.OrgRole{ID: "role-1", Name: "Updated", AppID: "app-org", CreatedAt: now}
 		s.mockCmd.EXPECT().UpdateOrgRole(ctx, gomock.Any()).Return(role, nil)
 		// act
 		resp, err := s.sut.UpdateOrgRole(ctx, connect.NewRequest(&iamv1.UpdateOrgRoleRequest{RoleId: "role-1", Name: "Updated"}))
@@ -345,7 +345,7 @@ func TestOrgHandler_DeleteOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		role := &domain.OrgRole{ID: "role-1", Name: "Manager", Group: "ORG", CreatedAt: now}
+		role := &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org", CreatedAt: now}
 		s.mockCmd.EXPECT().DeleteOrgRole(ctx, "org-1", "role-1").Return(role, nil)
 		// act
 		resp, err := s.sut.DeleteOrgRole(ctx, connect.NewRequest(&iamv1.DeleteOrgRoleRequest{OrgId: "org-1", RoleId: "role-1"}))
@@ -386,7 +386,7 @@ func TestOrgHandler_GetOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		role := &domain.OrgRole{ID: "role-1", Name: "Manager", Group: "ORG", CreatedAt: now}
+		role := &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org", CreatedAt: now}
 		s.mockQry.EXPECT().GetOrgRole(ctx, "org-1", "role-1").Return(role, nil)
 		// act
 		resp, err := s.sut.GetOrgRole(ctx, connect.NewRequest(&iamv1.GetOrgRoleRequest{OrgId: "org-1", RoleId: "role-1"}))
@@ -428,7 +428,7 @@ func TestOrgHandler_ListOrgRoles(t *testing.T) {
 		s := newSuite(ctrl)
 		now := time.Now()
 		roles := []*domain.OrgRole{
-			{ID: "role-1", Name: "Manager", Group: "ORG", CreatedAt: now},
+			{ID: "role-1", Name: "Manager", AppID: "app-org", CreatedAt: now},
 		}
 		s.mockQry.EXPECT().ListOrgRoles(ctx, gomock.Any()).Return(roles, int64(1), nil)
 		// act

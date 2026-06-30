@@ -19,39 +19,51 @@ VALUES
 ON CONFLICT (email) DO NOTHING;
 
 -- ============================================================
+-- Apps
+-- ============================================================
+INSERT INTO apps (id, description)
+VALUES
+    ('app-iam',     'Identity and Access Management'),
+    ('app-wms',     'Warehouse Management System'),
+    ('app-crm',     'Customer Relationship Management'),
+    ('app-finance', 'Finance and Accounting'),
+    ('app-hr',      'Human Resources')
+ON CONFLICT (id) DO NOTHING;
+
+-- ============================================================
 -- Roles
 -- ============================================================
-INSERT INTO roles (id, name, "group", description, created_at)
+INSERT INTO roles (id, name, app_id, description, created_at)
 VALUES
-    ('role-org-admin',       'Org Admin',       'ORGANIZATION', 'Full organization administration access', now() + (random() * interval '500 milliseconds')),
-    ('role-org-viewer',      'Org Viewer',      'ORGANIZATION', 'Read-only organization access', now() + (random() * interval '500 milliseconds')),
-    ('role-org-operator',    'Org Operator',    'ORGANIZATION', 'Organization operational access', now() + (random() * interval '500 milliseconds')),
-    ('role-manager',         'Manager',         'MANAGEMENT',   'Team manager with reporting access', now() + (random() * interval '500 milliseconds')),
-    ('role-developer',       'Developer',       'ENGINEERING',  'Software developer access', now() + (random() * interval '500 milliseconds')),
-    ('role-hr-manager',      'HR Manager',      'HR',           'Human resources manager', now() + (random() * interval '500 milliseconds')),
-    ('role-finance-manager', 'Finance Manager', 'FINANCE',      'Finance team manager', now() + (random() * interval '500 milliseconds')),
-    ('role-support-agent',   'Support Agent',   'SUPPORT',      'Customer support agent access', now() + (random() * interval '500 milliseconds')),
-    ('role-content-creator', 'Content Creator', 'CONTENT',      'Content creation and management', now() + (random() * interval '500 milliseconds')),
-    ('role-data-analyst',    'Data Analyst',    'ANALYTICS',    'Data analytics and reporting access', now() + (random() * interval '500 milliseconds'))
+    ('role-org-admin',       'Org Admin',       'app-iam',     'Full organization administration access', now() + (random() * interval '500 milliseconds')),
+    ('role-org-viewer',      'Org Viewer',      'app-iam',     'Read-only organization access', now() + (random() * interval '500 milliseconds')),
+    ('role-org-operator',    'Org Operator',    'app-iam',     'Organization operational access', now() + (random() * interval '500 milliseconds')),
+    ('role-manager',         'Manager',         'app-wms',     'Team manager with reporting access', now() + (random() * interval '500 milliseconds')),
+    ('role-developer',       'Developer',       'app-wms',     'Software developer access', now() + (random() * interval '500 milliseconds')),
+    ('role-hr-manager',      'HR Manager',      'app-hr',      'Human resources manager', now() + (random() * interval '500 milliseconds')),
+    ('role-finance-manager', 'Finance Manager', 'app-finance', 'Finance team manager', now() + (random() * interval '500 milliseconds')),
+    ('role-support-agent',   'Support Agent',   'app-crm',     'Customer support agent access', now() + (random() * interval '500 milliseconds')),
+    ('role-content-creator', 'Content Creator', 'app-crm',     'Content creation and management', now() + (random() * interval '500 milliseconds')),
+    ('role-data-analyst',    'Data Analyst',    'app-wms',     'Data analytics and reporting access', now() + (random() * interval '500 milliseconds'))
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
 -- Organizations  (owner = internal.admin@vtuan.js)
 -- ============================================================
-INSERT INTO organizations (id, code, name, owner_id, created_by_id, created_at)
-SELECT o.id, o.code, o.name, admin.id, admin.id, now() + (random() * interval '500 milliseconds')
+INSERT INTO organizations (id, code, name, apps, owner_id, created_by_id, created_at)
+SELECT o.id, o.code, o.name, o.apps::text[], admin.id, admin.id, now() + (random() * interval '500 milliseconds')
 FROM (VALUES
-    ('org-alpha',   'ALPHA',   'Alpha Corporation'),
-    ('org-beta',    'BETA',    'Beta Technologies'),
-    ('org-gamma',   'GAMMA',   'Gamma Industries'),
-    ('org-delta',   'DELTA',   'Delta Solutions'),
-    ('org-epsilon', 'EPSILON', 'Epsilon Labs'),
-    ('org-zeta',    'ZETA',    'Zeta Ventures'),
-    ('org-eta',     'ETA',     'Eta Systems'),
-    ('org-theta',   'THETA',   'Theta Networks'),
-    ('org-iota',    'IOTA',    'Iota Digital'),
-    ('org-kappa',   'KAPPA',   'Kappa Innovations')
-) AS o(id, code, name)
+    ('org-alpha',   'ALPHA',   'Alpha Corporation', ARRAY['app-iam','app-wms','app-crm']),
+    ('org-beta',    'BETA',    'Beta Technologies',  ARRAY['app-iam','app-wms','app-hr']),
+    ('org-gamma',   'GAMMA',   'Gamma Industries',   ARRAY['app-iam','app-wms']),
+    ('org-delta',   'DELTA',   'Delta Solutions',    ARRAY['app-iam','app-finance']),
+    ('org-epsilon', 'EPSILON', 'Epsilon Labs',       ARRAY['app-iam','app-wms','app-crm']),
+    ('org-zeta',    'ZETA',    'Zeta Ventures',      ARRAY['app-iam']),
+    ('org-eta',     'ETA',     'Eta Systems',        ARRAY['app-iam']),
+    ('org-theta',   'THETA',   'Theta Networks',     ARRAY['app-iam']),
+    ('org-iota',    'IOTA',    'Iota Digital',       ARRAY['app-iam','app-crm']),
+    ('org-kappa',   'KAPPA',   'Kappa Innovations',  ARRAY['app-iam','app-hr'])
+) AS o(id, code, name, apps)
 CROSS JOIN (SELECT id FROM users WHERE email = 'internal.admin@vtuan.js') AS admin
 ON CONFLICT DO NOTHING;
 
@@ -201,6 +213,7 @@ DELETE FROM organizations      WHERE id LIKE 'org-%';
 DELETE FROM feature_flags      WHERE id LIKE 'ff-%';
 DELETE FROM config_keys        WHERE id LIKE 'cfg-%';
 DELETE FROM roles              WHERE id LIKE 'role-%';
+DELETE FROM apps               WHERE id LIKE 'app-%';
 DELETE FROM user_codes;
 DELETE FROM tokens;
 DELETE FROM refresh_tokens;

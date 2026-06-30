@@ -30,7 +30,7 @@ func TestCommand_Create(t *testing.T) {
 		}
 	}
 
-	in := roledomain.CreateInput{Name: "Admin", Group: "INTERNAL", Description: "Admin role"}
+	in := roledomain.CreateInput{Name: "Admin", AppID: "INTERNAL", Description: "Admin role"}
 
 	t.Run("return error when save fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
@@ -60,7 +60,7 @@ func TestCommand_Create(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		// arrange
-		saved := &roledomain.Role{ID: "role-1", Name: "Admin", Group: "INTERNAL", Description: "Admin role"}
+		saved := &roledomain.Role{ID: "role-1", Name: "Admin", AppID: "INTERNAL", Description: "Admin role"}
 		s.mockRoles.EXPECT().InsertRole(ctx, gomock.Any()).Return(saved, nil)
 		// act
 		out, err := s.sut.Create(ctx, in)

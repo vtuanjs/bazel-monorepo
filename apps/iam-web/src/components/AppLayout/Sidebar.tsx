@@ -70,6 +70,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: <AppstoreOutlined />,
     children: [
       { key: "roles", href: "/roles", labelKey: "Roles", icon: <SafetyCertificateOutlined /> },
+      { key: "apps", href: "/apps", labelKey: "Apps", icon: <AppstoreOutlined /> },
     ],
   },
 ];

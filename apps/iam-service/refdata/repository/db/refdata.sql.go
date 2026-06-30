@@ -167,9 +167,9 @@ func (q *Queries) InsertOrgConfigs(ctx context.Context, db DBTX, arg InsertOrgCo
 }
 
 const insertRoles = `-- name: InsertRoles :exec
-INSERT INTO roles (id, name, "group", description)
-SELECT id, name, "group", description
-FROM jsonb_to_recordset($1::jsonb) AS x(id text, name text, "group" text, description text)
+INSERT INTO roles (id, name, app_id, description)
+SELECT id, name, app_id, description
+FROM jsonb_to_recordset($1::jsonb) AS x(id text, name text, app_id text, description text)
 ON CONFLICT (id) DO UPDATE
 SET name        = EXCLUDED.name,
     description = EXCLUDED.description,
@@ -183,7 +183,7 @@ type InsertRolesParams struct {
 	Rows []byte
 }
 
-// "group" is seeded on create but never updated.
+// app_id is seeded on create but never updated.
 func (q *Queries) InsertRoles(ctx context.Context, db DBTX, arg InsertRolesParams) error {
 	ctx, span := tracing.StartTracing(ctx, "RefdataQuerier.InsertRoles")
 	defer span.End()

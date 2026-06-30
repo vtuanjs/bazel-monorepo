@@ -16,6 +16,7 @@ import (
 	mock_db "github.com/vtuanjsorg/monorepo/libs/go/database/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 func TestOrgRepo_GetOrganizationByID(t *testing.T) {
@@ -168,7 +169,7 @@ func TestOrgRepo_GetOrgRoleByID(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		row := &orgdb.Role{ID: "role-1", Name: "Manager", Group: "ORG", CreatedAt: now}
+		row := &orgdb.Role{ID: "role-1", Name: "Manager", AppID: val.PtrStr("app-org"), CreatedAt: now}
 		s.mockQ.EXPECT().GetOrgRoleByID(ctx, gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).
 			Return(row, nil)
 		// act
@@ -199,7 +200,7 @@ func TestOrgRepo_InsertOrgRole(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockQ.EXPECT().SaveOrgRole(ctx, gomock.Any(), gomock.Any()).Return(nil, errors.New("db error"))
 		// act
-		out, err := s.sut.InsertOrgRole(ctx, &domain.OrgRole{ID: "role-1", Name: "Manager", Group: "ORG"})
+		out, err := s.sut.InsertOrgRole(ctx, &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org"})
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -211,7 +212,7 @@ func TestOrgRepo_InsertOrgRole(t *testing.T) {
 		s.mockQ.EXPECT().SaveOrgRole(ctx, gomock.Any(), gomock.Any()).
 			Return(nil, &pgconn.PgError{Code: "23505"})
 		// act
-		out, err := s.sut.InsertOrgRole(ctx, &domain.OrgRole{ID: "role-1", Name: "Manager", Group: "ORG"})
+		out, err := s.sut.InsertOrgRole(ctx, &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org"})
 		// assert
 		assert.Nil(t, out)
 		assert.True(t, errs.IsDuplicateError(err))
@@ -221,10 +222,10 @@ func TestOrgRepo_InsertOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		now := time.Now()
-		row := &orgdb.Role{ID: "role-1", Name: "Manager", Group: "ORG", CreatedAt: now}
+		row := &orgdb.Role{ID: "role-1", Name: "Manager", AppID: val.PtrStr("app-org"), CreatedAt: now}
 		s.mockQ.EXPECT().SaveOrgRole(ctx, gomock.Any(), gomock.Any()).Return(row, nil)
 		// act
-		out, err := s.sut.InsertOrgRole(ctx, &domain.OrgRole{ID: "role-1", Name: "Manager", Group: "ORG"})
+		out, err := s.sut.InsertOrgRole(ctx, &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org"})
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "role-1", out.ID)

@@ -9,7 +9,7 @@ import (
 )
 
 func (c *command) Create(ctx context.Context, in domain.CreateInput) (*domain.RoleOutput, error) {
-	r := domain.New(in.Name, in.Group, in.Description)
+	r := domain.New(in.Name, in.AppID, in.Description)
 	actorID := cserver.UserIDFromCtx(ctx)
 	r.CreatedByID = actorID
 	r.UpdatedByID = actorID

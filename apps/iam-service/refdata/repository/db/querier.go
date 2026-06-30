@@ -30,7 +30,7 @@ type Querier interface {
 	InsertFeatureFlags(ctx context.Context, db DBTX, arg InsertFeatureFlagsParams) error
 	// Per-org values. Insert-only: an existing value is owned by the API/UI.
 	InsertOrgConfigs(ctx context.Context, db DBTX, arg InsertOrgConfigsParams) error
-	// "group" is seeded on create but never updated.
+	// app_id is seeded on create but never updated.
 	InsertRoles(ctx context.Context, db DBTX, arg InsertRolesParams) error
 	// Insert-only, idempotent by (label_id, key). The parent label_id is resolved
 	// from its key via a JOIN (the label was upserted earlier in the same tx, or

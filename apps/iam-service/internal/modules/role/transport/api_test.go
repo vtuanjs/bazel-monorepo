@@ -34,7 +34,7 @@ func TestRoleHandler_CreateRole(t *testing.T) {
 	t.Run("return error when command fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().Create(ctx, domain.CreateInput{Name: "Admin", Group: "INTERNAL", Description: "admin role"}).
+		s.mockCmd.EXPECT().Create(ctx, domain.CreateInput{Name: "Admin", AppID: "", Description: "admin role"}).
 			Return(nil, errors.New("duplicate name"))
 		// act
 		resp, err := s.sut.CreateRole(ctx, connect.NewRequest(&iamv1.CreateRoleRequest{Name: "Admin", Description: "admin role"}))
@@ -46,8 +46,8 @@ func TestRoleHandler_CreateRole(t *testing.T) {
 	t.Run("return role on success", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		out := &domain.RoleOutput{ID: "role-1", Name: "Admin", Group: "INTERNAL"}
-		s.mockCmd.EXPECT().Create(ctx, domain.CreateInput{Name: "Admin", Group: "INTERNAL", Description: "admin role"}).
+		out := &domain.RoleOutput{ID: "role-1", Name: "Admin"}
+		s.mockCmd.EXPECT().Create(ctx, domain.CreateInput{Name: "Admin", AppID: "", Description: "admin role"}).
 			Return(out, nil)
 		// act
 		resp, err := s.sut.CreateRole(ctx, connect.NewRequest(&iamv1.CreateRoleRequest{Name: "Admin", Description: "admin role"}))

@@ -13,7 +13,7 @@ import (
 )
 
 const getRoleByID = `-- name: GetRoleByID :one
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, name, app_id, description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE id = $1
   AND deleted_at IS NULL
@@ -27,7 +27,7 @@ type GetRoleByIDParams struct {
 type GetRoleByIDRow struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -45,7 +45,7 @@ func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParam
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Group,
+		&i.AppID,
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -61,7 +61,7 @@ func (q *Queries) GetRoleByID(ctx context.Context, db DBTX, arg GetRoleByIDParam
 }
 
 const getRoleByName = `-- name: GetRoleByName :one
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, name, app_id, description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE name = $1
   AND deleted_at IS NULL
@@ -75,7 +75,7 @@ type GetRoleByNameParams struct {
 type GetRoleByNameRow struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -93,7 +93,7 @@ func (q *Queries) GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameP
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Group,
+		&i.AppID,
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -109,7 +109,7 @@ func (q *Queries) GetRoleByName(ctx context.Context, db DBTX, arg GetRoleByNameP
 }
 
 const listRoles = `-- name: ListRoles :many
-SELECT id, name, "group", description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
+SELECT id, name, app_id, description, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 FROM roles
 WHERE deleted_at IS NULL
 ORDER BY name
@@ -118,7 +118,7 @@ ORDER BY name
 type ListRolesRow struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -142,7 +142,7 @@ func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]ListRolesRow, error
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
-			&i.Group,
+			&i.AppID,
 			&i.Description,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -162,11 +162,11 @@ func (q *Queries) ListRoles(ctx context.Context, db DBTX) ([]ListRolesRow, error
 }
 
 const saveRole = `-- name: SaveRole :one
-INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+INSERT INTO roles (id, name, app_id, description, created_by_id, updated_by_id, deleted_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO UPDATE
 SET name          = EXCLUDED.name,
-    "group"       = EXCLUDED."group",
+    app_id        = EXCLUDED.app_id,
     description   = EXCLUDED.description,
     updated_at    = now(),
     updated_by_id = EXCLUDED.updated_by_id,
@@ -175,7 +175,7 @@ SET name          = EXCLUDED.name,
 RETURNING
     id,
     name,
-    "group",
+    app_id,
     description,
     created_at,
     updated_at,
@@ -188,7 +188,7 @@ RETURNING
 type SaveRoleParams struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	CreatedByID *string
 	UpdatedByID *string
@@ -198,7 +198,7 @@ type SaveRoleParams struct {
 type SaveRoleRow struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -214,7 +214,7 @@ func (q *Queries) SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*S
 	row := db.QueryRow(ctx, saveRole,
 		arg.ID,
 		arg.Name,
-		arg.Group,
+		arg.AppID,
 		arg.Description,
 		arg.CreatedByID,
 		arg.UpdatedByID,
@@ -224,7 +224,7 @@ func (q *Queries) SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*S
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Group,
+		&i.AppID,
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -239,7 +239,7 @@ func (q *Queries) SaveRole(ctx context.Context, db DBTX, arg SaveRoleParams) (*S
 const updateRole = `-- name: UpdateRole :one
 UPDATE roles
 SET name          = $2,
-    "group"       = $3,
+    app_id        = $3,
     description   = $4,
     updated_at    = now(),
     updated_by_id = $5,
@@ -250,7 +250,7 @@ WHERE id = $1
 RETURNING
     id,
     name,
-    "group",
+    app_id,
     description,
     created_at,
     updated_at,
@@ -263,7 +263,7 @@ RETURNING
 type UpdateRoleParams struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	UpdatedByID *string
 	DeletedAt   *time.Time
@@ -273,7 +273,7 @@ type UpdateRoleParams struct {
 type UpdateRoleRow struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
@@ -292,7 +292,7 @@ func (q *Queries) UpdateRole(ctx context.Context, db DBTX, arg UpdateRoleParams)
 	row := db.QueryRow(ctx, updateRole,
 		arg.ID,
 		arg.Name,
-		arg.Group,
+		arg.AppID,
 		arg.Description,
 		arg.UpdatedByID,
 		arg.DeletedAt,
@@ -302,7 +302,7 @@ func (q *Queries) UpdateRole(ctx context.Context, db DBTX, arg UpdateRoleParams)
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Group,
+		&i.AppID,
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,

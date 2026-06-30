@@ -47,7 +47,7 @@ func TestQuery_GetByID(t *testing.T) {
 	t.Run("return role output when found", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		row := &roledb.GetRoleByIDRow{ID: "r1", Name: "Admin", Group: "INTERNAL"}
+		row := &roledb.GetRoleByIDRow{ID: "r1", Name: "Admin"}
 		s.mockQ.EXPECT().GetRoleByID(ctx, gomock.Any(), roledb.GetRoleByIDParams{ID: "r1"}).Return(row, nil)
 		out, err := s.sut.GetByID(ctx, "r1")
 		assert.Nil(t, err)

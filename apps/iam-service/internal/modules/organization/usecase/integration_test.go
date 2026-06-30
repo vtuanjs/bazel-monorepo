@@ -68,14 +68,14 @@ func (s *OrgSuite) SetupTest() {
 	// Two test roles
 	s.roleID = "role-integ-test-1"
 	_, err = s.Tx.Exec(s.Ctx,
-		`INSERT INTO roles (id, name, "group", created_by_id) VALUES ($1, 'Integ Test Role 1', 'ENGINEERING', 'actor-id')`,
+		`INSERT INTO roles (id, name, created_by_id) VALUES ($1, 'Integ Test Role 1', 'actor-id')`,
 		s.roleID,
 	)
 	s.Require().NoError(err)
 
 	s.role2ID = "role-integ-test-2"
 	_, err = s.Tx.Exec(s.Ctx,
-		`INSERT INTO roles (id, name, "group", created_by_id) VALUES ($1, 'Integ Test Role 2', 'ENGINEERING', 'actor-id')`,
+		`INSERT INTO roles (id, name, created_by_id) VALUES ($1, 'Integ Test Role 2', 'actor-id')`,
 		s.role2ID,
 	)
 	s.Require().NoError(err)
@@ -301,7 +301,6 @@ func (s *OrgSuite) TestListOrganizations_SkipBeyondTotal() {
 func (s *OrgSuite) TestCreateOrgRole_Success() {
 	in := domain.CreateOrgRoleInput{
 		Name:        "Integ Org Role",
-		Group:       "ENGINEERING",
 		Description: "an org role created in the integration test",
 	}
 
@@ -310,20 +309,18 @@ func (s *OrgSuite) TestCreateOrgRole_Success() {
 	s.NoError(err)
 	s.NotEmpty(out.ID)
 	s.Equal(in.Name, out.Name)
-	s.Equal(in.Group, out.Group)
+	s.Equal(in.Name, out.Name)
 
 	// Org roles persist into the shared roles table — verify the row directly.
 	var (
 		name      string
-		group     string
 		desc      *string
 		createdBy *string
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT name, "group", description, created_by_id FROM roles WHERE id = $1`, out.ID,
-	).Scan(&name, &group, &desc, &createdBy))
+		`SELECT name, description, created_by_id FROM roles WHERE id = $1`, out.ID,
+	).Scan(&name, &desc, &createdBy))
 	s.Equal("Integ Org Role", name)
-	s.Equal("ENGINEERING", group)
 	s.Require().NotNil(desc)
 	s.Equal("an org role created in the integration test", *desc)
 	s.Require().NotNil(createdBy)
@@ -332,7 +329,7 @@ func (s *OrgSuite) TestCreateOrgRole_Success() {
 
 func (s *OrgSuite) TestCreateOrgRole_DuplicateName() {
 	// "Integ Test Role 1" was inserted in SetupTest — reusing the name must trigger a duplicate error.
-	_, err := s.cmd.CreateOrgRole(s.Ctx, domain.CreateOrgRoleInput{Name: "Integ Test Role 1", Group: "ENGINEERING"})
+	_, err := s.cmd.CreateOrgRole(s.Ctx, domain.CreateOrgRoleInput{Name: "Integ Test Role 1"})
 
 	s.True(errs.IsDuplicateError(err))
 }
@@ -343,7 +340,7 @@ func (s *OrgSuite) TestUpdateOrgRole_Success() {
 	// Insert a test-owned role to update.
 	const roleID = "role-update-target"
 	_, err := s.Tx.Exec(s.Ctx,
-		`INSERT INTO roles (id, name, "group", description, created_by_id) VALUES ($1, 'Integ Role Original', 'ENGINEERING', 'before', 'actor-id')`,
+		`INSERT INTO roles (id, name, description, created_by_id) VALUES ($1, 'Integ Role Original', 'before', 'actor-id')`,
 		roleID,
 	)
 	s.Require().NoError(err)
@@ -389,7 +386,7 @@ func (s *OrgSuite) TestUpdateOrgRole_NotFound() {
 func (s *OrgSuite) TestDeleteOrgRole_Success() {
 	const roleID = "role-delete-target"
 	_, err := s.Tx.Exec(s.Ctx,
-		`INSERT INTO roles (id, name, "group", created_by_id) VALUES ($1, 'Integ Role Doomed', 'ENGINEERING', 'actor-id')`,
+		`INSERT INTO roles (id, name, created_by_id) VALUES ($1, 'Integ Role Doomed', 'actor-id')`,
 		roleID,
 	)
 	s.Require().NoError(err)
@@ -422,7 +419,7 @@ func (s *OrgSuite) TestGetOrgRole_ReturnsCreatedRole() {
 	s.NoError(err)
 	s.Equal(s.roleID, out.ID)
 	s.Equal("Integ Test Role 1", out.Name)
-	s.Equal("ENGINEERING", out.Group)
+	// AppID is nullable; just verify the role was fetched correctly
 }
 
 func (s *OrgSuite) TestGetOrgRole_NotFound() {

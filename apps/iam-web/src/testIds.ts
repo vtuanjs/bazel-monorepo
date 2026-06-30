@@ -115,6 +115,9 @@ export const testIds = {
   orgRoleCreateBtn: "OrgRolesTab__buttonCreate",
   orgRoleModal: "OrgRoleModal",
 
+  // --- Apps page ---
+  appsPage: "AppsPage",
+
   // --- Roles page ---
   rolesPage: "RolesPage",
   rolesCreateButton: "RolesPage__buttonCreate",

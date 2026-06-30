@@ -30,7 +30,7 @@ func (r *roleRepo) getDB(ctx context.Context) database.DB {
 	return r.db
 }
 
-func rowToDomain(id, name, group string, description, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time, version int32) domain.Role {
+func rowToDomain(id, name string, appID *string, description, createdByID, updatedByID *string, createdAt time.Time, updatedAt, deletedAt *time.Time, version int32) domain.Role {
 	var ua time.Time
 	if updatedAt != nil {
 		ua = *updatedAt
@@ -38,7 +38,7 @@ func rowToDomain(id, name, group string, description, createdByID, updatedByID *
 	return domain.Role{
 		ID:          id,
 		Name:        name,
-		Group:       group,
+		AppID:       val.DerefStr(appID),
 		Description: val.DerefStr(description),
 		CreatedByID: val.DerefStr(createdByID),
 		UpdatedByID: val.DerefStr(updatedByID),
@@ -58,7 +58,7 @@ func (r *roleRepo) GetRoleByID(ctx context.Context, id string) (*domain.Role, er
 	if row == nil {
 		return nil, errs.NewNotFoundError("ROLE_NOT_FOUND", "role not found", nil)
 	}
-	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
+	result := rowToDomain(row.ID, row.Name, row.AppID, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	return &result, nil
 }
 
@@ -67,7 +67,7 @@ func (r *roleRepo) InsertRole(ctx context.Context, ro *domain.Role) (*domain.Rol
 	row, err := r.q.SaveRole(ctx, db, roledb.SaveRoleParams{
 		ID:          ro.ID,
 		Name:        ro.Name,
-		Group:       ro.Group,
+		AppID:       val.PtrStr(ro.AppID),
 		Description: val.PtrStr(ro.Description),
 		CreatedByID: val.PtrStr(ro.CreatedByID),
 		UpdatedByID: val.PtrStr(ro.UpdatedByID),
@@ -79,7 +79,7 @@ func (r *roleRepo) InsertRole(ctx context.Context, ro *domain.Role) (*domain.Rol
 		}
 		return nil, err
 	}
-	result := rowToDomain(row.ID, row.Name, row.Group, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
+	result := rowToDomain(row.ID, row.Name, row.AppID, row.Description, row.CreatedByID, row.UpdatedByID, row.CreatedAt, row.UpdatedAt, row.DeletedAt, row.Version)
 	return &result, nil
 }
 
@@ -99,7 +99,7 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
 		updated, err := r.q.UpdateRole(txCtx, txFromCtx, roledb.UpdateRoleParams{
 			ID:          ro.ID,
 			Name:        ro.Name,
-			Group:       ro.Group,
+			AppID:       val.PtrStr(ro.AppID),
 			Description: val.PtrStr(ro.Description),
 			UpdatedByID: val.PtrStr(ro.UpdatedByID),
 			DeletedAt:   ro.DeletedAt,
@@ -118,7 +118,7 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
 			return err
 		}
 
-		mapper := rowToDomain(updated.ID, updated.Name, updated.Group, updated.Description, updated.CreatedByID, updated.UpdatedByID, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt, updated.Version)
+		mapper := rowToDomain(updated.ID, updated.Name, updated.AppID, updated.Description, updated.CreatedByID, updated.UpdatedByID, updated.CreatedAt, updated.UpdatedAt, updated.DeletedAt, updated.Version)
 		result = &mapper
 		return nil
 	})

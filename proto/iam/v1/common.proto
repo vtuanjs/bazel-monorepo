@@ -21,6 +21,7 @@ message SystemRoleMessage {
   string                    id          = 1;
   string                    name        = 2;
   string                    description = 3;
+  string                    app_id      = 4;
   google.protobuf.Timestamp created_at  = 5;
 }
 

@@ -12,6 +12,7 @@ go_library(
         "//libs/go/errs",
         "//libs/go/idutil",
         "//libs/go/transaction",
+        "//libs/go/val",
     ],
 )
 
@@ -26,6 +27,7 @@ go_test(
         "//libs/go/database/mock",
         "//libs/go/errs",
         "//libs/go/transaction",
+        "//libs/go/val",
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",

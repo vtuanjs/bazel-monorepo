@@ -8,7 +8,7 @@ SELECT
     created_by_id,
     updated_by_id,
     name,
-    "group",
+    app_id,
     description
 FROM roles
 WHERE id = $1
@@ -16,7 +16,7 @@ WHERE id = $1
 LIMIT 1;
 
 -- name: SaveOrgRole :one
-INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+INSERT INTO roles (id, name, app_id, description, created_by_id, updated_by_id, deleted_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO UPDATE
 SET name          = EXCLUDED.name,
@@ -34,7 +34,7 @@ RETURNING
     created_by_id,
     updated_by_id,
     name,
-    "group",
+    app_id,
     description;
 
 -- name: UpdateOrgRole :one
@@ -43,7 +43,7 @@ RETURNING
 -- which the repo translates into a conflict error to retry.
 UPDATE roles
 SET name          = $2,
-    "group"       = $3,
+    app_id        = $3,
     description   = $4,
     updated_at    = now(),
     updated_by_id = $5,
@@ -60,7 +60,7 @@ RETURNING
     created_by_id,
     updated_by_id,
     name,
-    "group",
+    app_id,
     description;
 
 -- name: ListOrgRoles :many
@@ -73,7 +73,7 @@ SELECT
     created_by_id,
     updated_by_id,
     name,
-    "group",
+    app_id,
     description
 FROM roles
 WHERE deleted_at IS NULL

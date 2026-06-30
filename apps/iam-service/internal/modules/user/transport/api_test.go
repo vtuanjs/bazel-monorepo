@@ -284,8 +284,8 @@ func TestUserHandler_GetCurrentUser(t *testing.T) {
 			UserID: "user-1",
 			OrgID:  "org-1",
 		}).Return([]userdb.ListOrgRolesByUserAndOrgRow{
-			{ID: "role-1", Name: "ADMIN", Group: "admin"},
-			{ID: "role-2", Name: "MEMBER", Group: "default"},
+			{ID: "role-1", Name: "ADMIN"},
+			{ID: "role-2", Name: "MEMBER"},
 		}, nil)
 		// act
 		resp, err := sut.GetCurrentUser(orgCtx, connect.NewRequest(&iamv1.GetCurrentUserRequest{OrgId: "org-1"}))
@@ -299,10 +299,8 @@ func TestUserHandler_GetCurrentUser(t *testing.T) {
 		assert.Len(t, resp.Msg.OrgRoles, 2)
 		assert.Equal(t, "role-1", resp.Msg.OrgRoles[0].Id)
 		assert.Equal(t, "ADMIN", resp.Msg.OrgRoles[0].Name)
-		assert.Equal(t, "admin", resp.Msg.OrgRoles[0].Group)
 		assert.Equal(t, "role-2", resp.Msg.OrgRoles[1].Id)
 		assert.Equal(t, "MEMBER", resp.Msg.OrgRoles[1].Name)
-		assert.Equal(t, "default", resp.Msg.OrgRoles[1].Group)
 	})
 }
 

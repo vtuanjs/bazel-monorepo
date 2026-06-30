@@ -397,7 +397,7 @@ CREATE TABLE public.roles (
     created_by_id text,
     updated_by_id text,
     name text NOT NULL,
-    "group" text NOT NULL,
+    app_id text,
     description text
 );
 
@@ -1071,6 +1071,14 @@ ALTER TABLE ONLY public.organizations
 
 ALTER TABLE ONLY public.refresh_tokens
     ADD CONSTRAINT refresh_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: roles roles_app_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.roles
+    ADD CONSTRAINT roles_app_id_fkey FOREIGN KEY (app_id) REFERENCES public.apps(id);
 
 
 --

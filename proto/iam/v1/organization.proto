@@ -41,6 +41,7 @@ message OrgRoleMessage {
   bool                      is_system   = 3;
   string                    org_id      = 4;
   string                    description = 5;
+  string                    app_id      = 6;
   google.protobuf.Timestamp created_at  = 7;
   google.protobuf.Timestamp updated_at  = 8;
 }
@@ -118,6 +119,7 @@ message CreateOrgRoleRequest {
   string org_id      = 1;
   string name        = 2;
   string description = 3;
+  string app_id      = 4;
 }
 message CreateOrgRoleResponse { OrgRoleMessage role = 1; }
 

@@ -25,11 +25,11 @@ func TestNewOrgRole(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return org role with generated ID and input fields", func(t *testing.T) {
-		in := CreateOrgRoleInput{Name: "Manager", Group: "OPS", Description: "Manages ops"}
+		in := CreateOrgRoleInput{Name: "Manager", AppID: "app-ops", Description: "Manages ops"}
 		role := NewOrgRole(in)
 		assert.NotEmpty(t, role.ID)
 		assert.Equal(t, "Manager", role.Name)
-		assert.Equal(t, "OPS", role.Group)
+		assert.Equal(t, "app-ops", role.AppID)
 		assert.Equal(t, "Manages ops", *role.Description)
 	})
 }

@@ -35,11 +35,11 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrgRoleInput{Name: "Admin", Group: "ORG"}
+		in := domain.CreateOrgRoleInput{Name: "Admin", AppID: "app-org"}
 		s.mockRepo.EXPECT().InsertOrgRole(ctx, gomock.Any()).
 			Do(func(_ context.Context, role *domain.OrgRole) {
 				assert.Equal(t, "Admin", role.Name)
-				assert.Equal(t, "ORG", role.Group)
+				assert.Equal(t, "app-org", role.AppID)
 				assert.Equal(t, "actor-1", *role.CreatedByID)
 				assert.NotEmpty(t, role.ID)
 			}).
@@ -55,8 +55,8 @@ func TestCommand_CreateOrgRole(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		in := domain.CreateOrgRoleInput{Name: "Admin", Group: "ORG"}
-		expected := &domain.OrgRole{ID: "role-1", Name: "Admin", Group: "ORG"}
+		in := domain.CreateOrgRoleInput{Name: "Admin", AppID: "app-org"}
+		expected := &domain.OrgRole{ID: "role-1", Name: "Admin", AppID: "app-org"}
 		s.mockRepo.EXPECT().InsertOrgRole(ctx, gomock.Any()).
 			Do(func(_ context.Context, role *domain.OrgRole) {
 				assert.Equal(t, "actor-1", *role.CreatedByID)

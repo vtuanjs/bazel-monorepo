@@ -63,7 +63,7 @@ type featureFlag struct {
 type role struct {
 	ID          string  `yaml:"id"`
 	Name        string  `yaml:"name"`
-	Group       string  `yaml:"group"`
+	AppID       *string `yaml:"app_id"`
 	Description *string `yaml:"description"`
 }
 
@@ -172,7 +172,7 @@ type featureFlagOrgRow struct {
 type roleRow struct {
 	ID          string  `json:"id"`
 	Name        string  `json:"name"`
-	Group       string  `json:"group"`
+	AppID       *string `json:"app_id"`
 	Description *string `json:"description"`
 }
 
@@ -537,7 +537,7 @@ func (c *catalogs) featureFlagOrgRows(orgByCode map[string]string) []featureFlag
 func (c *catalogs) roleRows() []roleRow {
 	rows := make([]roleRow, len(c.Roles))
 	for i, r := range c.Roles {
-		rows[i] = roleRow{ID: r.ID, Name: r.Name, Group: r.Group, Description: r.Description}
+		rows[i] = roleRow{ID: r.ID, Name: r.Name, AppID: r.AppID, Description: r.Description}
 	}
 	return rows
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import {  EyeOutlined, PlusOutlined } from "@ant-design/icons";
+import { EyeOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   createConnectQueryKey,
   useMutation,
@@ -8,6 +8,7 @@ import {
 } from "@connectrpc/connect-query";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  OrganizationQuery,
   RoleQuery,
   type SystemRoleMessage,
 } from "@vtuanjsorg/api-client";
@@ -18,6 +19,7 @@ import {
   Form,
   Input,
   Modal,
+  Select,
   Space,
   Spin,
   Table,
@@ -37,6 +39,7 @@ import { formatUnixSeconds } from "@/utils/format";
 interface CreateRoleFormValues {
   name: string;
   description: string;
+  appId: string;
 }
 
 export default function RolesPage() {
@@ -52,6 +55,7 @@ export default function RolesPage() {
   usePageMeta("roles", [{ title: t("Nav.Roles") }]);
 
   const { data, isLoading, error } = useQuery(RoleQuery.listRoles, {});
+  const { data: appsData } = useQuery(OrganizationQuery.listApps, {});
 
   const viewQuery = useQuery(
     RoleQuery.getRole,
@@ -79,15 +83,19 @@ export default function RolesPage() {
     },
   });
 
-
-
   const handleCreate = async () => {
     const values = await form.validateFields();
     createRole.mutate({
       name: values.name,
       description: values.description,
+      appId: values.appId ?? "",
     });
   };
+
+  const appOptions = (appsData?.apps ?? []).map((app) => ({
+    label: app.id,
+    value: app.id,
+  }));
 
   const columns: ColumnsType<SystemRoleMessage> = [
     {
@@ -95,6 +103,12 @@ export default function RolesPage() {
       dataIndex: "name",
       key: "name",
       render: (name: string) => <Typography.Text strong>{name}</Typography.Text>,
+    },
+    {
+      title: t("Roles.AppId"),
+      dataIndex: "appId",
+      key: "appId",
+      render: (appId: string) => appId || "-",
     },
     {
       title: t("Common.Description"),
@@ -175,6 +189,13 @@ export default function RolesPage() {
           >
             <Input placeholder={t("Roles.NamePlaceholder")} />
           </Form.Item>
+          <Form.Item name="appId" label={t("Roles.AppId")}>
+            <Select
+              allowClear
+              placeholder={t("Roles.AppIdPlaceholder")}
+              options={appOptions}
+            />
+          </Form.Item>
           <Form.Item name="description" label={t("Common.Description")}>
             <Input.TextArea
               rows={3}
@@ -197,6 +218,9 @@ export default function RolesPage() {
           <Descriptions column={1} bordered size="small">
             <Descriptions.Item label={t("Common.Name")}>
               {viewRole?.name ?? "-"}
+            </Descriptions.Item>
+            <Descriptions.Item label={t("Roles.AppId")}>
+              {viewRole?.appId || "-"}
             </Descriptions.Item>
             <Descriptions.Item label={t("Common.Description")}>
               {viewRole?.description || "-"}

@@ -9,6 +9,7 @@
     "Organizations": "Tổ chức",
     "MasterData": "Dữ liệu chính",
     "Roles": "Vai trò",
+    "Apps": "Ứng dụng",
     "FeatureFlags": "Cờ tính năng",
     "OrgConfigs": "Cấu hình",
     "Rules": "Quy tắc"
@@ -130,6 +131,8 @@
     "NamePlaceholder": "Nhập tên vai trò",
     "NameRequired": "Vui lòng nhập tên.",
     "DescriptionPlaceholder": "Nhập mô tả",
+    "AppIdPlaceholder": "Chọn ứng dụng (không bắt buộc)",
+    "AppId": "Ứng dụng",
     "DeleteConfirm": "Bạn có chắc muốn xóa vai trò này không?",
     "DeletedSuccess": "Xóa vai trò thành công."
   },

@@ -38,7 +38,7 @@ SELECT
     created_by_id,
     updated_by_id,
     name,
-    "group",
+    app_id,
     description
 FROM roles
 WHERE id = $1
@@ -64,7 +64,7 @@ func (q *Queries) GetOrgRoleByID(ctx context.Context, db DBTX, arg GetOrgRoleByI
 		&i.CreatedByID,
 		&i.UpdatedByID,
 		&i.Name,
-		&i.Group,
+		&i.AppID,
 		&i.Description,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -83,7 +83,7 @@ SELECT
     created_by_id,
     updated_by_id,
     name,
-    "group",
+    app_id,
     description
 FROM roles
 WHERE deleted_at IS NULL
@@ -116,7 +116,7 @@ func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesPar
 			&i.CreatedByID,
 			&i.UpdatedByID,
 			&i.Name,
-			&i.Group,
+			&i.AppID,
 			&i.Description,
 		); err != nil {
 			return nil, err
@@ -130,7 +130,7 @@ func (q *Queries) ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesPar
 }
 
 const saveOrgRole = `-- name: SaveOrgRole :one
-INSERT INTO roles (id, name, "group", description, created_by_id, updated_by_id, deleted_at)
+INSERT INTO roles (id, name, app_id, description, created_by_id, updated_by_id, deleted_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (id) DO UPDATE
 SET name          = EXCLUDED.name,
@@ -148,14 +148,14 @@ RETURNING
     created_by_id,
     updated_by_id,
     name,
-    "group",
+    app_id,
     description
 `
 
 type SaveOrgRoleParams struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	CreatedByID *string
 	UpdatedByID *string
@@ -168,7 +168,7 @@ func (q *Queries) SaveOrgRole(ctx context.Context, db DBTX, arg SaveOrgRoleParam
 	row := db.QueryRow(ctx, saveOrgRole,
 		arg.ID,
 		arg.Name,
-		arg.Group,
+		arg.AppID,
 		arg.Description,
 		arg.CreatedByID,
 		arg.UpdatedByID,
@@ -184,7 +184,7 @@ func (q *Queries) SaveOrgRole(ctx context.Context, db DBTX, arg SaveOrgRoleParam
 		&i.CreatedByID,
 		&i.UpdatedByID,
 		&i.Name,
-		&i.Group,
+		&i.AppID,
 		&i.Description,
 	)
 	return &i, err
@@ -193,7 +193,7 @@ func (q *Queries) SaveOrgRole(ctx context.Context, db DBTX, arg SaveOrgRoleParam
 const updateOrgRole = `-- name: UpdateOrgRole :one
 UPDATE roles
 SET name          = $2,
-    "group"       = $3,
+    app_id        = $3,
     description   = $4,
     updated_at    = now(),
     updated_by_id = $5,
@@ -210,14 +210,14 @@ RETURNING
     created_by_id,
     updated_by_id,
     name,
-    "group",
+    app_id,
     description
 `
 
 type UpdateOrgRoleParams struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       *string
 	Description *string
 	UpdatedByID *string
 	DeletedAt   *time.Time
@@ -233,7 +233,7 @@ func (q *Queries) UpdateOrgRole(ctx context.Context, db DBTX, arg UpdateOrgRoleP
 	row := db.QueryRow(ctx, updateOrgRole,
 		arg.ID,
 		arg.Name,
-		arg.Group,
+		arg.AppID,
 		arg.Description,
 		arg.UpdatedByID,
 		arg.DeletedAt,
@@ -249,7 +249,7 @@ func (q *Queries) UpdateOrgRole(ctx context.Context, db DBTX, arg UpdateOrgRoleP
 		&i.CreatedByID,
 		&i.UpdatedByID,
 		&i.Name,
-		&i.Group,
+		&i.AppID,
 		&i.Description,
 	)
 	return &i, err

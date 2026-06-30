@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file iam/v1/common.proto.
  */
 export const file_iam_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("ChNpYW0vdjEvY29tbW9uLnByb3RvEgZpYW0udjEiTAoJVG9rZW5QYWlyEhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJEhIKCnRva2VuX3R5cGUYAyABKAkiJwoLUm9sZVN1bW1hcnkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSJyChFTeXN0ZW1Sb2xlTWVzc2FnZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkMKB09yZ0luZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRjb2RlGAMgASgJEhAKCGxvZ29fdXJsGAQgASgJQjhaNmdpdGh1Yi5jb20vdnR1YW5qc29yZy9tb25vcmVwby9saWJzL2dvYnVmL2lhbS92MTtpYW12MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChNpYW0vdjEvY29tbW9uLnByb3RvEgZpYW0udjEiTAoJVG9rZW5QYWlyEhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJEhIKCnRva2VuX3R5cGUYAyABKAkiJwoLUm9sZVN1bW1hcnkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSKCAQoRU3lzdGVtUm9sZU1lc3NhZ2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIOCgZhcHBfaWQYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQwoHT3JnSW5mbxIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGNvZGUYAyABKAkSEAoIbG9nb191cmwYBCABKAlCOFo2Z2l0aHViLmNvbS92dHVhbmpzb3JnL21vbm9yZXBvL2xpYnMvZ29idWYvaWFtL3YxO2lhbXYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message iam.v1.TokenPair
@@ -81,6 +81,11 @@ export type SystemRoleMessage = Message<"iam.v1.SystemRoleMessage"> & {
    * @generated from field: string description = 3;
    */
   description: string;
+
+  /**
+   * @generated from field: string app_id = 4;
+   */
+  appId: string;
 
   /**
    * @generated from field: google.protobuf.Timestamp created_at = 5;

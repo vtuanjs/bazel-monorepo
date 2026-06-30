@@ -47,10 +47,10 @@ FROM jsonb_to_recordset(@rows::jsonb) AS x(feature_flag_id text, org_id text)
 ON CONFLICT (feature_flag_id, org_id) DO NOTHING;
 
 -- name: InsertRoles :exec
--- "group" is seeded on create but never updated.
-INSERT INTO roles (id, name, "group", description)
-SELECT id, name, "group", description
-FROM jsonb_to_recordset(@rows::jsonb) AS x(id text, name text, "group" text, description text)
+-- app_id is seeded on create but never updated.
+INSERT INTO roles (id, name, app_id, description)
+SELECT id, name, app_id, description
+FROM jsonb_to_recordset(@rows::jsonb) AS x(id text, name text, app_id text, description text)
 ON CONFLICT (id) DO UPDATE
 SET name        = EXCLUDED.name,
     description = EXCLUDED.description,

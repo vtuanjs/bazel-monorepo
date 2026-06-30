@@ -8,6 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
@@ -80,7 +81,7 @@ func orgRoleToDomain(row orgdb.Role) domain.OrgRole {
 		CreatedByID: row.CreatedByID,
 		UpdatedByID: row.UpdatedByID,
 		Name:        row.Name,
-		Group:       row.Group,
+		AppID:       val.DerefStr(row.AppID),
 		Description: row.Description,
 	}
 }
@@ -212,7 +213,7 @@ func (r *orgRepo) InsertOrgRole(ctx context.Context, role *domain.OrgRole) (*dom
 	row, err := r.q.SaveOrgRole(ctx, db, orgdb.SaveOrgRoleParams{
 		ID:          role.ID,
 		Name:        role.Name,
-		Group:       role.Group,
+		AppID:       val.PtrStr(role.AppID),
 		Description: role.Description,
 		CreatedByID: role.CreatedByID,
 		UpdatedByID: role.UpdatedByID,
@@ -244,7 +245,7 @@ func (r *orgRepo) RetryUpdateOrgRole(ctx context.Context, id string, mutateFn fu
 		updated, err := r.q.UpdateOrgRole(txCtx, txFromCtx, orgdb.UpdateOrgRoleParams{
 			ID:          role.ID,
 			Name:        role.Name,
-			Group:       role.Group,
+			AppID:       val.PtrStr(role.AppID),
 			Description: role.Description,
 			UpdatedByID: role.UpdatedByID,
 			DeletedAt:   role.DeletedAt,

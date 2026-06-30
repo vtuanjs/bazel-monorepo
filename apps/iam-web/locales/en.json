@@ -9,6 +9,7 @@
     "Organizations": "Organizations",
     "MasterData": "Master Data",
     "Roles": "Roles",
+    "Apps": "Apps",
     "FeatureFlags": "Feature Flags",
     "OrgConfigs": "Configs",
     "Rules": "Rules"
@@ -130,6 +131,8 @@
     "NamePlaceholder": "Enter a role name",
     "NameRequired": "Name is required.",
     "DescriptionPlaceholder": "Enter a description",
+    "AppIdPlaceholder": "Select an app (optional)",
+    "AppId": "App",
     "DeleteConfirm": "Are you sure you want to delete this role?",
     "DeletedSuccess": "Role deleted successfully."
   },

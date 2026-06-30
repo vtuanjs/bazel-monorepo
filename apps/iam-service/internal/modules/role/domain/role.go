@@ -9,7 +9,7 @@ import (
 type Role struct {
 	ID          string
 	Name        string
-	Group       string
+	AppID       string
 	Description string
 	CreatedByID string
 	UpdatedByID string
@@ -22,11 +22,11 @@ type Role struct {
 // New builds a fresh aggregate. Version is intentionally not set here — it is
 // DB-managed (DEFAULT 0 on insert, incremented by the version-guarded update)
 // and read back from the row.
-func New(name, group, description string) Role {
+func New(name, appID, description string) Role {
 	return Role{
 		ID:          idutil.Uuidv7(),
 		Name:        name,
-		Group:       group,
+		AppID:       appID,
 		Description: description,
 		CreatedAt:   time.Now().UTC(),
 		UpdatedAt:   time.Now().UTC(),

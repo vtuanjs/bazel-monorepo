@@ -39,7 +39,7 @@ func TestCommand_Update(t *testing.T) {
 		// arrange
 		s.mockRoles.EXPECT().RetryUpdateRole(ctx, in.ID, gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, mutate func(*roledomain.Role) error) (*roledomain.Role, error) {
-				r := &roledomain.Role{ID: "r1", Name: "Old", Group: "INTERNAL", Description: "old"}
+				r := &roledomain.Role{ID: "r1", Name: "Old", AppID: "INTERNAL", Description: "old"}
 				assert.NoError(t, mutate(r))
 				assert.Equal(t, "Editor", r.Name)
 				assert.Equal(t, "Editor role", r.Description)

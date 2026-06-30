@@ -290,6 +290,7 @@ type OrgRoleMessage struct {
 	IsSystem      bool                   `protobuf:"varint,3,opt,name=is_system,json=isSystem,proto3" json:"is_system,omitempty"`
 	OrgId         string                 `protobuf:"bytes,4,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
 	Description   string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	AppId         string                 `protobuf:"bytes,6,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -357,6 +358,13 @@ func (x *OrgRoleMessage) GetOrgId() string {
 func (x *OrgRoleMessage) GetDescription() string {
 	if x != nil {
 		return x.Description
+	}
+	return ""
+}
+
+func (x *OrgRoleMessage) GetAppId() string {
+	if x != nil {
+		return x.AppId
 	}
 	return ""
 }
@@ -1050,6 +1058,7 @@ type CreateOrgRoleRequest struct {
 	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	AppId         string                 `protobuf:"bytes,4,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1101,6 +1110,13 @@ func (x *CreateOrgRoleRequest) GetName() string {
 func (x *CreateOrgRoleRequest) GetDescription() string {
 	if x != nil {
 		return x.Description
+	}
+	return ""
+}
+
+func (x *CreateOrgRoleRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
 	}
 	return ""
 }
@@ -2225,13 +2241,14 @@ const file_iam_v1_organization_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x12\n" +
-	"\x04apps\x18\v \x03(\tR\x04apps\"\x80\x02\n" +
+	"\x04apps\x18\v \x03(\tR\x04apps\"\x97\x02\n" +
 	"\x0eOrgRoleMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
 	"\tis_system\x18\x03 \x01(\bR\bisSystem\x12\x15\n" +
 	"\x06org_id\x18\x04 \x01(\tR\x05orgId\x12 \n" +
-	"\vdescription\x18\x05 \x01(\tR\vdescription\x129\n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x15\n" +
+	"\x06app_id\x18\x06 \x01(\tR\x05appId\x129\n" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
@@ -2288,11 +2305,12 @@ const file_iam_v1_organization_proto_rawDesc = "" +
 	"\rorganizations\x18\x01 \x03(\v2\x1b.iam.v1.OrganizationMessageR\rorganizations\x12=\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1d.shared.v1.PaginationResponseR\n" +
-	"pagination\"c\n" +
+	"pagination\"z\n" +
 	"\x14CreateOrgRoleRequest\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\"C\n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x15\n" +
+	"\x06app_id\x18\x04 \x01(\tR\x05appId\"C\n" +
 	"\x15CreateOrgRoleResponse\x12*\n" +
 	"\x04role\x18\x01 \x01(\v2\x16.iam.v1.OrgRoleMessageR\x04role\"|\n" +
 	"\x14UpdateOrgRoleRequest\x12\x15\n" +

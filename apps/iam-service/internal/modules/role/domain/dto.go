@@ -4,7 +4,7 @@ import "time"
 
 type CreateInput struct {
 	Name        string
-	Group       string
+	AppID       string
 	Description string
 }
 
@@ -17,14 +17,14 @@ type UpdateInput struct {
 type RoleOutput struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
-	Group       string    `json:"group"`
+	AppID       string    `json:"app_id"`
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 
 func ToOutput(r *Role) *RoleOutput {
 	return &RoleOutput{
-		ID: r.ID, Name: r.Name, Group: r.Group, Description: r.Description,
+		ID: r.ID, Name: r.Name, AppID: r.AppID, Description: r.Description,
 		CreatedAt: r.CreatedAt,
 	}
 }

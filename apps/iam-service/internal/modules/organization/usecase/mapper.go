@@ -3,6 +3,7 @@ package usecase
 import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 func appToDomain(row orgdb.ListAppsRow) domain.App {
@@ -47,7 +48,7 @@ func orgRoleToDomain(row orgdb.Role) domain.OrgRole {
 		CreatedByID: row.CreatedByID,
 		UpdatedByID: row.UpdatedByID,
 		Name:        row.Name,
-		Group:       row.Group,
+		AppID:       val.DerefStr(row.AppID),
 		Description: row.Description,
 	}
 }

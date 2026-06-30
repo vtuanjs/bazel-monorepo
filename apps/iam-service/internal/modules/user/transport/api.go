@@ -167,9 +167,8 @@ func (h *Handler) GetCurrentUser(
 		roles := make([]*iamv1.OrgRoleInfo, len(roleRows))
 		for i, r := range roleRows {
 			roles[i] = &iamv1.OrgRoleInfo{
-				Id:    r.ID,
-				Name:  r.Name,
-				Group: r.Group,
+				Id:   r.ID,
+				Name: r.Name,
 			}
 		}
 		resp.OrgRoles = roles
