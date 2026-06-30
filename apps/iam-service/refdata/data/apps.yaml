@@ -7,3 +7,15 @@ apps:
 
   - id: cms
     description: Content Management System
+
+  - id: wms
+    description: Warehouse Management System
+
+  - id: oms
+    description: Order Management System
+
+  - id: crm
+    description: Customer Relationship Management
+
+  - id: tms
+    description: Transport Management System

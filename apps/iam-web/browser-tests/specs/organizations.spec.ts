@@ -1,5 +1,5 @@
 import { expect, stubConnect, test } from "../fixtures";
-import { mockListOrganizationsResponse } from "../mocks";
+import { mockListAppsResponse, mockListOrganizationsResponse } from "../mocks";
 import { testIds } from "../../src/testIds";
 
 test.describe("organizations", () => {
@@ -9,6 +9,7 @@ test.describe("organizations", () => {
       "iam.v1.OrganizationService/ListOrganizations",
       mockListOrganizationsResponse,
     );
+    await stubConnect(authedPage, "iam.v1.OrganizationService/ListApps", mockListAppsResponse);
 
     await authedPage.goto("/en/organizations");
 
@@ -22,6 +23,7 @@ test.describe("organizations", () => {
       "iam.v1.OrganizationService/ListOrganizations",
       mockListOrganizationsResponse,
     );
+    await stubConnect(authedPage, "iam.v1.OrganizationService/ListApps", mockListAppsResponse);
 
     await authedPage.goto("/en/organizations");
     await authedPage.getByTestId(testIds.organizationsCreateButton).click();
