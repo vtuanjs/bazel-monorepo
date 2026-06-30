@@ -381,17 +381,6 @@ migrate APP:
         "apps/{{APP}}/sql/schema.sql"
     echo "Schema dumped to apps/{{APP}}/sql/schema.sql"
 
-# Seed global reference catalogs (config keys, feature flags, roles, rule
-# labels/fields) from the YAML embedded in the binary. Upserts name/description
-# only; idempotent. Run after deploy, the same way as `just migrate`.
-# Usage: just refdata iam-service
-refdata APP:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    just decrypt-env {{APP}}
-    set -a; source apps/{{APP}}/.env; [[ -f apps/{{APP}}/.env.local ]] && source apps/{{APP}}/.env.local || true; set +a
-    bazel run //apps/{{APP}}/cmd/refdata
-
 # Roll back the last migration for an app (1 step by default)
 # Usage: just migrate-down payments
 #        just migrate-down payments 3
