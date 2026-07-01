@@ -112,22 +112,25 @@ RETURNING
 
 -- name: ListOrgMembers :many
 SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    org_id,
-    user_id,
-    disabled,
-    job_title,
-    is_main_contact
-FROM org_members
-WHERE org_id = $1
-  AND deleted_at IS NULL
-ORDER BY created_at DESC
+    om.id,
+    om.created_at,
+    om.updated_at,
+    om.deleted_at,
+    om.version,
+    om.created_by_id,
+    om.updated_by_id,
+    om.org_id,
+    om.user_id,
+    om.disabled,
+    om.job_title,
+    om.is_main_contact,
+    u.email AS user_email,
+    u.name  AS user_name
+FROM org_members om
+JOIN users u ON u.id = om.user_id
+WHERE om.org_id = $1
+  AND om.deleted_at IS NULL
+ORDER BY om.created_at DESC
 LIMIT $2 OFFSET $3;
 
 -- name: CountOrgMembers :one

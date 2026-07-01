@@ -3,8 +3,8 @@ version: "2"
 plugins:
   - name: golang
     wasm:
-      url: https://github.com/vtuanjs/sqlc-gen-go/releases/download/v3.1.0/sqlc-gen-go.wasm
-      sha256: fd46f694ad7c9ff2dd13d6dab3291d2cc567e13c1aa63ba082c03aea4ed287d8
+      url: https://github.com/vtuanjs/sqlc-gen-go/releases/download/v3.0.1/sqlc-gen-go.wasm
+      sha256: f6a02c8cb363c56bb7a7de1d1012a65e800897696de9d28b938563af02e3ce81
 
 options:
   golang:
@@ -105,7 +105,6 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
-          enable_validate_cte: true
 
   - schema: sql/schema.sql
     queries: internal/modules/role/repository/queries
@@ -136,7 +135,6 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
-          enable_validate_cte: true
 
   - schema: sql/schema.sql
     queries: internal/modules/token/repository/queries
@@ -167,7 +165,6 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
-          enable_validate_cte: true
 
   - schema: sql/schema.sql
     queries: internal/modules/user/repository/queries
@@ -198,7 +195,6 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
-          enable_validate_cte: true
 
   - schema: sql/schema.sql
     queries: internal/modules/feature_flag/repository/queries
@@ -229,7 +225,6 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
-          enable_validate_cte: true
 
   - schema: sql/schema.sql
     queries: internal/modules/event_store/queries
@@ -260,7 +255,6 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
-          enable_validate_cte: true
 
   - schema: sql/schema.sql
     queries: internal/modules/org_config/repository/queries
@@ -291,7 +285,6 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
-          enable_validate_cte: true
 
   - schema: sql/schema.sql
     queries: internal/modules/rule/repository/queries
@@ -322,35 +315,3 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
-          enable_validate_cte: true
-
-  - schema: sql/schema.sql
-    queries: refdata/repository/queries
-    engine: postgresql
-    codegen:
-      - out: refdata/repository/db
-        plugin: golang
-        options:
-          package: db
-          sql_package: "pgx/v5"
-          emit_pointers_for_null_types: true
-          emit_empty_slices: false
-          emit_interface: true
-          emit_result_struct_pointers: true
-          emit_enum_valid_method: false
-          emit_all_enum_values: true
-          omit_unused_structs: true
-          query_parameter_limit: 0
-          emit_err_nil_if_no_rows: true
-          emit_tracing:
-            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
-            package: "tracing"
-            code:
-              - "ctx, span := tracing.StartTracing(ctx, \"RefdataQuerier.{{.MethodName}}\")"
-              - "defer span.End()"
-          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
-          omit_sqlc_version: true
-          emit_dynamic_filter: true
-          emit_methods_with_db_argument: true
-          disable_result_slice_pointers: true
-          enable_validate_cte: true

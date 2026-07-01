@@ -86,6 +86,7 @@ WHERE
     AND role = @role -- :if @role
     AND activated = @activated -- :if @activated
     AND locked = @locked -- :if @locked
+    AND (email ILIKE @search OR name ILIKE @search) -- :if @search
 ORDER BY created_at DESC
 LIMIT @lmt OFFSET @off;
 
@@ -98,6 +99,7 @@ WHERE
     AND role = @role -- :if @role
     AND activated = @activated -- :if @activated
     AND locked = @locked -- :if @locked
+    AND (email ILIKE @search OR name ILIKE @search) -- :if @search
     AND TRUE;
 
 
