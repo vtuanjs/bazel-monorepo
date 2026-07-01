@@ -103,6 +103,7 @@ export default function ZonesPage() {
         fields={fields}
         onOk={modal.handleOk}
         onCancel={modal.close}
+        afterOpenChange={modal.afterOpenChange}
         okText="Save"
         cancelText="Cancel"
         confirmLoading={modal.isEdit ? isUpdating : isCreating}

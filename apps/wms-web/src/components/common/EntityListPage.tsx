@@ -115,6 +115,7 @@ export function EntityListPage<T extends MockRecord>({
           fields={crud.fields}
           onOk={crud.modal.handleOk}
           onCancel={crud.modal.close}
+          afterOpenChange={crud.modal.afterOpenChange}
           okText={t("Save")}
           cancelText={t("Cancel")}
           data-testid={`${testId}-modal`}
