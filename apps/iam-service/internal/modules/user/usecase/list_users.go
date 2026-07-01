@@ -17,10 +17,16 @@ func (q *query) List(ctx context.Context, in domain.ListInput) ([]domain.UserOut
 		v := userdb.UserRole(*in.Role)
 		role = &v
 	}
+	var search *string
+	if in.Search != nil {
+		v := "%" + *in.Search + "%"
+		search = &v
+	}
 	rows, err := q.q.ListUsers(ctx, q.getDB(ctx), userdb.ListUsersParams{
 		Role:      role,
 		Activated: in.Activated,
 		Locked:    in.Locked,
+		Search:    search,
 		Off:       int32(in.Offset),
 		Lmt:       int32(limit),
 	})
@@ -31,6 +37,7 @@ func (q *query) List(ctx context.Context, in domain.ListInput) ([]domain.UserOut
 		Role:      role,
 		Activated: in.Activated,
 		Locked:    in.Locked,
+		Search:    search,
 	})
 	if err != nil {
 		return nil, 0, err
