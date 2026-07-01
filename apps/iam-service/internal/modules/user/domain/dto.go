@@ -23,6 +23,7 @@ type ListInput struct {
 	Role      *string
 	Activated *bool
 	Locked    *bool
+	Search    *string
 	Offset    int
 	Limit     int
 }

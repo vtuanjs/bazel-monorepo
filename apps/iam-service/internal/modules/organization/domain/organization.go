@@ -61,6 +61,8 @@ type OrgMember struct {
 	Disabled      bool
 	JobTitle      *string
 	IsMainContact *bool
+	Email         string
+	Name          string
 }
 
 func NewOrganization(input CreateOrganizationInput) Organization {
