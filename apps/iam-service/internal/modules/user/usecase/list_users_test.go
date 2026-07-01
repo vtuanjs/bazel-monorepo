@@ -65,4 +65,15 @@ func TestQuery_List(t *testing.T) {
 		assert.Equal(t, int64(2), total)
 		assert.Len(t, out, 2)
 	})
+
+	t.Run("wrap search term with wildcards when search is set", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		search := "jane"
+		wrapped := "%jane%"
+		s.mockQ.EXPECT().ListUsers(ctx, gomock.Any(), userdb.ListUsersParams{Search: &wrapped, Lmt: 50}).Return([]userdb.ListUsersRow{}, nil)
+		s.mockQ.EXPECT().CountUsers(ctx, gomock.Any(), userdb.CountUsersParams{Search: &wrapped}).Return(int64(0), nil)
+		_, _, err := s.sut.List(ctx, domain.ListInput{Search: &search})
+		assert.Nil(t, err)
+	})
 }
