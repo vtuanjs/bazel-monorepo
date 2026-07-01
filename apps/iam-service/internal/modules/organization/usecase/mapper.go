@@ -69,3 +69,22 @@ func orgMemberToDomain(row orgdb.OrgMember) domain.OrgMember {
 		IsMainContact: row.IsMainContact,
 	}
 }
+
+func orgMemberListRowToDomain(row orgdb.ListOrgMembersRow) domain.OrgMember {
+	return domain.OrgMember{
+		ID:            row.ID,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
+		DeletedAt:     row.DeletedAt,
+		Version:       row.Version,
+		CreatedByID:   row.CreatedByID,
+		UpdatedByID:   row.UpdatedByID,
+		OrgID:         row.OrgID,
+		UserID:        row.UserID,
+		Disabled:      row.Disabled,
+		JobTitle:      row.JobTitle,
+		IsMainContact: row.IsMainContact,
+		Email:         row.UserEmail,
+		Name:          row.UserName,
+	}
+}
