@@ -1,7 +1,7 @@
 "use client";
 
 import { Form } from "antd";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 interface UseFormModalOptions<TValues extends object, TRecord> {
   onSubmit: (values: TValues, editing: TRecord | null) => Promise<void>;
@@ -20,16 +20,26 @@ export function useFormModal<TValues extends object, TRecord = unknown>({
   onSubmitRef.current = onSubmit;
   const getInitialValuesRef = useRef(getInitialValues);
   getInitialValuesRef.current = getInitialValues;
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
 
-  useEffect(() => {
-    if (!open) return;
-    if (editing && getInitialValuesRef.current) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      form.setFieldsValue(getInitialValuesRef.current(editing) as any);
-    } else {
-      form.resetFields();
-    }
-  }, [open, editing, form]);
+  // Runs once AntD's Modal reports its open transition finished, so the Form
+  // (mounted via destroyOnHidden) is guaranteed to exist before we write to
+  // it — writing from a plain useEffect races the Modal's own mount and
+  // silently drops the values (see apps/iam-web/KNOWING_ISSUE.md).
+  const afterOpenChange = useCallback(
+    (isOpen: boolean) => {
+      if (!isOpen) return;
+      const current = editingRef.current;
+      if (current && getInitialValuesRef.current) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        form.setFieldsValue(getInitialValuesRef.current(current) as any);
+      } else {
+        form.resetFields();
+      }
+    },
+    [form],
+  );
 
   const openCreate = useCallback(() => {
     setEditing(null);
@@ -61,5 +71,6 @@ export function useFormModal<TValues extends object, TRecord = unknown>({
     openEdit,
     close,
     handleOk,
+    afterOpenChange,
   };
 }

@@ -29,6 +29,8 @@ interface EntityFormModalProps {
   fields: FieldDef[];
   onOk: () => void;
   onCancel: () => void;
+  /** Forwarded to AntD Modal — fires after the open/close transition finishes, so `form.setFieldsValue` (called from there) reliably lands on a mounted Form. */
+  afterOpenChange?: (open: boolean) => void;
   confirmLoading?: boolean;
   "data-testid"?: string;
   okText?: string;
@@ -69,6 +71,7 @@ export function EntityFormModal({
   fields,
   onOk,
   onCancel,
+  afterOpenChange,
   confirmLoading,
   "data-testid": testId,
   okText,
@@ -80,6 +83,7 @@ export function EntityFormModal({
       title={title}
       onOk={onOk}
       onCancel={onCancel}
+      {...(afterOpenChange !== undefined ? { afterOpenChange } : {})}
       {...(confirmLoading !== undefined ? { confirmLoading } : {})}
       destroyOnHidden
       {...(okText !== undefined ? { okText } : {})}
