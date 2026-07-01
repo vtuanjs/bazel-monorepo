@@ -57,6 +57,8 @@ message OrgMemberMessage {
   google.protobuf.Timestamp created_at      = 8;
   google.protobuf.Timestamp updated_at      = 9;
   repeated string           role_ids        = 10;
+  string                    email           = 11;
+  string                    name            = 12;
 }
 
 service OrganizationService {

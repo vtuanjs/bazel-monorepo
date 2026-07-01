@@ -1041,6 +1041,7 @@ type UserFilter struct {
 	Role          *wrapperspb.StringValue `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
 	Activated     *wrapperspb.BoolValue   `protobuf:"bytes,2,opt,name=activated,proto3" json:"activated,omitempty"`
 	Locked        *wrapperspb.BoolValue   `protobuf:"bytes,3,opt,name=locked,proto3" json:"locked,omitempty"`
+	Search        string                  `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1094,6 +1095,13 @@ func (x *UserFilter) GetLocked() *wrapperspb.BoolValue {
 		return x.Locked
 	}
 	return nil
+}
+
+func (x *UserFilter) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
 }
 
 type ListUsersRequest struct {
@@ -1638,12 +1646,13 @@ const file_iam_v1_user_proto_rawDesc = "" +
 	"\fold_password\x18\x01 \x01(\tR\voldPassword\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"A\n" +
 	"\x16ChangePasswordResponse\x12'\n" +
-	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\"\xac\x01\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.iam.v1.UserMessageR\x04user\"\xc4\x01\n" +
 	"\n" +
 	"UserFilter\x120\n" +
 	"\x04role\x18\x01 \x01(\v2\x1c.google.protobuf.StringValueR\x04role\x128\n" +
 	"\tactivated\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\tactivated\x122\n" +
-	"\x06locked\x18\x03 \x01(\v2\x1a.google.protobuf.BoolValueR\x06locked\"|\n" +
+	"\x06locked\x18\x03 \x01(\v2\x1a.google.protobuf.BoolValueR\x06locked\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"|\n" +
 	"\x10ListUsersRequest\x12*\n" +
 	"\x06filter\x18\x01 \x01(\v2\x12.iam.v1.UserFilterR\x06filter\x12<\n" +
 	"\n" +

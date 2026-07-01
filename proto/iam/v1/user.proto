@@ -125,6 +125,7 @@ message UserFilter {
   google.protobuf.StringValue role      = 1;
   google.protobuf.BoolValue   activated = 2;
   google.protobuf.BoolValue   locked    = 3;
+  string                      search    = 4;
 }
 
 message ListUsersRequest {
