@@ -18,6 +18,7 @@ import {
   useOrgMembers,
 } from "../_logic/useOrgMembers";
 import { useOrgRoles } from "../_logic/useOrgRoles";
+import { UserSearchSelect } from "./UserSearchSelect";
 
 interface MemberFormValues {
   userId: string;
@@ -58,11 +59,20 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
     return map;
   }, [roles]);
 
-  const { open: modalOpen, editing, isEdit, form, openCreate, openEdit, close: closeModal, handleOk } =
-    useFormModal<MemberFormValues, OrgMemberMessage>({
+  const {
+    open: modalOpen,
+    editing,
+    isEdit,
+    form,
+    openCreate,
+    openEdit,
+    close: closeModal,
+    handleOk,
+    afterOpenChange,
+  } = useFormModal<MemberFormValues, OrgMemberMessage>({
       getInitialValues: (record) => ({
         userId: record.userId,
-        roleId: record.roleId,
+        roleId: record.roleIds[0] ?? "",
         jobTitle: record.jobTitle,
         isMainContact: record.isMainContact,
       }),
@@ -93,15 +103,23 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
 
   const columns: ColumnsType<OrgMemberMessage> = [
     {
-      title: tOrg("UserId"),
-      dataIndex: "userId",
-      key: "userId",
+      title: t("Email"),
+      dataIndex: "email",
+      key: "email",
+    },
+    {
+      title: t("Name"),
+      dataIndex: "name",
+      key: "name",
     },
     {
       title: tOrg("Role"),
-      dataIndex: "roleId",
-      key: "roleId",
-      render: (roleId: string) => roleNameById.get(roleId) ?? roleId,
+      dataIndex: "roleIds",
+      key: "roleIds",
+      render: (roleIds: string[]) =>
+        roleIds.length
+          ? roleIds.map((id) => roleNameById.get(id) ?? id).join(", ")
+          : "-",
     },
     {
       title: tOrg("JobTitle"),
@@ -179,6 +197,7 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
         confirmLoading={isCreating || isUpdating}
         onOk={handleOk}
         onCancel={closeModal}
+        afterOpenChange={afterOpenChange}
         destroyOnHidden
         maskClosable={false}
         data-testid={testIds.orgMemberModal}
@@ -191,10 +210,10 @@ export function OrgMembersTab({ orgId }: OrgMembersTabProps) {
         >
           <Form.Item
             name="userId"
-            label={tOrg("UserId")}
-            rules={[{ required: true, message: tOrg("UserIdRequired") }]}
+            label={isEdit ? t("Email") : tOrg("SelectUser")}
+            rules={[{ required: true, message: tOrg("SelectUserRequired") }]}
           >
-            <Input placeholder={tOrg("UserIdHint")} disabled={isEdit} />
+            <UserSearchSelect disabled={isEdit} initialLabel={editing?.email} />
           </Form.Item>
           <Form.Item
             name="roleId"

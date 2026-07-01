@@ -38,8 +38,16 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
     isDeleting,
   } = useOrgRoles(orgId);
 
-  const { open: modalOpen, editing, isEdit, form, openCreate, openEdit, close: closeModal, handleOk } =
-    useFormModal<RoleFormValues, OrgRoleMessage>({
+  const {
+    open: modalOpen,
+    isEdit,
+    form,
+    openCreate,
+    openEdit,
+    close: closeModal,
+    handleOk,
+    afterOpenChange,
+  } = useFormModal<RoleFormValues, OrgRoleMessage>({
       getInitialValues: (record) => ({
         name: record.name,
         description: record.description,
@@ -130,6 +138,7 @@ export function OrgRolesTab({ orgId }: OrgRolesTabProps) {
         confirmLoading={isCreating || isUpdating}
         onOk={handleOk}
         onCancel={closeModal}
+        afterOpenChange={afterOpenChange}
         destroyOnHidden
         maskClosable={false}
         data-testid={testIds.orgRoleModal}

@@ -74,7 +74,7 @@ export function useOrgMembers(orgId: string) {
       await createMutation.mutateAsync({
         orgId,
         userId: values.userId,
-        roleId: values.roleId,
+        roleIds: [values.roleId],
         jobTitle: values.jobTitle,
         isMainContact: values.isMainContact,
       });
@@ -89,7 +89,7 @@ export function useOrgMembers(orgId: string) {
       await updateMutation.mutateAsync({
         orgId,
         memberId,
-        roleId: values.roleId,
+        roleIds: [values.roleId],
         jobTitle: values.jobTitle,
         isMainContact: values.isMainContact,
       });
