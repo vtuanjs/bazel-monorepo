@@ -201,6 +201,9 @@ func (h *Handler) ListUsers(
 		in.Activated = api.BoolValueToPtr(f.GetActivated())
 		in.Locked = api.BoolValueToPtr(f.GetLocked())
 		in.Role = api.StringValueToPtr(f.GetRole())
+		if search := f.GetSearch(); search != "" {
+			in.Search = &search
+		}
 	}
 
 	users, total, err := h.qry.List(ctx, in)

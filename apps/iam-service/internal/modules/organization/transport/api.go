@@ -70,6 +70,8 @@ func toOrgMemberMsg(m *domain.OrgMember) *iamv1.OrgMemberMessage {
 		JobTitle:      val.DerefStr(m.JobTitle),
 		IsMainContact: val.DerefBool(m.IsMainContact),
 		UpdatedAt:     api.NulableTimeToProto(m.UpdatedAt),
+		Email:         m.Email,
+		Name:          m.Name,
 	}
 }
 
