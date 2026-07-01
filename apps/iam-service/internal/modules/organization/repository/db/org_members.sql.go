@@ -185,22 +185,25 @@ func (q *Queries) GetOrgMemberByUserAndOrg(ctx context.Context, db DBTX, arg Get
 
 const listOrgMembers = `-- name: ListOrgMembers :many
 SELECT
-    id,
-    created_at,
-    updated_at,
-    deleted_at,
-    version,
-    created_by_id,
-    updated_by_id,
-    org_id,
-    user_id,
-    disabled,
-    job_title,
-    is_main_contact
-FROM org_members
-WHERE org_id = $1
-  AND deleted_at IS NULL
-ORDER BY created_at DESC
+    om.id,
+    om.created_at,
+    om.updated_at,
+    om.deleted_at,
+    om.version,
+    om.created_by_id,
+    om.updated_by_id,
+    om.org_id,
+    om.user_id,
+    om.disabled,
+    om.job_title,
+    om.is_main_contact,
+    u.email AS user_email,
+    u.name  AS user_name
+FROM org_members om
+JOIN users u ON u.id = om.user_id
+WHERE om.org_id = $1
+  AND om.deleted_at IS NULL
+ORDER BY om.created_at DESC
 LIMIT $2 OFFSET $3
 `
 
@@ -210,7 +213,24 @@ type ListOrgMembersParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]OrgMember, error) {
+type ListOrgMembersRow struct {
+	ID            string
+	CreatedAt     time.Time
+	UpdatedAt     *time.Time
+	DeletedAt     *time.Time
+	Version       int32
+	CreatedByID   *string
+	UpdatedByID   *string
+	OrgID         string
+	UserID        string
+	Disabled      bool
+	JobTitle      *string
+	IsMainContact *bool
+	UserEmail     string
+	UserName      string
+}
+
+func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]ListOrgMembersRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "OrganizationQuerier.ListOrgMembers")
 	defer span.End()
 	rows, err := db.Query(ctx, listOrgMembers, arg.OrgID, arg.Limit, arg.Offset)
@@ -218,9 +238,9 @@ func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMember
 		return nil, err
 	}
 	defer rows.Close()
-	var items []OrgMember
+	var items []ListOrgMembersRow
 	for rows.Next() {
-		var i OrgMember
+		var i ListOrgMembersRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.CreatedAt,
@@ -234,6 +254,8 @@ func (q *Queries) ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMember
 			&i.Disabled,
 			&i.JobTitle,
 			&i.IsMainContact,
+			&i.UserEmail,
+			&i.UserName,
 		); err != nil {
 			return nil, err
 		}

@@ -206,10 +206,10 @@ func (mr *MockQuerierMockRecorder) ListApps(ctx, arg1 any) *gomock.Call {
 }
 
 // ListOrgMembers mocks base method.
-func (m *MockQuerier) ListOrgMembers(ctx context.Context, arg1 db.DBTX, arg db.ListOrgMembersParams) ([]db.OrgMember, error) {
+func (m *MockQuerier) ListOrgMembers(ctx context.Context, arg1 db.DBTX, arg db.ListOrgMembersParams) ([]db.ListOrgMembersRow, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListOrgMembers", ctx, arg1, arg)
-	ret0, _ := ret[0].([]db.OrgMember)
+	ret0, _ := ret[0].([]db.ListOrgMembersRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

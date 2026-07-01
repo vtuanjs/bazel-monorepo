@@ -21,6 +21,7 @@ WHERE
     AND role = $1 -- :if $1
     AND activated = $2 -- :if $2
     AND locked = $3 -- :if $3
+    AND (email ILIKE $4 OR name ILIKE $4) -- :if $4
     AND TRUE
 `
 
@@ -30,12 +31,13 @@ type CountUsersParams struct {
 	Role      *UserRole
 	Activated *bool
 	Locked    *bool
+	Search    *string
 }
 
 func (q *Queries) CountUsers(ctx context.Context, db DBTX, arg CountUsersParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "UserQuerier.CountUsers")
 	defer span.End()
-	dynQuery, dynArgs := _countUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked})
+	dynQuery, dynArgs := _countUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked, arg.Search})
 	row := db.QueryRow(ctx, dynQuery, dynArgs...)
 	var count int64
 	err := row.Scan(&count)
@@ -198,8 +200,9 @@ WHERE
     AND role = $1 -- :if $1
     AND activated = $2 -- :if $2
     AND locked = $3 -- :if $3
+    AND (email ILIKE $4 OR name ILIKE $4) -- :if $4
 ORDER BY created_at DESC
-LIMIT $5 OFFSET $4
+LIMIT $6 OFFSET $5
 `
 
 var _listUsersDynQ = dynCompile(listUsers)
@@ -208,6 +211,7 @@ type ListUsersParams struct {
 	Role      *UserRole
 	Activated *bool
 	Locked    *bool
+	Search    *string
 	Off       int32
 	Lmt       int32
 }
@@ -239,7 +243,7 @@ type ListUsersRow struct {
 func (q *Queries) ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "UserQuerier.ListUsers")
 	defer span.End()
-	dynQuery, dynArgs := _listUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked, arg.Off, arg.Lmt})
+	dynQuery, dynArgs := _listUsersDynQ.Build([]any{arg.Role, arg.Activated, arg.Locked, arg.Search, arg.Off, arg.Lmt})
 	rows, err := db.Query(ctx, dynQuery, dynArgs...)
 	if err != nil {
 		return nil, err

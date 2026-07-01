@@ -20,7 +20,7 @@ type Querier interface {
 	GetOrganizationByID(ctx context.Context, db DBTX, arg GetOrganizationByIDParams) (*Organization, error)
 	InsertOrgMemberRole(ctx context.Context, db DBTX, arg InsertOrgMemberRoleParams) error
 	ListApps(ctx context.Context, db DBTX) ([]ListAppsRow, error)
-	ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]OrgMember, error)
+	ListOrgMembers(ctx context.Context, db DBTX, arg ListOrgMembersParams) ([]ListOrgMembersRow, error)
 	ListOrgRoles(ctx context.Context, db DBTX, arg ListOrgRolesParams) ([]Role, error)
 	ListOrganizations(ctx context.Context, db DBTX, arg ListOrganizationsParams) ([]Organization, error)
 	ListOrganizationsByUserID(ctx context.Context, db DBTX, arg ListOrganizationsByUserIDParams) ([]Organization, error)
