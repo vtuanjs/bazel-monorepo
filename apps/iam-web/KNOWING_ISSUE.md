@@ -129,3 +129,6 @@ field. `EntityFormModal` (`@vtuanjsorg/components`) forwards an optional
 
 → Check whether the Modal's `afterOpenChange` is wired to the hook's
 `afterOpenChange`. If a consumer skips it, prefill silently no-ops.
+
+For the underlying "why `useEffect` was the wrong tool here" mechanism, see
+[`docs/web-coding/09-hooks-decision-guide.md`](../../docs/web-coding/09-hooks-decision-guide.md).

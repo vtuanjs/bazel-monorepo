@@ -45,6 +45,9 @@ Read these in order the first time. Each builds on the last.
 7. **[07 — Maintenance recipes](07-recipes.md)** — step-by-step for the common
    changes: add a column, add a form field, add a whole page, debug a failing call.
 8. **[08 — Glossary](08-glossary.md)** — a backend → frontend term cheat sheet.
+9. **[09 — Which hook, when](09-hooks-decision-guide.md)** — a decision guide for
+   `useState`/`useEffect`/`useCallback`/`useMemo`/`useRef`, plus a full case study
+   of a real bug this codebase hit from using the wrong one.
 
 ## The one-paragraph summary
 
