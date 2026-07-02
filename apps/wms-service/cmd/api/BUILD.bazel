@@ -38,6 +38,8 @@ go_library(
         "//apps/wms-service/internal/modules/product/repository",
         "//apps/wms-service/internal/modules/product/transport",
         "//apps/wms-service/internal/modules/product/usecase",
+        "//apps/wms-service/internal/modules/report/transport",
+        "//apps/wms-service/internal/modules/report/usecase",
         "//apps/wms-service/internal/modules/storage/transport",
         "//apps/wms-service/internal/modules/storage/usecase",
         "//apps/wms-service/internal/modules/transfer_request/repository",

@@ -99,6 +99,19 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.TransferRequestServiceCreateTransferRequestProcedure: {},
 	wmsv1connect.TransferRequestServiceListTransferRequestsProcedure:  {},
 	wmsv1connect.TransferRequestServiceGetTransferRequestProcedure:    {},
+
+	// ReportService — read-only, any authenticated user
+	wmsv1connect.ReportServiceOnHandProcedure:            {},
+	wmsv1connect.ReportServiceOnHandExportProcedure:      {},
+	wmsv1connect.ReportServiceSummaryProcedure:           {},
+	wmsv1connect.ReportServiceSummaryExportProcedure:     {},
+	wmsv1connect.ReportServiceTransactionProcedure:       {},
+	wmsv1connect.ReportServiceExpiryDateProcedure:        {},
+	wmsv1connect.ReportServiceExpiryDateExportProcedure:  {},
+	wmsv1connect.ReportServiceItemHistoryProcedure:       {},
+	wmsv1connect.ReportServiceItemHistoryExportProcedure: {},
+	wmsv1connect.ReportServiceStockInOutProcedure:        {},
+	wmsv1connect.ReportServiceStockInOutExportProcedure:  {},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that delegates

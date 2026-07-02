@@ -1,0 +1,47 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "expiry_date.go",
+        "item_history.go",
+        "mapper.go",
+        "on_hand.go",
+        "stock_in_out.go",
+        "summary.go",
+        "transaction.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/report/domain",
+        "//apps/wms-service/internal/modules/report/repository/db",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "@com_github_shopspring_decimal//:decimal",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "expiry_date_test.go",
+        "item_history_test.go",
+        "on_hand_test.go",
+        "stock_in_out_test.go",
+        "summary_test.go",
+        "transaction_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/wms-service/internal/modules/report/domain",
+        "//apps/wms-service/internal/modules/report/repository/db",
+        "//apps/wms-service/internal/modules/report/repository/mock",
+        "//libs/go/errs",
+        "@com_github_shopspring_decimal//:decimal",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
+    ],
+)

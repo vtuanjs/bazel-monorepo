@@ -36,14 +36,16 @@ import (
 	pointrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/repository"
 	pointtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/transport"
 	pointusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/usecase"
-	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
-	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
-	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
 	productrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/repository"
 	producttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/transport"
 	productusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/usecase"
+	reporttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/transport"
+	reportusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/usecase"
 	storagetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/transport"
 	storageusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/usecase"
+	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
+	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
+	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
 	unitloadrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/repository"
 	unitloadtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/transport"
 	unitloadusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/usecase"
@@ -224,6 +226,10 @@ func main() {
 	transferRequestQry := transferrequestusecase.NewQuery(pool)
 	transferRequestHandler := transferrequesttransport.NewHandler(transferRequestCmd, transferRequestQry)
 
+	// ReportService (read-only; computed live over inventories/inventory_trans)
+	reportQry := reportusecase.NewQuery(pool)
+	reportHandler := reporttransport.NewHandler(reportQry)
+
 	mux := http.NewServeMux()
 
 	// Liveness probe: a plain GET so k8s/Docker HTTP probes work without speaking
@@ -290,6 +296,10 @@ func main() {
 
 	// TransferRequestService
 	path, svc = wmsv1connect.NewTransferRequestServiceHandler(transferRequestHandler, opts...)
+	mux.Handle(path, svc)
+
+	// ReportService
+	path, svc = wmsv1connect.NewReportServiceHandler(reportHandler, opts...)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,

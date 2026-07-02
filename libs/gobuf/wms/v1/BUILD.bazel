@@ -12,6 +12,7 @@ go_library(
         "partner.pb.go",
         "point.pb.go",
         "product.pb.go",
+        "report.pb.go",
         "storage.pb.go",
         "transfer_request.pb.go",
         "unit_load.pb.go",

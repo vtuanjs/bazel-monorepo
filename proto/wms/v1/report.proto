@@ -1,0 +1,211 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ReportFilter is the common filter embedded by most report RPCs: pagination
+// / search / date-range via ListInput, plus item/customer narrowing.
+message ReportFilter {
+  ListInput input         = 1;
+  string    item_code     = 2;
+  string    customer_code = 3;
+}
+
+// ── OnHand ──────────────────────────────────────────────────────────────────
+
+// OnHandRow is one current stock-balance row (an `inventories` record).
+message OnHandRow {
+  string                    id                 = 1;
+  string                    item_code          = 2;
+  string                    item_name          = 3;
+  bytes                     item_package_hu    = 4; // Metadata JSON
+  string                    batch_no           = 5;
+  string                    lot_no             = 6;
+  string                    customer_id        = 7;
+  string                    customer_code      = 8;
+  double                    quantity           = 9;
+  double                    volume             = 10;
+  double                    weight             = 11;
+  google.protobuf.Timestamp item_expiry_date   = 12;
+  google.protobuf.Timestamp item_received_date = 13;
+  string                    ref_id             = 14;
+  string                    ref_code           = 15;
+}
+
+message OnHandRequest {
+  ReportFilter filter = 1;
+}
+
+message OnHandResponse {
+  repeated OnHandRow rows  = 1;
+  int32              total = 2;
+}
+
+message OnHandExportRequest {
+  ReportFilter filter = 1;
+}
+
+message OnHandExportResponse {
+  string url       = 1;
+  string file_name = 2;
+}
+
+// ── Summary ─────────────────────────────────────────────────────────────────
+
+// SummaryRow aggregates on-hand totals for one item_code.
+message SummaryRow {
+  string item_code      = 1;
+  double total_quantity = 2;
+  double total_volume   = 3;
+  double total_weight   = 4;
+}
+
+message SummaryRequest {
+  ReportFilter filter = 1;
+}
+
+message SummaryResponse {
+  repeated SummaryRow rows = 1;
+}
+
+message SummaryExportRequest {
+  ReportFilter filter = 1;
+}
+
+message SummaryExportResponse {
+  string url       = 1;
+  string file_name = 2;
+}
+
+// ── Transaction ─────────────────────────────────────────────────────────────
+
+// TransactionRow is one ledger entry (an `inventory_trans` record).
+message TransactionRow {
+  string                    id             = 1;
+  string                    item_code      = 2;
+  string                    item_name      = 3;
+  string                    type           = 4; // EInventoryTransType value
+  double                    quantity       = 5;
+  string                    location_code  = 6;
+  string                    ref_code       = 7;
+  string                    transaction_id = 8;
+  google.protobuf.Timestamp created_at     = 9;
+}
+
+message TransactionRequest {
+  ReportFilter filter = 1;
+  string       type   = 2; // optional EInventoryTransType filter
+}
+
+message TransactionResponse {
+  repeated TransactionRow rows  = 1;
+  int32                   total = 2;
+}
+
+// ── ExpiryDate ──────────────────────────────────────────────────────────────
+
+// ExpiryDateRow is an `inventories` row that has a non-null item_expiry_date.
+message ExpiryDateRow {
+  string                    id                 = 1;
+  string                    item_code          = 2;
+  string                    item_name          = 3;
+  string                    batch_no           = 4;
+  string                    lot_no             = 5;
+  double                    quantity           = 6;
+  google.protobuf.Timestamp item_expiry_date   = 7;
+  google.protobuf.Timestamp item_received_date = 8;
+}
+
+message ExpiryDateRequest {
+  ReportFilter filter = 1;
+}
+
+message ExpiryDateResponse {
+  repeated ExpiryDateRow rows  = 1;
+  int32                  total = 2;
+}
+
+message ExpiryDateExportRequest {
+  ReportFilter filter = 1;
+}
+
+message ExpiryDateExportResponse {
+  string url       = 1;
+  string file_name = 2;
+}
+
+// ── ItemHistory ─────────────────────────────────────────────────────────────
+
+// ItemHistoryRequest is a Transaction-shaped request for one specific item.
+message ItemHistoryRequest {
+  ReportFilter filter    = 1;
+  string       item_code = 2; // required
+}
+
+message ItemHistoryResponse {
+  repeated TransactionRow rows  = 1;
+  int32                   total = 2;
+}
+
+message ItemHistoryExportRequest {
+  ReportFilter filter    = 1;
+  string       item_code = 2; // required
+}
+
+message ItemHistoryExportResponse {
+  string url       = 1;
+  string file_name = 2;
+}
+
+// ── StockInOut ──────────────────────────────────────────────────────────────
+
+// StockInOutRow aggregates ledger in/out quantities for one item_code within
+// the requested date range.
+message StockInOutRow {
+  string item_code = 1;
+  double total_in  = 2;
+  double total_out = 3;
+}
+
+message StockInOutRequest {
+  ReportFilter filter = 1;
+}
+
+message StockInOutResponse {
+  repeated StockInOutRow rows = 1;
+}
+
+message StockInOutExportRequest {
+  ReportFilter filter = 1;
+}
+
+message StockInOutExportResponse {
+  string url       = 1;
+  string file_name = 2;
+}
+
+// ReportService — web-parity RPCs only (Mobile* deferred). Read-only:
+// computed live over inventories/inventory_trans/inventory_period; owns no
+// tables of its own.
+service ReportService {
+  rpc OnHand(OnHandRequest) returns (OnHandResponse) {}
+  rpc OnHandExport(OnHandExportRequest) returns (OnHandExportResponse) {}
+
+  rpc Summary(SummaryRequest) returns (SummaryResponse) {}
+  rpc SummaryExport(SummaryExportRequest) returns (SummaryExportResponse) {}
+
+  rpc Transaction(TransactionRequest) returns (TransactionResponse) {}
+
+  rpc ExpiryDate(ExpiryDateRequest) returns (ExpiryDateResponse) {}
+  rpc ExpiryDateExport(ExpiryDateExportRequest) returns (ExpiryDateExportResponse) {}
+
+  rpc ItemHistory(ItemHistoryRequest) returns (ItemHistoryResponse) {}
+  rpc ItemHistoryExport(ItemHistoryExportRequest) returns (ItemHistoryExportResponse) {}
+
+  rpc StockInOut(StockInOutRequest) returns (StockInOutResponse) {}
+  rpc StockInOutExport(StockInOutExportRequest) returns (StockInOutExportResponse) {}
+}
