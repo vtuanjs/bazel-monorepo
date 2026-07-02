@@ -62,19 +62,19 @@
 
 ## Wave 5  ·  7 task(s) — parallelizable
 
-- [ ] **wms-2.2-adjust-request** (P2 · backend-module) — adjust_request module (+ adjust_request_items child)
+- [x] **wms-2.2-adjust-request** (P2 · backend-module) — adjust_request module (+ adjust_request_items child)
       ↳ deps: wms-2.1-inventory, wms-1.0-attachments-shared
-- [ ] **wms-2.3-transfer-request** (P2 · backend-module) — transfer_request module (+ transfer_request_items child with data jsonb overflow)
+- [x] **wms-2.3-transfer-request** (P2 · backend-module) — transfer_request module (+ transfer_request_items child with data jsonb overflow)
       ↳ deps: wms-2.1-inventory
-- [ ] **wms-3.1-inbound-order** (P3 · backend-module) — inbound_order module (+ inbound_order_items child)
+- [x] **wms-3.1-inbound-order** (P3 · backend-module) — inbound_order module (+ inbound_order_items child)
       ↳ deps: wms-2.1-inventory, wms-1.0-attachments-shared
-- [ ] **wms-4.1-outbound-order** (P4 · backend-module) — outbound_order module (+ outbound_order_items child)
+- [x] **wms-4.1-outbound-order** (P4 · backend-module) — outbound_order module (+ outbound_order_items child)
       ↳ deps: wms-2.1-inventory, wms-1.0-attachments-shared
-- [ ] **wms-5.2-report** (P5 · backend-module) — report module (read-only over inventory tables; computed live)
+- [x] **wms-5.2-report** (P5 · backend-module) — report module (read-only over inventory tables; computed live)
       ↳ deps: wms-2.1-inventory
-- [ ] **wms-6.5-consumer-message** (P6 · integration) — consumer.message (synchronous RPC-style data exposure)
+- [ ] **wms-6.5-consumer-message** (P6 · integration) — consumer.message (synchronous RPC-style data exposure) [SKIPPED THIS ROUND: consumer, out of backend-only scope]
       ↳ deps: wms-2.1-inventory
-- [ ] **wms-6.6-cron-job** (P6 · integration) — cron.job (daily inventory_period; 30-min draft-checking cleanup)
+- [ ] **wms-6.6-cron-job** (P6 · integration) — cron.job (daily inventory_period; 30-min draft-checking cleanup) [SKIPPED THIS ROUND: no existing cron library/pattern in repo to mirror despite plan note; needs a scoping decision before building from scratch]
       ↳ deps: wms-2.1-inventory, wms-3.5-checking
 
 ## Wave 6  ·  7 task(s) — parallelizable
