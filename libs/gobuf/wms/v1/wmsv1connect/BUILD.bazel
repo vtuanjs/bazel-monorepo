@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "wmsv1connect",
     srcs = [
+        "adjust_request.connect.go",
         "checking.connect.go",
         "iam_projection.connect.go",
         "inventory.connect.go",

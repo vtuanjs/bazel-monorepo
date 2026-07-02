@@ -91,6 +91,10 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.CheckingServiceUpdateCheckingProcedure:  {},
 	wmsv1connect.CheckingServiceDeleteCheckingProcedure:  {},
 	wmsv1connect.CheckingServiceExportCheckingsProcedure: {},
+	// AdjustRequestService — any authenticated user
+	wmsv1connect.AdjustRequestServiceCreateAdjustRequestProcedure: {},
+	wmsv1connect.AdjustRequestServiceListAdjustRequestsProcedure:  {},
+	wmsv1connect.AdjustRequestServiceGetAdjustRequestProcedure:    {},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that delegates

@@ -4,6 +4,7 @@ load("@rules_buf//buf:defs.bzl", "buf_lint_test")
 proto_library(
     name = "v1_proto",
     srcs = [
+        "adjust_request.proto",
         "checking.proto",
         "common.proto",
         "iam_projection.proto",

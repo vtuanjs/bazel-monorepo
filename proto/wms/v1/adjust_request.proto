@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// AdjustRequestItem is one line item of a stock adjustment request.
+message AdjustRequestItem {
+  string                    id                 = 1;
+  string                    org_id             = 2;
+  string                    adjust_request_id  = 3;
+  int32                     seq                = 4;
+  string                    code               = 5;
+  string                    name               = 6;
+  string                    sku                = 7;
+  bytes                     package_hu         = 8;  // Metadata JSON
+  bytes                     location           = 9;  // Metadata JSON
+  double                    system_quantity    = 10;
+  double                    cbm                = 11;
+  string                    adjust_type        = 12; // ADJUST_IN or ADJUST_OUT
+  double                    adjust_quantity    = 13;
+  double                    final_quantity     = 14;
+  string                    reason             = 15; // adjust_reason enum value
+  string                    remark             = 16;
+  google.protobuf.Timestamp adjust_expiry_date = 17;
+  string                    inventory_id       = 18;
+}
+
+// AdjustRequestItemInput carries the caller-supplied fields for one line item.
+message AdjustRequestItemInput {
+  string                    code               = 1;
+  string                    name               = 2;
+  string                    sku                = 3;
+  bytes                     package_hu         = 4;
+  bytes                     location           = 5;
+  double                    system_quantity    = 6;
+  double                    cbm                = 7;
+  string                    adjust_type        = 8;
+  double                    adjust_quantity    = 9;
+  double                    final_quantity     = 10;
+  string                    reason             = 11;
+  string                    remark             = 12;
+  google.protobuf.Timestamp adjust_expiry_date = 13;
+  string                    inventory_id       = 14;
+}
+
+// AdjustRequest is the header of a stock adjustment request.
+message AdjustRequest {
+  string                         id         = 1;
+  string                         org_id     = 2;
+  string                         code       = 3;
+  string                         remark     = 4;
+  repeated AdjustRequestItem     items      = 5;
+  google.protobuf.Timestamp      created_at = 6;
+  google.protobuf.Timestamp      updated_at = 7;
+}
+
+message CreateAdjustRequestRequest {
+  string                         remark = 1;
+  repeated AdjustRequestItemInput items  = 2;
+}
+
+message CreateAdjustRequestResponse {
+  AdjustRequest adjust_request = 1;
+}
+
+message GetAdjustRequestRequest {
+  string id = 1;
+}
+
+message GetAdjustRequestResponse {
+  AdjustRequest adjust_request = 1;
+}
+
+message ListAdjustRequestsRequest {
+  ListInput input = 1;
+}
+
+message ListAdjustRequestsResponse {
+  repeated AdjustRequest adjust_requests = 1;
+  int32                  total           = 2;
+}
+
+// AdjustRequestService — web-parity RPCs only (Mobile* deferred).
+service AdjustRequestService {
+  rpc CreateAdjustRequest(CreateAdjustRequestRequest) returns (CreateAdjustRequestResponse) {}
+  rpc ListAdjustRequests(ListAdjustRequestsRequest) returns (ListAdjustRequestsResponse) {}
+  rpc GetAdjustRequest(GetAdjustRequestRequest) returns (GetAdjustRequestResponse) {}
+}

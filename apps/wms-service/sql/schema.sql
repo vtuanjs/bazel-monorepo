@@ -33,6 +33,21 @@ COMMENT ON SCHEMA public IS 'standard public schema';
 
 
 --
+-- Name: adjust_reason; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.adjust_reason AS ENUM (
+    'GOODS_NOT_FOUND',
+    'SERIOUS_DAMAGE',
+    'DATA_ENTRY_ERROR',
+    'LIQUIDATION',
+    'OTHER'
+);
+
+
+ALTER TYPE public.adjust_reason OWNER TO postgres;
+
+--
 -- Name: checking_status; Type: TYPE; Schema: public; Owner: postgres
 --
 
@@ -123,6 +138,60 @@ ALTER TYPE public.unit_load_status OWNER TO postgres;
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: adjust_request_items; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.adjust_request_items (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    adjust_request_id text NOT NULL,
+    seq integer NOT NULL,
+    code text NOT NULL,
+    name text,
+    sku text,
+    package_hu jsonb NOT NULL,
+    location jsonb NOT NULL,
+    system_quantity numeric,
+    cbm numeric,
+    adjust_type public.inventory_trans_type NOT NULL,
+    adjust_quantity numeric NOT NULL,
+    final_quantity numeric,
+    reason public.adjust_reason NOT NULL,
+    remark text,
+    adjust_expiry_date timestamp with time zone,
+    inventory_id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.adjust_request_items OWNER TO postgres;
+
+--
+-- Name: adjust_requests; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.adjust_requests (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    code text,
+    remark text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.adjust_requests OWNER TO postgres;
 
 --
 -- Name: attachments; Type: TABLE; Schema: public; Owner: postgres
@@ -515,6 +584,22 @@ CREATE TABLE public.warehouse_zones (
 ALTER TABLE public.warehouse_zones OWNER TO postgres;
 
 --
+-- Name: adjust_request_items adjust_request_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.adjust_request_items
+    ADD CONSTRAINT adjust_request_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: adjust_requests adjust_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.adjust_requests
+    ADD CONSTRAINT adjust_requests_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: attachments attachments_org_id_ref_id_ref_type_seq_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -651,6 +736,13 @@ ALTER TABLE ONLY public.warehouse_zones
 
 
 --
+-- Name: ix_adjust_items_parent; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_adjust_items_parent ON public.adjust_request_items USING btree (org_id, adjust_request_id);
+
+
+--
 -- Name: ix_checkings_org; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -732,6 +824,13 @@ CREATE INDEX ix_warehouse_locations_zone ON public.warehouse_locations USING btr
 --
 
 CREATE INDEX ix_warehouse_zones_org ON public.warehouse_zones USING btree (org_id) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_adjust_code; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_adjust_code ON public.adjust_requests USING btree (org_id, code) WHERE (deleted_at IS NULL);
 
 
 --

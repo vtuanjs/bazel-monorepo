@@ -13,6 +13,9 @@ import (
 	"connectrpc.com/otelconnect"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/config"
 	middleware "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/middlewares"
+	adjustrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/repository"
+	adjustrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/transport"
+	adjustrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/usecase"
 	attachmentsrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/repository"
 	attachmentsusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/usecase"
 	checkingrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/repository"
@@ -180,7 +183,7 @@ func main() {
 
 	// InventoryService (read/calc-only; ledger mutated via internal commands)
 	inventoryRepo := inventoryrepo.NewPostgres(pool)
-	_ = inventoryusecase.NewCommand(pool, inventoryRepo) // ledger primitives reused by inbound/outbound/adjust/transfer
+	inventoryCmd := inventoryusecase.NewCommand(pool, inventoryRepo) // ledger primitives reused by inbound/outbound/adjust/transfer
 	inventoryQry := inventoryusecase.NewQuery(pool)
 	inventoryHandler := inventorytransport.NewHandler(inventoryQry)
 
@@ -205,6 +208,12 @@ func main() {
 	checkingCmd := checkingusecase.NewCommand(pool, checkingRepo, counterCmd, attachCmd)
 	checkingQry := checkingusecase.NewQuery(pool)
 	checkingHandler := checkingtransport.NewHandler(checkingCmd, checkingQry)
+
+	// AdjustRequestService
+	adjustRequestRepo := adjustrequestrepo.NewPostgres(pool)
+	adjustRequestCmd := adjustrequestusecase.NewCommand(pool, adjustRequestRepo, counterCmd, inventoryCmd)
+	adjustRequestQry := adjustrequestusecase.NewQuery(pool)
+	adjustRequestHandler := adjustrequesttransport.NewHandler(adjustRequestCmd, adjustRequestQry)
 
 	mux := http.NewServeMux()
 
@@ -264,6 +273,10 @@ func main() {
 
 	// CheckingService
 	path, svc = wmsv1connect.NewCheckingServiceHandler(checkingHandler, opts...)
+	mux.Handle(path, svc)
+
+	// AdjustRequestService
+	path, svc = wmsv1connect.NewAdjustRequestServiceHandler(adjustRequestHandler, opts...)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,
