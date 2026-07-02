@@ -12,6 +12,7 @@ go_library(
         "point.connect.go",
         "product.connect.go",
         "storage.connect.go",
+        "transfer_request.connect.go",
         "unit_load.connect.go",
         "warehouse.connect.go",
     ],

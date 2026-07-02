@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// TransferRequestItem is one line item of a stock transfer request. It moves
+// stock from one location to another without changing the org-wide balance.
+message TransferRequestItem {
+  string                    id                   = 1;
+  string                    org_id               = 2;
+  string                    transfer_request_id  = 3;
+  int32                     seq                  = 4;
+  string                    item_code            = 5;
+  string                    name                 = 6;
+  string                    sku                  = 7;
+  bytes                     uom                  = 8;  // Metadata JSON
+  bytes                     package_hu           = 9;  // Metadata JSON
+  double                    quantity             = 10;
+  bytes                     from_location        = 11; // Metadata JSON
+  bytes                     to_location          = 12; // Metadata JSON
+  string                    inventory_id         = 13;
+  string                    data_json            = 14; // overflow for source Mixed fields not modeled relationally
+}
+
+// TransferRequestItemInput carries the caller-supplied fields for one line item.
+message TransferRequestItemInput {
+  string item_code     = 1;
+  string name          = 2;
+  string sku           = 3;
+  bytes  uom           = 4;
+  bytes  package_hu    = 5;
+  double quantity      = 6;
+  bytes  from_location = 7;
+  bytes  to_location   = 8;
+  string inventory_id  = 9;
+  string data_json     = 10;
+}
+
+// TransferRequest is the header of a stock transfer request.
+message TransferRequest {
+  string                     id         = 1;
+  string                     org_id     = 2;
+  string                     code       = 3;
+  string                     remark     = 4;
+  repeated TransferRequestItem items    = 5;
+  google.protobuf.Timestamp  created_at = 6;
+  google.protobuf.Timestamp  updated_at = 7;
+}
+
+message CreateTransferRequestRequest {
+  string                           remark = 1;
+  repeated TransferRequestItemInput items  = 2;
+}
+
+message CreateTransferRequestResponse {
+  TransferRequest transfer_request = 1;
+}
+
+message GetTransferRequestRequest {
+  string id = 1;
+}
+
+message GetTransferRequestResponse {
+  TransferRequest transfer_request = 1;
+}
+
+message ListTransferRequestsRequest {
+  ListInput input = 1;
+}
+
+message ListTransferRequestsResponse {
+  repeated TransferRequest transfer_requests = 1;
+  int32                    total             = 2;
+}
+
+// TransferRequestService — web-parity RPCs only (Mobile* deferred).
+service TransferRequestService {
+  rpc CreateTransferRequest(CreateTransferRequestRequest) returns (CreateTransferRequestResponse) {}
+  rpc ListTransferRequests(ListTransferRequestsRequest) returns (ListTransferRequestsResponse) {}
+  rpc GetTransferRequest(GetTransferRequestRequest) returns (GetTransferRequestResponse) {}
+}

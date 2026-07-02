@@ -13,6 +13,7 @@ go_library(
         "point.pb.go",
         "product.pb.go",
         "storage.pb.go",
+        "transfer_request.pb.go",
         "unit_load.pb.go",
         "warehouse.pb.go",
     ],

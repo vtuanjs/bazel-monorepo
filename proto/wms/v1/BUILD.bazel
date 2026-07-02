@@ -14,6 +14,7 @@ proto_library(
         "point.proto",
         "product.proto",
         "storage.proto",
+        "transfer_request.proto",
         "unit_load.proto",
         "warehouse.proto",
     ],

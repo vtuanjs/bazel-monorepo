@@ -514,6 +514,56 @@ CREATE TABLE public.products (
 ALTER TABLE public.products OWNER TO postgres;
 
 --
+-- Name: transfer_request_items; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.transfer_request_items (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    transfer_request_id text NOT NULL,
+    seq integer NOT NULL,
+    item_code text,
+    name text,
+    sku text,
+    uom jsonb,
+    package_hu jsonb,
+    quantity numeric,
+    from_location jsonb,
+    to_location jsonb,
+    inventory_id text,
+    data jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.transfer_request_items OWNER TO postgres;
+
+--
+-- Name: transfer_requests; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.transfer_requests (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    code text,
+    remark text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.transfer_requests OWNER TO postgres;
+
+--
 -- Name: unit_loads; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -704,6 +754,22 @@ ALTER TABLE ONLY public.products
 
 
 --
+-- Name: transfer_request_items transfer_request_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.transfer_request_items
+    ADD CONSTRAINT transfer_request_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: transfer_requests transfer_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.transfer_requests
+    ADD CONSTRAINT transfer_requests_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: unit_loads unit_loads_org_id_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -806,6 +872,13 @@ CREATE INDEX ix_products_org ON public.products USING btree (org_id) WHERE (dele
 
 
 --
+-- Name: ix_transfer_items_parent; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_transfer_items_parent ON public.transfer_request_items USING btree (org_id, transfer_request_id);
+
+
+--
 -- Name: ix_warehouse_locations_org; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -880,6 +953,13 @@ CREATE UNIQUE INDEX uq_points_org_code ON public.points USING btree (org_id, cod
 --
 
 CREATE UNIQUE INDEX uq_product_groups_org_code ON public.product_groups USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_transfer_code; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_transfer_code ON public.transfer_requests USING btree (org_id, code) WHERE (deleted_at IS NULL);
 
 
 --

@@ -1,0 +1,51 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "create_transfer_request.go",
+        "get_transfer_request.go",
+        "list_transfer_requests.go",
+        "mapper.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/counter/usecase",
+        "//apps/wms-service/internal/modules/inventory/domain",
+        "//apps/wms-service/internal/modules/inventory/usecase",
+        "//apps/wms-service/internal/modules/transfer_request/domain",
+        "//apps/wms-service/internal/modules/transfer_request/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+        "@com_github_shopspring_decimal//:decimal",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "create_transfer_request_test.go",
+        "get_transfer_request_test.go",
+        "list_transfer_requests_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/wms-service/internal/modules/inventory/domain",
+        "//apps/wms-service/internal/modules/transfer_request/domain",
+        "//apps/wms-service/internal/modules/transfer_request/domain/mock",
+        "//apps/wms-service/internal/modules/transfer_request/repository/db",
+        "//apps/wms-service/internal/modules/transfer_request/repository/mock",
+        "//apps/wms-service/internal/modules/transfer_request/usecase/mock",
+        "//libs/go/cserver",
+        "//libs/go/errs",
+        "//libs/go/testutil",
+        "@com_github_shopspring_decimal//:decimal",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
+    ],
+)

@@ -95,6 +95,10 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.AdjustRequestServiceCreateAdjustRequestProcedure: {},
 	wmsv1connect.AdjustRequestServiceListAdjustRequestsProcedure:  {},
 	wmsv1connect.AdjustRequestServiceGetAdjustRequestProcedure:    {},
+	// TransferRequestService — any authenticated user
+	wmsv1connect.TransferRequestServiceCreateTransferRequestProcedure: {},
+	wmsv1connect.TransferRequestServiceListTransferRequestsProcedure:  {},
+	wmsv1connect.TransferRequestServiceGetTransferRequestProcedure:    {},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that delegates

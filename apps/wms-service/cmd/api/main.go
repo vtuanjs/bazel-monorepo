@@ -36,6 +36,9 @@ import (
 	pointrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/repository"
 	pointtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/transport"
 	pointusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/usecase"
+	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
+	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
+	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
 	productrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/repository"
 	producttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/transport"
 	productusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/usecase"
@@ -215,6 +218,12 @@ func main() {
 	adjustRequestQry := adjustrequestusecase.NewQuery(pool)
 	adjustRequestHandler := adjustrequesttransport.NewHandler(adjustRequestCmd, adjustRequestQry)
 
+	// TransferRequestService
+	transferRequestRepo := transferrequestrepo.NewPostgres(pool)
+	transferRequestCmd := transferrequestusecase.NewCommand(pool, transferRequestRepo, counterCmd, inventoryCmd)
+	transferRequestQry := transferrequestusecase.NewQuery(pool)
+	transferRequestHandler := transferrequesttransport.NewHandler(transferRequestCmd, transferRequestQry)
+
 	mux := http.NewServeMux()
 
 	// Liveness probe: a plain GET so k8s/Docker HTTP probes work without speaking
@@ -277,6 +286,10 @@ func main() {
 
 	// AdjustRequestService
 	path, svc = wmsv1connect.NewAdjustRequestServiceHandler(adjustRequestHandler, opts...)
+	mux.Handle(path, svc)
+
+	// TransferRequestService
+	path, svc = wmsv1connect.NewTransferRequestServiceHandler(transferRequestHandler, opts...)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,
