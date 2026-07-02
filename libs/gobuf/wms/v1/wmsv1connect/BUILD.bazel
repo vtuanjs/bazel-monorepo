@@ -6,6 +6,7 @@ go_library(
         "adjust_request.connect.go",
         "checking.connect.go",
         "iam_projection.connect.go",
+        "inbound_order.connect.go",
         "inventory.connect.go",
         "label.connect.go",
         "partner.connect.go",

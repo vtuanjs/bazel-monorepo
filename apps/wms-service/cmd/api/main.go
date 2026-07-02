@@ -24,6 +24,9 @@ import (
 	counterrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/repository"
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	iamprojectiontransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/iam_projection/transport"
+	inboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/repository"
+	inboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/transport"
+	inboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/usecase"
 	inventoryrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/repository"
 	inventorytransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/transport"
 	inventoryusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/usecase"
@@ -230,6 +233,14 @@ func main() {
 	reportQry := reportusecase.NewQuery(pool)
 	reportHandler := reporttransport.NewHandler(reportQry)
 
+	// InboundOrderService — no CreateInboundOrder RPC in this wave; orders are
+	// created by the future OMS→WMS Kafka consumer (wms-6.1-consumer-oms),
+	// which will call inboundOrderCmd.CreateInboundOrder directly.
+	inboundOrderRepo := inboundorderrepo.NewPostgres(pool)
+	inboundOrderCmd := inboundorderusecase.NewCommand(pool, inboundOrderRepo, counterCmd, attachRepo)
+	inboundOrderQry := inboundorderusecase.NewQuery(pool)
+	inboundOrderHandler := inboundordertransport.NewHandler(inboundOrderCmd, inboundOrderQry)
+
 	mux := http.NewServeMux()
 
 	// Liveness probe: a plain GET so k8s/Docker HTTP probes work without speaking
@@ -300,6 +311,10 @@ func main() {
 
 	// ReportService
 	path, svc = wmsv1connect.NewReportServiceHandler(reportHandler, opts...)
+	mux.Handle(path, svc)
+
+	// InboundOrderService
+	path, svc = wmsv1connect.NewInboundOrderServiceHandler(inboundOrderHandler, opts...)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,

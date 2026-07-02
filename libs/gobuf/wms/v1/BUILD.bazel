@@ -7,6 +7,7 @@ go_library(
         "checking.pb.go",
         "common.pb.go",
         "iam_projection.pb.go",
+        "inbound_order.pb.go",
         "inventory.pb.go",
         "label.pb.go",
         "partner.pb.go",

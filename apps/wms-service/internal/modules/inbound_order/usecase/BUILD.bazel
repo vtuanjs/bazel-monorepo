@@ -1,0 +1,62 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "accept_inbound_order.go",
+        "cancel_inbound_order.go",
+        "complete_inbound_order.go",
+        "count_inbound_orders.go",
+        "create_inbound_order.go",
+        "filtering_options.go",
+        "get_inbound_order.go",
+        "get_inbound_order_detail.go",
+        "list_inbound_orders.go",
+        "mapper.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/attachments/domain",
+        "//apps/wms-service/internal/modules/inbound_order/domain",
+        "//apps/wms-service/internal/modules/inbound_order/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+        "@com_github_shopspring_decimal//:decimal",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "accept_inbound_order_test.go",
+        "cancel_inbound_order_test.go",
+        "complete_inbound_order_test.go",
+        "count_inbound_orders_test.go",
+        "create_inbound_order_test.go",
+        "filtering_options_test.go",
+        "get_inbound_order_detail_test.go",
+        "get_inbound_order_test.go",
+        "list_inbound_orders_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/wms-service/internal/modules/attachments/domain",
+        "//apps/wms-service/internal/modules/attachments/domain/mock",
+        "//apps/wms-service/internal/modules/inbound_order/domain",
+        "//apps/wms-service/internal/modules/inbound_order/domain/mock",
+        "//apps/wms-service/internal/modules/inbound_order/repository/db",
+        "//apps/wms-service/internal/modules/inbound_order/repository/mock",
+        "//apps/wms-service/internal/modules/inbound_order/usecase/mock",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/testutil",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
+    ],
+)

@@ -1,0 +1,226 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// QualityControl mirrors the DB `quality_control` enum: the receiving
+// outcome recorded when an inbound order is completed.
+enum QualityControl {
+  QUALITY_CONTROL_UNSPECIFIED             = 0;
+  QUALITY_CONTROL_FULL_RECEIVED           = 1;
+  QUALITY_CONTROL_FULL_RECEIVED_DAMAGED   = 2;
+  QUALITY_CONTROL_INSUFFICIENT            = 3;
+  QUALITY_CONTROL_INSUFFICIENT_DAMAGED    = 4;
+  QUALITY_CONTROL_RETURN_ALL              = 5;
+  QUALITY_CONTROL_RETURN_DAMAGED          = 6;
+}
+
+// InboundOrderItem is one line item of an inbound (receiving) order.
+message InboundOrderItem {
+  string                    id                = 1;
+  string                    org_id            = 2;
+  string                    inbound_order_id  = 3;
+  int32                     seq               = 4;
+  string                    batch_no          = 5;
+  string                    code              = 6;
+  string                    name              = 7;
+  string                    sku               = 8;
+  string                    barcode           = 9;
+  bytes                     uom               = 10; // ProductMeasure JSON
+  bytes                     package_hu        = 11; // Metadata JSON
+  double                    item_count        = 12;
+  double                    unit_value        = 13;
+  double                    total_value       = 14;
+  double                    gross_weight      = 15;
+  double                    volume            = 16;
+  google.protobuf.Timestamp production_date   = 17;
+  int32                     shelf_life        = 18;
+  google.protobuf.Timestamp expiry_date       = 19;
+  bytes                     product_dimension = 20; // Dimension JSON
+  bytes                     product_type      = 21; // Metadata JSON
+  bytes                     measure           = 22; // ProductMeasure JSON
+}
+
+// InboundOrder is the header of a warehouse inbound (receiving) order. There
+// is no CreateInboundOrder RPC in this wave — orders are created by an
+// OMS→WMS Kafka consumer (a later wave); the usecase method exists for that
+// consumer to call.
+message InboundOrder {
+  string                    id                         = 1;
+  string                    org_id                     = 2;
+  string                    code                       = 3;
+  string                    warehouse_code             = 4;
+  bytes                     warehouse                  = 5;  // RefEntity JSON
+  bytes                     transporter                = 6;  // RefPartner JSON
+  bytes                     transportation             = 7;  // Metadata JSON
+  bytes                     general                     = 8;  // Metadata JSON
+  bytes                     total_count                = 9;  // Metadata JSON
+  double                    total_gross_weight         = 10;
+  double                    total_volume               = 11;
+  double                    total_value                = 12;
+  string                    remark                     = 13;
+  string                    wms_status                 = 14; // wms_status_inbound enum value
+  string                    qc_status                  = 15; // quality_control enum value
+  string                    source                     = 16; // order_source enum value
+  bytes                     ref_oms                    = 17; // Metadata JSON
+  bool                      allow_create_receipt_note  = 18;
+  google.protobuf.Timestamp created_at                 = 19;
+  google.protobuf.Timestamp updated_at                 = 20;
+  int32                     version                    = 21;
+}
+
+// InboundOrderDetail is the header plus its line items.
+message InboundOrderDetail {
+  InboundOrder                header = 1;
+  repeated InboundOrderItem   items  = 2;
+}
+
+// ── List / Count / FilteringOptions ─────────────────────────────────────────
+
+message ListInboundOrdersFilter {
+  ListInput input      = 1;
+  string    wms_status = 2; // optional wms_status_inbound filter
+  string    source     = 3; // optional order_source filter
+}
+
+message ListInboundOrdersRequest {
+  ListInboundOrdersFilter filter = 1;
+}
+
+message ListInboundOrdersResponse {
+  repeated InboundOrder inbound_orders = 1;
+  int32                 total          = 2;
+}
+
+message CountInboundOrdersRequest {
+  ListInboundOrdersFilter filter = 1;
+}
+
+message CountInboundOrdersResponse {
+  int32 total = 1;
+}
+
+message FilteringOptionsRequest {}
+
+message FilteringOptionsResponse {
+  repeated string wms_statuses = 1;
+  repeated string sources      = 2;
+}
+
+// ── Export ───────────────────────────────────────────────────────────────────
+
+message ExportInboundOrdersRequest {
+  ListInboundOrdersFilter filter = 1;
+}
+
+message ExportInboundOrdersResponse {
+  string url       = 1;
+  string file_name = 2;
+}
+
+// ── Get ──────────────────────────────────────────────────────────────────────
+
+message GetInboundOrderRequest {
+  string id = 1;
+}
+
+message GetInboundOrderResponse {
+  InboundOrder inbound_order = 1;
+}
+
+message GetInboundOrderDetailRequest {
+  string id = 1;
+}
+
+message GetInboundOrderDetailResponse {
+  InboundOrderDetail inbound_order = 1;
+}
+
+// ── Activities / Tracking ────────────────────────────────────────────────────
+//
+// wms-service's audit trail (middlewares.NewAuditLogger) is a write-only,
+// fire-and-forget Kafka publisher with no queryable per-entity read API, so
+// these RPCs are stubbed to return an empty list rather than inventing a new
+// bespoke activity-tracking store (out of scope for this task).
+
+message ActivityEntry {
+  string                    id          = 1;
+  string                    actor_id    = 2;
+  string                    action      = 3;
+  string                    description = 4;
+  google.protobuf.Timestamp created_at  = 5;
+}
+
+message GetActivitiesRequest {
+  string id = 1;
+}
+
+message GetActivitiesResponse {
+  repeated ActivityEntry activities = 1;
+}
+
+message TrackingEntry {
+  string                    id          = 1;
+  string                    status      = 2;
+  string                    description = 3;
+  google.protobuf.Timestamp created_at  = 4;
+}
+
+message GetTrackingRequest {
+  string id = 1;
+}
+
+message GetTrackingResponse {
+  repeated TrackingEntry tracking = 1;
+}
+
+// ── Status transitions ───────────────────────────────────────────────────────
+
+message AcceptInboundOrderRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message AcceptInboundOrderResponse {
+  InboundOrder order = 1;
+}
+
+message CancelInboundOrderRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message CancelInboundOrderResponse {
+  InboundOrder order = 1;
+}
+
+message CompleteInboundOrderRequest {
+  string         id              = 1;
+  int32          version         = 2;
+  QualityControl quality_control = 3;
+}
+
+message CompleteInboundOrderResponse {
+  InboundOrder order = 1;
+}
+
+// InboundOrderService — web-parity RPCs only (Mobile* deferred). No
+// CreateInboundOrder RPC: inbound orders are created by the OMS→WMS Kafka
+// consumer (a later wave); see usecase.Command.CreateInboundOrder.
+service InboundOrderService {
+  rpc ListInboundOrders(ListInboundOrdersRequest) returns (ListInboundOrdersResponse) {}
+  rpc ExportInboundOrders(ExportInboundOrdersRequest) returns (ExportInboundOrdersResponse) {}
+  rpc CountInboundOrders(CountInboundOrdersRequest) returns (CountInboundOrdersResponse) {}
+  rpc FilteringOptions(FilteringOptionsRequest) returns (FilteringOptionsResponse) {}
+  rpc GetInboundOrder(GetInboundOrderRequest) returns (GetInboundOrderResponse) {}
+  rpc GetInboundOrderDetail(GetInboundOrderDetailRequest) returns (GetInboundOrderDetailResponse) {}
+  rpc GetActivities(GetActivitiesRequest) returns (GetActivitiesResponse) {}
+  rpc GetTracking(GetTrackingRequest) returns (GetTrackingResponse) {}
+  rpc AcceptInboundOrder(AcceptInboundOrderRequest) returns (AcceptInboundOrderResponse) {}
+  rpc CancelInboundOrder(CancelInboundOrderRequest) returns (CancelInboundOrderResponse) {}
+  rpc CompleteInboundOrder(CompleteInboundOrderRequest) returns (CompleteInboundOrderResponse) {}
+}

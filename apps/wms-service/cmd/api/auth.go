@@ -112,6 +112,20 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.ReportServiceItemHistoryExportProcedure: {},
 	wmsv1connect.ReportServiceStockInOutProcedure:        {},
 	wmsv1connect.ReportServiceStockInOutExportProcedure:  {},
+
+	// InboundOrderService — any authenticated user. No CreateInboundOrder
+	// procedure in this wave (created by the OMS→WMS Kafka consumer instead).
+	wmsv1connect.InboundOrderServiceListInboundOrdersProcedure:     {},
+	wmsv1connect.InboundOrderServiceExportInboundOrdersProcedure:   {},
+	wmsv1connect.InboundOrderServiceCountInboundOrdersProcedure:    {},
+	wmsv1connect.InboundOrderServiceFilteringOptionsProcedure:      {},
+	wmsv1connect.InboundOrderServiceGetInboundOrderProcedure:       {},
+	wmsv1connect.InboundOrderServiceGetInboundOrderDetailProcedure: {},
+	wmsv1connect.InboundOrderServiceGetActivitiesProcedure:         {},
+	wmsv1connect.InboundOrderServiceGetTrackingProcedure:           {},
+	wmsv1connect.InboundOrderServiceAcceptInboundOrderProcedure:    {},
+	wmsv1connect.InboundOrderServiceCancelInboundOrderProcedure:    {},
+	wmsv1connect.InboundOrderServiceCompleteInboundOrderProcedure:  {},
 }
 
 // buildAuthInterceptor returns a single ConnectRPC HandlerOption that delegates
