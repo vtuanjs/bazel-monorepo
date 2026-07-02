@@ -1,0 +1,18 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "domain",
+    srcs = [
+        "dto.go",
+        "inventory.go",
+        "inventory_period.go",
+        "inventory_trans.go",
+        "repository.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/domain",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//libs/go/idutil",
+        "@com_github_shopspring_decimal//:decimal",
+    ],
+)

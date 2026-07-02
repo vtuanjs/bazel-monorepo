@@ -21,6 +21,9 @@ import (
 	counterrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/repository"
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	iamprojectiontransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/iam_projection/transport"
+	inventoryrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/repository"
+	inventorytransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/transport"
+	inventoryusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/usecase"
 	labelrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/repository"
 	labeltransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/transport"
 	labelusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/usecase"
@@ -175,6 +178,12 @@ func main() {
 	ulQry := unitloadusecase.NewQuery(pool)
 	unitLoadHandler := unitloadtransport.NewHandler(ulCmd, ulQry)
 
+	// InventoryService (read/calc-only; ledger mutated via internal commands)
+	inventoryRepo := inventoryrepo.NewPostgres(pool)
+	_ = inventoryusecase.NewCommand(pool, inventoryRepo) // ledger primitives reused by inbound/outbound/adjust/transfer
+	inventoryQry := inventoryusecase.NewQuery(pool)
+	inventoryHandler := inventorytransport.NewHandler(inventoryQry)
+
 	// IamProjectionService (pure proxy — no DB)
 	userIAMClient := iamv1connect.NewUserServiceClient(&http.Client{}, cfg.IAMServiceURL)
 	roleIAMClient := iamv1connect.NewRoleServiceClient(&http.Client{}, cfg.IAMServiceURL)
@@ -239,6 +248,10 @@ func main() {
 
 	// UnitLoadService
 	path, svc = wmsv1connect.NewUnitLoadServiceHandler(unitLoadHandler, opts...)
+	mux.Handle(path, svc)
+
+	// InventoryService
+	path, svc = wmsv1connect.NewInventoryServiceHandler(inventoryHandler, opts...)
 	mux.Handle(path, svc)
 
 	// IamProjectionService

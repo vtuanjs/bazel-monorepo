@@ -53,7 +53,7 @@
 
 - [ ] **wms-1.9-web-master-data** (P1 · web) — wms-web pages: master data & warehouse
       ↳ deps: wms-1.1-product, wms-1.2-product-group, wms-1.3-partner, wms-1.4-label, wms-1.5-warehouse-zone, wms-1.6-warehouse-location, wms-1.7-point
-- [ ] **wms-2.1-inventory** (P2 · backend-module) — inventory module (+ inventory_trans ledger + inventory_period)
+- [x] **wms-2.1-inventory** (P2 · backend-module) — inventory module (+ inventory_trans ledger + inventory_period)
       ↳ deps: wms-1.6-warehouse-location
 - [ ] **wms-6.2-consumer-iam** (P6 · integration) — consumer.iam (PROJECT_CREATED org bootstrap; PROJECT_CONNECTED partner)
       ↳ deps: wms-1.5-warehouse-zone, wms-1.3-partner

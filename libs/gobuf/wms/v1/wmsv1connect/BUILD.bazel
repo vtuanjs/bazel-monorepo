@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "checking.connect.go",
         "iam_projection.connect.go",
+        "inventory.connect.go",
         "label.connect.go",
         "partner.connect.go",
         "point.connect.go",

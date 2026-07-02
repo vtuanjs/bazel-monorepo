@@ -1,0 +1,13 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "mock",
+    srcs = ["repository.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/domain/mock",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/inventory/domain",
+        "@com_github_shopspring_decimal//:decimal",
+        "@org_uber_go_mock//gomock",
+    ],
+)

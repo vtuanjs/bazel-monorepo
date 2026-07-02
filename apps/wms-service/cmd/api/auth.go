@@ -62,6 +62,16 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.PointServiceUpdatePointProcedure:  {},
 	wmsv1connect.PointServiceDeletePointProcedure:  {},
 	wmsv1connect.PointServiceExportPointsProcedure: {},
+	// InventoryService — read/calc-only, any authenticated user
+	wmsv1connect.InventoryServiceWaitingImportProcedure:           {},
+	wmsv1connect.InventoryServiceWaitingExportProcedure:           {},
+	wmsv1connect.InventoryServiceAtPointProcedure:                 {},
+	wmsv1connect.InventoryServiceTotalProcedure:                   {},
+	wmsv1connect.InventoryServiceTransferRequestStockProcedure:    {},
+	wmsv1connect.InventoryServiceAdjustRequestStockProcedure:      {},
+	wmsv1connect.InventoryServiceRecommendPickupProcedure:         {},
+	wmsv1connect.InventoryServiceRecommendPutawayByZoneProcedure:  {},
+	wmsv1connect.InventoryServiceRecommendPicklistByZoneProcedure: {},
 	// IamProjectionService — any authenticated user
 	wmsv1connect.IamProjectionServiceListUserProjectionsProcedure:    {},
 	wmsv1connect.IamProjectionServiceListRoleProjectionsProcedure:    {},

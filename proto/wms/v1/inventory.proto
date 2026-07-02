@@ -1,0 +1,188 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ItemRef identifies a stock item by product code and packaging unit.
+message ItemRef {
+  string no            = 1; // product code (Products.no)
+  string package_hu_id = 2; // packaging/UoM id
+}
+
+// ItemsRequest is the common request for stock-calculation RPCs.
+message ItemsRequest {
+  repeated ItemRef items = 1;
+}
+
+// InventoryLocationBreakdown is a per-location slice of on-hand stock.
+message InventoryLocationBreakdown {
+  string                    location_id   = 1;
+  string                    location_code = 2;
+  string                    inventory_id  = 3;
+  double                    quantity      = 4;
+  string                    batch_no      = 5;
+  string                    lot_no        = 6;
+  google.protobuf.Timestamp expiry_date   = 7;
+  google.protobuf.Timestamp received_date = 8;
+}
+
+// InventoryWaitingImport is the quantity awaiting put-away for one item.
+message InventoryWaitingImport {
+  string no            = 1;
+  string package_hu_id = 2;
+  double quantity      = 3;
+}
+
+message InventoryWaitingImportResponse {
+  repeated InventoryWaitingImport items = 1;
+}
+
+// InventoryWaitingExport is the quantity awaiting outbound for one item.
+message InventoryWaitingExport {
+  string no            = 1;
+  string package_hu_id = 2;
+  double quantity      = 3;
+}
+
+message InventoryWaitingExportResponse {
+  repeated InventoryWaitingExport items = 1;
+}
+
+// InventoryAtPoint is current on-hand at a point in time with per-location breakdown.
+message InventoryAtPoint {
+  string                              no            = 1;
+  string                              package_hu_id = 2;
+  double                              quantity      = 3;
+  repeated InventoryLocationBreakdown locations     = 4;
+}
+
+message InventoryAtPointResponse {
+  repeated InventoryAtPoint items = 1;
+}
+
+// InventoryTotal is at-point + waiting-import (no per-location breakdown).
+message InventoryTotal {
+  string no             = 1;
+  string package_hu_id  = 2;
+  double quantity       = 3;
+  double waiting_import = 4;
+}
+
+message InventoryTotalResponse {
+  repeated InventoryTotal items = 1;
+}
+
+// InventoryStock is a stock row available for transfer / adjust selection.
+message InventoryStock {
+  string                    inventory_id  = 1;
+  string                    item_code     = 2;
+  string                    item_name     = 3;
+  string                    sku           = 4;
+  bytes                     item_package_hu = 5; // Metadata JSON
+  double                    quantity      = 6;
+  string                    location_id   = 7;
+  string                    location_code = 8;
+  string                    batch_no      = 9;
+  string                    lot_no        = 10;
+  google.protobuf.Timestamp expiry_date   = 11;
+  google.protobuf.Timestamp received_date = 12;
+}
+
+// TransferAdjustFilter narrows the transfer/adjust stock list.
+message TransferAdjustFilter {
+  string item_code     = 1;
+  string location_code = 2;
+  string customer_id   = 3;
+}
+
+message ListInventoryTransferRequest {
+  ListInput            input  = 1;
+  TransferAdjustFilter filter = 2;
+}
+
+message InventoryTransferResponse {
+  repeated InventoryStock items = 1;
+  int32                   total = 2;
+}
+
+message ListInventoryAdjustRequest {
+  ListInput            input  = 1;
+  TransferAdjustFilter filter = 2;
+}
+
+message InventoryAdjustResponse {
+  repeated InventoryStock items = 1;
+  int32                   total = 2;
+}
+
+// RecommendPickupRequest asks for FEFO/FIFO pick locations for one item.
+message RecommendPickupRequest {
+  string no            = 1;
+  string package_hu_id = 2;
+  double quantity      = 3;
+  string location_code = 4;
+}
+
+// RecommendPickupItem is a single recommended pick location.
+message RecommendPickupItem {
+  string                    inventory_id  = 1;
+  string                    location_id   = 2;
+  string                    location_code = 3;
+  string                    zone_id       = 4;
+  string                    zone_code     = 5;
+  double                    quantity      = 6;
+  string                    batch_no      = 7;
+  string                    lot_no        = 8;
+  google.protobuf.Timestamp expiry_date   = 9;
+}
+
+message RecommendPickupResponse {
+  repeated RecommendPickupItem items = 1;
+}
+
+// RecommendPutawayByZoneRequest asks for put-away location recommendations in a zone.
+message RecommendPutawayByZoneRequest {
+  string zone_id       = 1;
+  string no            = 2;
+  string package_hu_id = 3;
+}
+
+// RecommendZoneLocation is a recommended location within a zone.
+message RecommendZoneLocation {
+  string location_id   = 1;
+  string location_code = 2;
+  double available     = 3;
+}
+
+message PutAwayRecommendByZoneResponse {
+  repeated RecommendZoneLocation locations = 1;
+}
+
+// RecommendPicklistByZoneRequest asks for picklist location recommendations in a zone.
+message RecommendPicklistByZoneRequest {
+  string zone_id       = 1;
+  string no            = 2;
+  string package_hu_id = 3;
+}
+
+message PicklistRecommendByZoneResponse {
+  repeated RecommendZoneLocation locations = 1;
+}
+
+// InventoryService exposes stock calculation / recommendation RPCs.
+// All RPCs are read/calc-only and require an authenticated caller.
+service InventoryService {
+  rpc WaitingImport(ItemsRequest) returns (InventoryWaitingImportResponse) {}
+  rpc WaitingExport(ItemsRequest) returns (InventoryWaitingExportResponse) {}
+  rpc AtPoint(ItemsRequest) returns (InventoryAtPointResponse) {}
+  rpc Total(ItemsRequest) returns (InventoryTotalResponse) {}
+  rpc TransferRequestStock(ListInventoryTransferRequest) returns (InventoryTransferResponse) {}
+  rpc AdjustRequestStock(ListInventoryAdjustRequest) returns (InventoryAdjustResponse) {}
+  rpc RecommendPickup(RecommendPickupRequest) returns (RecommendPickupResponse) {}
+  rpc RecommendPutawayByZone(RecommendPutawayByZoneRequest) returns (PutAwayRecommendByZoneResponse) {}
+  rpc RecommendPicklistByZone(RecommendPicklistByZoneRequest) returns (PicklistRecommendByZoneResponse) {}
+}
