@@ -27,6 +27,9 @@ import (
 	inboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/repository"
 	inboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/transport"
 	inboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/usecase"
+	outboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository"
+	outboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/transport"
+	outboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase"
 	inventoryrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/repository"
 	inventorytransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/transport"
 	inventoryusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/usecase"
@@ -241,6 +244,14 @@ func main() {
 	inboundOrderQry := inboundorderusecase.NewQuery(pool)
 	inboundOrderHandler := inboundordertransport.NewHandler(inboundOrderCmd, inboundOrderQry)
 
+	// OutboundOrderService — no plain CreateOutboundOrder RPC in this wave;
+	// orders are created by the future OMS→WMS Kafka consumer
+	// (wms-6.1-consumer-oms) or via CreateFromBatchOrder.
+	outboundOrderRepo := outboundorderrepo.NewPostgres(pool)
+	outboundOrderCmd := outboundorderusecase.NewCommand(pool, outboundOrderRepo, counterCmd, attachRepo)
+	outboundOrderQry := outboundorderusecase.NewQuery(pool)
+	outboundOrderHandler := outboundordertransport.NewHandler(outboundOrderCmd, outboundOrderQry)
+
 	mux := http.NewServeMux()
 
 	// Liveness probe: a plain GET so k8s/Docker HTTP probes work without speaking
@@ -315,6 +326,10 @@ func main() {
 
 	// InboundOrderService
 	path, svc = wmsv1connect.NewInboundOrderServiceHandler(inboundOrderHandler, opts...)
+	mux.Handle(path, svc)
+
+	// OutboundOrderService
+	path, svc = wmsv1connect.NewOutboundOrderServiceHandler(outboundOrderHandler, opts...)
 	mux.Handle(path, svc)
 
 	handler := middleware.Chain(mux,

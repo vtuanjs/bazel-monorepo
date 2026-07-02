@@ -1,0 +1,290 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// OutboundOrderItem is one line item of an outbound (shipping) order.
+message OutboundOrderItem {
+  string                    id                = 1;
+  string                    org_id            = 2;
+  string                    outbound_order_id = 3;
+  int32                     seq               = 4;
+  string                    outbound_method   = 5; // outbound_method enum value (FIFO/FEFO/LIFO)
+  string                    code              = 6;
+  string                    name              = 7;
+  string                    sku               = 8;
+  string                    barcode           = 9;
+  bytes                     uom               = 10; // ProductMeasure JSON
+  bytes                     package_hu        = 11; // Metadata JSON
+  double                    item_count        = 12;
+  double                    unit_value        = 13;
+  double                    total_value       = 14;
+  double                    gross_weight      = 15;
+  double                    volume            = 16;
+  google.protobuf.Timestamp production_date   = 17;
+  int32                     shelf_life        = 18;
+  google.protobuf.Timestamp expiry_date       = 19;
+  bytes                     product_dimension = 20; // Dimension JSON
+  bytes                     product_type      = 21; // Metadata JSON
+  bytes                     measure           = 22; // ProductMeasure JSON
+}
+
+// OutboundOrder is the header of a warehouse outbound (shipping) order,
+// including its line items. There is no plain CreateOutboundOrder RPC in this
+// wave — orders are created by an OMS→WMS integration (a later wave) or via
+// CreateFromBatchOrder; the usecase methods exist for those callers.
+message OutboundOrder {
+  string                    id                     = 1;
+  string                    org_id                 = 2;
+  string                    warehouse_code         = 3;
+  string                    code                   = 4;
+  bytes                     general                = 5;  // Metadata JSON
+  bytes                     total_count            = 6;  // Metadata JSON
+  double                    total_gross_weight     = 7;
+  double                    total_value            = 8;
+  double                    total_volume           = 9;
+  string                    remark                 = 10;
+  string                    wms_status             = 11; // wms_status_outbound enum value
+  bytes                     ref_oms                = 12; // Metadata JSON
+  string                    source                 = 13; // order_source enum value
+  bool                      allow_create_picklist  = 14;
+  bytes                     outbound_location      = 15; // RefEntity JSON
+  string                    type                   = 16; // order_type enum value
+  string                    priority               = 17; // order_priority enum value
+  double                    priority_number        = 18;
+  string                    note                   = 19;
+  bytes                     transportation         = 20; // Metadata JSON
+  double                    total_cod              = 21;
+  bytes                     from                   = 22; // RefEntity JSON
+  bytes                     to                     = 23; // RefEntity JSON
+  google.protobuf.Timestamp eta                    = 24;
+  google.protobuf.Timestamp etd                    = 25;
+  bytes                     customer               = 26; // RefPartner JSON
+  string                    picklist_id            = 27;
+  string                    picklist_no            = 28;
+  bytes                     batch_order            = 29; // Metadata JSON
+  string                    batch_order_id         = 30;
+  google.protobuf.Timestamp created_at             = 31;
+  google.protobuf.Timestamp updated_at             = 32;
+  int32                     version                = 33;
+  repeated OutboundOrderItem items                 = 34;
+}
+
+// ── List / Count / FilteringOptions / All ───────────────────────────────────
+
+message ListOutboundOrdersFilter {
+  ListInput input      = 1;
+  string    wms_status = 2; // optional wms_status_outbound filter
+  string    source     = 3; // optional order_source filter
+}
+
+message ListOutboundOrdersRequest {
+  ListOutboundOrdersFilter filter = 1;
+}
+
+message ListOutboundOrdersResponse {
+  repeated OutboundOrder outbound_orders = 1;
+  int32                  total           = 2;
+}
+
+message CountOutboundOrdersRequest {
+  ListOutboundOrdersFilter filter = 1;
+}
+
+message CountOutboundOrdersResponse {
+  int32 total = 1;
+}
+
+message OutboundOrderServiceFilteringOptionsRequest {}
+
+message OutboundOrderServiceFilteringOptionsResponse {
+  repeated string wms_statuses = 1;
+  repeated string sources      = 2;
+}
+
+// AllOutboundOrders is an unpaginated (capped) list variant, any-authenticated
+// per plan.md — same filters as ListOutboundOrders minus pagination.
+message AllOutboundOrdersFilter {
+  string search     = 1;
+  string wms_status = 2;
+  string source     = 3;
+}
+
+message AllOutboundOrdersRequest {
+  AllOutboundOrdersFilter filter = 1;
+}
+
+message AllOutboundOrdersResponse {
+  repeated OutboundOrder outbound_orders = 1;
+}
+
+// ── Export ───────────────────────────────────────────────────────────────────
+
+message ExportOutboundOrdersRequest {
+  ListOutboundOrdersFilter filter = 1;
+}
+
+message ExportOutboundOrdersResponse {
+  string url       = 1;
+  string file_name = 2;
+}
+
+// ── Get ──────────────────────────────────────────────────────────────────────
+
+message GetOutboundOrderRequest {
+  string id = 1;
+}
+
+message GetOutboundOrderResponse {
+  OutboundOrder outbound_order = 1;
+}
+
+// ── Activities / Tracking ────────────────────────────────────────────────────
+//
+// wms-service's audit trail (middlewares.NewAuditLogger) is a write-only,
+// fire-and-forget Kafka publisher with no queryable per-entity read API, so
+// these RPCs are stubbed to return an empty list — same conclusion already
+// reached for inbound_order.
+
+message OutboundOrderActivityEntry {
+  string                    id          = 1;
+  string                    actor_id    = 2;
+  string                    action      = 3;
+  string                    description = 4;
+  google.protobuf.Timestamp created_at  = 5;
+}
+
+message OutboundOrderServiceGetActivitiesRequest {
+  string id = 1;
+}
+
+message OutboundOrderServiceGetActivitiesResponse {
+  repeated OutboundOrderActivityEntry activities = 1;
+}
+
+message OutboundOrderTrackingEntry {
+  string                    id          = 1;
+  string                    status      = 2;
+  string                    description = 3;
+  google.protobuf.Timestamp created_at  = 4;
+}
+
+message OutboundOrderServiceGetTrackingRequest {
+  string id = 1;
+}
+
+message OutboundOrderServiceGetTrackingResponse {
+  repeated OutboundOrderTrackingEntry tracking = 1;
+}
+
+// ── Status transitions ───────────────────────────────────────────────────────
+
+message AcceptOutboundOrderRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message AcceptOutboundOrderResponse {
+  OutboundOrder order = 1;
+}
+
+message CancelOutboundOrderRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message CancelOutboundOrderResponse {
+  OutboundOrder order = 1;
+}
+
+// ── ShippingCarriers ─────────────────────────────────────────────────────────
+
+message ShippingCarriersRequest {}
+
+message ShippingCarriersResponse {
+  repeated string carriers = 1; // third_party_logistic enum value list
+}
+
+// ── CreateFromBatchOrder ─────────────────────────────────────────────────────
+//
+// batch_order (task wms-4.2-batch-order) doesn't exist in this codebase yet
+// (a later wave). This RPC accepts a batch_order_id string plus the same
+// order/item fields as the future CreateOutboundOrder usecase input, and sets
+// the denormalized batch_order_id/batch_order columns already on the table.
+
+message CreateOrderFromBatchOutboundItemInput {
+  string outbound_method   = 1;
+  string code              = 2;
+  string name              = 3;
+  string sku               = 4;
+  string barcode           = 5;
+  bytes  uom               = 6;
+  bytes  package_hu        = 7;
+  double item_count        = 8;
+  double unit_value        = 9;
+  double total_value       = 10;
+  double gross_weight      = 11;
+  double volume            = 12;
+  google.protobuf.Timestamp production_date = 13;
+  int32  shelf_life        = 14;
+  google.protobuf.Timestamp expiry_date     = 15;
+  bytes  product_dimension = 16;
+  bytes  product_type      = 17;
+  bytes  measure           = 18;
+}
+
+message CreateOrderFromBatchInput {
+  string                                          batch_order_id     = 1;
+  bytes                                           batch_order        = 2; // Metadata JSON
+  string                                          warehouse_code     = 3;
+  bytes                                           general            = 4; // Metadata JSON
+  bytes                                           total_count        = 5; // Metadata JSON
+  double                                          total_gross_weight = 6;
+  double                                          total_value        = 7;
+  double                                          total_volume       = 8;
+  string                                          remark             = 9;
+  bytes                                           outbound_location  = 10;
+  string                                          type               = 11;
+  string                                          priority           = 12;
+  double                                          priority_number    = 13;
+  string                                          note               = 14;
+  bytes                                           transportation     = 15;
+  double                                          total_cod          = 16;
+  bytes                                           from               = 17;
+  bytes                                           to                 = 18;
+  google.protobuf.Timestamp                       eta                = 19;
+  google.protobuf.Timestamp                       etd                = 20;
+  bytes                                           customer           = 21;
+  repeated CreateOrderFromBatchOutboundItemInput  items              = 22;
+}
+
+message CreateFromBatchOrderRequest {
+  CreateOrderFromBatchInput input = 1;
+}
+
+message CreateFromBatchOrderResponse {
+  OutboundOrder order = 1;
+}
+
+// OutboundOrderService — web-parity RPCs only (Mobile* deferred). No plain
+// CreateOutboundOrder RPC: outbound orders are created by an OMS integration
+// (a later wave) or via CreateFromBatchOrder; see
+// usecase.Command.CreateOutboundOrder.
+service OutboundOrderService {
+  rpc ListOutboundOrders(ListOutboundOrdersRequest) returns (ListOutboundOrdersResponse) {}
+  rpc ExportOutboundOrders(ExportOutboundOrdersRequest) returns (ExportOutboundOrdersResponse) {}
+  rpc GetOutboundOrder(GetOutboundOrderRequest) returns (GetOutboundOrderResponse) {}
+  rpc CountOutboundOrders(CountOutboundOrdersRequest) returns (CountOutboundOrdersResponse) {}
+  rpc GetActivities(OutboundOrderServiceGetActivitiesRequest) returns (OutboundOrderServiceGetActivitiesResponse) {}
+  rpc FilteringOptions(OutboundOrderServiceFilteringOptionsRequest) returns (OutboundOrderServiceFilteringOptionsResponse) {}
+  rpc AcceptOutboundOrder(AcceptOutboundOrderRequest) returns (AcceptOutboundOrderResponse) {}
+  rpc CancelOutboundOrder(CancelOutboundOrderRequest) returns (CancelOutboundOrderResponse) {}
+  rpc AllOutboundOrders(AllOutboundOrdersRequest) returns (AllOutboundOrdersResponse) {}
+  rpc ShippingCarriers(ShippingCarriersRequest) returns (ShippingCarriersResponse) {}
+  rpc GetTracking(OutboundOrderServiceGetTrackingRequest) returns (OutboundOrderServiceGetTrackingResponse) {}
+  rpc CreateFromBatchOrder(CreateFromBatchOrderRequest) returns (CreateFromBatchOrderResponse) {}
+}

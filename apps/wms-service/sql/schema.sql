@@ -84,6 +84,31 @@ CREATE TYPE public.inventory_trans_type AS ENUM (
 ALTER TYPE public.inventory_trans_type OWNER TO postgres;
 
 --
+-- Name: order_destination; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.order_destination AS ENUM (
+    'WAREHOUSE',
+    'CUSTOMER'
+);
+
+
+ALTER TYPE public.order_destination OWNER TO postgres;
+
+--
+-- Name: order_priority; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.order_priority AS ENUM (
+    'URGENT',
+    'HIGH',
+    'NORMAL'
+);
+
+
+ALTER TYPE public.order_priority OWNER TO postgres;
+
+--
 -- Name: order_source; Type: TYPE; Schema: public; Owner: postgres
 --
 
@@ -94,6 +119,32 @@ CREATE TYPE public.order_source AS ENUM (
 
 
 ALTER TYPE public.order_source OWNER TO postgres;
+
+--
+-- Name: order_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.order_type AS ENUM (
+    'B2B',
+    'B2C',
+    'B2B_BATCH'
+);
+
+
+ALTER TYPE public.order_type OWNER TO postgres;
+
+--
+-- Name: outbound_method; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.outbound_method AS ENUM (
+    'FIFO',
+    'FEFO',
+    'LIFO'
+);
+
+
+ALTER TYPE public.outbound_method OWNER TO postgres;
 
 --
 -- Name: partner_type; Type: TYPE; Schema: public; Owner: postgres
@@ -151,6 +202,34 @@ CREATE TYPE public.storage_type AS ENUM (
 ALTER TYPE public.storage_type OWNER TO postgres;
 
 --
+-- Name: third_party_logistic; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.third_party_logistic AS ENUM (
+    'GHN',
+    'LALAMOVE',
+    'GHTK',
+    'NINJA_VAN',
+    'AHAMOVE'
+);
+
+
+ALTER TYPE public.third_party_logistic OWNER TO postgres;
+
+--
+-- Name: transportation_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.transportation_type AS ENUM (
+    'WAREFLEX',
+    'THIRD_PARTY_LOGISTIC',
+    'SELF_DELIVERY'
+);
+
+
+ALTER TYPE public.transportation_type OWNER TO postgres;
+
+--
 -- Name: unit_load_status; Type: TYPE; Schema: public; Owner: postgres
 --
 
@@ -180,6 +259,26 @@ CREATE TYPE public.wms_status_inbound AS ENUM (
 
 
 ALTER TYPE public.wms_status_inbound OWNER TO postgres;
+
+--
+-- Name: wms_status_outbound; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.wms_status_outbound AS ENUM (
+    'DRAFT',
+    'NEW',
+    'ACCEPTED',
+    'PICKING',
+    'PICKED',
+    'PACKING',
+    'PACKED',
+    'COMPLETED',
+    'CANCELLED',
+    'HANDOVER'
+);
+
+
+ALTER TYPE public.wms_status_outbound OWNER TO postgres;
 
 SET default_tablespace = '';
 
@@ -527,6 +626,84 @@ CREATE TABLE public.labels (
 ALTER TABLE public.labels OWNER TO postgres;
 
 --
+-- Name: outbound_order_items; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.outbound_order_items (
+    id text NOT NULL,
+    org_id text NOT NULL,
+    outbound_order_id text NOT NULL,
+    seq integer NOT NULL,
+    outbound_method public.outbound_method,
+    code text,
+    name text,
+    sku text,
+    barcode text,
+    uom jsonb,
+    package_hu jsonb,
+    item_count numeric,
+    unit_value numeric,
+    total_value numeric,
+    gross_weight numeric,
+    volume numeric,
+    production_date timestamp with time zone,
+    shelf_life integer,
+    expiry_date timestamp with time zone,
+    product_dimension jsonb,
+    product_type jsonb,
+    measure jsonb
+);
+
+
+ALTER TABLE public.outbound_order_items OWNER TO postgres;
+
+--
+-- Name: outbound_orders; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.outbound_orders (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    warehouse_code text NOT NULL,
+    code text NOT NULL,
+    general jsonb NOT NULL,
+    total_count jsonb,
+    total_gross_weight numeric,
+    total_value numeric,
+    total_volume numeric,
+    remark text,
+    wms_status public.wms_status_outbound DEFAULT 'NEW'::public.wms_status_outbound NOT NULL,
+    ref_oms jsonb,
+    source public.order_source DEFAULT 'WMS'::public.order_source NOT NULL,
+    allow_create_picklist boolean DEFAULT false,
+    outbound_location jsonb,
+    type public.order_type,
+    priority public.order_priority,
+    priority_number numeric,
+    note text,
+    transportation jsonb,
+    total_cod numeric,
+    "from" jsonb,
+    "to" jsonb,
+    eta timestamp with time zone,
+    etd timestamp with time zone,
+    customer jsonb,
+    picklist_id text,
+    picklist_no text,
+    batch_order jsonb,
+    batch_order_id text
+);
+
+
+ALTER TABLE public.outbound_orders OWNER TO postgres;
+
+--
 -- Name: partners; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -850,6 +1027,22 @@ ALTER TABLE ONLY public.labels
 
 
 --
+-- Name: outbound_order_items outbound_order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.outbound_order_items
+    ADD CONSTRAINT outbound_order_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: outbound_orders outbound_orders_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.outbound_orders
+    ADD CONSTRAINT outbound_orders_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: partners partners_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -979,6 +1172,20 @@ CREATE INDEX ix_labels_org ON public.labels USING btree (org_id) WHERE (deleted_
 
 
 --
+-- Name: ix_outbound_batch; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_outbound_batch ON public.outbound_orders USING btree (org_id, batch_order_id);
+
+
+--
+-- Name: ix_outbound_items_parent; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_outbound_items_parent ON public.outbound_order_items USING btree (org_id, outbound_order_id);
+
+
+--
 -- Name: ix_partners_org; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1074,6 +1281,13 @@ CREATE UNIQUE INDEX uq_inv_trans_txid ON public.inventory_trans USING btree (org
 --
 
 CREATE UNIQUE INDEX uq_labels_org_code ON public.labels USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_outbound_code; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_outbound_code ON public.outbound_orders USING btree (org_id, code) WHERE (deleted_at IS NULL);
 
 
 --

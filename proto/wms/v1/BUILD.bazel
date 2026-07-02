@@ -11,6 +11,7 @@ proto_library(
         "inbound_order.proto",
         "inventory.proto",
         "label.proto",
+        "outbound_order.proto",
         "partner.proto",
         "point.proto",
         "product.proto",

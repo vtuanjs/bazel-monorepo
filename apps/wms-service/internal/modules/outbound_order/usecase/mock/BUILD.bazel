@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "mock",
+    srcs = ["abstraction.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase/mock",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = ["@org_uber_go_mock//gomock"],
+)

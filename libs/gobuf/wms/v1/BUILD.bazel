@@ -10,6 +10,7 @@ go_library(
         "inbound_order.pb.go",
         "inventory.pb.go",
         "label.pb.go",
+        "outbound_order.pb.go",
         "partner.pb.go",
         "point.pb.go",
         "product.pb.go",

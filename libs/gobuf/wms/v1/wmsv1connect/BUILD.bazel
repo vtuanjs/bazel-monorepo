@@ -9,6 +9,7 @@ go_library(
         "inbound_order.connect.go",
         "inventory.connect.go",
         "label.connect.go",
+        "outbound_order.connect.go",
         "partner.connect.go",
         "point.connect.go",
         "product.connect.go",
