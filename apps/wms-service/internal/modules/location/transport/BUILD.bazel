@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "transport",
+    srcs = ["api.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/transport",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/location/domain",
+        "//libs/go/api",
+        "//libs/gobuf/wms/v1:wms",
+        "@com_connectrpc_connect//:connect",
+    ],
+)

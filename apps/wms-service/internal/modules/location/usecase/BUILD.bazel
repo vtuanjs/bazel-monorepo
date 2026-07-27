@@ -1,0 +1,31 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "list_locations.go",
+        "mapper.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/location/domain",
+        "//apps/wms-service/internal/modules/location/repository/db",
+        "//libs/go/database",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = ["list_locations_test.go"],
+    embed = [":usecase"],
+    deps = [
+        "//apps/wms-service/internal/modules/location/repository/db",
+        "//apps/wms-service/internal/modules/location/repository/mock",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
+    ],
+)

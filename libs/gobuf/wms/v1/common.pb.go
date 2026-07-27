@@ -258,51 +258,6 @@ func (x *DateRange) GetTo() *timestamppb.Timestamp {
 	return nil
 }
 
-// Metadata carries arbitrary key-value pairs attached to an entity.
-type Metadata struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Data          map[string]string      `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Metadata) Reset() {
-	*x = Metadata{}
-	mi := &file_wms_v1_common_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Metadata) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Metadata) ProtoMessage() {}
-
-func (x *Metadata) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Metadata.ProtoReflect.Descriptor instead.
-func (*Metadata) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *Metadata) GetData() map[string]string {
-	if x != nil {
-		return x.Data
-	}
-	return nil
-}
-
 // Attachment represents a file or document linked to an entity.
 type Attachment struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -316,7 +271,7 @@ type Attachment struct {
 
 func (x *Attachment) Reset() {
 	*x = Attachment{}
-	mi := &file_wms_v1_common_proto_msgTypes[5]
+	mi := &file_wms_v1_common_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -328,7 +283,7 @@ func (x *Attachment) String() string {
 func (*Attachment) ProtoMessage() {}
 
 func (x *Attachment) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[5]
+	mi := &file_wms_v1_common_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -341,7 +296,7 @@ func (x *Attachment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Attachment.ProtoReflect.Descriptor instead.
 func (*Attachment) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{5}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Attachment) GetUrl() string {
@@ -386,7 +341,7 @@ type Dimension struct {
 
 func (x *Dimension) Reset() {
 	*x = Dimension{}
-	mi := &file_wms_v1_common_proto_msgTypes[6]
+	mi := &file_wms_v1_common_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -398,7 +353,7 @@ func (x *Dimension) String() string {
 func (*Dimension) ProtoMessage() {}
 
 func (x *Dimension) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[6]
+	mi := &file_wms_v1_common_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -411,7 +366,7 @@ func (x *Dimension) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Dimension.ProtoReflect.Descriptor instead.
 func (*Dimension) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{6}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Dimension) GetLength() float64 {
@@ -461,7 +416,7 @@ type RefEntity struct {
 
 func (x *RefEntity) Reset() {
 	*x = RefEntity{}
-	mi := &file_wms_v1_common_proto_msgTypes[7]
+	mi := &file_wms_v1_common_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -473,7 +428,7 @@ func (x *RefEntity) String() string {
 func (*RefEntity) ProtoMessage() {}
 
 func (x *RefEntity) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[7]
+	mi := &file_wms_v1_common_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -486,7 +441,7 @@ func (x *RefEntity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefEntity.ProtoReflect.Descriptor instead.
 func (*RefEntity) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{7}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RefEntity) GetId() string {
@@ -522,7 +477,7 @@ type RefPartner struct {
 
 func (x *RefPartner) Reset() {
 	*x = RefPartner{}
-	mi := &file_wms_v1_common_proto_msgTypes[8]
+	mi := &file_wms_v1_common_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -534,7 +489,7 @@ func (x *RefPartner) String() string {
 func (*RefPartner) ProtoMessage() {}
 
 func (x *RefPartner) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[8]
+	mi := &file_wms_v1_common_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -547,7 +502,7 @@ func (x *RefPartner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefPartner.ProtoReflect.Descriptor instead.
 func (*RefPartner) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{8}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RefPartner) GetId() string {
@@ -583,7 +538,7 @@ type RefUser struct {
 
 func (x *RefUser) Reset() {
 	*x = RefUser{}
-	mi := &file_wms_v1_common_proto_msgTypes[9]
+	mi := &file_wms_v1_common_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -595,7 +550,7 @@ func (x *RefUser) String() string {
 func (*RefUser) ProtoMessage() {}
 
 func (x *RefUser) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[9]
+	mi := &file_wms_v1_common_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -608,7 +563,7 @@ func (x *RefUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefUser.ProtoReflect.Descriptor instead.
 func (*RefUser) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{9}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RefUser) GetId() string {
@@ -643,7 +598,7 @@ type ProductMeasure struct {
 
 func (x *ProductMeasure) Reset() {
 	*x = ProductMeasure{}
-	mi := &file_wms_v1_common_proto_msgTypes[10]
+	mi := &file_wms_v1_common_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -655,7 +610,7 @@ func (x *ProductMeasure) String() string {
 func (*ProductMeasure) ProtoMessage() {}
 
 func (x *ProductMeasure) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[10]
+	mi := &file_wms_v1_common_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -668,7 +623,7 @@ func (x *ProductMeasure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProductMeasure.ProtoReflect.Descriptor instead.
 func (*ProductMeasure) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{10}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ProductMeasure) GetQuantity() float64 {
@@ -702,7 +657,7 @@ type Address struct {
 
 func (x *Address) Reset() {
 	*x = Address{}
-	mi := &file_wms_v1_common_proto_msgTypes[11]
+	mi := &file_wms_v1_common_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -714,7 +669,7 @@ func (x *Address) String() string {
 func (*Address) ProtoMessage() {}
 
 func (x *Address) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[11]
+	mi := &file_wms_v1_common_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -727,7 +682,7 @@ func (x *Address) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Address.ProtoReflect.Descriptor instead.
 func (*Address) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{11}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Address) GetStreet() string {
@@ -796,7 +751,7 @@ type BoolResponse struct {
 
 func (x *BoolResponse) Reset() {
 	*x = BoolResponse{}
-	mi := &file_wms_v1_common_proto_msgTypes[12]
+	mi := &file_wms_v1_common_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -808,7 +763,7 @@ func (x *BoolResponse) String() string {
 func (*BoolResponse) ProtoMessage() {}
 
 func (x *BoolResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[12]
+	mi := &file_wms_v1_common_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -821,7 +776,7 @@ func (x *BoolResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoolResponse.ProtoReflect.Descriptor instead.
 func (*BoolResponse) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{12}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *BoolResponse) GetSuccess() bool {
@@ -841,7 +796,7 @@ type GetByIdRequest struct {
 
 func (x *GetByIdRequest) Reset() {
 	*x = GetByIdRequest{}
-	mi := &file_wms_v1_common_proto_msgTypes[13]
+	mi := &file_wms_v1_common_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -853,7 +808,7 @@ func (x *GetByIdRequest) String() string {
 func (*GetByIdRequest) ProtoMessage() {}
 
 func (x *GetByIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[13]
+	mi := &file_wms_v1_common_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -866,7 +821,7 @@ func (x *GetByIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetByIdRequest.ProtoReflect.Descriptor instead.
 func (*GetByIdRequest) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{13}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetByIdRequest) GetId() string {
@@ -887,7 +842,7 @@ type ExportResponse struct {
 
 func (x *ExportResponse) Reset() {
 	*x = ExportResponse{}
-	mi := &file_wms_v1_common_proto_msgTypes[14]
+	mi := &file_wms_v1_common_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -899,7 +854,7 @@ func (x *ExportResponse) String() string {
 func (*ExportResponse) ProtoMessage() {}
 
 func (x *ExportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[14]
+	mi := &file_wms_v1_common_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -912,7 +867,7 @@ func (x *ExportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportResponse.ProtoReflect.Descriptor instead.
 func (*ExportResponse) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{14}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ExportResponse) GetUrl() string {
@@ -940,7 +895,7 @@ type StatusCountResponse struct {
 
 func (x *StatusCountResponse) Reset() {
 	*x = StatusCountResponse{}
-	mi := &file_wms_v1_common_proto_msgTypes[15]
+	mi := &file_wms_v1_common_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -952,7 +907,7 @@ func (x *StatusCountResponse) String() string {
 func (*StatusCountResponse) ProtoMessage() {}
 
 func (x *StatusCountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_wms_v1_common_proto_msgTypes[15]
+	mi := &file_wms_v1_common_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -965,7 +920,7 @@ func (x *StatusCountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusCountResponse.ProtoReflect.Descriptor instead.
 func (*StatusCountResponse) Descriptor() ([]byte, []int) {
-	return file_wms_v1_common_proto_rawDescGZIP(), []int{15}
+	return file_wms_v1_common_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *StatusCountResponse) GetStatus() string {
@@ -1002,12 +957,7 @@ const file_wms_v1_common_proto_rawDesc = "" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\"g\n" +
 	"\tDateRange\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"s\n" +
-	"\bMetadata\x12.\n" +
-	"\x04data\x18\x01 \x03(\v2\x1a.wms.v1.Metadata.DataEntryR\x04data\x1a7\n" +
-	"\tDataEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"Z\n" +
+	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"Z\n" +
 	"\n" +
 	"Attachment\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x12\n" +
@@ -1068,38 +1018,35 @@ func file_wms_v1_common_proto_rawDescGZIP() []byte {
 	return file_wms_v1_common_proto_rawDescData
 }
 
-var file_wms_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_wms_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_wms_v1_common_proto_goTypes = []any{
 	(*ListInput)(nil),             // 0: wms.v1.ListInput
 	(*Sort)(nil),                  // 1: wms.v1.Sort
 	(*Paging)(nil),                // 2: wms.v1.Paging
 	(*DateRange)(nil),             // 3: wms.v1.DateRange
-	(*Metadata)(nil),              // 4: wms.v1.Metadata
-	(*Attachment)(nil),            // 5: wms.v1.Attachment
-	(*Dimension)(nil),             // 6: wms.v1.Dimension
-	(*RefEntity)(nil),             // 7: wms.v1.RefEntity
-	(*RefPartner)(nil),            // 8: wms.v1.RefPartner
-	(*RefUser)(nil),               // 9: wms.v1.RefUser
-	(*ProductMeasure)(nil),        // 10: wms.v1.ProductMeasure
-	(*Address)(nil),               // 11: wms.v1.Address
-	(*BoolResponse)(nil),          // 12: wms.v1.BoolResponse
-	(*GetByIdRequest)(nil),        // 13: wms.v1.GetByIdRequest
-	(*ExportResponse)(nil),        // 14: wms.v1.ExportResponse
-	(*StatusCountResponse)(nil),   // 15: wms.v1.StatusCountResponse
-	nil,                           // 16: wms.v1.Metadata.DataEntry
-	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(*Attachment)(nil),            // 4: wms.v1.Attachment
+	(*Dimension)(nil),             // 5: wms.v1.Dimension
+	(*RefEntity)(nil),             // 6: wms.v1.RefEntity
+	(*RefPartner)(nil),            // 7: wms.v1.RefPartner
+	(*RefUser)(nil),               // 8: wms.v1.RefUser
+	(*ProductMeasure)(nil),        // 9: wms.v1.ProductMeasure
+	(*Address)(nil),               // 10: wms.v1.Address
+	(*BoolResponse)(nil),          // 11: wms.v1.BoolResponse
+	(*GetByIdRequest)(nil),        // 12: wms.v1.GetByIdRequest
+	(*ExportResponse)(nil),        // 13: wms.v1.ExportResponse
+	(*StatusCountResponse)(nil),   // 14: wms.v1.StatusCountResponse
+	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
 }
 var file_wms_v1_common_proto_depIdxs = []int32{
 	1,  // 0: wms.v1.ListInput.sort:type_name -> wms.v1.Sort
 	3,  // 1: wms.v1.ListInput.date_range:type_name -> wms.v1.DateRange
-	17, // 2: wms.v1.DateRange.from:type_name -> google.protobuf.Timestamp
-	17, // 3: wms.v1.DateRange.to:type_name -> google.protobuf.Timestamp
-	16, // 4: wms.v1.Metadata.data:type_name -> wms.v1.Metadata.DataEntry
-	5,  // [5:5] is the sub-list for method output_type
-	5,  // [5:5] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	15, // 2: wms.v1.DateRange.from:type_name -> google.protobuf.Timestamp
+	15, // 3: wms.v1.DateRange.to:type_name -> google.protobuf.Timestamp
+	4,  // [4:4] is the sub-list for method output_type
+	4,  // [4:4] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_wms_v1_common_proto_init() }
@@ -1113,7 +1060,7 @@ func file_wms_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_wms_v1_common_proto_rawDesc), len(file_wms_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

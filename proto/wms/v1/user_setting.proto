@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "google/protobuf/timestamp.proto";
+
+// UserSetting is the caller's own preferences document. Shared by the OMS,
+// WMS and TMS domains (legacy: an identical `user.setting` module in each).
+//
+// The user is always taken from the auth context — never from the request —
+// so there is no way to read or write another user's settings.
+message UserSetting {
+  string                    id         = 1;
+  string                    org_id     = 2;
+  string                    user_id    = 3;
+  bytes                     setting    = 4; // open key/value document, JSON
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+  int32                     version    = 7;
+}
+
+message GetUserSettingRequest {}
+
+message GetUserSettingResponse {
+  UserSetting user_setting = 1;
+}
+
+// SetUserSetting writes a single key into the document, leaving the other keys
+// untouched (legacy `setting.<key> = <data>`). Creates the document on first use.
+message SetUserSettingRequest {
+  string key  = 1;
+  bytes  data = 2; // JSON value for this key
+}
+
+message SetUserSettingResponse {
+  UserSetting user_setting = 1;
+}
+
+service UserSettingService {
+  rpc GetUserSetting(GetUserSettingRequest) returns (GetUserSettingResponse) {}
+  rpc SetUserSetting(SetUserSettingRequest) returns (SetUserSettingResponse) {}
+}

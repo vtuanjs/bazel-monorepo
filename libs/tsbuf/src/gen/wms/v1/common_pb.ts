@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file wms/v1/common.proto.
  */
 export const file_wms_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("ChN3bXMvdjEvY29tbW9uLnByb3RvEgZ3bXMudjEiewoJTGlzdElucHV0Eg4KBnNlYXJjaBgBIAEoCRIMCgRwYWdlGAIgASgFEg0KBWxpbWl0GAMgASgFEhoKBHNvcnQYBCABKAsyDC53bXMudjEuU29ydBIlCgpkYXRlX3JhbmdlGAUgASgLMhEud21zLnYxLkRhdGVSYW5nZSIoCgRTb3J0Eg0KBWZpZWxkGAEgASgJEhEKCWRpcmVjdGlvbhgCIAEoCSIlCgZQYWdpbmcSDAoEcGFnZRgBIAEoBRINCgVsaW1pdBgCIAEoBSJdCglEYXRlUmFuZ2USKAoEZnJvbRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASJgoCdG8YAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImEKCE1ldGFkYXRhEigKBGRhdGEYASADKAsyGi53bXMudjEuTWV0YWRhdGEuRGF0YUVudHJ5GisKCURhdGFFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIkMKCkF0dGFjaG1lbnQSCwoDdXJsGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEdHlwZRgDIAEoCRIMCgRzaXplGAQgASgDIlgKCURpbWVuc2lvbhIOCgZsZW5ndGgYASABKAESDQoFd2lkdGgYAiABKAESDgoGaGVpZ2h0GAMgASgBEg4KBndlaWdodBgEIAEoARIMCgR1bml0GAUgASgJIjMKCVJlZkVudGl0eRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGNvZGUYAyABKAkiNAoKUmVmUGFydG5lchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGNvZGUYAyABKAkiMgoHUmVmVXNlchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg0KBWVtYWlsGAMgASgJIi8KDlByb2R1Y3RNZWFzdXJlEhAKCHF1YW50aXR5GAEgASgBEgsKA3VvbRgCIAEoCSKIAQoHQWRkcmVzcxIOCgZzdHJlZXQYASABKAkSEAoIZGlzdHJpY3QYAiABKAkSDAoEY2l0eRgDIAEoCRIQCghwcm92aW5jZRgEIAEoCRIPCgdjb3VudHJ5GAUgASgJEhAKCHppcF9jb2RlGAYgASgJEgsKA2xhdBgHIAEoARILCgNsb24YCCABKAEiHwoMQm9vbFJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgiHAoOR2V0QnlJZFJlcXVlc3QSCgoCaWQYASABKAkiMAoORXhwb3J0UmVzcG9uc2USCwoDdXJsGAEgASgJEhEKCWZpbGVfbmFtZRgCIAEoCSI0ChNTdGF0dXNDb3VudFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoCRINCgVjb3VudBgCIAEoBUI4WjZnaXRodWIuY29tL3Z0dWFuanNvcmcvbW9ub3JlcG8vbGlicy9nb2J1Zi93bXMvdjE7d21zdjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChN3bXMvdjEvY29tbW9uLnByb3RvEgZ3bXMudjEiewoJTGlzdElucHV0Eg4KBnNlYXJjaBgBIAEoCRIMCgRwYWdlGAIgASgFEg0KBWxpbWl0GAMgASgFEhoKBHNvcnQYBCABKAsyDC53bXMudjEuU29ydBIlCgpkYXRlX3JhbmdlGAUgASgLMhEud21zLnYxLkRhdGVSYW5nZSIoCgRTb3J0Eg0KBWZpZWxkGAEgASgJEhEKCWRpcmVjdGlvbhgCIAEoCSIlCgZQYWdpbmcSDAoEcGFnZRgBIAEoBRINCgVsaW1pdBgCIAEoBSJdCglEYXRlUmFuZ2USKAoEZnJvbRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASJgoCdG8YAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkMKCkF0dGFjaG1lbnQSCwoDdXJsGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEdHlwZRgDIAEoCRIMCgRzaXplGAQgASgDIlgKCURpbWVuc2lvbhIOCgZsZW5ndGgYASABKAESDQoFd2lkdGgYAiABKAESDgoGaGVpZ2h0GAMgASgBEg4KBndlaWdodBgEIAEoARIMCgR1bml0GAUgASgJIjMKCVJlZkVudGl0eRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGNvZGUYAyABKAkiNAoKUmVmUGFydG5lchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGNvZGUYAyABKAkiMgoHUmVmVXNlchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg0KBWVtYWlsGAMgASgJIi8KDlByb2R1Y3RNZWFzdXJlEhAKCHF1YW50aXR5GAEgASgBEgsKA3VvbRgCIAEoCSKIAQoHQWRkcmVzcxIOCgZzdHJlZXQYASABKAkSEAoIZGlzdHJpY3QYAiABKAkSDAoEY2l0eRgDIAEoCRIQCghwcm92aW5jZRgEIAEoCRIPCgdjb3VudHJ5GAUgASgJEhAKCHppcF9jb2RlGAYgASgJEgsKA2xhdBgHIAEoARILCgNsb24YCCABKAEiHwoMQm9vbFJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgiHAoOR2V0QnlJZFJlcXVlc3QSCgoCaWQYASABKAkiMAoORXhwb3J0UmVzcG9uc2USCwoDdXJsGAEgASgJEhEKCWZpbGVfbmFtZRgCIAEoCSI0ChNTdGF0dXNDb3VudFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoCRINCgVjb3VudBgCIAEoBUI4WjZnaXRodWIuY29tL3Z0dWFuanNvcmcvbW9ub3JlcG8vbGlicy9nb2J1Zi93bXMvdjE7d21zdjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * ListInput is a common filter input for list/search RPCs.
@@ -128,25 +128,6 @@ export const DateRangeSchema: GenMessage<DateRange> = /*@__PURE__*/
   messageDesc(file_wms_v1_common, 3);
 
 /**
- * Metadata carries arbitrary key-value pairs attached to an entity.
- *
- * @generated from message wms.v1.Metadata
- */
-export type Metadata = Message<"wms.v1.Metadata"> & {
-  /**
-   * @generated from field: map<string, string> data = 1;
-   */
-  data: { [key: string]: string };
-};
-
-/**
- * Describes the message wms.v1.Metadata.
- * Use `create(MetadataSchema)` to create a new message.
- */
-export const MetadataSchema: GenMessage<Metadata> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 4);
-
-/**
  * Attachment represents a file or document linked to an entity.
  *
  * @generated from message wms.v1.Attachment
@@ -182,7 +163,7 @@ export type Attachment = Message<"wms.v1.Attachment"> & {
  * Use `create(AttachmentSchema)` to create a new message.
  */
 export const AttachmentSchema: GenMessage<Attachment> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 5);
+  messageDesc(file_wms_v1_common, 4);
 
 /**
  * Dimension captures physical measurements of an item or package.
@@ -223,7 +204,7 @@ export type Dimension = Message<"wms.v1.Dimension"> & {
  * Use `create(DimensionSchema)` to create a new message.
  */
 export const DimensionSchema: GenMessage<Dimension> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 6);
+  messageDesc(file_wms_v1_common, 5);
 
 /**
  * RefEntity is a lightweight reference to any named entity (e.g. warehouse, location).
@@ -252,7 +233,7 @@ export type RefEntity = Message<"wms.v1.RefEntity"> & {
  * Use `create(RefEntitySchema)` to create a new message.
  */
 export const RefEntitySchema: GenMessage<RefEntity> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 7);
+  messageDesc(file_wms_v1_common, 6);
 
 /**
  * RefPartner is a lightweight reference to a business partner (supplier, customer).
@@ -281,7 +262,7 @@ export type RefPartner = Message<"wms.v1.RefPartner"> & {
  * Use `create(RefPartnerSchema)` to create a new message.
  */
 export const RefPartnerSchema: GenMessage<RefPartner> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 8);
+  messageDesc(file_wms_v1_common, 7);
 
 /**
  * RefUser is a lightweight reference to a user embedded in responses.
@@ -310,7 +291,7 @@ export type RefUser = Message<"wms.v1.RefUser"> & {
  * Use `create(RefUserSchema)` to create a new message.
  */
 export const RefUserSchema: GenMessage<RefUser> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 9);
+  messageDesc(file_wms_v1_common, 8);
 
 /**
  * ProductMeasure represents a quantity with its unit of measure.
@@ -336,7 +317,7 @@ export type ProductMeasure = Message<"wms.v1.ProductMeasure"> & {
  * Use `create(ProductMeasureSchema)` to create a new message.
  */
 export const ProductMeasureSchema: GenMessage<ProductMeasure> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 10);
+  messageDesc(file_wms_v1_common, 9);
 
 /**
  * Address is a structured postal address with optional geo-coordinates.
@@ -390,7 +371,7 @@ export type Address = Message<"wms.v1.Address"> & {
  * Use `create(AddressSchema)` to create a new message.
  */
 export const AddressSchema: GenMessage<Address> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 11);
+  messageDesc(file_wms_v1_common, 10);
 
 /**
  * BoolResponse is a generic success/failure response.
@@ -409,7 +390,7 @@ export type BoolResponse = Message<"wms.v1.BoolResponse"> & {
  * Use `create(BoolResponseSchema)` to create a new message.
  */
 export const BoolResponseSchema: GenMessage<BoolResponse> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 12);
+  messageDesc(file_wms_v1_common, 11);
 
 /**
  * GetByIdRequest is a generic single-entity lookup request.
@@ -428,7 +409,7 @@ export type GetByIdRequest = Message<"wms.v1.GetByIdRequest"> & {
  * Use `create(GetByIdRequestSchema)` to create a new message.
  */
 export const GetByIdRequestSchema: GenMessage<GetByIdRequest> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 13);
+  messageDesc(file_wms_v1_common, 12);
 
 /**
  * ExportResponse returns a download URL for an exported file.
@@ -452,7 +433,7 @@ export type ExportResponse = Message<"wms.v1.ExportResponse"> & {
  * Use `create(ExportResponseSchema)` to create a new message.
  */
 export const ExportResponseSchema: GenMessage<ExportResponse> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 14);
+  messageDesc(file_wms_v1_common, 13);
 
 /**
  * StatusCountResponse aggregates a count per status value.
@@ -476,5 +457,5 @@ export type StatusCountResponse = Message<"wms.v1.StatusCountResponse"> & {
  * Use `create(StatusCountResponseSchema)` to create a new message.
  */
 export const StatusCountResponseSchema: GenMessage<StatusCountResponse> = /*@__PURE__*/
-  messageDesc(file_wms_v1_common, 15);
+  messageDesc(file_wms_v1_common, 14);
 

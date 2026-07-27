@@ -33,11 +33,6 @@ message DateRange {
   google.protobuf.Timestamp to   = 2;
 }
 
-// Metadata carries arbitrary key-value pairs attached to an entity.
-message Metadata {
-  map<string, string> data = 1;
-}
-
 // Attachment represents a file or document linked to an entity.
 message Attachment {
   string url  = 1;

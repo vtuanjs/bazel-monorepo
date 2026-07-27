@@ -49,6 +49,26 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.LabelServiceUpdateLabelProcedure:  {},
 	wmsv1connect.LabelServiceDeleteLabelProcedure:  {},
 	wmsv1connect.LabelServiceExportLabelsProcedure: {},
+	// UserSettingService — any authenticated user; scoped to the caller
+	wmsv1connect.UserSettingServiceGetUserSettingProcedure: {},
+	wmsv1connect.UserSettingServiceSetUserSettingProcedure: {},
+	// LocationService — PUBLIC. Global VN administrative divisions, no org
+	// scoping and nothing sensitive; legacy TMS already served these
+	// unauthenticated at /public/locations/* (OMS gated them behind ClientAuth,
+	// the looser surface wins since the data is identical).
+	wmsv1connect.LocationServiceListProvincesProcedure: nil,
+	wmsv1connect.LocationServiceListDistrictsProcedure: nil,
+	wmsv1connect.LocationServiceListWardsProcedure:     nil,
+	// MetadataService — any authenticated user (legacy: @Permissions([]) in WMS
+	// and TMS; OMS gated these on SETTINGS_* codes, reconcile when the OMS
+	// permission enum is ported)
+	wmsv1connect.MetadataServiceListMetadataProcedure:   {},
+	wmsv1connect.MetadataServiceAllMetadataProcedure:    {},
+	wmsv1connect.MetadataServiceGetMetadataProcedure:    {},
+	wmsv1connect.MetadataServiceCreateMetadataProcedure: {},
+	wmsv1connect.MetadataServiceUpdateMetadataProcedure: {},
+	wmsv1connect.MetadataServiceDeleteMetadataProcedure: {},
+	wmsv1connect.MetadataServiceResyncMetadataProcedure: {},
 	// UnitLoadService — any authenticated user
 	wmsv1connect.UnitLoadServiceCreateUnitLoadsProcedure: {},
 	wmsv1connect.UnitLoadServiceUpdateUnitLoadProcedure:  {},

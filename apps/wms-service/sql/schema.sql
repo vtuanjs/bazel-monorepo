@@ -84,6 +84,22 @@ CREATE TYPE public.inventory_trans_type AS ENUM (
 ALTER TYPE public.inventory_trans_type OWNER TO postgres;
 
 --
+-- Name: metadata_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.metadata_type AS ENUM (
+    'ProductUOM',
+    'ProductType',
+    'WarehouseType',
+    'Label',
+    'ComboUOM',
+    'VehicleType'
+);
+
+
+ALTER TYPE public.metadata_type OWNER TO postgres;
+
+--
 -- Name: order_destination; Type: TYPE; Schema: public; Owner: postgres
 --
 
@@ -406,6 +422,29 @@ CREATE TABLE public.counters (
 ALTER TABLE public.counters OWNER TO postgres;
 
 --
+-- Name: districts; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.districts (
+    id text NOT NULL,
+    parent_code text NOT NULL,
+    name text NOT NULL,
+    name_with_type text,
+    type text,
+    slug text,
+    path text,
+    path_with_type text,
+    latitude double precision,
+    longitude double precision,
+    third_party_logistic jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.districts OWNER TO postgres;
+
+--
 -- Name: goose_db_version; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -626,6 +665,33 @@ CREATE TABLE public.labels (
 ALTER TABLE public.labels OWNER TO postgres;
 
 --
+-- Name: metadata; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.metadata (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    vi text NOT NULL,
+    en text NOT NULL,
+    type public.metadata_type NOT NULL,
+    system boolean DEFAULT false NOT NULL,
+    abr text,
+    priority integer,
+    "group" text,
+    no integer DEFAULT 0 NOT NULL,
+    extra jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.metadata OWNER TO postgres;
+
+--
 -- Name: outbound_order_items; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -803,6 +869,26 @@ CREATE TABLE public.products (
 ALTER TABLE public.products OWNER TO postgres;
 
 --
+-- Name: provinces; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.provinces (
+    id text NOT NULL,
+    name text NOT NULL,
+    name_with_type text,
+    type text,
+    slug text,
+    lat double precision,
+    long double precision,
+    third_party_logistic jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.provinces OWNER TO postgres;
+
+--
 -- Name: transfer_request_items; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -872,6 +958,49 @@ CREATE TABLE public.unit_loads (
 
 
 ALTER TABLE public.unit_loads OWNER TO postgres;
+
+--
+-- Name: user_settings; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.user_settings (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    user_id text NOT NULL,
+    setting jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.user_settings OWNER TO postgres;
+
+--
+-- Name: wards; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.wards (
+    id text NOT NULL,
+    parent_code text NOT NULL,
+    name text,
+    name_with_type text,
+    type text,
+    slug text,
+    path text,
+    path_with_type text,
+    latitude double precision,
+    longitude double precision,
+    third_party_logistic jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.wards OWNER TO postgres;
 
 --
 -- Name: warehouse_locations; Type: TABLE; Schema: public; Owner: postgres
@@ -971,6 +1100,14 @@ ALTER TABLE ONLY public.counters
 
 
 --
+-- Name: districts districts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.districts
+    ADD CONSTRAINT districts_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: goose_db_version goose_db_version_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1027,6 +1164,14 @@ ALTER TABLE ONLY public.labels
 
 
 --
+-- Name: metadata metadata_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.metadata
+    ADD CONSTRAINT metadata_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: outbound_order_items outbound_order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1075,6 +1220,14 @@ ALTER TABLE ONLY public.products
 
 
 --
+-- Name: provinces provinces_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.provinces
+    ADD CONSTRAINT provinces_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: transfer_request_items transfer_request_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1107,6 +1260,22 @@ ALTER TABLE ONLY public.unit_loads
 
 
 --
+-- Name: user_settings user_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.user_settings
+    ADD CONSTRAINT user_settings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: wards wards_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.wards
+    ADD CONSTRAINT wards_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: warehouse_locations warehouse_locations_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1134,6 +1303,13 @@ CREATE INDEX ix_adjust_items_parent ON public.adjust_request_items USING btree (
 --
 
 CREATE INDEX ix_checkings_org ON public.checkings USING btree (org_id) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: ix_districts_parent; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_districts_parent ON public.districts USING btree (parent_code, name);
 
 
 --
@@ -1169,6 +1345,13 @@ CREATE INDEX ix_inventories_item ON public.inventories USING btree (org_id, item
 --
 
 CREATE INDEX ix_labels_org ON public.labels USING btree (org_id) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: ix_metadata_org_type; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_metadata_org_type ON public.metadata USING btree (org_id, type) WHERE (deleted_at IS NULL);
 
 
 --
@@ -1214,10 +1397,24 @@ CREATE INDEX ix_products_org ON public.products USING btree (org_id) WHERE (dele
 
 
 --
+-- Name: ix_provinces_name; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_provinces_name ON public.provinces USING btree (name);
+
+
+--
 -- Name: ix_transfer_items_parent; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX ix_transfer_items_parent ON public.transfer_request_items USING btree (org_id, transfer_request_id);
+
+
+--
+-- Name: ix_wards_parent; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_wards_parent ON public.wards USING btree (parent_code, name);
 
 
 --
@@ -1284,6 +1481,20 @@ CREATE UNIQUE INDEX uq_labels_org_code ON public.labels USING btree (org_id, cod
 
 
 --
+-- Name: uq_metadata_org_type_en; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_metadata_org_type_en ON public.metadata USING btree (org_id, type, en) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_metadata_org_type_vi; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_metadata_org_type_vi ON public.metadata USING btree (org_id, type, vi) WHERE (deleted_at IS NULL);
+
+
+--
 -- Name: uq_outbound_code; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1319,6 +1530,13 @@ CREATE UNIQUE INDEX uq_transfer_code ON public.transfer_requests USING btree (or
 
 
 --
+-- Name: uq_user_settings_org_user; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_user_settings_org_user ON public.user_settings USING btree (org_id, user_id);
+
+
+--
 -- Name: uq_warehouse_locations_zone_code; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1330,6 +1548,22 @@ CREATE UNIQUE INDEX uq_warehouse_locations_zone_code ON public.warehouse_locatio
 --
 
 CREATE UNIQUE INDEX uq_warehouse_zones_org_code ON public.warehouse_zones USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: districts districts_parent_code_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.districts
+    ADD CONSTRAINT districts_parent_code_fkey FOREIGN KEY (parent_code) REFERENCES public.provinces(id);
+
+
+--
+-- Name: wards wards_parent_code_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.wards
+    ADD CONSTRAINT wards_parent_code_fkey FOREIGN KEY (parent_code) REFERENCES public.districts(id);
 
 
 --

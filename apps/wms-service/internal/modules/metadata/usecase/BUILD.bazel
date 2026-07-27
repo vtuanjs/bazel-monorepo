@@ -1,0 +1,56 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "all_metadata.go",
+        "create_metadata.go",
+        "delete_metadata.go",
+        "get_metadata.go",
+        "in_use.go",
+        "list_metadata.go",
+        "mapper.go",
+        "resync_metadata.go",
+        "seed_catalog.go",
+        "update_metadata.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/counter/usecase",
+        "//apps/wms-service/internal/modules/metadata/domain",
+        "//apps/wms-service/internal/modules/metadata/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/idutil",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "create_metadata_test.go",
+        "delete_metadata_test.go",
+        "get_metadata_test.go",
+        "list_metadata_test.go",
+        "resync_metadata_test.go",
+        "update_metadata_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/wms-service/internal/modules/metadata/domain",
+        "//apps/wms-service/internal/modules/metadata/domain/mock",
+        "//apps/wms-service/internal/modules/metadata/repository/db",
+        "//apps/wms-service/internal/modules/metadata/repository/mock",
+        "//apps/wms-service/internal/modules/metadata/usecase/mock",
+        "//libs/go/cserver",
+        "//libs/go/errs",
+        "//libs/go/testutil",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
+    ],
+)

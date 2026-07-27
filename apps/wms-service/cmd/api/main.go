@@ -36,6 +36,11 @@ import (
 	labelrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/repository"
 	labeltransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/transport"
 	labelusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/usecase"
+	locationtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/transport"
+	locationusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/usecase"
+	metadatarepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/repository"
+	metadatatransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/transport"
+	metadatausecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/usecase"
 	partnerrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/repository"
 	partnertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/transport"
 	partnerusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/usecase"
@@ -53,6 +58,8 @@ import (
 	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
 	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
 	unitloadrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/repository"
+	usersettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/transport"
+	usersettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/usecase"
 	unitloadtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/transport"
 	unitloadusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/usecase"
 	warehouserepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/repository"
@@ -180,6 +187,21 @@ func main() {
 	labelQry := labelusecase.NewQuery(pool)
 	labelHandler := labeltransport.NewHandler(labelCmd, labelQry)
 
+	// UserSettingService (per-user preferences; caller-scoped)
+	userSettingCmd := usersettingusecase.NewCommand(pool)
+	userSettingQry := usersettingusecase.NewQuery(pool)
+	userSettingHandler := usersettingtransport.NewHandler(userSettingCmd, userSettingQry)
+
+	// LocationService (global VN administrative divisions; read-only, not org-scoped)
+	locationQry := locationusecase.NewQuery(pool)
+	locationHandler := locationtransport.NewHandler(locationQry)
+
+	// MetadataService (shared reference data: OMS + WMS + TMS)
+	metadataRepo := metadatarepo.NewPostgres(pool)
+	metadataCmd := metadatausecase.NewCommand(pool, metadataRepo, counterCmd)
+	metadataQry := metadatausecase.NewQuery(pool)
+	metadataHandler := metadatatransport.NewHandler(metadataCmd, metadataQry)
+
 	// PointService
 	pointRepo := pointrepo.NewPostgres(pool)
 	pointCmd := pointusecase.NewCommand(pool, pointRepo, counterCmd)
@@ -286,6 +308,18 @@ func main() {
 
 	// LabelService
 	path, svc = wmsv1connect.NewLabelServiceHandler(labelHandler, opts...)
+	mux.Handle(path, svc)
+
+	// MetadataService
+	path, svc = wmsv1connect.NewMetadataServiceHandler(metadataHandler, opts...)
+	mux.Handle(path, svc)
+
+	// LocationService
+	path, svc = wmsv1connect.NewLocationServiceHandler(locationHandler, opts...)
+	mux.Handle(path, svc)
+
+	// UserSettingService
+	path, svc = wmsv1connect.NewUserSettingServiceHandler(userSettingHandler, opts...)
 	mux.Handle(path, svc)
 
 	// PointService

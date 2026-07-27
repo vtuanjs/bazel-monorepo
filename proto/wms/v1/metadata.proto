@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// Metadata is a per-org reference-data entry (unit of measure, product type,
+// warehouse type, label, combo UOM, vehicle type). It is shared by the OMS,
+// WMS and TMS domains — legacy `metadata` collection in all three services.
+//
+// `system` entries are seeded by ResyncMetadata and cannot be edited or deleted.
+message Metadata {
+  string                    id         = 1;
+  string                    org_id     = 2;
+  string                    vi         = 3;  // Vietnamese display name
+  string                    en         = 4;  // English display name
+  string                    type       = 5;  // metadata_type enum value
+  bool                      system     = 6;
+  string                    abr        = 7;  // short abbreviation, e.g. "PCS"
+  int32                     priority   = 8;
+  string                    group      = 9;
+  int32                     no         = 10; // display/sort number
+  bytes                     extra      = 11; // arbitrary JSON (TMS)
+  bool                      is_used    = 12; // computed on Get; not stored
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  int32                     version    = 15;
+}
+
+message MetadataFilter {
+  string type = 1; // metadata_type enum value
+}
+
+message ListMetadataRequest {
+  ListInput      input  = 1;
+  MetadataFilter filter = 2;
+}
+
+message ListMetadataResponse {
+  repeated Metadata metadata = 1;
+  int32             total    = 2;
+}
+
+// AllMetadata returns every matching entry without paging — used to populate
+// dropdowns.
+message AllMetadataRequest {
+  string         search = 1;
+  MetadataFilter filter = 2;
+}
+
+message AllMetadataResponse {
+  repeated Metadata metadata = 1;
+}
+
+message CreateMetadataRequest {
+  string vi       = 1;
+  string en       = 2;
+  string type     = 3; // metadata_type enum value
+  string abr      = 4;
+  int32  priority = 5;
+  string group    = 6;
+  bytes  extra    = 7;
+}
+
+message UpdateMetadataRequest {
+  string id       = 1;
+  string vi       = 2;
+  string en       = 3;
+  string abr      = 4;
+  int32  priority = 5;
+  string group    = 6;
+  bytes  extra    = 7;
+  int32  version  = 8;
+}
+
+message DeleteMetadataRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+// ResyncMetadata seeds the org's system reference data (product types, product
+// UOMs, warehouse types, combo UOM). Idempotent — existing system entries are
+// left untouched.
+message ResyncMetadataRequest {}
+
+message ResyncMetadataResponse {
+  int32 created = 1;
+}
+
+message GetMetadataRequest     { string id = 1; }
+message GetMetadataResponse    { Metadata metadata = 1; }
+message CreateMetadataResponse { Metadata metadata = 1; }
+message UpdateMetadataResponse { Metadata metadata = 1; }
+message DeleteMetadataResponse { bool success = 1; }
+
+service MetadataService {
+  rpc ListMetadata(ListMetadataRequest)     returns (ListMetadataResponse)   {}
+  rpc AllMetadata(AllMetadataRequest)       returns (AllMetadataResponse)    {}
+  rpc GetMetadata(GetMetadataRequest)       returns (GetMetadataResponse)    {}
+  rpc CreateMetadata(CreateMetadataRequest) returns (CreateMetadataResponse) {}
+  rpc UpdateMetadata(UpdateMetadataRequest) returns (UpdateMetadataResponse) {}
+  rpc DeleteMetadata(DeleteMetadataRequest) returns (DeleteMetadataResponse) {}
+  rpc ResyncMetadata(ResyncMetadataRequest) returns (ResyncMetadataResponse) {}
+}

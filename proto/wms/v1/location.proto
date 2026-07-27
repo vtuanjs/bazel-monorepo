@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+// Vietnam administrative divisions: provinces > districts > wards.
+// Global reference data, shared by the OMS, WMS and TMS domains — these rows
+// are not org-scoped. Read-only: the catalog is loaded by the data migration,
+// never written through the API.
+//
+// Legacy surfaces this replaces:
+//   OMS  GET /locations/provinces | /provinces/:id/districts | /districts/:id/wards
+//   TMS  GET /public/locations/... (unauthenticated)
+
+message Province {
+  string id                   = 1; // official division code, e.g. "01"
+  string name                 = 2;
+  string name_with_type       = 3;
+  string type                 = 4;
+  string slug                 = 5;
+  double lat                  = 6;
+  double long                 = 7;
+  bytes  third_party_logistic = 8; // per-carrier code mappings (GHN, Ninjavan) as JSON
+}
+
+message District {
+  string id                   = 1;
+  string parent_code          = 2; // province id
+  string name                 = 3;
+  string name_with_type       = 4;
+  string type                 = 5;
+  string slug                 = 6;
+  string path                 = 7;
+  string path_with_type       = 8;
+  double latitude             = 9;
+  double longitude            = 10;
+  bytes  third_party_logistic = 11;
+}
+
+message Ward {
+  string id                   = 1;
+  string parent_code          = 2; // district id
+  string name                 = 3;
+  string name_with_type       = 4;
+  string type                 = 5;
+  string slug                 = 6;
+  string path                 = 7;
+  string path_with_type       = 8;
+  double latitude             = 9;
+  double longitude            = 10;
+  bytes  third_party_logistic = 11;
+}
+
+message ListProvincesRequest {}
+
+message ListProvincesResponse {
+  repeated Province provinces = 1;
+}
+
+message ListDistrictsRequest {
+  string province_id = 1;
+}
+
+message ListDistrictsResponse {
+  repeated District districts = 1;
+}
+
+message ListWardsRequest {
+  string district_id = 1;
+}
+
+message ListWardsResponse {
+  repeated Ward wards = 1;
+}
+
+service LocationService {
+  rpc ListProvinces(ListProvincesRequest) returns (ListProvincesResponse) {}
+  rpc ListDistricts(ListDistrictsRequest) returns (ListDistrictsResponse) {}
+  rpc ListWards(ListWardsRequest)         returns (ListWardsResponse)     {}
+}
