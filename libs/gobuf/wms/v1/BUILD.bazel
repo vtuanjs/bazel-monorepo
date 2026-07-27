@@ -21,6 +21,7 @@ go_library(
         "storage.pb.go",
         "system_setting.pb.go",
         "transfer_request.pb.go",
+        "truck.pb.go",
         "unit_load.pb.go",
         "user_setting.pb.go",
         "warehouse.pb.go",

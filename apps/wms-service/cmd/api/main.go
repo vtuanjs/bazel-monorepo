@@ -63,6 +63,9 @@ import (
 	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
 	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
 	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
+	truckrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/repository"
+	trucktransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/transport"
+	truckusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/usecase"
 	unitloadrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/repository"
 	unitloadtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/transport"
 	unitloadusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/usecase"
@@ -224,6 +227,12 @@ func main() {
 	customFieldHandler := customfieldtransport.NewHandler(customFieldCmd, customFieldQry)
 	customFieldMappingHandler := customfieldtransport.NewMappingHandler(customFieldCmd, customFieldQry)
 
+	// TruckService (TMS fleet master data)
+	truckRepo := truckrepo.NewPostgres(pool)
+	truckCmd := truckusecase.NewCommand(pool, truckRepo, counterCmd)
+	truckQry := truckusecase.NewQuery(pool)
+	truckHandler := trucktransport.NewHandler(truckCmd, truckQry)
+
 	// PointService
 	pointRepo := pointrepo.NewPostgres(pool)
 	pointCmd := pointusecase.NewCommand(pool, pointRepo, counterCmd)
@@ -354,6 +363,10 @@ func main() {
 
 	// SystemSettingService
 	path, svc = wmsv1connect.NewSystemSettingServiceHandler(systemSettingHandler, opts...)
+	mux.Handle(path, svc)
+
+	// TruckService
+	path, svc = wmsv1connect.NewTruckServiceHandler(truckHandler, opts...)
 	mux.Handle(path, svc)
 
 	// PointService

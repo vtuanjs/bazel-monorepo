@@ -316,6 +316,25 @@ CREATE TYPE public.third_party_logistic AS ENUM (
 ALTER TYPE public.third_party_logistic OWNER TO postgres;
 
 --
+-- Name: trailer_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.trailer_type AS ENUM (
+    'SIDE_KIT_TRAILERS',
+    'FLATBED_TRAILERS',
+    'LOW_SIDE_KIT_TRAILERS',
+    'LOW_BOY_TRAILERS',
+    'TANKER_TRAILERS',
+    'CONTAINER_20_FT_TRAILERS',
+    'CONTAINER_40_FT_TRAILERS',
+    'DUMP_TRAILERS',
+    'OTHER_TRAILERS'
+);
+
+
+ALTER TYPE public.trailer_type OWNER TO postgres;
+
+--
 -- Name: transportation_type; Type: TYPE; Schema: public; Owner: postgres
 --
 
@@ -327,6 +346,67 @@ CREATE TYPE public.transportation_type AS ENUM (
 
 
 ALTER TYPE public.transportation_type OWNER TO postgres;
+
+--
+-- Name: truck_gps_provider; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.truck_gps_provider AS ENUM (
+    'VIETMAP',
+    'V_ECOM',
+    'VIETTEL',
+    'ADSUN',
+    'EPOSI',
+    'VIETCOM',
+    'VIET_TECH',
+    'VNET',
+    'BINH_AN',
+    'BINH_MINH',
+    'VIET_GLOBAL',
+    'PROTRACK',
+    'EUP',
+    'VNS',
+    'GPS_KHANH_HOI',
+    'GPS_ITRACKING',
+    'LIKA_GPS',
+    'VNETGPS'
+);
+
+
+ALTER TYPE public.truck_gps_provider OWNER TO postgres;
+
+--
+-- Name: truck_status; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.truck_status AS ENUM (
+    'ACTIVATED',
+    'DEACTIVATE'
+);
+
+
+ALTER TYPE public.truck_status OWNER TO postgres;
+
+--
+-- Name: truck_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.truck_type AS ENUM (
+    'REFRIGERATED_TRUCKS',
+    'DRY_BOX_TRUCKS',
+    'CANVAS_BODY_TRUCKS',
+    'MEZZANINE_TRUCKS',
+    'LORRY_CRANE_TRUCKS',
+    'CYLINDER_LIFT_TRUCKS',
+    'DUMP_TRUCKS',
+    'TANK_TRUCKS',
+    'TRACTOR_TRUCKS',
+    'VAN_TRUCKS',
+    'OTHER_TRUCKS'
+);
+
+
+ALTER TYPE public.truck_type OWNER TO postgres;
 
 --
 -- Name: unit_load_status; Type: TYPE; Schema: public; Owner: postgres
@@ -1117,6 +1197,52 @@ CREATE TABLE public.transfer_requests (
 ALTER TABLE public.transfer_requests OWNER TO postgres;
 
 --
+-- Name: trucks; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.trucks (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    code text NOT NULL,
+    truck_plate text NOT NULL,
+    truck_type public.truck_type NOT NULL,
+    trailer_type public.trailer_type,
+    brand text,
+    truck_model text,
+    manufacture_date timestamp with time zone,
+    color text,
+    engine_number text,
+    chassis_number text,
+    gps_provider public.truck_gps_provider,
+    registration_capacity double precision,
+    registration_number text,
+    registration_expiry_date timestamp with time zone,
+    subsidized_effective_date timestamp with time zone,
+    capacity_by_ton double precision,
+    capacity_by_cbm double precision,
+    cargo_length double precision,
+    support_fuel double precision,
+    status public.truck_status DEFAULT 'ACTIVATED'::public.truck_status NOT NULL,
+    operation_party text,
+    physical_insurance_no text,
+    physical_insurance_expiry timestamp with time zone,
+    bank_expiry timestamp with time zone,
+    driver jsonb,
+    vehicle jsonb,
+    additional jsonb,
+    attachment jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.trucks OWNER TO postgres;
+
+--
 -- Name: unit_loads; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1454,6 +1580,14 @@ ALTER TABLE ONLY public.transfer_requests
 
 
 --
+-- Name: trucks trucks_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.trucks
+    ADD CONSTRAINT trucks_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: unit_loads unit_loads_org_id_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1649,6 +1783,20 @@ CREATE INDEX ix_transfer_items_parent ON public.transfer_request_items USING btr
 
 
 --
+-- Name: ix_trucks_org_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_trucks_org_status ON public.trucks USING btree (org_id, status) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: ix_trucks_org_type; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_trucks_org_type ON public.trucks USING btree (org_id, truck_type) WHERE (deleted_at IS NULL);
+
+
+--
 -- Name: ix_wards_parent; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1793,6 +1941,20 @@ CREATE UNIQUE INDEX uq_system_settings_org_type ON public.system_settings USING 
 --
 
 CREATE UNIQUE INDEX uq_transfer_code ON public.transfer_requests USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_trucks_org_code; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_trucks_org_code ON public.trucks USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_trucks_org_plate; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_trucks_org_plate ON public.trucks USING btree (org_id, truck_plate) WHERE (deleted_at IS NULL);
 
 
 --

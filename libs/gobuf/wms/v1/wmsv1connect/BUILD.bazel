@@ -20,6 +20,7 @@ go_library(
         "storage.connect.go",
         "system_setting.connect.go",
         "transfer_request.connect.go",
+        "truck.connect.go",
         "unit_load.connect.go",
         "user_setting.connect.go",
         "warehouse.connect.go",

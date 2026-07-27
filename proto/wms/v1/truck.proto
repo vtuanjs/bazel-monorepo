@@ -1,0 +1,173 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// Truck is TMS fleet master data (legacy tms-service `truck` collection).
+// No OMS/WMS entity collides with it, so it keeps its bare name
+// (06-oms-tms-merge-plan.md §3.2).
+//
+// The legacy `general` / `specification` sub-documents are kept as nested
+// messages so the API shape survives the port, even though the columns behind
+// them are flat (they are all filtered or searched).
+
+// TruckGeneral carries plate, type and registration details.
+message TruckGeneral {
+  string                    truck_plate               = 1;
+  string                    truck_type                = 2;  // truck_type enum value
+  string                    trailer_type              = 3;  // trailer_type enum value
+  string                    brand                     = 4;
+  string                    truck_model               = 5;
+  google.protobuf.Timestamp manufacture_date          = 6;
+  string                    color                     = 7;
+  string                    engine_number             = 8;
+  string                    chassis_number            = 9;
+  string                    gps_provider              = 10; // truck_gps_provider enum value
+  double                    registration_capacity     = 11;
+  string                    registration_number       = 12;
+  google.protobuf.Timestamp registration_expiry_date  = 13;
+  google.protobuf.Timestamp subsidized_effective_date = 14;
+  // RefDriver snapshot as raw JSON. Written by the driver module (legacy:
+  // the truck pipeline's syncFromDriver task), never by the truck RPCs.
+  bytes                     driver                    = 15;
+}
+
+// TruckSpecification carries the load capacities used by shipment planning.
+message TruckSpecification {
+  double capacity_by_ton = 1;
+  double capacity_by_cbm = 2;
+  double cargo_length    = 3; // cm
+  double support_fuel    = 4; // liter
+}
+
+// TruckAdditional carries the insurance/ownership fields the legacy list and
+// export endpoints filter and search on.
+message TruckAdditional {
+  string                    operation_party           = 1;
+  string                    physical_insurance_no     = 2;
+  google.protobuf.Timestamp physical_insurance_expiry = 3;
+  google.protobuf.Timestamp bank_expiry               = 4;
+}
+
+message Truck {
+  string             id            = 1;
+  string             org_id        = 2;
+  string             code          = 3; // legacy `no`, minted from the counter
+  TruckGeneral       general       = 4;
+  TruckSpecification specification = 5;
+  TruckAdditional    additional    = 6;
+  string             status        = 7; // truck_status enum value
+
+  // Deprecated legacy embeds, carried verbatim as JSON so the Mongo->Postgres
+  // ETL is lossless. Never filtered on; do not build new features against them.
+  bytes vehicle           = 8 [deprecated = true];
+  bytes legacy_additional = 9 [deprecated = true];
+  bytes attachment        = 10;
+
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+  int32                     version    = 13;
+}
+
+// RefTruck is the lightweight truck snapshot embedded by TMS shipments.
+message RefTruck {
+  string id          = 1;
+  string code        = 2;
+  string truck_plate = 3;
+  string truck_type  = 4;
+}
+
+// NumberRange is an inclusive min/max window; 0 means "unbounded on that side".
+message NumberRange {
+  double min = 1;
+  double max = 2;
+}
+
+message TruckFilter {
+  string            truck_type               = 1;
+  repeated string   truck_types              = 2;
+  string            trailer_type             = 3;
+  string            status                   = 4;
+  repeated string   ignore_ids               = 5;
+  NumberRange       capacity                 = 6; // capacity_by_ton
+  NumberRange       cbm                      = 7; // capacity_by_cbm
+  DateRange         registration_expiry_date = 8;
+  DateRange         insurance_expiry_date    = 9;
+  DateRange         bank_expiry_date         = 10;
+  DateRange         created_at               = 11;
+}
+
+message CreateTruckRequest {
+  TruckGeneral       general       = 1;
+  TruckSpecification specification = 2;
+  TruckAdditional    additional    = 3;
+  string             status        = 4;
+}
+
+message UpdateTruckRequest {
+  string             id            = 1;
+  TruckGeneral       general       = 2;
+  TruckSpecification specification = 3;
+  TruckAdditional    additional    = 4;
+  string             status        = 5;
+  int32              version       = 6;
+}
+
+message DeleteTruckRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+message ListTrucksRequest {
+  ListInput   input  = 1;
+  TruckFilter filter = 2;
+}
+
+message ListTrucksResponse {
+  repeated Truck trucks = 1;
+  int32          total  = 2;
+}
+
+// AllTrucks returns every matching truck without paging — used to populate
+// shipment-planning dropdowns.
+message AllTrucksRequest {
+  string      search = 1;
+  TruckFilter filter = 2;
+}
+
+message AllTrucksResponse {
+  repeated Truck trucks = 1;
+}
+
+// GetTrucksByCodes resolves trucks by business code. Only ACTIVATED trucks are
+// returned, matching the legacy GetTrucksByNoQuery used by the import flow.
+message GetTrucksByCodesRequest {
+  repeated string codes = 1;
+}
+
+message GetTrucksByCodesResponse {
+  repeated Truck trucks = 1;
+}
+
+message GetTruckRequest     { string id = 1; }
+message GetTruckResponse    { Truck truck = 1; }
+message CreateTruckResponse { Truck truck = 1; }
+message UpdateTruckResponse { Truck truck = 1; }
+message DeleteTruckResponse { bool success = 1; }
+message ExportTrucksRequest  { ListInput input = 1; TruckFilter filter = 2; }
+message ExportTrucksResponse { string url = 1; string file_name = 2; }
+
+service TruckService {
+  rpc ListTrucks(ListTrucksRequest)             returns (ListTrucksResponse)       {}
+  rpc AllTrucks(AllTrucksRequest)               returns (AllTrucksResponse)        {}
+  rpc GetTruck(GetTruckRequest)                 returns (GetTruckResponse)         {}
+  rpc GetTrucksByCodes(GetTrucksByCodesRequest) returns (GetTrucksByCodesResponse) {}
+  rpc CreateTruck(CreateTruckRequest)           returns (CreateTruckResponse)      {}
+  rpc UpdateTruck(UpdateTruckRequest)           returns (UpdateTruckResponse)      {}
+  rpc DeleteTruck(DeleteTruckRequest)           returns (DeleteTruckResponse)      {}
+  rpc ExportTrucks(ExportTrucksRequest)         returns (ExportTrucksResponse)     {}
+}

@@ -96,6 +96,17 @@ var proceduleRules = map[string][]constants.Role{
 	// port; admin-only is the closest equivalent of "not part of the user API".
 	wmsv1connect.SystemSettingServiceGetSystemSettingProcedure:  {constants.RoleAdmin},
 	wmsv1connect.SystemSettingServiceSaveSystemSettingProcedure: {constants.RoleAdmin},
+	// TruckService — any authenticated user (legacy TMS truck.controller.ts
+	// declared @Permissions([]) on every endpoint, i.e. authenticated but not
+	// permission-gated). There is no mobile truck controller in legacy TMS.
+	wmsv1connect.TruckServiceListTrucksProcedure:       {},
+	wmsv1connect.TruckServiceAllTrucksProcedure:        {},
+	wmsv1connect.TruckServiceGetTruckProcedure:         {},
+	wmsv1connect.TruckServiceGetTrucksByCodesProcedure: {},
+	wmsv1connect.TruckServiceCreateTruckProcedure:      {},
+	wmsv1connect.TruckServiceUpdateTruckProcedure:      {},
+	wmsv1connect.TruckServiceDeleteTruckProcedure:      {},
+	wmsv1connect.TruckServiceExportTrucksProcedure:     {},
 	// UnitLoadService — any authenticated user
 	wmsv1connect.UnitLoadServiceCreateUnitLoadsProcedure: {},
 	wmsv1connect.UnitLoadServiceUpdateUnitLoadProcedure:  {},
