@@ -8,6 +8,7 @@ proto_library(
         "checking.proto",
         "common.proto",
         "custom_field.proto",
+        "driver.proto",
         "iam_projection.proto",
         "inbound_order.proto",
         "inventory.proto",
