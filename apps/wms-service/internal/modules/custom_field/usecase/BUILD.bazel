@@ -1,0 +1,63 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "usecase",
+    srcs = [
+        "abstraction.go",
+        "all_custom_field_mappings.go",
+        "all_custom_fields.go",
+        "create_custom_field.go",
+        "create_custom_field_mapping.go",
+        "delete_custom_field.go",
+        "delete_custom_field_mapping.go",
+        "get_custom_field.go",
+        "list_custom_fields.go",
+        "mapper.go",
+        "mapping_list.go",
+        "resort_custom_field_mapping.go",
+        "update_custom_field.go",
+        "update_custom_field_mapping.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/usecase",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/custom_field/domain",
+        "//apps/wms-service/internal/modules/custom_field/repository/db",
+        "//libs/go/cserver",
+        "//libs/go/database",
+        "//libs/go/errs",
+        "//libs/go/transaction",
+        "//libs/go/val",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = [
+        "all_custom_field_mappings_test.go",
+        "all_custom_fields_test.go",
+        "create_custom_field_mapping_test.go",
+        "create_custom_field_test.go",
+        "delete_custom_field_mapping_test.go",
+        "delete_custom_field_test.go",
+        "get_custom_field_test.go",
+        "list_custom_fields_test.go",
+        "mapping_list_test.go",
+        "resort_custom_field_mapping_test.go",
+        "update_custom_field_mapping_test.go",
+        "update_custom_field_test.go",
+    ],
+    embed = [":usecase"],
+    deps = [
+        "//apps/wms-service/internal/modules/custom_field/domain",
+        "//apps/wms-service/internal/modules/custom_field/domain/mock",
+        "//apps/wms-service/internal/modules/custom_field/repository/db",
+        "//apps/wms-service/internal/modules/custom_field/repository/mock",
+        "//libs/go/cserver",
+        "//libs/go/errs",
+        "//libs/go/testutil",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_uber_go_mock//gomock",
+    ],
+)

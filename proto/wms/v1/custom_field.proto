@@ -1,0 +1,223 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// CustomField is a per-org user-defined form field definition (legacy
+// `custom.field`, duplicated identically in the WMS and TMS services).
+//
+// `extra_data` is the legacy `ExtraData` blob — {selectConfig, checkboxConfig,
+// radioConfig, numberConfig, attachmentConfig}. It is schema-less in both
+// legacy services and stays raw JSON here.
+message CustomField {
+  string                    id         = 1;
+  string                    org_id     = 2;
+  string                    name       = 3;
+  string                    type       = 4;  // custom_field_type enum value
+  bytes                     extra_data = 5;  // ExtraData as raw JSON
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  int32                     version    = 8;
+}
+
+// CustomFieldMapping attaches a CustomField to one document type (`entity`)
+// and carries that attachment's display rules.
+//
+// `is_head`/`next` form a singly-linked list per (org, entity, type) that
+// defines the display order — exactly one row is the head and `next` points at
+// the following row (empty on the tail). Clients reorder via
+// ResortCustomFieldMapping rather than writing these fields directly.
+message CustomFieldMapping {
+  string                    id                       = 1;
+  string                    org_id                   = 2;
+  string                    entity                   = 3;  // custom_field_entity enum value
+  string                    type                     = 4;  // custom_field_mapping_type enum value
+  string                    custom_field_id          = 5;
+  // Denormalised snapshot of the referenced custom field.
+  string                    custom_field_name        = 6;
+  string                    custom_field_type        = 7;
+  bytes                     custom_field_extra_data  = 8;
+  string                    display_name             = 9;
+  bool                      display_on_web           = 10;
+  bool                      display_on_mobile        = 11;
+  bool                      is_allow_mobile_modified = 12;
+  bool                      is_display_on_document   = 13;
+  bool                      required                 = 14;
+  bool                      is_head                  = 15;
+  string                    next                     = 16;
+  google.protobuf.Timestamp created_at               = 17;
+  google.protobuf.Timestamp updated_at               = 18;
+  int32                     version                  = 19;
+}
+
+// ── CustomFieldService ────────────────────────────────────────────────
+
+message CustomFieldFilter {
+  string type = 1; // custom_field_type enum value
+}
+
+message ListCustomFieldsRequest {
+  ListInput         input  = 1;
+  CustomFieldFilter filter = 2;
+}
+
+message ListCustomFieldsResponse {
+  repeated CustomField custom_fields = 1;
+  int32                total         = 2;
+}
+
+// AllCustomFields returns every matching definition without paging.
+message AllCustomFieldsRequest {
+  string            search = 1;
+  CustomFieldFilter filter = 2;
+}
+
+message AllCustomFieldsResponse {
+  repeated CustomField custom_fields = 1;
+}
+
+// AllUnmappedCustomFields lists the definitions not yet mapped to `entity`.
+// SIGNATURE-typed fields are returned only when mapping_type is SIGNATURE, and
+// excluded otherwise — the legacy `getAllUnmapped` rule.
+message AllUnmappedCustomFieldsRequest {
+  string entity       = 1; // custom_field_entity enum value
+  string mapping_type = 2; // custom_field_mapping_type enum value; defaults to FIELD
+}
+
+message AllUnmappedCustomFieldsResponse {
+  repeated CustomField custom_fields = 1;
+}
+
+message CreateCustomFieldRequest {
+  string name       = 1;
+  string type       = 2; // custom_field_type enum value
+  bytes  extra_data = 3;
+}
+
+// UpdateCustomField only ever rewrites `extra_data`, and only for SELECT
+// fields — the legacy update command rejected every other type outright.
+message UpdateCustomFieldRequest {
+  string id         = 1;
+  bytes  extra_data = 2;
+  int32  version    = 3;
+}
+
+message DeleteCustomFieldRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+// UniqueCustomField reports whether a (type, name) pair is still free, so the
+// form can validate before submitting.
+message UniqueCustomFieldRequest {
+  string name = 1;
+  string type = 2; // custom_field_type enum value
+}
+
+message UniqueCustomFieldResponse {
+  bool unique = 1;
+}
+
+message GetCustomFieldRequest     { string id = 1; }
+message GetCustomFieldResponse    { CustomField custom_field = 1; }
+message CreateCustomFieldResponse { CustomField custom_field = 1; }
+message UpdateCustomFieldResponse { CustomField custom_field = 1; }
+message DeleteCustomFieldResponse { bool success = 1; }
+
+service CustomFieldService {
+  rpc ListCustomFields(ListCustomFieldsRequest)     returns (ListCustomFieldsResponse)   {}
+  rpc AllCustomFields(AllCustomFieldsRequest)       returns (AllCustomFieldsResponse)    {}
+  rpc AllUnmappedCustomFields(AllUnmappedCustomFieldsRequest) returns (AllUnmappedCustomFieldsResponse) {}
+  rpc GetCustomField(GetCustomFieldRequest)         returns (GetCustomFieldResponse)     {}
+  rpc UniqueCustomField(UniqueCustomFieldRequest)   returns (UniqueCustomFieldResponse)  {}
+  rpc CreateCustomField(CreateCustomFieldRequest)   returns (CreateCustomFieldResponse)  {}
+  rpc UpdateCustomField(UpdateCustomFieldRequest)   returns (UpdateCustomFieldResponse)  {}
+  rpc DeleteCustomField(DeleteCustomFieldRequest)   returns (DeleteCustomFieldResponse)  {}
+}
+
+// ── CustomFieldMappingService ─────────────────────────────────────────
+
+message CustomFieldMappingFilter {
+  string entity = 1; // custom_field_entity enum value
+  string type   = 2; // custom_field_mapping_type enum value
+}
+
+// AllCustomFieldMappings returns the entity's mappings in linked-list order.
+message AllCustomFieldMappingsRequest {
+  string                   search = 1;
+  CustomFieldMappingFilter filter = 2;
+}
+
+message AllCustomFieldMappingsResponse {
+  repeated CustomFieldMapping custom_field_mappings = 1;
+}
+
+// MobileAllCustomFieldMappings is the mobile variant (legacy TMS
+// `/mobile/custom-field-mapping/all`): the same list narrowed to the mappings
+// flagged display_on_mobile.
+message MobileAllCustomFieldMappingsRequest {
+  CustomFieldMappingFilter filter = 1;
+}
+
+message MobileAllCustomFieldMappingsResponse {
+  repeated CustomFieldMapping custom_field_mappings = 1;
+}
+
+message CreateCustomFieldMappingRequest {
+  string entity                   = 1; // custom_field_entity enum value
+  string type                     = 2; // custom_field_mapping_type enum value; defaults to FIELD
+  string custom_field_id          = 3;
+  string display_name             = 4;
+  bool   display_on_web           = 5;
+  bool   display_on_mobile        = 6;
+  bool   is_allow_mobile_modified = 7;
+  bool   is_display_on_document   = 8;
+  bool   required                 = 9;
+}
+
+// UpdateCustomFieldMapping changes display rules only. `entity`, `type` and the
+// referenced custom field are immutable, as is the list position — reorder with
+// ResortCustomFieldMapping.
+message UpdateCustomFieldMappingRequest {
+  string id                       = 1;
+  string display_name             = 2;
+  bool   display_on_web           = 3;
+  bool   display_on_mobile        = 4;
+  bool   is_allow_mobile_modified = 5;
+  bool   is_display_on_document   = 6;
+  bool   required                 = 7;
+  int32  version                  = 8;
+}
+
+message DeleteCustomFieldMappingRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+// ResortCustomFieldMapping moves the mapping so it sits immediately before
+// `next` in the display order. An empty `next` moves it to the tail.
+message ResortCustomFieldMappingRequest {
+  string id   = 1;
+  string next = 2;
+}
+
+message GetCustomFieldMappingRequest     { string id = 1; }
+message GetCustomFieldMappingResponse    { CustomFieldMapping custom_field_mapping = 1; }
+message CreateCustomFieldMappingResponse { CustomFieldMapping custom_field_mapping = 1; }
+message UpdateCustomFieldMappingResponse { CustomFieldMapping custom_field_mapping = 1; }
+message ResortCustomFieldMappingResponse { CustomFieldMapping custom_field_mapping = 1; }
+message DeleteCustomFieldMappingResponse { bool success = 1; }
+
+service CustomFieldMappingService {
+  rpc AllCustomFieldMappings(AllCustomFieldMappingsRequest)             returns (AllCustomFieldMappingsResponse)       {}
+  rpc MobileAllCustomFieldMappings(MobileAllCustomFieldMappingsRequest) returns (MobileAllCustomFieldMappingsResponse) {}
+  rpc GetCustomFieldMapping(GetCustomFieldMappingRequest)               returns (GetCustomFieldMappingResponse)        {}
+  rpc CreateCustomFieldMapping(CreateCustomFieldMappingRequest)         returns (CreateCustomFieldMappingResponse)     {}
+  rpc UpdateCustomFieldMapping(UpdateCustomFieldMappingRequest)         returns (UpdateCustomFieldMappingResponse)     {}
+  rpc ResortCustomFieldMapping(ResortCustomFieldMappingRequest)         returns (ResortCustomFieldMappingResponse)     {}
+  rpc DeleteCustomFieldMapping(DeleteCustomFieldMappingRequest)         returns (DeleteCustomFieldMappingResponse)     {}
+}

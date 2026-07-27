@@ -23,13 +23,13 @@ import (
 	checkingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/usecase"
 	counterrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/repository"
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
+	customfieldrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/repository"
+	customfieldtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/transport"
+	customfieldusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/usecase"
 	iamprojectiontransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/iam_projection/transport"
 	inboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/repository"
 	inboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/transport"
 	inboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/usecase"
-	outboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository"
-	outboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/transport"
-	outboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase"
 	inventoryrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/repository"
 	inventorytransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/transport"
 	inventoryusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/usecase"
@@ -41,6 +41,9 @@ import (
 	metadatarepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/repository"
 	metadatatransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/transport"
 	metadatausecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/usecase"
+	outboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository"
+	outboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/transport"
+	outboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase"
 	partnerrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/repository"
 	partnertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/transport"
 	partnerusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/usecase"
@@ -58,10 +61,10 @@ import (
 	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
 	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
 	unitloadrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/repository"
-	usersettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/transport"
-	usersettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/usecase"
 	unitloadtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/transport"
 	unitloadusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/usecase"
+	usersettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/transport"
+	usersettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/usecase"
 	warehouserepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/repository"
 	warehousetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/transport"
 	warehouseusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/usecase"
@@ -202,6 +205,16 @@ func main() {
 	metadataQry := metadatausecase.NewQuery(pool)
 	metadataHandler := metadatatransport.NewHandler(metadataCmd, metadataQry)
 
+	// CustomFieldService + CustomFieldMappingService (shared: WMS + TMS).
+	// One command owns both aggregates — a custom field write cascades into its
+	// mappings, so they share a transaction boundary.
+	customFieldRepo := customfieldrepo.NewPostgres(pool)
+	customFieldMappingRepo := customfieldrepo.NewMappingPostgres(pool)
+	customFieldCmd := customfieldusecase.NewCommand(pool, customFieldRepo, customFieldMappingRepo)
+	customFieldQry := customfieldusecase.NewQuery(pool)
+	customFieldHandler := customfieldtransport.NewHandler(customFieldCmd, customFieldQry)
+	customFieldMappingHandler := customfieldtransport.NewMappingHandler(customFieldCmd, customFieldQry)
+
 	// PointService
 	pointRepo := pointrepo.NewPostgres(pool)
 	pointCmd := pointusecase.NewCommand(pool, pointRepo, counterCmd)
@@ -320,6 +333,14 @@ func main() {
 
 	// UserSettingService
 	path, svc = wmsv1connect.NewUserSettingServiceHandler(userSettingHandler, opts...)
+	mux.Handle(path, svc)
+
+	// CustomFieldService
+	path, svc = wmsv1connect.NewCustomFieldServiceHandler(customFieldHandler, opts...)
+	mux.Handle(path, svc)
+
+	// CustomFieldMappingService
+	path, svc = wmsv1connect.NewCustomFieldMappingServiceHandler(customFieldMappingHandler, opts...)
 	mux.Handle(path, svc)
 
 	// PointService

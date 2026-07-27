@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "mock",
+    srcs = ["querier.go"],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/repository/mock",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//apps/wms-service/internal/modules/custom_field/repository/db",
+        "@org_uber_go_mock//gomock",
+    ],
+)

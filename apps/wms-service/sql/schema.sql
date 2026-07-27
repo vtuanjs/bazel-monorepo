@@ -62,6 +62,65 @@ CREATE TYPE public.checking_status AS ENUM (
 ALTER TYPE public.checking_status OWNER TO postgres;
 
 --
+-- Name: custom_field_entity; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.custom_field_entity AS ENUM (
+    'ReceiptNote',
+    'PutAwayNote',
+    'Picklist',
+    'DeliveryNote',
+    'Partner',
+    'Driver',
+    'Truck',
+    'Order',
+    'Shipment',
+    'SubOrder'
+);
+
+
+ALTER TYPE public.custom_field_entity OWNER TO postgres;
+
+--
+-- Name: custom_field_mapping_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.custom_field_mapping_type AS ENUM (
+    'FIELD',
+    'SIGNATURE'
+);
+
+
+ALTER TYPE public.custom_field_mapping_type OWNER TO postgres;
+
+--
+-- Name: custom_field_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.custom_field_type AS ENUM (
+    'TEXT',
+    'NUMBER',
+    'SELECT',
+    'DATE',
+    'TIME',
+    'DATE_TIME',
+    'DATE_RANGE_PICKER',
+    'RANGE_PICKER',
+    'CHECKBOX',
+    'RADIO',
+    'ATTACHMENT',
+    'ADDRESS',
+    'PHONE',
+    'EMAIL',
+    'SWITCH',
+    'NOTE',
+    'SIGNATURE'
+);
+
+
+ALTER TYPE public.custom_field_type OWNER TO postgres;
+
+--
 -- Name: inventory_trans_type; Type: TYPE; Schema: public; Owner: postgres
 --
 
@@ -420,6 +479,59 @@ CREATE TABLE public.counters (
 
 
 ALTER TABLE public.counters OWNER TO postgres;
+
+--
+-- Name: custom_field_mappings; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.custom_field_mappings (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    entity public.custom_field_entity NOT NULL,
+    type public.custom_field_mapping_type DEFAULT 'FIELD'::public.custom_field_mapping_type NOT NULL,
+    custom_field_id text NOT NULL,
+    custom_field_name text NOT NULL,
+    custom_field_type public.custom_field_type NOT NULL,
+    custom_field_extra_data jsonb,
+    display_name text NOT NULL,
+    display_on_web boolean DEFAULT false NOT NULL,
+    display_on_mobile boolean DEFAULT false NOT NULL,
+    is_allow_mobile_modified boolean DEFAULT false NOT NULL,
+    is_display_on_document boolean DEFAULT false NOT NULL,
+    required boolean DEFAULT false NOT NULL,
+    is_head boolean DEFAULT false NOT NULL,
+    next text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.custom_field_mappings OWNER TO postgres;
+
+--
+-- Name: custom_fields; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.custom_fields (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    name text NOT NULL,
+    type public.custom_field_type NOT NULL,
+    extra_data jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.custom_fields OWNER TO postgres;
 
 --
 -- Name: districts; Type: TABLE; Schema: public; Owner: postgres
@@ -1100,6 +1212,22 @@ ALTER TABLE ONLY public.counters
 
 
 --
+-- Name: custom_field_mappings custom_field_mappings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.custom_field_mappings
+    ADD CONSTRAINT custom_field_mappings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: custom_fields custom_fields_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.custom_fields
+    ADD CONSTRAINT custom_fields_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: districts districts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1306,6 +1434,34 @@ CREATE INDEX ix_checkings_org ON public.checkings USING btree (org_id) WHERE (de
 
 
 --
+-- Name: ix_custom_field_mappings_custom_field; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_custom_field_mappings_custom_field ON public.custom_field_mappings USING btree (org_id, custom_field_id) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: ix_custom_field_mappings_next; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_custom_field_mappings_next ON public.custom_field_mappings USING btree (org_id, entity, type, next) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: ix_custom_field_mappings_org_entity_type; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_custom_field_mappings_org_entity_type ON public.custom_field_mappings USING btree (org_id, entity, type) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: ix_custom_fields_org_type; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_custom_fields_org_type ON public.custom_fields USING btree (org_id, type) WHERE (deleted_at IS NULL);
+
+
+--
 -- Name: ix_districts_parent; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1453,6 +1609,20 @@ CREATE UNIQUE INDEX uq_checkings_org_code ON public.checkings USING btree (org_i
 
 
 --
+-- Name: uq_custom_field_mappings_org_entity_type_field; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_custom_field_mappings_org_entity_type_field ON public.custom_field_mappings USING btree (org_id, entity, type, custom_field_id) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_custom_fields_org_type_name; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_custom_fields_org_type_name ON public.custom_fields USING btree (org_id, type, lower(name)) WHERE (deleted_at IS NULL);
+
+
+--
 -- Name: uq_inbound_code; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1548,6 +1718,14 @@ CREATE UNIQUE INDEX uq_warehouse_locations_zone_code ON public.warehouse_locatio
 --
 
 CREATE UNIQUE INDEX uq_warehouse_zones_org_code ON public.warehouse_zones USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: custom_field_mappings custom_field_mappings_custom_field_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.custom_field_mappings
+    ADD CONSTRAINT custom_field_mappings_custom_field_id_fkey FOREIGN KEY (custom_field_id) REFERENCES public.custom_fields(id);
 
 
 --

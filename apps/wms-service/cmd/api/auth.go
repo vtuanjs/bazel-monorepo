@@ -69,6 +69,26 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.MetadataServiceUpdateMetadataProcedure: {},
 	wmsv1connect.MetadataServiceDeleteMetadataProcedure: {},
 	wmsv1connect.MetadataServiceResyncMetadataProcedure: {},
+	// CustomFieldService / CustomFieldMappingService — any authenticated user.
+	// Every legacy WMS and TMS controller method carried @Permissions([]), i.e.
+	// authentication only, with no permission code (the TMS custom.field
+	// controller does not even import Permissions on some routes). The mobile
+	// list came from the TMS @MobileAuth controller, which is the same JWT.
+	wmsv1connect.CustomFieldServiceListCustomFieldsProcedure:                    {},
+	wmsv1connect.CustomFieldServiceAllCustomFieldsProcedure:                     {},
+	wmsv1connect.CustomFieldServiceAllUnmappedCustomFieldsProcedure:             {},
+	wmsv1connect.CustomFieldServiceGetCustomFieldProcedure:                      {},
+	wmsv1connect.CustomFieldServiceUniqueCustomFieldProcedure:                   {},
+	wmsv1connect.CustomFieldServiceCreateCustomFieldProcedure:                   {},
+	wmsv1connect.CustomFieldServiceUpdateCustomFieldProcedure:                   {},
+	wmsv1connect.CustomFieldServiceDeleteCustomFieldProcedure:                   {},
+	wmsv1connect.CustomFieldMappingServiceAllCustomFieldMappingsProcedure:       {},
+	wmsv1connect.CustomFieldMappingServiceMobileAllCustomFieldMappingsProcedure: {},
+	wmsv1connect.CustomFieldMappingServiceGetCustomFieldMappingProcedure:        {},
+	wmsv1connect.CustomFieldMappingServiceCreateCustomFieldMappingProcedure:     {},
+	wmsv1connect.CustomFieldMappingServiceUpdateCustomFieldMappingProcedure:     {},
+	wmsv1connect.CustomFieldMappingServiceResortCustomFieldMappingProcedure:     {},
+	wmsv1connect.CustomFieldMappingServiceDeleteCustomFieldMappingProcedure:     {},
 	// UnitLoadService — any authenticated user
 	wmsv1connect.UnitLoadServiceCreateUnitLoadsProcedure: {},
 	wmsv1connect.UnitLoadServiceUpdateUnitLoadProcedure:  {},

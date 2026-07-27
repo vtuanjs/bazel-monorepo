@@ -6,6 +6,7 @@ go_library(
         "adjust_request.pb.go",
         "checking.pb.go",
         "common.pb.go",
+        "custom_field.pb.go",
         "iam_projection.pb.go",
         "inbound_order.pb.go",
         "inventory.pb.go",

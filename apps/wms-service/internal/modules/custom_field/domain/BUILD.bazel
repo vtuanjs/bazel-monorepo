@@ -1,0 +1,18 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "domain",
+    srcs = [
+        "custom_field.go",
+        "custom_field_mapping.go",
+        "dto.go",
+        "repository.go",
+        "usecase.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/domain",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//libs/go/errs",
+        "//libs/go/idutil",
+    ],
+)

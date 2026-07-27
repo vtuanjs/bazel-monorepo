@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "adjust_request.connect.go",
         "checking.connect.go",
+        "custom_field.connect.go",
         "iam_projection.connect.go",
         "inbound_order.connect.go",
         "inventory.connect.go",
