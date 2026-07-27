@@ -159,6 +159,18 @@ CREATE TYPE public.metadata_type AS ENUM (
 ALTER TYPE public.metadata_type OWNER TO postgres;
 
 --
+-- Name: migration_status; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.migration_status AS ENUM (
+    'IN_PROGRESS',
+    'COMPLETED'
+);
+
+
+ALTER TYPE public.migration_status OWNER TO postgres;
+
+--
 -- Name: order_destination; Type: TYPE; Schema: public; Owner: postgres
 --
 
@@ -275,6 +287,18 @@ CREATE TYPE public.storage_type AS ENUM (
 
 
 ALTER TYPE public.storage_type OWNER TO postgres;
+
+--
+-- Name: system_setting_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.system_setting_type AS ENUM (
+    'NINJAVAN_ACCESS_TOKEN',
+    'AHAMOVE_ACCESS_TOKEN'
+);
+
+
+ALTER TYPE public.system_setting_type OWNER TO postgres;
 
 --
 -- Name: third_party_logistic; Type: TYPE; Schema: public; Owner: postgres
@@ -804,6 +828,28 @@ CREATE TABLE public.metadata (
 ALTER TABLE public.metadata OWNER TO postgres;
 
 --
+-- Name: migrations; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.migrations (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    name text NOT NULL,
+    entity text NOT NULL,
+    data jsonb,
+    status public.migration_status DEFAULT 'IN_PROGRESS'::public.migration_status NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.migrations OWNER TO postgres;
+
+--
 -- Name: outbound_order_items; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -999,6 +1045,26 @@ CREATE TABLE public.provinces (
 
 
 ALTER TABLE public.provinces OWNER TO postgres;
+
+--
+-- Name: system_settings; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.system_settings (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    setting_type public.system_setting_type NOT NULL,
+    access_token text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.system_settings OWNER TO postgres;
 
 --
 -- Name: transfer_request_items; Type: TABLE; Schema: public; Owner: postgres
@@ -1300,6 +1366,14 @@ ALTER TABLE ONLY public.metadata
 
 
 --
+-- Name: migrations migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.migrations
+    ADD CONSTRAINT migrations_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: outbound_order_items outbound_order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1353,6 +1427,14 @@ ALTER TABLE ONLY public.products
 
 ALTER TABLE ONLY public.provinces
     ADD CONSTRAINT provinces_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: system_settings system_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.system_settings
+    ADD CONSTRAINT system_settings_pkey PRIMARY KEY (id);
 
 
 --
@@ -1665,6 +1747,13 @@ CREATE UNIQUE INDEX uq_metadata_org_type_vi ON public.metadata USING btree (org_
 
 
 --
+-- Name: uq_migrations_org_name_entity; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_migrations_org_name_entity ON public.migrations USING btree (org_id, name, entity);
+
+
+--
 -- Name: uq_outbound_code; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1690,6 +1779,13 @@ CREATE UNIQUE INDEX uq_points_org_code ON public.points USING btree (org_id, cod
 --
 
 CREATE UNIQUE INDEX uq_product_groups_org_code ON public.product_groups USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_system_settings_org_type; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_system_settings_org_type ON public.system_settings USING btree (org_id, setting_type);
 
 
 --

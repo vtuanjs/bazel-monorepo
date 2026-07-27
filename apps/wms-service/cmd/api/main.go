@@ -57,6 +57,9 @@ import (
 	reportusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/usecase"
 	storagetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/transport"
 	storageusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/usecase"
+	systemsettingrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/repository"
+	systemsettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/transport"
+	systemsettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/usecase"
 	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
 	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
 	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
@@ -194,6 +197,12 @@ func main() {
 	userSettingCmd := usersettingusecase.NewCommand(pool)
 	userSettingQry := usersettingusecase.NewQuery(pool)
 	userSettingHandler := usersettingtransport.NewHandler(userSettingCmd, userSettingQry)
+
+	// SystemSettingService (per-org 3PL carrier credentials)
+	systemSettingRepo := systemsettingrepo.NewPostgres(pool)
+	systemSettingCmd := systemsettingusecase.NewCommand(pool, systemSettingRepo)
+	systemSettingQry := systemsettingusecase.NewQuery(pool)
+	systemSettingHandler := systemsettingtransport.NewHandler(systemSettingCmd, systemSettingQry)
 
 	// LocationService (global VN administrative divisions; read-only, not org-scoped)
 	locationQry := locationusecase.NewQuery(pool)
@@ -341,6 +350,10 @@ func main() {
 
 	// CustomFieldMappingService
 	path, svc = wmsv1connect.NewCustomFieldMappingServiceHandler(customFieldMappingHandler, opts...)
+	mux.Handle(path, svc)
+
+	// SystemSettingService
+	path, svc = wmsv1connect.NewSystemSettingServiceHandler(systemSettingHandler, opts...)
 	mux.Handle(path, svc)
 
 	// PointService

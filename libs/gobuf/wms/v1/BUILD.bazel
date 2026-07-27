@@ -19,6 +19,7 @@ go_library(
         "product.pb.go",
         "report.pb.go",
         "storage.pb.go",
+        "system_setting.pb.go",
         "transfer_request.pb.go",
         "unit_load.pb.go",
         "user_setting.pb.go",

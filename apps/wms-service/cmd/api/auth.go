@@ -89,6 +89,13 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.CustomFieldMappingServiceUpdateCustomFieldMappingProcedure:     {},
 	wmsv1connect.CustomFieldMappingServiceResortCustomFieldMappingProcedure:     {},
 	wmsv1connect.CustomFieldMappingServiceDeleteCustomFieldMappingProcedure:     {},
+	// SystemSettingService — the rows hold live 3PL carrier credentials, so
+	// these are admin-only rather than the usual `{}`. Legacy OMS exposed no
+	// controller at all (the module was reachable only in-process from the cron
+	// job and the carrier adapters), so there is no @Permissions decorator to
+	// port; admin-only is the closest equivalent of "not part of the user API".
+	wmsv1connect.SystemSettingServiceGetSystemSettingProcedure:  {constants.RoleAdmin},
+	wmsv1connect.SystemSettingServiceSaveSystemSettingProcedure: {constants.RoleAdmin},
 	// UnitLoadService — any authenticated user
 	wmsv1connect.UnitLoadServiceCreateUnitLoadsProcedure: {},
 	wmsv1connect.UnitLoadServiceUpdateUnitLoadProcedure:  {},
