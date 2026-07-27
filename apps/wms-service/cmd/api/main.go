@@ -27,9 +27,6 @@ import (
 	inboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/repository"
 	inboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/transport"
 	inboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/usecase"
-	outboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository"
-	outboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/transport"
-	outboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase"
 	inventoryrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/repository"
 	inventorytransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/transport"
 	inventoryusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/usecase"
@@ -41,6 +38,9 @@ import (
 	metadatarepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/repository"
 	metadatatransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/transport"
 	metadatausecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/usecase"
+	outboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository"
+	outboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/transport"
+	outboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase"
 	partnerrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/repository"
 	partnertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/transport"
 	partnerusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/usecase"
@@ -54,14 +54,17 @@ import (
 	reportusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/usecase"
 	storagetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/transport"
 	storageusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/storage/usecase"
+	systemsettingrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/repository"
+	systemsettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/transport"
+	systemsettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/usecase"
 	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
 	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
 	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
 	unitloadrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/repository"
-	usersettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/transport"
-	usersettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/usecase"
 	unitloadtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/transport"
 	unitloadusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/usecase"
+	usersettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/transport"
+	usersettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/usecase"
 	warehouserepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/repository"
 	warehousetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/transport"
 	warehouseusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/usecase"
@@ -192,6 +195,12 @@ func main() {
 	userSettingQry := usersettingusecase.NewQuery(pool)
 	userSettingHandler := usersettingtransport.NewHandler(userSettingCmd, userSettingQry)
 
+	// SystemSettingService (per-org 3PL carrier credentials)
+	systemSettingRepo := systemsettingrepo.NewPostgres(pool)
+	systemSettingCmd := systemsettingusecase.NewCommand(pool, systemSettingRepo)
+	systemSettingQry := systemsettingusecase.NewQuery(pool)
+	systemSettingHandler := systemsettingtransport.NewHandler(systemSettingCmd, systemSettingQry)
+
 	// LocationService (global VN administrative divisions; read-only, not org-scoped)
 	locationQry := locationusecase.NewQuery(pool)
 	locationHandler := locationtransport.NewHandler(locationQry)
@@ -320,6 +329,10 @@ func main() {
 
 	// UserSettingService
 	path, svc = wmsv1connect.NewUserSettingServiceHandler(userSettingHandler, opts...)
+	mux.Handle(path, svc)
+
+	// SystemSettingService
+	path, svc = wmsv1connect.NewSystemSettingServiceHandler(systemSettingHandler, opts...)
 	mux.Handle(path, svc)
 
 	// PointService

@@ -19,6 +19,7 @@ proto_library(
         "product.proto",
         "report.proto",
         "storage.proto",
+        "system_setting.proto",
         "transfer_request.proto",
         "unit_load.proto",
         "user_setting.proto",

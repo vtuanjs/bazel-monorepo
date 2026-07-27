@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "google/protobuf/timestamp.proto";
+
+// SystemSetting holds the org's current access token for one 3PL carrier.
+// Legacy: the OMS-only `system.setting` module — a cron job re-mints the token
+// on a schedule (Ninjavan every 6h, Ahamove quarterly) and the carrier
+// adapters read it back before each outbound call.
+//
+// `setting_type` carries the legacy `ESystemSettingType` values. The legacy
+// enum literals were ' NINJAVAN_ACCESS_TOKEN' and ' AHAMOVE_ACCESS_TOKEN '
+// — with stray leading/trailing spaces — which is a typo, not a contract;
+// the values here are the trimmed forms.
+message SystemSetting {
+  string                    id           = 1;
+  string                    org_id       = 2;
+  string                    setting_type = 3; // system_setting_type enum value
+  string                    access_token = 4;
+  google.protobuf.Timestamp created_at   = 5;
+  google.protobuf.Timestamp updated_at   = 6;
+  int32                     version      = 7;
+}
+
+message GetSystemSettingRequest {
+  string setting_type = 1; // system_setting_type enum value
+}
+
+message GetSystemSettingResponse {
+  // Unset when the org has no token stored for that carrier yet.
+  SystemSetting system_setting = 1;
+}
+
+// SaveSystemSetting stores the carrier token, creating the row on first use
+// and replacing the token on every later call (legacy: a get-then-save round
+// trip; here a single upsert on (org_id, setting_type)).
+message SaveSystemSettingRequest {
+  string setting_type = 1; // system_setting_type enum value
+  string access_token = 2;
+}
+
+message SaveSystemSettingResponse {
+  SystemSetting system_setting = 1;
+}
+
+service SystemSettingService {
+  rpc GetSystemSetting(GetSystemSettingRequest)   returns (GetSystemSettingResponse)  {}
+  rpc SaveSystemSetting(SaveSystemSettingRequest) returns (SaveSystemSettingResponse) {}
+}

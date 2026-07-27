@@ -17,6 +17,7 @@ go_library(
         "product.connect.go",
         "report.connect.go",
         "storage.connect.go",
+        "system_setting.connect.go",
         "transfer_request.connect.go",
         "unit_load.connect.go",
         "user_setting.connect.go",
