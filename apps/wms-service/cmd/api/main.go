@@ -26,6 +26,9 @@ import (
 	customfieldrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/repository"
 	customfieldtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/transport"
 	customfieldusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/usecase"
+	driverrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/repository"
+	drivertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/transport"
+	driverusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/usecase"
 	iamprojectiontransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/iam_projection/transport"
 	inboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/repository"
 	inboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/transport"
@@ -233,6 +236,12 @@ func main() {
 	truckQry := truckusecase.NewQuery(pool)
 	truckHandler := trucktransport.NewHandler(truckCmd, truckQry)
 
+	// DriverService (TMS master data; includes the Mobile* self-service RPCs)
+	driverRepo := driverrepo.NewPostgres(pool)
+	driverCmd := driverusecase.NewCommand(pool, driverRepo, counterCmd)
+	driverQry := driverusecase.NewQuery(pool)
+	driverHandler := drivertransport.NewHandler(driverCmd, driverQry)
+
 	// PointService
 	pointRepo := pointrepo.NewPostgres(pool)
 	pointCmd := pointusecase.NewCommand(pool, pointRepo, counterCmd)
@@ -367,6 +376,10 @@ func main() {
 
 	// TruckService
 	path, svc = wmsv1connect.NewTruckServiceHandler(truckHandler, opts...)
+	mux.Handle(path, svc)
+
+	// DriverService
+	path, svc = wmsv1connect.NewDriverServiceHandler(driverHandler, opts...)
 	mux.Handle(path, svc)
 
 	// PointService

@@ -1,0 +1,206 @@
+syntax = "proto3";
+
+package wms.v1;
+
+option go_package = "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1;wmsv1";
+
+import "wms/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// Driver is TMS master data: a person who drives a truck on a shipment.
+// Legacy source: tms-service `drivers` collection + `tms-models/driver`.
+//
+// The module keeps its bare name — no `tms_` prefix — because no OMS or WMS
+// entity collides with it (06-oms-tms-merge-plan.md §3.2).
+//
+// Enum-valued fields (`license_type`, `bank_name`, `status`) travel as strings
+// carrying the legacy enum values verbatim (EDriverLicenseType, EBankName,
+// EDriverStatus); the database enforces them with Postgres enum types.
+//
+// A driver record carries personal data (phone, e-mail, citizen ID, licence
+// number, bank account). Treat every field here as sensitive: it is returned
+// only to authenticated callers inside the owning org, and it is never logged.
+message Driver {
+  string                    id                      = 1;
+  string                    org_id                  = 2;
+  // Business code minted from the counter module. Legacy field name: `no`.
+  string                    code                    = 3;
+  // IAM user this driver signs in as. Populates the Mobile* self-service RPCs.
+  string                    user_id                 = 4;
+
+  // general.*
+  string                    name                    = 5;
+  string                    phone                   = 6;
+  string                    email                   = 7;
+  string                    id_card_no              = 8;
+  google.protobuf.Timestamp id_card_issued_date     = 9;
+  string                    id_card_issued_place    = 10;
+  DriverAddress             address                 = 11;
+  Attachment                avatar                  = 12;
+
+  // license.*
+  string                    license_no              = 13;
+  google.protobuf.Timestamp license_expiry_date     = 14;
+  string                    license_type            = 15; // EDriverLicenseType
+
+  // emergenctyContact.* — only the phone number was ever persisted.
+  string                    emergency_contact_phone = 16;
+
+  // bankingInfo.*
+  string                    bank_name               = 17; // EBankName
+  string                    bank_account_number     = 18;
+  string                    bank_account_name       = 19;
+  string                    bank_branch_name        = 20;
+
+  string                    status                  = 21; // EDriverStatus
+  google.protobuf.Timestamp created_at              = 22;
+  google.protobuf.Timestamp updated_at              = 23;
+  int32                     version                 = 24;
+}
+
+// DriverAddress mirrors the legacy `BaseAddress` sub-document. It is stored as
+// one JSONB column: it is a snapshot of an administrative location and is never
+// filtered on.
+message DriverAddress {
+  string name        = 1;
+  string path        = 2;
+  string street      = 3;
+  string province    = 4;
+  string province_id = 5;
+  string district    = 6;
+  string district_id = 7;
+  string ward        = 8;
+  string ward_id     = 9;
+  string landmark    = 10;
+  string country     = 11;
+  string latitude    = 12;
+  string longitude   = 13;
+  string link        = 14;
+}
+
+// ── List / export ────────────────────────────────────────────────────────────
+
+message DriverFilter {
+  string                     license_type        = 1; // EDriverLicenseType
+  repeated string            license_types       = 2;
+  DateRange                  license_expiry_date = 3;
+  DateRange                  created_at          = 4;
+  string                     status              = 5; // EDriverStatus
+  repeated string            statuses            = 6;
+  repeated string            ignore_ids          = 7;
+  string                     bank_name           = 8; // EBankName
+}
+
+message ListDriversRequest {
+  ListInput    input  = 1;
+  DriverFilter filter = 2;
+}
+
+message ListDriversResponse {
+  repeated Driver drivers = 1;
+  int32           total   = 2;
+}
+
+// ExportDrivers returns the spreadsheet rows the legacy POST /drivers/export
+// produced (code, name, citizen id, phone, licence no, licence type, licence
+// expiry), unpaged and in list order. The caller renders the file.
+message ExportDriversRequest {
+  ListInput    input  = 1;
+  DriverFilter filter = 2;
+}
+
+message ExportDriverRow {
+  repeated string cells = 1;
+}
+
+message ExportDriversResponse {
+  repeated ExportDriverRow rows = 1;
+}
+
+// ── Commands ─────────────────────────────────────────────────────────────────
+
+message CreateDriverRequest {
+  string                    name                    = 1;
+  string                    phone                   = 2;
+  string                    email                   = 3;
+  string                    id_card_no              = 4;
+  google.protobuf.Timestamp id_card_issued_date     = 5;
+  string                    id_card_issued_place    = 6;
+  DriverAddress             address                 = 7;
+  string                    license_no              = 8;
+  google.protobuf.Timestamp license_expiry_date     = 9;
+  string                    license_type            = 10;
+  string                    emergency_contact_phone = 11;
+  string                    bank_name               = 12;
+  string                    bank_account_number     = 13;
+  string                    bank_account_name       = 14;
+  string                    bank_branch_name        = 15;
+  // Optional IAM user to bind the record to, so the driver can use the mobile
+  // app. Legacy invited the member from IAM and reused the returned user id as
+  // the document id; that round trip is not ported in this wave.
+  string                    user_id                 = 16;
+}
+
+// UpdateDriver replaces the editable field set. `phone` is deliberately absent:
+// the legacy update DTO skipped it, because the phone number is the driver's
+// sign-in identity.
+message UpdateDriverRequest {
+  string                    id                      = 1;
+  string                    name                    = 2;
+  string                    email                   = 3;
+  string                    id_card_no              = 4;
+  google.protobuf.Timestamp id_card_issued_date     = 5;
+  string                    id_card_issued_place    = 6;
+  DriverAddress             address                 = 7;
+  string                    license_no              = 8;
+  google.protobuf.Timestamp license_expiry_date     = 9;
+  string                    license_type            = 10;
+  string                    emergency_contact_phone = 11;
+  string                    bank_name               = 12;
+  string                    bank_account_number     = 13;
+  string                    bank_account_name       = 14;
+  string                    bank_branch_name        = 15;
+  string                    status                  = 16;
+  int32                     version                 = 17;
+}
+
+message DeleteDriverRequest {
+  string id      = 1;
+  int32  version = 2;
+}
+
+// ── Mobile ───────────────────────────────────────────────────────────────────
+
+// MobileGetDriver returns the calling driver's own record, resolved from the
+// authenticated user id — there is no id parameter, so one driver can never
+// read another's personal data through this surface.
+message MobileGetDriverRequest {}
+
+// MobileUpdateDriver lets a driver edit only their own e-mail and avatar,
+// matching the legacy PUT /mobile/driver payload.
+message MobileUpdateDriverRequest {
+  string     email  = 1;
+  Attachment avatar = 2;
+}
+
+message GetDriverRequest           { string id = 1; }
+message GetDriverResponse          { Driver driver = 1; }
+message CreateDriverResponse       { Driver driver = 1; }
+message UpdateDriverResponse       { Driver driver = 1; }
+message DeleteDriverResponse       { bool success = 1; }
+message MobileGetDriverResponse    { Driver driver = 1; }
+message MobileUpdateDriverResponse { Driver driver = 1; }
+
+service DriverService {
+  rpc ListDrivers(ListDriversRequest)     returns (ListDriversResponse)   {}
+  rpc ExportDrivers(ExportDriversRequest) returns (ExportDriversResponse) {}
+  rpc GetDriver(GetDriverRequest)         returns (GetDriverResponse)     {}
+  rpc CreateDriver(CreateDriverRequest)   returns (CreateDriverResponse)  {}
+  rpc UpdateDriver(UpdateDriverRequest)   returns (UpdateDriverResponse)  {}
+  rpc DeleteDriver(DeleteDriverRequest)   returns (DeleteDriverResponse)  {}
+
+  // Mobile surfaces (05 §3 / 06 §8): the legacy MobileDriverController becomes
+  // Mobile* RPCs on this same service.
+  rpc MobileGetDriver(MobileGetDriverRequest)       returns (MobileGetDriverResponse)    {}
+  rpc MobileUpdateDriver(MobileUpdateDriverRequest) returns (MobileUpdateDriverResponse) {}
+}

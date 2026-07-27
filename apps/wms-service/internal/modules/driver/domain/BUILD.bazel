@@ -1,0 +1,17 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "domain",
+    srcs = [
+        "driver.go",
+        "dto.go",
+        "repository.go",
+        "usecase.go",
+    ],
+    importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/domain",
+    visibility = ["//apps/wms-service:__subpackages__"],
+    deps = [
+        "//libs/go/errs",
+        "//libs/go/idutil",
+    ],
+)
