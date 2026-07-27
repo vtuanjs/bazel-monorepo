@@ -69,6 +69,19 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.MetadataServiceUpdateMetadataProcedure: {},
 	wmsv1connect.MetadataServiceDeleteMetadataProcedure: {},
 	wmsv1connect.MetadataServiceResyncMetadataProcedure: {},
+	// DriverService — any authenticated user (legacy: every driver endpoint,
+	// web and mobile, carried @Permissions([]) under @PartnerAuth/@MobileAuth,
+	// i.e. a valid token and no permission code). Nothing here is public: a
+	// driver record is personal data (phone, e-mail, citizen id, licence).
+	// The Mobile* procedures resolve the record from the caller's own user id.
+	wmsv1connect.DriverServiceListDriversProcedure:        {},
+	wmsv1connect.DriverServiceExportDriversProcedure:      {},
+	wmsv1connect.DriverServiceGetDriverProcedure:          {},
+	wmsv1connect.DriverServiceCreateDriverProcedure:       {},
+	wmsv1connect.DriverServiceUpdateDriverProcedure:       {},
+	wmsv1connect.DriverServiceDeleteDriverProcedure:       {},
+	wmsv1connect.DriverServiceMobileGetDriverProcedure:    {},
+	wmsv1connect.DriverServiceMobileUpdateDriverProcedure: {},
 	// UnitLoadService — any authenticated user
 	wmsv1connect.UnitLoadServiceCreateUnitLoadsProcedure: {},
 	wmsv1connect.UnitLoadServiceUpdateUnitLoadProcedure:  {},

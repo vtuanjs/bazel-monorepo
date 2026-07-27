@@ -62,6 +62,96 @@ CREATE TYPE public.checking_status AS ENUM (
 ALTER TYPE public.checking_status OWNER TO postgres;
 
 --
+-- Name: driver_bank_name; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.driver_bank_name AS ENUM (
+    'ABBANK',
+    'ACB',
+    'AGRIBANK',
+    'ANZVL',
+    'BAC_A_BANK',
+    'BAOVIET_BANK',
+    'BIDV',
+    'CB',
+    'CIMB',
+    'CO_OP_BANK',
+    'DONG_A_BANK',
+    'EXIMBANK',
+    'GP_BANK',
+    'HD_BANK',
+    'HLBVN',
+    'HSBC',
+    'IVB',
+    'KIENLONGBANK',
+    'LIEN_VIET_POST_BANK',
+    'MBBANK',
+    'MSB',
+    'NAM_A_BANK',
+    'NCB',
+    'OCB',
+    'OCEAN_BANK',
+    'P_VCOM_BANK',
+    'PBVN',
+    'PG_BANK',
+    'SACOMBANK',
+    'SAIGONBANK',
+    'SCB',
+    'SCBVL',
+    'SE_A_BANK',
+    'SHB',
+    'SHBVN',
+    'TECHCOMBANK',
+    'TP_BANK',
+    'UOB',
+    'VBSP',
+    'VDB',
+    'VIB',
+    'VIET_A_BANK',
+    'VIET_CAPITAL_BANK',
+    'VIETBANK',
+    'VIETCOMBANK',
+    'VIETIN_BANK',
+    'VP_BANK',
+    'VRB',
+    'WOORI'
+);
+
+
+ALTER TYPE public.driver_bank_name OWNER TO postgres;
+
+--
+-- Name: driver_license_type; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.driver_license_type AS ENUM (
+    'B1',
+    'B2',
+    'C',
+    'D',
+    'E',
+    'F',
+    'FB2',
+    'FC',
+    'FE'
+);
+
+
+ALTER TYPE public.driver_license_type OWNER TO postgres;
+
+--
+-- Name: driver_status; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.driver_status AS ENUM (
+    'ACTIVATED',
+    'DEACTIVATE'
+);
+
+
+ALTER TYPE public.driver_status OWNER TO postgres;
+
+--
 -- Name: inventory_trans_type; Type: TYPE; Schema: public; Owner: postgres
 --
 
@@ -443,6 +533,43 @@ CREATE TABLE public.districts (
 
 
 ALTER TABLE public.districts OWNER TO postgres;
+
+--
+-- Name: drivers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.drivers (
+    id text DEFAULT gen_random_uuid() NOT NULL,
+    org_id text NOT NULL,
+    code text NOT NULL,
+    user_id text,
+    name text NOT NULL,
+    phone text NOT NULL,
+    email text NOT NULL,
+    id_card_no text NOT NULL,
+    id_card_issued_date timestamp with time zone NOT NULL,
+    id_card_issued_place text NOT NULL,
+    address jsonb,
+    avatar jsonb,
+    license_no text NOT NULL,
+    license_expiry_date timestamp with time zone NOT NULL,
+    license_type public.driver_license_type,
+    emergency_contact_phone text,
+    bank_name public.driver_bank_name,
+    bank_account_number text,
+    bank_account_name text,
+    bank_branch_name text,
+    status public.driver_status DEFAULT 'ACTIVATED'::public.driver_status NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by_id text,
+    updated_by_id text,
+    deleted_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL
+);
+
+
+ALTER TABLE public.drivers OWNER TO postgres;
 
 --
 -- Name: goose_db_version; Type: TABLE; Schema: public; Owner: postgres
@@ -1108,6 +1235,14 @@ ALTER TABLE ONLY public.districts
 
 
 --
+-- Name: drivers drivers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.drivers
+    ADD CONSTRAINT drivers_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: goose_db_version goose_db_version_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1313,6 +1448,20 @@ CREATE INDEX ix_districts_parent ON public.districts USING btree (parent_code, n
 
 
 --
+-- Name: ix_drivers_org_license_expiry; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_drivers_org_license_expiry ON public.drivers USING btree (org_id, license_expiry_date) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: ix_drivers_org_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ix_drivers_org_status ON public.drivers USING btree (org_id, status) WHERE (deleted_at IS NULL);
+
+
+--
 -- Name: ix_inbound_items_parent; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1450,6 +1599,41 @@ CREATE UNIQUE INDEX uq_adjust_code ON public.adjust_requests USING btree (org_id
 --
 
 CREATE UNIQUE INDEX uq_checkings_org_code ON public.checkings USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_drivers_org_code; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_drivers_org_code ON public.drivers USING btree (org_id, code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_drivers_org_email; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_drivers_org_email ON public.drivers USING btree (org_id, email) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_drivers_org_id_card_no; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_drivers_org_id_card_no ON public.drivers USING btree (org_id, id_card_no) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_drivers_org_phone; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_drivers_org_phone ON public.drivers USING btree (org_id, phone) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_drivers_org_user; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_drivers_org_user ON public.drivers USING btree (org_id, user_id) WHERE ((deleted_at IS NULL) AND (user_id IS NOT NULL));
 
 
 --
