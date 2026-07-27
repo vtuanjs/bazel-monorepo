@@ -69,6 +69,17 @@ var proceduleRules = map[string][]constants.Role{
 	wmsv1connect.MetadataServiceUpdateMetadataProcedure: {},
 	wmsv1connect.MetadataServiceDeleteMetadataProcedure: {},
 	wmsv1connect.MetadataServiceResyncMetadataProcedure: {},
+	// TruckService — any authenticated user (legacy TMS truck.controller.ts
+	// declared @Permissions([]) on every endpoint, i.e. authenticated but not
+	// permission-gated). There is no mobile truck controller in legacy TMS.
+	wmsv1connect.TruckServiceListTrucksProcedure:       {},
+	wmsv1connect.TruckServiceAllTrucksProcedure:        {},
+	wmsv1connect.TruckServiceGetTruckProcedure:         {},
+	wmsv1connect.TruckServiceGetTrucksByCodesProcedure: {},
+	wmsv1connect.TruckServiceCreateTruckProcedure:      {},
+	wmsv1connect.TruckServiceUpdateTruckProcedure:      {},
+	wmsv1connect.TruckServiceDeleteTruckProcedure:      {},
+	wmsv1connect.TruckServiceExportTrucksProcedure:     {},
 	// UnitLoadService — any authenticated user
 	wmsv1connect.UnitLoadServiceCreateUnitLoadsProcedure: {},
 	wmsv1connect.UnitLoadServiceUpdateUnitLoadProcedure:  {},

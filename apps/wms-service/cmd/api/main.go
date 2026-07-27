@@ -27,9 +27,6 @@ import (
 	inboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/repository"
 	inboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/transport"
 	inboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/usecase"
-	outboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository"
-	outboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/transport"
-	outboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase"
 	inventoryrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/repository"
 	inventorytransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/transport"
 	inventoryusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/usecase"
@@ -41,6 +38,9 @@ import (
 	metadatarepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/repository"
 	metadatatransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/transport"
 	metadatausecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/usecase"
+	outboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository"
+	outboundordertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/transport"
+	outboundorderusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase"
 	partnerrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/repository"
 	partnertransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/transport"
 	partnerusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/usecase"
@@ -57,11 +57,14 @@ import (
 	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
 	transferrequesttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/transport"
 	transferrequestusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
+	truckrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/repository"
+	trucktransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/transport"
+	truckusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/usecase"
 	unitloadrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/repository"
-	usersettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/transport"
-	usersettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/usecase"
 	unitloadtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/transport"
 	unitloadusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/usecase"
+	usersettingtransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/transport"
+	usersettingusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/usecase"
 	warehouserepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/repository"
 	warehousetransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/transport"
 	warehouseusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/usecase"
@@ -202,6 +205,12 @@ func main() {
 	metadataQry := metadatausecase.NewQuery(pool)
 	metadataHandler := metadatatransport.NewHandler(metadataCmd, metadataQry)
 
+	// TruckService (TMS fleet master data)
+	truckRepo := truckrepo.NewPostgres(pool)
+	truckCmd := truckusecase.NewCommand(pool, truckRepo, counterCmd)
+	truckQry := truckusecase.NewQuery(pool)
+	truckHandler := trucktransport.NewHandler(truckCmd, truckQry)
+
 	// PointService
 	pointRepo := pointrepo.NewPostgres(pool)
 	pointCmd := pointusecase.NewCommand(pool, pointRepo, counterCmd)
@@ -320,6 +329,10 @@ func main() {
 
 	// UserSettingService
 	path, svc = wmsv1connect.NewUserSettingServiceHandler(userSettingHandler, opts...)
+	mux.Handle(path, svc)
+
+	// TruckService
+	path, svc = wmsv1connect.NewTruckServiceHandler(truckHandler, opts...)
 	mux.Handle(path, svc)
 
 	// PointService

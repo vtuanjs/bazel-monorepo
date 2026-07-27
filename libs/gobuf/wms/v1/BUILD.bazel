@@ -19,6 +19,7 @@ go_library(
         "report.pb.go",
         "storage.pb.go",
         "transfer_request.pb.go",
+        "truck.pb.go",
         "unit_load.pb.go",
         "user_setting.pb.go",
         "warehouse.pb.go",

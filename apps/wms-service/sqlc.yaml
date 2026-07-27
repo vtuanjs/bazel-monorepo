@@ -599,3 +599,32 @@ sql:
           emit_dynamic_filter: true
           emit_methods_with_db_argument: true
           disable_result_slice_pointers: true
+  - schema: sql/schema.sql
+    queries: internal/modules/truck/repository/queries
+    engine: postgresql
+    codegen:
+      - out: internal/modules/truck/repository/db
+        plugin: golang
+        options:
+          package: db
+          sql_package: "pgx/v5"
+          emit_pointers_for_null_types: true
+          emit_empty_slices: false
+          emit_interface: true
+          emit_result_struct_pointers: true
+          emit_enum_valid_method: false
+          emit_all_enum_values: true
+          omit_unused_structs: true
+          query_parameter_limit: 0
+          emit_err_nil_if_no_rows: true
+          emit_tracing:
+            import: "github.com/vtuanjsorg/monorepo/libs/go/tracing"
+            package: "tracing"
+            code:
+              - "ctx, span := tracing.StartTracing(ctx, \"TruckQuerier.{{.MethodName}}\")"
+              - "defer span.End()"
+          go_generate_mock: "mockgen -source=$GOFILE -destination=../mock/$GOFILE -package=mock"
+          omit_sqlc_version: true
+          emit_dynamic_filter: true
+          emit_methods_with_db_argument: true
+          disable_result_slice_pointers: true

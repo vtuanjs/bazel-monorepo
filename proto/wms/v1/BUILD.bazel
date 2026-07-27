@@ -20,6 +20,7 @@ proto_library(
         "report.proto",
         "storage.proto",
         "transfer_request.proto",
+        "truck.proto",
         "unit_load.proto",
         "user_setting.proto",
         "warehouse.proto",
