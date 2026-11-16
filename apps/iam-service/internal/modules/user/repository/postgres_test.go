@@ -475,3 +475,41 @@ func TestUserRepo_MarkCodeUsed(t *testing.T) {
 		assert.EqualError(t, err, "db error")
 	})
 }
+
+func TestToDBRolePtr(t *testing.T) {
+	t.Parallel()
+
+	t.Run("return nil when role is empty", func(t *testing.T) {
+		assert.Nil(t, toDBRolePtr(""))
+	})
+
+	t.Run("return the db role when role is set", func(t *testing.T) {
+		got := toDBRolePtr(domain.UserRole("USER"))
+		assert.NotNil(t, got)
+		assert.Equal(t, userdb.UserRoleUSER, *got)
+	})
+}
+
+func TestUserRepo_RetryUpdateUser_NullRole(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	t.Run("write role as NULL when the stored role is NULL", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_user_repo.NewMockQuerier(ctrl)
+		sut := &userRepo{db: nil, q: mockQ}
+		// arrange — row with role NULL must not be written back as "" (invalid enum)
+		mockQ.EXPECT().GetUserByID(gomock.Any(), gomock.Any(), gomock.Any()).
+			Return(&userdb.GetUserByIDRow{ID: "user-1", Role: nil}, nil)
+		mockQ.EXPECT().UpdateUser(gomock.Any(), gomock.Any(), gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ userdb.DBTX, arg userdb.UpdateUserParams) (*userdb.UpdateUserRow, error) {
+				assert.Nil(t, arg.Role)
+				return &userdb.UpdateUserRow{ID: "user-1", Version: 1}, nil
+			})
+		// act
+		_, err := sut.RetryUpdateUser(ctx, "user-1", func(u *domain.User) error { u.Locked = true; return nil })
+		// assert
+		assert.NoError(t, err)
+	})
+}

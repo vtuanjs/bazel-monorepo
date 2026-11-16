@@ -434,3 +434,24 @@ func (s *UserSuite) TestMarkCodeUsed_SecondConsumeLoses() {
 
 	s.True(errs.IsKey(err, "USER_CODE_ALREADY_USED"))
 }
+
+func (s *UserSuite) TestBlockUser_UserWithNullRole() {
+	_, err := s.Tx.Exec(s.Ctx,
+		`INSERT INTO users (id, email, password, name, activated)
+		 VALUES ('null-role-user', 'null-role@test.internal', 'placeholder', 'No Role', true)`,
+	)
+	s.Require().NoError(err)
+
+	_, err = s.cmd.BlockUser(s.Ctx, "null-role-user")
+
+	s.Require().NoError(err)
+	var (
+		locked bool
+		role   *string
+	)
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT locked, role::text FROM users WHERE id = $1`, "null-role-user",
+	).Scan(&locked, &role))
+	s.True(locked)
+	s.Nil(role)
+}
