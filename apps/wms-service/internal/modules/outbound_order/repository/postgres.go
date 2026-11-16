@@ -241,8 +241,8 @@ func (r *outboundOrderRepo) ListOutboundOrderItemsByParent(ctx context.Context, 
 
 func (r *outboundOrderRepo) RetryUpdateOutboundOrder(ctx context.Context, id, orgID string, mutateFn func(*domain.OutboundOrder) error) (*domain.OutboundOrder, error) {
 	var result *domain.OutboundOrder
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		o, err := r.GetOutboundOrderByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		o, err := r.GetOutboundOrderByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -250,8 +250,8 @@ func (r *outboundOrderRepo) RetryUpdateOutboundOrder(ctx context.Context, id, or
 			return err
 		}
 
-		tx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateOutboundOrder(txCtx, tx, outbounddb.UpdateOutboundOrderParams{
+		db := r.getDB(ctx)
+		updated, err := r.q.UpdateOutboundOrder(ctx, db, outbounddb.UpdateOutboundOrderParams{
 			WmsStatus:   outbounddb.WmsStatusOutbound(o.WMSStatus),
 			UpdatedByID: o.UpdatedByID,
 			NewVersion:  o.Version + 1,
@@ -261,7 +261,7 @@ func (r *outboundOrderRepo) RetryUpdateOutboundOrder(ctx context.Context, id, or
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("OUTBOUND_ORDER_UPDATE_CONFLICT", "outbound order was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("OUTBOUND_ORDER_UPDATE_CONFLICT", "outbound order was updated by another transaction, please retry", nil)
 			}
 			return err
 		}

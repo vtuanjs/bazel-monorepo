@@ -85,8 +85,8 @@ func (r *warehouseLocationRepo) InsertWarehouseLocation(ctx context.Context, wl 
 
 func (r *warehouseLocationRepo) RetryUpdateWarehouseLocation(ctx context.Context, id, orgID string, mutateFn func(*domain.WarehouseLocation) error) (*domain.WarehouseLocation, error) {
 	var result *domain.WarehouseLocation
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		wl, err := r.GetWarehouseLocationByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		wl, err := r.GetWarehouseLocationByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -94,10 +94,10 @@ func (r *warehouseLocationRepo) RetryUpdateWarehouseLocation(ctx context.Context
 			return err
 		}
 
-		tx := transaction.TxFromCtx(txCtx)
+		db := r.getDB(ctx)
 		var updated *warehousedb.WarehouseLocation
 		if wl.DeletedAt != nil {
-			updated, err = r.q.DeleteWarehouseLocation(txCtx, tx, warehousedb.DeleteWarehouseLocationParams{
+			updated, err = r.q.DeleteWarehouseLocation(ctx, db, warehousedb.DeleteWarehouseLocationParams{
 				ID:          wl.ID,
 				OrgID:       wl.OrgID,
 				UpdatedByID: wl.UpdatedByID,
@@ -105,7 +105,7 @@ func (r *warehouseLocationRepo) RetryUpdateWarehouseLocation(ctx context.Context
 				NewVersion:  wl.Version + 1,
 			})
 		} else {
-			updated, err = r.q.UpdateWarehouseLocation(txCtx, tx, warehousedb.UpdateWarehouseLocationParams{
+			updated, err = r.q.UpdateWarehouseLocation(ctx, db, warehousedb.UpdateWarehouseLocationParams{
 				ID:          wl.ID,
 				OrgID:       wl.OrgID,
 				Name:        wl.Name,
@@ -120,7 +120,7 @@ func (r *warehouseLocationRepo) RetryUpdateWarehouseLocation(ctx context.Context
 		}
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("WAREHOUSE_LOCATION_UPDATE_CONFLICT", "warehouse location was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("WAREHOUSE_LOCATION_UPDATE_CONFLICT", "warehouse location was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("WAREHOUSE_LOCATION_CODE_ALREADY_EXISTS", "warehouse location code already exists in this zone", nil)

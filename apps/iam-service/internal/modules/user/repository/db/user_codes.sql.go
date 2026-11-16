@@ -70,17 +70,23 @@ func (q *Queries) InsertUserCode(ctx context.Context, db DBTX, arg InsertUserCod
 	return err
 }
 
-const markUserCodeUsed = `-- name: MarkUserCodeUsed :exec
-UPDATE user_codes SET used_at = now() WHERE id = $1
+const markUserCodeUsed = `-- name: MarkUserCodeUsed :execrows
+UPDATE user_codes SET used_at = now()
+WHERE id = $1 AND used_at IS NULL AND expires_at > now()
 `
 
 type MarkUserCodeUsedParams struct {
 	ID string
 }
 
-func (q *Queries) MarkUserCodeUsed(ctx context.Context, db DBTX, arg MarkUserCodeUsedParams) error {
+// Atomic consume: only an unused, unexpired code is marked. 0 rows affected
+// means it was already used (possibly by a concurrent request) or expired.
+func (q *Queries) MarkUserCodeUsed(ctx context.Context, db DBTX, arg MarkUserCodeUsedParams) (int64, error) {
 	ctx, span := tracing.StartTracing(ctx, "UserQuerier.MarkUserCodeUsed")
 	defer span.End()
-	_, err := db.Exec(ctx, markUserCodeUsed, arg.ID)
-	return err
+	result, err := db.Exec(ctx, markUserCodeUsed, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

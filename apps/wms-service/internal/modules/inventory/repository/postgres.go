@@ -140,9 +140,9 @@ func (r *inventoryRepo) UpdateInventoryBalance(ctx context.Context, id string, q
 	if err != nil {
 		// A version-guarded UPDATE ... RETURNING that matched no row yields raw
 		// ErrNoRows; here the row is loaded+locked first, so this only happens if
-		// it was concurrently soft-deleted → surface as a conflict for retry.
+		// it was concurrently soft-deleted → concurrent update (retried), so the re-load reports NotFound.
 		if errors.Is(err, database.ErrNoRows) {
-			return nil, errs.NewConflictError("INVENTORY_UPDATE_CONFLICT", "inventory was updated by another transaction, please retry", nil)
+			return nil, errs.NewConcurrentUpdateError("INVENTORY_UPDATE_CONFLICT", "inventory was updated by another transaction, please retry", nil)
 		}
 		return nil, err
 	}

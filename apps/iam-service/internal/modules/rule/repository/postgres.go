@@ -154,16 +154,16 @@ func (r *ruleRepo) InsertRuleLabel(ctx context.Context, l *domain.RuleLabel) (*d
 
 func (r *ruleRepo) RetryUpdateRuleLabel(ctx context.Context, id string, mutateFn func(*domain.RuleLabel) error) (*domain.RuleLabel, error) {
 	var result *domain.RuleLabel
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		l, err := r.GetRuleLabelByID(txCtx, id)
+	err := database.WithRetry(ctx, func() error {
+		l, err := r.GetRuleLabelByID(ctx, id)
 		if err != nil {
 			return err
 		}
 		if err := mutateFn(l); err != nil {
 			return err
 		}
-		tx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateRuleLabel(txCtx, tx, ruledb.UpdateRuleLabelParams{
+		db := r.getDB(ctx)
+		updated, err := r.q.UpdateRuleLabel(ctx, db, ruledb.UpdateRuleLabelParams{
 			ID:             l.ID,
 			Name:           l.Name,
 			Description:    val.PtrStr(l.Description),
@@ -175,7 +175,7 @@ func (r *ruleRepo) RetryUpdateRuleLabel(ctx context.Context, id string, mutateFn
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("RULE_LABEL_UPDATE_CONFLICT", "rule label was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("RULE_LABEL_UPDATE_CONFLICT", "rule label was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("RULE_LABEL_KEY_ALREADY_EXISTS", "rule label key already exists", nil)
@@ -234,16 +234,16 @@ func (r *ruleRepo) InsertRule(ctx context.Context, ru *domain.Rule) (*domain.Rul
 
 func (r *ruleRepo) RetryUpdateRule(ctx context.Context, id string, mutateFn func(*domain.Rule) error) (*domain.Rule, error) {
 	var result *domain.Rule
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		ru, err := r.GetRuleByID(txCtx, id)
+	err := database.WithRetry(ctx, func() error {
+		ru, err := r.GetRuleByID(ctx, id)
 		if err != nil {
 			return err
 		}
 		if err := mutateFn(ru); err != nil {
 			return err
 		}
-		tx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateRule(txCtx, tx, ruledb.UpdateRuleParams{
+		db := r.getDB(ctx)
+		updated, err := r.q.UpdateRule(ctx, db, ruledb.UpdateRuleParams{
 			ID:            ru.ID,
 			OrgID:         ru.OrgID,
 			Priority:      ru.Priority,
@@ -258,7 +258,7 @@ func (r *ruleRepo) RetryUpdateRule(ctx context.Context, id string, mutateFn func
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("RULE_UPDATE_CONFLICT", "rule was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("RULE_UPDATE_CONFLICT", "rule was updated by another transaction, please retry", nil)
 			}
 			return err
 		}
@@ -310,16 +310,16 @@ func (r *ruleRepo) InsertRuleLabelField(ctx context.Context, f *domain.RuleLabel
 
 func (r *ruleRepo) RetryUpdateRuleLabelField(ctx context.Context, id string, mutateFn func(*domain.RuleLabelField) error) (*domain.RuleLabelField, error) {
 	var result *domain.RuleLabelField
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		f, err := r.GetRuleLabelFieldByID(txCtx, id)
+	err := database.WithRetry(ctx, func() error {
+		f, err := r.GetRuleLabelFieldByID(ctx, id)
 		if err != nil {
 			return err
 		}
 		if err := mutateFn(f); err != nil {
 			return err
 		}
-		tx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateRuleLabelField(txCtx, tx, ruledb.UpdateRuleLabelFieldParams{
+		db := r.getDB(ctx)
+		updated, err := r.q.UpdateRuleLabelField(ctx, db, ruledb.UpdateRuleLabelFieldParams{
 			ID:          f.ID,
 			FieldType:   f.FieldType,
 			Options:     ptrBytes(f.Options),
@@ -330,7 +330,7 @@ func (r *ruleRepo) RetryUpdateRuleLabelField(ctx context.Context, id string, mut
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("RULE_FIELD_UPDATE_CONFLICT", "field was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("RULE_FIELD_UPDATE_CONFLICT", "field was updated by another transaction, please retry", nil)
 			}
 			return err
 		}

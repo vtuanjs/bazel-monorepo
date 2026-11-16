@@ -81,8 +81,8 @@ func (r *labelRepo) InsertLabel(ctx context.Context, l *domain.Label) (*domain.L
 
 func (r *labelRepo) RetryUpdateLabel(ctx context.Context, id, orgID string, mutateFn func(*domain.Label) error) (*domain.Label, error) {
 	var result *domain.Label
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		l, err := r.GetLabelByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		l, err := r.GetLabelByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -91,12 +91,10 @@ func (r *labelRepo) RetryUpdateLabel(ctx context.Context, id, orgID string, muta
 			return err
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-
 		var updated *labeldb.Label
 		if l.DeletedAt != nil {
 			// soft delete path
-			updated, err = r.q.DeleteLabel(txCtx, txFromCtx, labeldb.DeleteLabelParams{
+			updated, err = r.q.DeleteLabel(ctx, r.getDB(ctx), labeldb.DeleteLabelParams{
 				ID:          l.ID,
 				OrgID:       l.OrgID,
 				UpdatedByID: l.UpdatedByID,
@@ -105,7 +103,7 @@ func (r *labelRepo) RetryUpdateLabel(ctx context.Context, id, orgID string, muta
 			})
 		} else {
 			// update path
-			updated, err = r.q.UpdateLabel(txCtx, txFromCtx, labeldb.UpdateLabelParams{
+			updated, err = r.q.UpdateLabel(ctx, r.getDB(ctx), labeldb.UpdateLabelParams{
 				ID:          l.ID,
 				OrgID:       l.OrgID,
 				Name:        l.Name,
@@ -120,7 +118,7 @@ func (r *labelRepo) RetryUpdateLabel(ctx context.Context, id, orgID string, muta
 		if err != nil {
 			// UPDATE/DELETE ... RETURNING yields no row when id+version don't match
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("LABEL_UPDATE_CONFLICT", "label was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("LABEL_UPDATE_CONFLICT", "label was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("LABEL_ALREADY_EXISTS", "label already exists in this org", nil)

@@ -158,8 +158,8 @@ func (r *truckRepo) InsertTruck(ctx context.Context, t *domain.Truck) (*domain.T
 
 func (r *truckRepo) RetryUpdateTruck(ctx context.Context, id, orgID string, mutateFn func(*domain.Truck) error) (*domain.Truck, error) {
 	var result *domain.Truck
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		t, err := r.GetTruckByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		t, err := r.GetTruckByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -168,12 +168,10 @@ func (r *truckRepo) RetryUpdateTruck(ctx context.Context, id, orgID string, muta
 			return err
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-
 		var updated *truckdb.Truck
 		if t.DeletedAt != nil {
 			// soft delete path
-			updated, err = r.q.DeleteTruck(txCtx, txFromCtx, truckdb.DeleteTruckParams{
+			updated, err = r.q.DeleteTruck(ctx, r.getDB(ctx), truckdb.DeleteTruckParams{
 				ID:          t.ID,
 				OrgID:       t.OrgID,
 				UpdatedByID: t.UpdatedByID,
@@ -182,7 +180,7 @@ func (r *truckRepo) RetryUpdateTruck(ctx context.Context, id, orgID string, muta
 			})
 		} else {
 			// update path
-			updated, err = r.q.UpdateTruck(txCtx, txFromCtx, truckdb.UpdateTruckParams{
+			updated, err = r.q.UpdateTruck(ctx, r.getDB(ctx), truckdb.UpdateTruckParams{
 				ID:                      t.ID,
 				OrgID:                   t.OrgID,
 				TruckPlate:              t.General.TruckPlate,
@@ -221,7 +219,7 @@ func (r *truckRepo) RetryUpdateTruck(ctx context.Context, id, orgID string, muta
 		if err != nil {
 			// UPDATE/DELETE ... RETURNING yields no row when id+version don't match
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("TRUCK_UPDATE_CONFLICT", "truck was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("TRUCK_UPDATE_CONFLICT", "truck was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("TRUCK_ALREADY_EXISTS", "a truck with this plate or code already exists", nil)

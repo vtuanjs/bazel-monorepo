@@ -120,8 +120,8 @@ func (r *metadataRepo) InsertSystemMetadata(ctx context.Context, m *domain.Metad
 
 func (r *metadataRepo) RetryUpdateMetadata(ctx context.Context, id, orgID string, mutateFn func(*domain.Metadata) error) (*domain.Metadata, error) {
 	var result *domain.Metadata
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		m, err := r.GetMetadataByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		m, err := r.GetMetadataByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -130,12 +130,10 @@ func (r *metadataRepo) RetryUpdateMetadata(ctx context.Context, id, orgID string
 			return err
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-
 		var updated *metadatadb.Metadata
 		if m.DeletedAt != nil {
 			// soft delete path
-			updated, err = r.q.DeleteMetadata(txCtx, txFromCtx, metadatadb.DeleteMetadataParams{
+			updated, err = r.q.DeleteMetadata(ctx, r.getDB(ctx), metadatadb.DeleteMetadataParams{
 				ID:          m.ID,
 				OrgID:       m.OrgID,
 				UpdatedByID: m.UpdatedByID,
@@ -144,7 +142,7 @@ func (r *metadataRepo) RetryUpdateMetadata(ctx context.Context, id, orgID string
 			})
 		} else {
 			// update path
-			updated, err = r.q.UpdateMetadata(txCtx, txFromCtx, metadatadb.UpdateMetadataParams{
+			updated, err = r.q.UpdateMetadata(ctx, r.getDB(ctx), metadatadb.UpdateMetadataParams{
 				ID:          m.ID,
 				OrgID:       m.OrgID,
 				Vi:          m.Vi,
@@ -162,7 +160,7 @@ func (r *metadataRepo) RetryUpdateMetadata(ctx context.Context, id, orgID string
 		if err != nil {
 			// UPDATE/DELETE ... RETURNING yields no row when id+version don't match
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("METADATA_UPDATE_CONFLICT", "metadata was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("METADATA_UPDATE_CONFLICT", "metadata was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("METADATA_ALREADY_EXISTS", "metadata name already exists for this type", nil)

@@ -125,7 +125,8 @@ func (s *UnitLoadSuite) TestUpdateUnitLoad_Success() {
 
 	s.Require().NoError(err)
 	s.Equal(domain.StatusActive, out.Status)
-	s.Equal(items, out.Items)
+	// items is stored as jsonb, which normalizes key order — compare JSON, not bytes.
+	s.JSONEq(string(items), string(out.Items))
 
 	// Verify persisted
 	var status string

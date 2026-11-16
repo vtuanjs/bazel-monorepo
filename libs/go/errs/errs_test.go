@@ -130,6 +130,15 @@ func TestConstructors(t *testing.T) {
 			wantRoot:  root,
 			isChecker: IsRetryableError,
 		},
+		{
+			name:      "NewConcurrentUpdateError",
+			err:       NewConcurrentUpdateError("USER_UPDATE_CONFLICT", "stale version", root),
+			wantCode:  CodeConcurrentUpdateError,
+			wantKey:   "USER_UPDATE_CONFLICT",
+			wantMsg:   "stale version",
+			wantRoot:  root,
+			isChecker: IsConcurrentUpdateError,
+		},
 	}
 
 	for _, tt := range tests {
@@ -188,6 +197,7 @@ func TestGetCodeMessage(t *testing.T) {
 		{CodeCancelledError, "Cancelled error"},
 		{CodeAbortedError, "Aborted error"},
 		{CodeRetryableError, "Retryable error"},
+		{CodeConcurrentUpdateError, "Concurrent update error"},
 	}
 
 	for _, tt := range tests {

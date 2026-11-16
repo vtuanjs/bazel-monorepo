@@ -90,8 +90,8 @@ func (r *partnerRepo) InsertPartner(ctx context.Context, p *domain.Partner) (*do
 
 func (r *partnerRepo) RetryUpdatePartner(ctx context.Context, id, orgID string, mutateFn func(*domain.Partner) error) (*domain.Partner, error) {
 	var result *domain.Partner
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		p, err := r.GetPartnerByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		p, err := r.GetPartnerByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -100,11 +100,9 @@ func (r *partnerRepo) RetryUpdatePartner(ctx context.Context, id, orgID string, 
 			return err
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-
 		var updated *partnerdb.Partner
 		if p.DeletedAt != nil {
-			updated, err = r.q.DeletePartner(txCtx, txFromCtx, partnerdb.DeletePartnerParams{
+			updated, err = r.q.DeletePartner(ctx, r.getDB(ctx), partnerdb.DeletePartnerParams{
 				ID:          p.ID,
 				OrgID:       p.OrgID,
 				UpdatedByID: val.PtrStr(p.UpdatedByID),
@@ -112,7 +110,7 @@ func (r *partnerRepo) RetryUpdatePartner(ctx context.Context, id, orgID string, 
 				NewVersion:  p.Version + 1,
 			})
 		} else {
-			updated, err = r.q.UpdatePartner(txCtx, txFromCtx, partnerdb.UpdatePartnerParams{
+			updated, err = r.q.UpdatePartner(ctx, r.getDB(ctx), partnerdb.UpdatePartnerParams{
 				ID:          p.ID,
 				OrgID:       p.OrgID,
 				Name:        p.Name,
@@ -130,7 +128,7 @@ func (r *partnerRepo) RetryUpdatePartner(ctx context.Context, id, orgID string, 
 
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("PARTNER_UPDATE_CONFLICT", "partner was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("PARTNER_UPDATE_CONFLICT", "partner was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("PARTNER_CODE_ALREADY_EXISTS", "partner code already exists in this org", nil)

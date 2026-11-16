@@ -18,7 +18,9 @@ type Querier interface {
 	InsertUserCode(ctx context.Context, db DBTX, arg InsertUserCodeParams) error
 	ListOrgRolesByUserAndOrg(ctx context.Context, db DBTX, arg ListOrgRolesByUserAndOrgParams) ([]ListOrgRolesByUserAndOrgRow, error)
 	ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error)
-	MarkUserCodeUsed(ctx context.Context, db DBTX, arg MarkUserCodeUsedParams) error
+	// Atomic consume: only an unused, unexpired code is marked. 0 rows affected
+	// means it was already used (possibly by a concurrent request) or expired.
+	MarkUserCodeUsed(ctx context.Context, db DBTX, arg MarkUserCodeUsedParams) (int64, error)
 	SaveUser(ctx context.Context, db DBTX, arg SaveUserParams) (*SaveUserRow, error)
 	// Optimistic-lock compare-and-swap: only updates when the caller's expected
 	// version still matches. A version mismatch updates zero rows (UPDATE ...

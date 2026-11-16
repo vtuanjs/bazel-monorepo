@@ -16,5 +16,12 @@ go_test(
     name = "transaction_test",
     srcs = ["transaction_test.go"],
     embed = [":transaction"],
-    deps = ["@com_github_stretchr_testify//assert"],
+    deps = [
+        "//libs/go/database",
+        "//libs/go/database/mock",
+        "//libs/go/errs",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
+    ],
 )

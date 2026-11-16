@@ -45,7 +45,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockUsers.EXPECT().FindCode(gomock.Any(), gomock.Any(), userdomain.CodeKindLoginCode).Return(nil, errors.New("not found"))
+		s.mockUsers.EXPECT().FindCode(gomock.Any(), gomock.Any(), userdomain.CodeKindLoginCode).Return(nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "user code not found", nil))
 		// act
 		_, err := s.sut.LoginByCode(context.Background(), "bad-code")
 		// assert
@@ -75,6 +75,31 @@ func TestCommand_LoginByCode(t *testing.T) {
 		_, err := s.sut.LoginByCode(ctx, "expired-code")
 		// assert
 		assert.True(t, errs.IsNotFoundError(err))
+	})
+
+	t.Run("return db error when loading the code fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		s.mockUsers.EXPECT().FindCode(ctx, "code", userdomain.CodeKindLoginCode).Return(nil, errors.New("db down"))
+		// act
+		_, err := s.sut.LoginByCode(ctx, "code")
+		// assert
+		assert.EqualError(t, err, "db down")
+	})
+
+	t.Run("return already used without issuing tokens when a concurrent request consumed the code", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange — no GetUserByID / token issuance expected
+		s := newSuite(ctrl)
+		uc := &userdomain.UserCode{ID: "uc1", UserID: "u1", ExpiresAt: time.Now().Add(time.Hour)}
+		s.mockUsers.EXPECT().FindCode(ctx, "code", userdomain.CodeKindLoginCode).Return(uc, nil)
+		s.mockUsers.EXPECT().MarkCodeUsed(ctx, "uc1").
+			Return(errs.NewConflictError("USER_CODE_ALREADY_USED", "code already used or expired", nil))
+		// act
+		_, err := s.sut.LoginByCode(ctx, "code")
+		// assert
+		assert.True(t, errs.IsKey(err, "USER_CODE_ALREADY_USED"))
 	})
 
 	t.Run("return error when user not found", func(t *testing.T) {

@@ -63,8 +63,8 @@ func (r *ffRepo) GetFeatureFlagByID(ctx context.Context, id string) (*domain.Fea
 
 func (r *ffRepo) RetryUpdateFeatureFlag(ctx context.Context, id string, mutateFn func(*domain.FeatureFlag) error) (*domain.FeatureFlag, error) {
 	var result *domain.FeatureFlag
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		ff, err := r.GetFeatureFlagByID(txCtx, id)
+	err := database.WithRetry(ctx, func() error {
+		ff, err := r.GetFeatureFlagByID(ctx, id)
 		if err != nil {
 			return err
 		}
@@ -73,7 +73,7 @@ func (r *ffRepo) RetryUpdateFeatureFlag(ctx context.Context, id string, mutateFn
 			return err // business rule failed, don't retry
 		}
 
-		updated, err := r.q.UpdateFeatureFlag(txCtx, transaction.TxFromCtx(txCtx), ffdb.UpdateFeatureFlagParams{
+		updated, err := r.q.UpdateFeatureFlag(ctx, r.getDB(ctx), ffdb.UpdateFeatureFlagParams{
 			ID:          ff.ID,
 			Description: ff.Description,
 			Enabled:     ff.Enabled,
@@ -86,7 +86,7 @@ func (r *ffRepo) RetryUpdateFeatureFlag(ctx context.Context, id string, mutateFn
 			// (sqlc emits raw ErrNoRows for non-SELECT :one), i.e. another
 			// transaction bumped the version first → retryable conflict.
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("FEATURE_FLAG_UPDATE_CONFLICT", "feature flag was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("FEATURE_FLAG_UPDATE_CONFLICT", "feature flag was updated by another transaction, please retry", nil)
 			}
 			return err
 		}

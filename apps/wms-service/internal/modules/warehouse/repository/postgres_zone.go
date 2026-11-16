@@ -83,8 +83,8 @@ func (r *warehouseZoneRepo) InsertWarehouseZone(ctx context.Context, wz *domain.
 
 func (r *warehouseZoneRepo) RetryUpdateWarehouseZone(ctx context.Context, id, orgID string, mutateFn func(*domain.WarehouseZone) error) (*domain.WarehouseZone, error) {
 	var result *domain.WarehouseZone
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		wz, err := r.GetWarehouseZoneByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		wz, err := r.GetWarehouseZoneByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -92,10 +92,10 @@ func (r *warehouseZoneRepo) RetryUpdateWarehouseZone(ctx context.Context, id, or
 			return err
 		}
 
-		tx := transaction.TxFromCtx(txCtx)
+		db := r.getDB(ctx)
 		var updated *warehousedb.WarehouseZone
 		if wz.DeletedAt != nil {
-			updated, err = r.q.DeleteWarehouseZone(txCtx, tx, warehousedb.DeleteWarehouseZoneParams{
+			updated, err = r.q.DeleteWarehouseZone(ctx, db, warehousedb.DeleteWarehouseZoneParams{
 				ID:          wz.ID,
 				OrgID:       wz.OrgID,
 				UpdatedByID: wz.UpdatedByID,
@@ -103,7 +103,7 @@ func (r *warehouseZoneRepo) RetryUpdateWarehouseZone(ctx context.Context, id, or
 				NewVersion:  wz.Version + 1,
 			})
 		} else {
-			updated, err = r.q.UpdateWarehouseZone(txCtx, tx, warehousedb.UpdateWarehouseZoneParams{
+			updated, err = r.q.UpdateWarehouseZone(ctx, db, warehousedb.UpdateWarehouseZoneParams{
 				ID:           wz.ID,
 				OrgID:        wz.OrgID,
 				Name:         wz.Name,
@@ -118,7 +118,7 @@ func (r *warehouseZoneRepo) RetryUpdateWarehouseZone(ctx context.Context, id, or
 		}
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("WAREHOUSE_ZONE_UPDATE_CONFLICT", "warehouse zone was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("WAREHOUSE_ZONE_UPDATE_CONFLICT", "warehouse zone was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("WAREHOUSE_ZONE_CODE_ALREADY_EXISTS", "warehouse zone code already exists in this org", nil)

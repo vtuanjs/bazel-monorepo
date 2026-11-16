@@ -85,8 +85,8 @@ func (r *pointRepo) InsertPoint(ctx context.Context, p *domain.Point) (*domain.P
 
 func (r *pointRepo) RetryUpdatePoint(ctx context.Context, id, orgID string, mutateFn func(*domain.Point) error) (*domain.Point, error) {
 	var result *domain.Point
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		p, err := r.GetPointByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		p, err := r.GetPointByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -95,9 +95,7 @@ func (r *pointRepo) RetryUpdatePoint(ctx context.Context, id, orgID string, muta
 			return err
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-
-		updated, err := r.q.UpdatePoint(txCtx, txFromCtx, pgdb.UpdatePointParams{
+		updated, err := r.q.UpdatePoint(ctx, r.getDB(ctx), pgdb.UpdatePointParams{
 			ID:          p.ID,
 			OrgID:       p.OrgID,
 			Name:        p.Name,
@@ -112,7 +110,7 @@ func (r *pointRepo) RetryUpdatePoint(ctx context.Context, id, orgID string, muta
 
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("POINT_UPDATE_CONFLICT", "point was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("POINT_UPDATE_CONFLICT", "point was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("POINT_CODE_ALREADY_EXISTS", "point code already exists in this org", nil)

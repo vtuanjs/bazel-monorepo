@@ -87,6 +87,9 @@ ON CONFLICT (org_id, ref_id, ref_type, seq) DO UPDATE
       size = EXCLUDED.size,
       updated_by_id = EXCLUDED.updated_by_id,
       updated_at = NOW(),
+      -- ReplaceAttachments soft-deletes the old rows first, so the conflicting
+      -- row is usually a soft-deleted one being reused: revive it.
+      deleted_at = NULL,
       version = attachments.version + 1
 RETURNING id, org_id, ref_id, ref_type, seq, url, name, file_type, size, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `

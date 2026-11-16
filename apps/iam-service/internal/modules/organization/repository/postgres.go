@@ -148,7 +148,7 @@ func (r *orgRepo) InsertOrganization(ctx context.Context, org *domain.Organizati
 
 func (r *orgRepo) RetryUpdateOrganization(ctx context.Context, id string, mutateFn func(*domain.Organization) error) (*domain.Organization, error) {
 	var result *domain.Organization
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+	err := database.WithRetry(ctx, func() error {
 		org, err := r.GetOrganizationByID(ctx, id)
 		if err != nil {
 			return err
@@ -158,8 +158,7 @@ func (r *orgRepo) RetryUpdateOrganization(ctx context.Context, id string, mutate
 			return err // business rule failed, don't retry
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateOrganization(txCtx, txFromCtx, orgdb.UpdateOrganizationParams{
+		updated, err := r.q.UpdateOrganization(ctx, r.getDB(ctx), orgdb.UpdateOrganizationParams{
 			ID:          org.ID,
 			Code:        org.Code,
 			Name:        org.Name,
@@ -175,7 +174,7 @@ func (r *orgRepo) RetryUpdateOrganization(ctx context.Context, id string, mutate
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("ORGANIZATION_UPDATE_CONFLICT", "organization was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("ORGANIZATION_UPDATE_CONFLICT", "organization was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("ORGANIZATION_CODE_ALREADY_EXISTS", "organization code already exists", nil)
@@ -231,7 +230,7 @@ func (r *orgRepo) InsertOrgRole(ctx context.Context, role *domain.OrgRole) (*dom
 
 func (r *orgRepo) RetryUpdateOrgRole(ctx context.Context, id string, mutateFn func(*domain.OrgRole) error) (*domain.OrgRole, error) {
 	var result *domain.OrgRole
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+	err := database.WithRetry(ctx, func() error {
 		role, err := r.GetOrgRoleByID(ctx, id)
 		if err != nil {
 			return err
@@ -241,8 +240,7 @@ func (r *orgRepo) RetryUpdateOrgRole(ctx context.Context, id string, mutateFn fu
 			return err // business rule failed, don't retry
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateOrgRole(txCtx, txFromCtx, orgdb.UpdateOrgRoleParams{
+		updated, err := r.q.UpdateOrgRole(ctx, r.getDB(ctx), orgdb.UpdateOrgRoleParams{
 			ID:          role.ID,
 			Name:        role.Name,
 			AppID:       val.PtrStr(role.AppID),
@@ -253,7 +251,7 @@ func (r *orgRepo) RetryUpdateOrgRole(ctx context.Context, id string, mutateFn fu
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("ORG_ROLE_UPDATE_CONFLICT", "org role was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("ORG_ROLE_UPDATE_CONFLICT", "org role was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("ORG_ROLE_NAME_ALREADY_EXISTS", "org role name already exists", nil)
@@ -365,7 +363,7 @@ func (r *orgRepo) replaceMemberRoles(ctx context.Context, tx database.DBTX, memb
 func (r *orgRepo) RetryUpdateOrgMember(ctx context.Context, id string, mutateFn func(*domain.OrgMember) error) (*domain.OrgMember, error) {
 	var result *domain.OrgMember
 	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		member, err := r.GetOrgMemberByID(ctx, id)
+		member, err := r.GetOrgMemberByID(txCtx, id)
 		if err != nil {
 			return err
 		}
@@ -386,7 +384,7 @@ func (r *orgRepo) RetryUpdateOrgMember(ctx context.Context, id string, mutateFn 
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("ORG_MEMBER_UPDATE_CONFLICT", "org member was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("ORG_MEMBER_UPDATE_CONFLICT", "org member was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("ORG_MEMBER_ALREADY_EXISTS", "member already belongs to this organization", nil)

@@ -23,6 +23,12 @@ const (
 	CodeAbortedError
 	CodeRetryableError
 	CodeUnimplementedError
+	// CodeConcurrentUpdateError: a concurrent transaction won the race — a
+	// version-guarded UPDATE matched no row, or Postgres aborted the tx
+	// (serialization failure / deadlock). Re-reading and retrying fixes it, and
+	// transaction.WithTx retries only this code. Not for business rules — use
+	// CodeConflictError for those.
+	CodeConcurrentUpdateError
 )
 
 type Error struct {
@@ -64,6 +70,8 @@ func (e Error) GetCodeMessage() string {
 		return "Retryable error"
 	case CodeUnimplementedError:
 		return "Unimplemented error"
+	case CodeConcurrentUpdateError:
+		return "Concurrent update error"
 	default:
 		return "Unknown error"
 	}
@@ -116,6 +124,9 @@ func NewRetryableError(key, message string, root error) error {
 func NewUnimplementedError(key, message string, root error) error {
 	return NewError(CodeUnimplementedError, key, message, root)
 }
+func NewConcurrentUpdateError(key, message string, root error) error {
+	return NewError(CodeConcurrentUpdateError, key, message, root)
+}
 
 func Check(err error) (*Error, bool) {
 	var appErr *Error
@@ -138,6 +149,9 @@ func IsCancelledError(err error) bool     { return IsCode(err, CodeCancelledErro
 func IsAbortedError(err error) bool       { return IsCode(err, CodeAbortedError) }
 func IsRetryableError(err error) bool     { return IsCode(err, CodeRetryableError) }
 func IsUnimplementedError(err error) bool { return IsCode(err, CodeUnimplementedError) }
+func IsConcurrentUpdateError(err error) bool {
+	return IsCode(err, CodeConcurrentUpdateError)
+}
 
 func IsCode(err error, code Code) bool {
 	var appErr *Error

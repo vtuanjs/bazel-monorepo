@@ -175,11 +175,12 @@ func (mr *MockQuerierMockRecorder) ListUsers(ctx, arg1, arg any) *gomock.Call {
 }
 
 // MarkUserCodeUsed mocks base method.
-func (m *MockQuerier) MarkUserCodeUsed(ctx context.Context, arg1 db.DBTX, arg db.MarkUserCodeUsedParams) error {
+func (m *MockQuerier) MarkUserCodeUsed(ctx context.Context, arg1 db.DBTX, arg db.MarkUserCodeUsedParams) (int64, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "MarkUserCodeUsed", ctx, arg1, arg)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // MarkUserCodeUsed indicates an expected call of MarkUserCodeUsed.

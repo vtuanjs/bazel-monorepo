@@ -78,8 +78,8 @@ func (r *customFieldRepo) InsertCustomField(ctx context.Context, f *domain.Custo
 
 func (r *customFieldRepo) RetryUpdateCustomField(ctx context.Context, id, orgID string, mutateFn func(*domain.CustomField) error) (*domain.CustomField, error) {
 	var result *domain.CustomField
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		f, err := r.GetCustomFieldByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		f, err := r.GetCustomFieldByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -87,7 +87,7 @@ func (r *customFieldRepo) RetryUpdateCustomField(ctx context.Context, id, orgID 
 			return err
 		}
 
-		updated, err := r.q.UpdateCustomField(txCtx, transaction.TxFromCtx(txCtx), customfielddb.UpdateCustomFieldParams{
+		updated, err := r.q.UpdateCustomField(ctx, r.getDB(ctx), customfielddb.UpdateCustomFieldParams{
 			ID:          f.ID,
 			OrgID:       f.OrgID,
 			ExtraData:   f.ExtraData,
@@ -99,7 +99,7 @@ func (r *customFieldRepo) RetryUpdateCustomField(ctx context.Context, id, orgID 
 		if err != nil {
 			// UPDATE ... RETURNING yields no row when id+version don't match.
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("CUSTOM_FIELD_UPDATE_CONFLICT", "custom field was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("CUSTOM_FIELD_UPDATE_CONFLICT", "custom field was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("CUSTOM_FIELD_ALREADY_EXISTS", "a custom field with this name already exists for this type", nil)
@@ -206,8 +206,8 @@ func (r *customFieldMappingRepo) InsertCustomFieldMapping(ctx context.Context, m
 
 func (r *customFieldMappingRepo) RetryUpdateCustomFieldMapping(ctx context.Context, id, orgID string, mutateFn func(*domain.CustomFieldMapping) error) (*domain.CustomFieldMapping, error) {
 	var result *domain.CustomFieldMapping
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		m, err := r.GetCustomFieldMappingByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		m, err := r.GetCustomFieldMappingByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -215,7 +215,7 @@ func (r *customFieldMappingRepo) RetryUpdateCustomFieldMapping(ctx context.Conte
 			return err
 		}
 
-		updated, err := r.q.UpdateCustomFieldMapping(txCtx, transaction.TxFromCtx(txCtx), customfielddb.UpdateCustomFieldMappingParams{
+		updated, err := r.q.UpdateCustomFieldMapping(ctx, r.getDB(ctx), customfielddb.UpdateCustomFieldMappingParams{
 			ID:                    m.ID,
 			OrgID:                 m.OrgID,
 			CustomFieldName:       m.CustomFieldName,
@@ -236,7 +236,7 @@ func (r *customFieldMappingRepo) RetryUpdateCustomFieldMapping(ctx context.Conte
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("CUSTOM_FIELD_MAPPING_UPDATE_CONFLICT", "custom field mapping was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("CUSTOM_FIELD_MAPPING_UPDATE_CONFLICT", "custom field mapping was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("CUSTOM_FIELD_MAPPING_ALREADY_EXISTS", "this custom field is already mapped to the entity", nil)

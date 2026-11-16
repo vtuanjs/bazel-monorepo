@@ -12,6 +12,7 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
 	mock_oc_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/mock"
+	mockdatabase "github.com/vtuanjsorg/monorepo/libs/go/database/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
@@ -175,5 +176,26 @@ func TestOcRepo_SaveOrgConfig(t *testing.T) {
 		assert.Equal(t, "cfg-1", out.ID)
 		assert.Equal(t, "true", out.Value)
 		assert.Equal(t, "feature_x", out.KeyName)
+	})
+}
+
+func TestOcRepo_RetryUpdateOrgConfig(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	t.Run("read on the pool without opening a tx when RetryUpdateOrgConfig runs without a tx in ctx", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_oc_repo.NewMockQuerier(ctrl)
+		mockPool := mockdatabase.NewMockPool(ctrl)
+		sut := &ocRepo{db: mockPool, q: mockQ}
+		// arrange — no Begin: the load runs on the pool; mutateFn fails right after
+		mockQ.EXPECT().GetOrgConfigByID(gomock.Any(), mockPool, ocdb.GetOrgConfigByIDParams{ID: "cfg-1"}).
+			Return(&ocdb.OrgConfig{ID: "cfg-1"}, nil)
+		// act
+		out, err := sut.RetryUpdateOrgConfig(ctx, "cfg-1", func(*domain.OrgConfig) error { return errors.New("rule failed") })
+		// assert
+		assert.Nil(t, out)
+		assert.EqualError(t, err, "rule failed")
 	})
 }

@@ -25,6 +25,7 @@ go_test(
         "//apps/iam-service/internal/modules/user/repository/db",
         "//apps/iam-service/internal/modules/user/repository/mock",
         "//libs/go/database",
+        "//libs/go/database/mock",
         "//libs/go/errs",
         "//libs/go/transaction",
         "@com_github_jackc_pgx_v5//pgconn",

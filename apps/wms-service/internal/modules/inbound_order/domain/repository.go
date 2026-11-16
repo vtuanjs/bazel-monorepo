@@ -18,6 +18,6 @@ type InboundOrderRepository interface {
 	// RetryUpdateInboundOrder is a version-guarded (optimistic-lock) read-modify-write.
 	// mutateFn mutates the loaded aggregate in place (e.g. status transitions);
 	// returning an error aborts with no retry. A version mismatch on the CAS
-	// write yields errs.NewConflictError.
+	// write yields errs.NewConcurrentUpdateError, which WithTx retries (re-load + re-mutate).
 	RetryUpdateInboundOrder(ctx context.Context, id, orgID string, mutateFn func(*InboundOrder) error) (*InboundOrder, error)
 }

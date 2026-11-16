@@ -63,6 +63,6 @@ func (r *userRepo) ListByEmail(ctx context.Context, email *string) ([]*domain.Us
 
 ## Key behaviors
 
-- **No-rows** — `:one` returns `(nil, nil)`, never `pgx.ErrNoRows` (`emit_err_nil_if_no_rows: true`). Translate missing write-path loads to `errs.NewNotFoundError`.
+- **No-rows** — `:one` returns `(nil, nil)`, never `pgx.ErrNoRows` (`emit_err_nil_if_no_rows: true`). Translate missing write-path loads to `errs.NewNotFoundError`. Exception: a non-SELECT `UPDATE … RETURNING` `:one` returns raw `ErrNoRows` when the version guard matches nothing → `errs.NewConcurrentUpdateError` (see go-code-style.md).
 - **Auto-tracing** — an OpenTelemetry span is emitted per generated method (`{StructName}.{MethodName}`).
 - **Mocks** — `just sqlc {app}` regenerates `repository/mock/querier.go` automatically; inject `Querier` (interface), not `*Queries`.

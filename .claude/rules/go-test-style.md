@@ -52,9 +52,9 @@ Sub-test-per-case with a `newSuite` factory defined **inline inside the test fun
 - New `ctrl` + `newSuite(ctrl)` at the top of every `t.Run`; `// arrange`, `// act`, `// assert` sections in each.
 - Only the mock fields the usecase depends on go in `testSuite`.
 - Query unit tests mocking the `Querier`: pass `gomock.Any()` for the `db` arg (pool is nil).
-- **Command that opens its own tx** (holds `db database.Pool`, calls `WithTx`): inject the fake pool from `libs/go/database/mock` (`mock.NewMockDB(ctrl)`, `NewMockDBTX(ctrl)`) — it records `Begin`/`Commit`/`Rollback` — else `WithTx`'s `Begin` on a nil `db` panics. Set its error fields to drive the commit/rollback-failure branches. Single-aggregate commands (repo owns the tx) don't hold `db` — omit it.
+- **Command that opens its own tx** (holds `db database.Pool`, calls `WithTx`): inject gomock fakes from `libs/go/database/mock` (`mockdatabase.NewMockPool(ctrl)` + `NewMockDBTX(ctrl)`; `EXPECT().Begin(...).Return(mockTx, nil)`, then `Commit`/`Rollback` expectations) — else `WithTx`'s `Begin` on a nil `db` panics. Return errors from `Begin`/`Commit` to drive the failure branches. Unit tests that don't care about the tx can instead pass a ctx that already carries one (`transaction.SetTx` / `testutil.StubTxCtx`) so `WithTx` runs inline. Commands that only call the repo (`RetryUpdate` opens no tx) don't hold `db` — omit it.
 
-Canonical: `role/usecase/*_test.go` (mocked-repo unit tests), `user/usecase/update_user_test.go` + `libs/go/database/mock/types.go` (the `MockDB`/`MockDBTX` tx pattern).
+Canonical: `role/usecase/*_test.go` (mocked-repo unit tests), `libs/go/transaction/transaction_test.go` + `libs/go/database/mock/types.go` (the `MockPool`/`MockDBTX` tx pattern).
 
 ## Integration tests
 

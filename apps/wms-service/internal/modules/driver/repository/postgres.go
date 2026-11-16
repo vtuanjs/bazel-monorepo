@@ -180,8 +180,8 @@ func (r *driverRepo) InsertDriver(ctx context.Context, d *domain.Driver) (*domai
 
 func (r *driverRepo) RetryUpdateDriver(ctx context.Context, id, orgID string, mutateFn func(*domain.Driver) error) (*domain.Driver, error) {
 	var result *domain.Driver
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		d, err := r.GetDriverByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		d, err := r.GetDriverByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -190,12 +190,10 @@ func (r *driverRepo) RetryUpdateDriver(ctx context.Context, id, orgID string, mu
 			return err
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-
 		var updated *driverdb.Driver
 		if d.DeletedAt != nil {
 			// soft delete path
-			updated, err = r.q.DeleteDriver(txCtx, txFromCtx, driverdb.DeleteDriverParams{
+			updated, err = r.q.DeleteDriver(ctx, r.getDB(ctx), driverdb.DeleteDriverParams{
 				ID:          d.ID,
 				OrgID:       d.OrgID,
 				UpdatedByID: d.UpdatedByID,
@@ -204,7 +202,7 @@ func (r *driverRepo) RetryUpdateDriver(ctx context.Context, id, orgID string, mu
 			})
 		} else {
 			// update path
-			updated, err = r.q.UpdateDriver(txCtx, txFromCtx, driverdb.UpdateDriverParams{
+			updated, err = r.q.UpdateDriver(ctx, r.getDB(ctx), driverdb.UpdateDriverParams{
 				ID:    d.ID,
 				OrgID: d.OrgID,
 
@@ -237,7 +235,7 @@ func (r *driverRepo) RetryUpdateDriver(ctx context.Context, id, orgID string, mu
 		if err != nil {
 			// UPDATE/DELETE ... RETURNING yields no row when id+version don't match
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("DRIVER_UPDATE_CONFLICT", "driver was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("DRIVER_UPDATE_CONFLICT", "driver was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return duplicateErr(err)

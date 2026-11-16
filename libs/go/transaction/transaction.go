@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
@@ -13,11 +12,6 @@ import (
 )
 
 type txKey struct{}
-
-const (
-	maxAttempts = 3
-	baseDelay   = 10 * time.Millisecond
-)
 
 // SetTx stores tx in ctx and returns the updated context.
 func SetTx(ctx context.Context, tx database.DBTX) context.Context {
@@ -33,24 +27,19 @@ func TxFromCtx(ctx context.Context) database.DBTX {
 // WithTx runs fn inside a transaction. If ctx already carries a transaction,
 // fn is called directly with that ctx (no new tx, no retry). Otherwise a new
 // transaction is started on dbtx, committed on success, and rolled back on error.
-// Serialization failures (40001), deadlocks (40P01), and optimistic-lock
-// conflicts (errs CodeConflictError) are retried up to 3 times with exponential
-// backoff starting at 10ms.
+//
+// Only errs.CodeConcurrentUpdateError is retried — a version-guarded UPDATE
+// that matched no row, plus Postgres serialization failures (40001) and
+// deadlocks (40P01), which are converted to it. Up to 3 attempts, exponential
+// backoff from 10ms (via database.WithRetry). Every other error — including business-rule
+// errs.CodeConflictError and errs.CodeRetryableError — is returned immediately.
 func WithTx(ctx context.Context, dbtx database.Pool, fn func(txCtx context.Context) error) error {
 	if TxFromCtx(ctx) != nil {
 		return fn(ctx)
 	}
-
-	var err error
-	for attempt := 0; attempt < maxAttempts; attempt++ {
-		if attempt > 0 {
-			time.Sleep(baseDelay * (1 << (attempt - 1)))
-		}
-		if err = runInTx(ctx, dbtx, fn); err == nil || (!isRetryable(err) && !errs.IsConflictError(err)) {
-			return err
-		}
-	}
-	return fmt.Errorf("transaction failed after %d attempts: %w", maxAttempts, err)
+	return database.WithRetry(ctx, func() error {
+		return asConcurrentUpdate(runInTx(ctx, dbtx, fn))
+	})
 }
 
 func runInTx(ctx context.Context, dbtx database.Pool, fn func(context.Context) error) (retErr error) {
@@ -74,14 +63,18 @@ func runInTx(ctx context.Context, dbtx database.Pool, fn func(context.Context) e
 	return nil
 }
 
-func isRetryable(err error) bool {
+// asConcurrentUpdate converts Postgres serialization failures and deadlocks
+// into errs.CodeConcurrentUpdateError so "retry iff errs.IsConcurrentUpdateError"
+// is the only rule.
+func asConcurrentUpdate(err error) error {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		switch pgErr.Code {
-		case "40001", // serialization_failure
-			"40P01": // deadlock_detected
-			return true
+		case "40001": // serialization_failure
+			return errs.NewConcurrentUpdateError("TX_SERIALIZATION_FAILURE", "transaction serialization failure, please retry", err)
+		case "40P01": // deadlock_detected
+			return errs.NewConcurrentUpdateError("TX_DEADLOCK_DETECTED", "transaction deadlock detected, please retry", err)
 		}
 	}
-	return false
+	return err
 }

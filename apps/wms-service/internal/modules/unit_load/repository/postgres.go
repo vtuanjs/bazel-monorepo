@@ -130,8 +130,8 @@ func (r *unitLoadRepo) InsertUnitLoad(ctx context.Context, ul *domain.UnitLoad) 
 
 func (r *unitLoadRepo) RetryUpdateUnitLoad(ctx context.Context, id string, mutateFn func(*domain.UnitLoad) error) (*domain.UnitLoad, error) {
 	var result *domain.UnitLoad
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		ul, err := r.GetUnitLoadByID(txCtx, id)
+	err := database.WithRetry(ctx, func() error {
+		ul, err := r.GetUnitLoadByID(ctx, id)
 		if err != nil {
 			return err
 		}
@@ -140,8 +140,7 @@ func (r *unitLoadRepo) RetryUpdateUnitLoad(ctx context.Context, id string, mutat
 			return err
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateUnitLoad(txCtx, txFromCtx, uldb.UpdateUnitLoadParams{
+		updated, err := r.q.UpdateUnitLoad(ctx, r.getDB(ctx), uldb.UpdateUnitLoadParams{
 			ID:          ul.ID,
 			Status:      uldb.UnitLoadStatus(ul.Status),
 			Items:       itemsToPtr(ul.Items),
@@ -154,7 +153,7 @@ func (r *unitLoadRepo) RetryUpdateUnitLoad(ctx context.Context, id string, mutat
 			// (sqlc emits raw ErrNoRows for non-SELECT :one), i.e. another
 			// transaction bumped the version first → retryable conflict.
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("UNIT_LOAD_UPDATE_CONFLICT", "unit load was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("UNIT_LOAD_UPDATE_CONFLICT", "unit load was updated by another transaction, please retry", nil)
 			}
 			return err
 		}

@@ -85,7 +85,7 @@ func (r *roleRepo) InsertRole(ctx context.Context, ro *domain.Role) (*domain.Rol
 
 func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func(*domain.Role) error) (*domain.Role, error) {
 	var result *domain.Role
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+	err := database.WithRetry(ctx, func() error {
 		ro, err := r.GetRoleByID(ctx, id)
 		if err != nil {
 			return err
@@ -95,8 +95,7 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
 			return err // business rule failed, don't retry
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateRole(txCtx, txFromCtx, roledb.UpdateRoleParams{
+		updated, err := r.q.UpdateRole(ctx, r.getDB(ctx), roledb.UpdateRoleParams{
 			ID:          ro.ID,
 			Name:        ro.Name,
 			AppID:       val.PtrStr(ro.AppID),
@@ -110,7 +109,7 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
 			// (sqlc emits raw ErrNoRows for non-SELECT :one), i.e. another
 			// transaction bumped the version first → retryable conflict.
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("ROLE_UPDATE_CONFLICT", "role was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("ROLE_NAME_ALREADY_EXISTS", "role name already exists", nil)

@@ -37,6 +37,8 @@ func codeMapping(code errs.Code) connect.Code {
 		return connect.CodeAborted
 	case errs.CodeUnimplementedError:
 		return connect.CodeUnimplemented
+	case errs.CodeConcurrentUpdateError:
+		return connect.CodeAborted
 	default:
 		return connect.CodeUnknown
 	}

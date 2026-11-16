@@ -78,8 +78,8 @@ func (r *productGroupRepo) InsertProductGroup(ctx context.Context, pg *domain.Pr
 
 func (r *productGroupRepo) RetryUpdateProductGroup(ctx context.Context, id, orgID string, mutateFn func(*domain.ProductGroup) error) (*domain.ProductGroup, error) {
 	var result *domain.ProductGroup
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		pg, err := r.GetProductGroupByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		pg, err := r.GetProductGroupByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -87,10 +87,10 @@ func (r *productGroupRepo) RetryUpdateProductGroup(ctx context.Context, id, orgI
 			return err
 		}
 
-		tx := transaction.TxFromCtx(txCtx)
+		db := r.getDB(ctx)
 		var updated *productdb.ProductGroup
 		if pg.DeletedAt != nil {
-			updated, err = r.q.DeleteProductGroup(txCtx, tx, productdb.DeleteProductGroupParams{
+			updated, err = r.q.DeleteProductGroup(ctx, db, productdb.DeleteProductGroupParams{
 				ID:          pg.ID,
 				OrgID:       pg.OrgID,
 				UpdatedByID: val.PtrStr(pg.UpdatedByID),
@@ -98,7 +98,7 @@ func (r *productGroupRepo) RetryUpdateProductGroup(ctx context.Context, id, orgI
 				NewVersion:  pg.Version + 1,
 			})
 		} else {
-			updated, err = r.q.UpdateProductGroup(txCtx, tx, productdb.UpdateProductGroupParams{
+			updated, err = r.q.UpdateProductGroup(ctx, db, productdb.UpdateProductGroupParams{
 				ID:          pg.ID,
 				OrgID:       pg.OrgID,
 				Name:        pg.Name,
@@ -110,7 +110,7 @@ func (r *productGroupRepo) RetryUpdateProductGroup(ctx context.Context, id, orgI
 		}
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("PRODUCT_GROUP_UPDATE_CONFLICT", "product group was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("PRODUCT_GROUP_UPDATE_CONFLICT", "product group was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("PRODUCT_GROUP_CODE_ALREADY_EXISTS", "product group code already exists in this org", nil)

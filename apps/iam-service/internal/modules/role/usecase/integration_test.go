@@ -43,6 +43,13 @@ func (s *RoleSuite) SetupTest() {
 		 ON CONFLICT (id) DO NOTHING`,
 	)
 	s.Require().NoError(err)
+	// roles.app_id references apps(id); create the app the tests use so they
+	// don't depend on seed data.
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO apps (id, description) VALUES ('test-app-id', 'Integration test app')
+		 ON CONFLICT (id) DO NOTHING`,
+	)
+	s.Require().NoError(err)
 	repo := rolerepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(repo)
 	s.qry = NewQuery(s.Pool)

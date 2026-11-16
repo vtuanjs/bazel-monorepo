@@ -13,6 +13,7 @@ import (
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 	roledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository/db"
 	mock_role_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository/mock"
+	mockdatabase "github.com/vtuanjsorg/monorepo/libs/go/database/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
@@ -130,5 +131,26 @@ func TestRoleRepo_InsertRole(t *testing.T) {
 		assert.Equal(t, "role-1", out.ID)
 		assert.Equal(t, "Admin", out.Name)
 		assert.Equal(t, int32(1), out.Version)
+	})
+}
+
+func TestRoleRepo_RetryUpdateRole(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	t.Run("read on the pool without opening a tx when RetryUpdateRole runs without a tx in ctx", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_role_repo.NewMockQuerier(ctrl)
+		mockPool := mockdatabase.NewMockPool(ctrl)
+		sut := &roleRepo{db: mockPool, q: mockQ}
+		// arrange — no Begin: the load runs on the pool; mutateFn fails right after
+		mockQ.EXPECT().GetRoleByID(gomock.Any(), mockPool, roledb.GetRoleByIDParams{ID: "role-1"}).
+			Return(&roledb.GetRoleByIDRow{ID: "role-1"}, nil)
+		// act
+		out, err := sut.RetryUpdateRole(ctx, "role-1", func(*domain.Role) error { return errors.New("rule failed") })
+		// assert
+		assert.Nil(t, out)
+		assert.EqualError(t, err, "rule failed")
 	})
 }

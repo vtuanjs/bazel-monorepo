@@ -14,6 +14,7 @@ import (
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 	mock_user_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
+	mockdatabase "github.com/vtuanjsorg/monorepo/libs/go/database/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
@@ -175,18 +176,18 @@ func TestUserRepo_RetryUpdateUser(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("return conflict when update matches no rows", func(t *testing.T) {
+	t.Run("return concurrent update error when every attempt matches no rows", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
 		s.mockQ.EXPECT().GetUserByID(gomock.Any(), gomock.Any(), userdb.GetUserByIDParams{ID: "user-1"}).
-			Return(&userdb.GetUserByIDRow{ID: "user-1"}, nil)
+			Return(&userdb.GetUserByIDRow{ID: "user-1"}, nil).Times(3)
 		s.mockQ.EXPECT().UpdateUser(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, database.ErrNoRows)
-		// act
+			Return(nil, database.ErrNoRows).Times(3)
+		// act — re-read + retry until attempts run out
 		out, err := s.sut.RetryUpdateUser(tctx, "user-1", func(*domain.User) error { return nil })
 		// assert
 		assert.Nil(t, out)
-		assert.True(t, errs.IsConflictError(err))
+		assert.True(t, errs.IsConcurrentUpdateError(err))
 	})
 
 	t.Run("return duplicate error on unique violation", func(t *testing.T) {
@@ -220,6 +221,67 @@ func TestUserRepo_RetryUpdateUser(t *testing.T) {
 		assert.Equal(t, "user-1", out.ID)
 		assert.True(t, out.Locked)
 		assert.Equal(t, int32(1), out.Version)
+	})
+
+	t.Run("read and write on the pool without opening a tx when ctx carries no tx", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_user_repo.NewMockQuerier(ctrl)
+		mockPool := mockdatabase.NewMockPool(ctrl) // no Begin expected
+		sut := &userRepo{db: mockPool, q: mockQ}
+		// arrange
+		mockQ.EXPECT().GetUserByID(ctx, mockPool, userdb.GetUserByIDParams{ID: "user-1"}).
+			Return(&userdb.GetUserByIDRow{ID: "user-1", Version: 1}, nil)
+		mockQ.EXPECT().UpdateUser(ctx, mockPool, gomock.Any()).
+			Return(&userdb.UpdateUserRow{ID: "user-1", Version: 2}, nil)
+		// act
+		out, err := sut.RetryUpdateUser(ctx, "user-1", func(*domain.User) error { return nil })
+		// assert
+		assert.NoError(t, err)
+		assert.Equal(t, int32(2), out.Version)
+	})
+
+	t.Run("reload and retry when another writer bumped the version", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_user_repo.NewMockQuerier(ctrl)
+		mockPool := mockdatabase.NewMockPool(ctrl)
+		sut := &userRepo{db: mockPool, q: mockQ}
+		// arrange
+		gomock.InOrder(
+			mockQ.EXPECT().GetUserByID(ctx, mockPool, gomock.Any()).
+				Return(&userdb.GetUserByIDRow{ID: "user-1", Version: 1}, nil),
+			mockQ.EXPECT().UpdateUser(ctx, mockPool, gomock.Any()).Return(nil, database.ErrNoRows),
+			mockQ.EXPECT().GetUserByID(ctx, mockPool, gomock.Any()).
+				Return(&userdb.GetUserByIDRow{ID: "user-1", Version: 2}, nil),
+			mockQ.EXPECT().UpdateUser(ctx, mockPool, gomock.Any()).
+				DoAndReturn(func(_ context.Context, _ userdb.DBTX, arg userdb.UpdateUserParams) (*userdb.UpdateUserRow, error) {
+					assert.Equal(t, int32(2), arg.Version)
+					return &userdb.UpdateUserRow{ID: "user-1", Version: 3}, nil
+				}),
+		)
+		// act
+		out, err := sut.RetryUpdateUser(ctx, "user-1", func(*domain.User) error { return nil })
+		// assert
+		assert.NoError(t, err)
+		assert.Equal(t, int32(3), out.Version)
+	})
+
+	t.Run("read and write on the caller's tx when ctx carries one", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_user_repo.NewMockQuerier(ctrl)
+		mockPool := mockdatabase.NewMockPool(ctrl)
+		mockTx := mockdatabase.NewMockDBTX(ctrl)
+		sut := &userRepo{db: mockPool, q: mockQ}
+		txCtx := transaction.SetTx(ctx, database.DBTX(mockTx))
+		// arrange — both statements must use the caller's tx, never the pool
+		mockQ.EXPECT().GetUserByID(txCtx, mockTx, gomock.Any()).
+			Return(&userdb.GetUserByIDRow{ID: "user-1", Version: 1}, nil)
+		mockQ.EXPECT().UpdateUser(txCtx, mockTx, gomock.Any()).
+			Return(&userdb.UpdateUserRow{ID: "user-1", Version: 2}, nil)
+		// act
+		out, err := sut.RetryUpdateUser(txCtx, "user-1", func(*domain.User) error { return nil })
+		// assert
+		assert.NoError(t, err)
+		assert.Equal(t, int32(2), out.Version)
 	})
 }
 
@@ -380,25 +442,36 @@ func TestUserRepo_MarkCodeUsed(t *testing.T) {
 		return &testSuite{sut: &userRepo{db: nil, q: q}, mockQ: q}
 	}
 
+	t.Run("return nil when the code is consumed", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		// arrange
+		s.mockQ.EXPECT().MarkUserCodeUsed(ctx, gomock.Any(), userdb.MarkUserCodeUsedParams{ID: "c1"}).Return(int64(1), nil)
+		// act
+		err := s.sut.MarkCodeUsed(ctx, "c1")
+		// assert
+		assert.NoError(t, err)
+	})
+
+	t.Run("return already used when no row matched", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		s := newSuite(ctrl)
+		// arrange — already used, expired, or a concurrent request won
+		s.mockQ.EXPECT().MarkUserCodeUsed(ctx, gomock.Any(), userdb.MarkUserCodeUsedParams{ID: "c1"}).Return(int64(0), nil)
+		// act
+		err := s.sut.MarkCodeUsed(ctx, "c1")
+		// assert
+		assert.True(t, errs.IsKey(err, "USER_CODE_ALREADY_USED"))
+	})
+
 	t.Run("return error when querier fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		s := newSuite(ctrl)
-		s.mockQ.EXPECT().MarkUserCodeUsed(ctx, gomock.Any(), userdb.MarkUserCodeUsedParams{ID: "code-1"}).
-			Return(errors.New("db error"))
+		// arrange
+		s.mockQ.EXPECT().MarkUserCodeUsed(ctx, gomock.Any(), userdb.MarkUserCodeUsedParams{ID: "c1"}).Return(int64(0), errors.New("db error"))
 		// act
-		err := s.sut.MarkCodeUsed(ctx, "code-1")
+		err := s.sut.MarkCodeUsed(ctx, "c1")
 		// assert
-		assert.Error(t, err)
-	})
-
-	t.Run("return nil on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockQ.EXPECT().MarkUserCodeUsed(ctx, gomock.Any(), userdb.MarkUserCodeUsedParams{ID: "code-1"}).
-			Return(nil)
-		// act
-		err := s.sut.MarkCodeUsed(ctx, "code-1")
-		// assert
-		assert.NoError(t, err)
+		assert.EqualError(t, err, "db error")
 	})
 }

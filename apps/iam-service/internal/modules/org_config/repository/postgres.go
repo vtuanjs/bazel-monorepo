@@ -112,7 +112,7 @@ func (r *ocRepo) SaveOrgConfig(ctx context.Context, cfg domain.OrgConfig) (*doma
 
 func (r *ocRepo) RetryUpdateOrgConfig(ctx context.Context, id string, mutateFn func(*domain.OrgConfig) error) (*domain.OrgConfig, error) {
 	var result *domain.OrgConfig
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+	err := database.WithRetry(ctx, func() error {
 		cfg, err := r.GetOrgConfigByID(ctx, id)
 		if err != nil {
 			return err
@@ -122,8 +122,7 @@ func (r *ocRepo) RetryUpdateOrgConfig(ctx context.Context, id string, mutateFn f
 			return err // business rule failed, don't retry
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-		updated, err := r.q.UpdateOrgConfig(txCtx, txFromCtx, ocdb.UpdateOrgConfigParams{
+		updated, err := r.q.UpdateOrgConfig(ctx, r.getDB(ctx), ocdb.UpdateOrgConfigParams{
 			ID:          cfg.ID,
 			Value:       cfg.Value,
 			UpdatedByID: cfg.UpdatedByID,
@@ -135,7 +134,7 @@ func (r *ocRepo) RetryUpdateOrgConfig(ctx context.Context, id string, mutateFn f
 			// (sqlc emits raw ErrNoRows for non-SELECT :one), i.e. another
 			// transaction bumped the version first → retryable conflict.
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("ORG_CONFIG_UPDATE_CONFLICT", "org config was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("ORG_CONFIG_UPDATE_CONFLICT", "org config was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("ORG_CONFIG_ALREADY_EXISTS", "org config already exists", nil)

@@ -22,6 +22,7 @@ go_test(
         "//apps/iam-service/internal/modules/org_config/domain",
         "//apps/iam-service/internal/modules/org_config/repository/db",
         "//apps/iam-service/internal/modules/org_config/repository/mock",
+        "//libs/go/database/mock",
         "//libs/go/errs",
         "@com_github_stretchr_testify//assert",
         "@org_uber_go_mock//gomock",

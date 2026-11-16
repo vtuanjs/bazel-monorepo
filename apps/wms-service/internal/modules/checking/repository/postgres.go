@@ -91,8 +91,8 @@ func (r *checkingRepo) InsertChecking(ctx context.Context, c *domain.Checking) (
 
 func (r *checkingRepo) RetryUpdateChecking(ctx context.Context, id, orgID string, mutateFn func(*domain.Checking) error) (*domain.Checking, error) {
 	var result *domain.Checking
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		c, err := r.GetCheckingByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		c, err := r.GetCheckingByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -101,11 +101,9 @@ func (r *checkingRepo) RetryUpdateChecking(ctx context.Context, id, orgID string
 			return err
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-
 		var updated *checkdb.Checking
 		if c.DeletedAt != nil {
-			updated, err = r.q.DeleteChecking(txCtx, txFromCtx, checkdb.DeleteCheckingParams{
+			updated, err = r.q.DeleteChecking(ctx, r.getDB(ctx), checkdb.DeleteCheckingParams{
 				ID:          c.ID,
 				OrgID:       c.OrgID,
 				UpdatedByID: val.PtrStr(c.UpdatedByID),
@@ -113,7 +111,7 @@ func (r *checkingRepo) RetryUpdateChecking(ctx context.Context, id, orgID string
 				NewVersion:  c.Version + 1,
 			})
 		} else {
-			updated, err = r.q.UpdateChecking(txCtx, txFromCtx, checkdb.UpdateCheckingParams{
+			updated, err = r.q.UpdateChecking(ctx, r.getDB(ctx), checkdb.UpdateCheckingParams{
 				ID:           c.ID,
 				OrgID:        c.OrgID,
 				Status:       checkdb.CheckingStatus(c.Status),
@@ -132,7 +130,7 @@ func (r *checkingRepo) RetryUpdateChecking(ctx context.Context, id, orgID string
 
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("CHECKING_UPDATE_CONFLICT", "checking was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("CHECKING_UPDATE_CONFLICT", "checking was updated by another transaction, please retry", nil)
 			}
 			return err
 		}

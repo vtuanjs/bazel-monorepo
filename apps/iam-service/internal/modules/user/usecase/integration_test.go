@@ -344,3 +344,93 @@ func (s *UserSuite) TestDelete_NotFound() {
 
 	s.True(errs.IsNotFoundError(err))
 }
+
+// ── ResetPassword ──────────────────────────────────────────────────────────
+
+// insertResetCode creates a user and a PASSWORD_RESET code for it inside the
+// per-test tx, returning (userID, code).
+func (s *UserSuite) insertResetCode(suffix string, expiresAt time.Time) (string, string) {
+	userID := "reset-user-" + suffix
+	code := "reset-code-" + suffix
+	_, err := s.Tx.Exec(s.Ctx,
+		`INSERT INTO users (id, email, password, name, role, activated, change_pass_required)
+		 VALUES ($1, $2, 'old-hash', 'Reset User', 'USER', true, true)`,
+		userID, userID+"@test.internal",
+	)
+	s.Require().NoError(err)
+	_, err = s.Tx.Exec(s.Ctx,
+		`INSERT INTO user_codes (id, user_id, code, kind, expires_at, created_at)
+		 VALUES ($1, $2, $3, $4, $5, now())`,
+		"uc-"+suffix, userID, code, domain.CodeKindPasswordReset, expiresAt,
+	)
+	s.Require().NoError(err)
+	return userID, code
+}
+
+func (s *UserSuite) TestResetPassword_Success() {
+	userID, code := s.insertResetCode("ok", time.Now().Add(time.Hour))
+
+	out, err := s.cmd.ResetPassword(s.Ctx, code, "new-password")
+
+	s.Require().NoError(err)
+	s.False(out.ChangePassRequired)
+	var (
+		password   string
+		changeReq  bool
+		codeUsedAt *time.Time
+	)
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT password, change_pass_required FROM users WHERE id = $1`, userID,
+	).Scan(&password, &changeReq))
+	s.NotEqual("old-hash", password)
+	s.False(changeReq)
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT used_at FROM user_codes WHERE code = $1`, code,
+	).Scan(&codeUsedAt))
+	s.NotNil(codeUsedAt)
+}
+
+func (s *UserSuite) TestResetPassword_ExpiredCode() {
+	userID, code := s.insertResetCode("expired", time.Now().Add(-time.Minute))
+
+	_, err := s.cmd.ResetPassword(s.Ctx, code, "new-password")
+
+	s.True(errs.IsKey(err, "USER_CODE_NOT_FOUND"))
+	var password string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT password FROM users WHERE id = $1`, userID,
+	).Scan(&password))
+	s.Equal("old-hash", password)
+}
+
+func (s *UserSuite) TestResetPassword_CodeCannotBeReused() {
+	userID, code := s.insertResetCode("reuse", time.Now().Add(time.Hour))
+	_, err := s.cmd.ResetPassword(s.Ctx, code, "first-password")
+	s.Require().NoError(err)
+	var afterFirst string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT password FROM users WHERE id = $1`, userID,
+	).Scan(&afterFirst))
+
+	_, err = s.cmd.ResetPassword(s.Ctx, code, "second-password")
+
+	s.True(errs.IsKey(err, "USER_CODE_ALREADY_USED"))
+	var afterSecond string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT password FROM users WHERE id = $1`, userID,
+	).Scan(&afterSecond))
+	s.Equal(afterFirst, afterSecond)
+}
+
+func (s *UserSuite) TestMarkCodeUsed_SecondConsumeLoses() {
+	_, code := s.insertResetCode("race", time.Now().Add(time.Hour))
+	repo := userrepo.NewPostgres(s.Pool)
+	uc, err := repo.FindCode(s.Ctx, code, domain.CodeKindPasswordReset)
+	s.Require().NoError(err)
+
+	// Both requests passed the early Validate check; only the atomic UPDATE decides.
+	s.Require().NoError(repo.MarkCodeUsed(s.Ctx, uc.ID))
+	err = repo.MarkCodeUsed(s.Ctx, uc.ID)
+
+	s.True(errs.IsKey(err, "USER_CODE_ALREADY_USED"))
+}

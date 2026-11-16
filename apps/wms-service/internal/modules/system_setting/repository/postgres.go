@@ -80,8 +80,8 @@ func (r *systemSettingRepo) InsertSystemSetting(ctx context.Context, s *domain.S
 
 func (r *systemSettingRepo) RetryUpdateSystemSetting(ctx context.Context, id, orgID string, mutateFn func(*domain.SystemSetting) error) (*domain.SystemSetting, error) {
 	var result *domain.SystemSetting
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		s, err := r.GetSystemSettingByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		s, err := r.GetSystemSettingByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -90,7 +90,7 @@ func (r *systemSettingRepo) RetryUpdateSystemSetting(ctx context.Context, id, or
 			return err
 		}
 
-		updated, err := r.q.UpdateSystemSetting(txCtx, transaction.TxFromCtx(txCtx), systemsettingdb.UpdateSystemSettingParams{
+		updated, err := r.q.UpdateSystemSetting(ctx, r.getDB(ctx), systemsettingdb.UpdateSystemSettingParams{
 			ID:          s.ID,
 			OrgID:       s.OrgID,
 			AccessToken: s.AccessToken,
@@ -101,7 +101,7 @@ func (r *systemSettingRepo) RetryUpdateSystemSetting(ctx context.Context, id, or
 		if err != nil {
 			// UPDATE ... RETURNING yields no row when id+version don't match.
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("SYSTEM_SETTING_UPDATE_CONFLICT", "system setting was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("SYSTEM_SETTING_UPDATE_CONFLICT", "system setting was updated by another transaction, please retry", nil)
 			}
 			return err
 		}

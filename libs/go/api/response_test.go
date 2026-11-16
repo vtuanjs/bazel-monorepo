@@ -88,6 +88,11 @@ func TestNewRPCError(t *testing.T) {
 			err:      errs.NewRetryableError("svc", "unavailable", nil),
 			wantCode: connect.CodeUnavailable,
 		},
+		{
+			name:     "ConcurrentUpdateError maps to CodeAborted",
+			err:      errs.NewConcurrentUpdateError("USER_UPDATE_CONFLICT", "stale version", nil),
+			wantCode: connect.CodeAborted,
+		},
 	}
 
 	for _, tt := range tests {

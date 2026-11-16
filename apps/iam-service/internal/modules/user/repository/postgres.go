@@ -92,6 +92,17 @@ func ToDBRole(role domain.UserRole) userdb.UserRole {
 	return userdb.UserRole(role)
 }
 
+// toDBRolePtr maps the domain role to the nullable users.role column: an empty
+// role (a row stored with role NULL) is written back as NULL, since "" is not
+// a valid user_role enum value and would fail the whole write.
+func toDBRolePtr(role domain.UserRole) *userdb.UserRole {
+	if role == "" {
+		return nil
+	}
+	r := ToDBRole(role)
+	return &r
+}
+
 func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, error) {
 	db := r.getDB(ctx)
 	row, err := r.q.GetUserByID(ctx, db, userdb.GetUserByIDParams{ID: id})
@@ -111,12 +122,11 @@ func (r *userRepo) GetUserByID(ctx context.Context, id string) (*domain.User, er
 
 func (r *userRepo) InsertUser(ctx context.Context, u *domain.User) (*domain.User, error) {
 	db := r.getDB(ctx)
-	role := ToDBRole(u.Role)
 	row, err := r.q.SaveUser(ctx, db, userdb.SaveUserParams{
 		ID:                 u.ID,
 		Email:              u.Email,
 		Password:           u.Password,
-		Role:               &role,
+		Role:               toDBRolePtr(u.Role),
 		Name:               u.Name,
 		Salutation:         val.PtrStr(u.Salutation),
 		FirstName:          val.PtrStr(u.FirstName),
@@ -146,9 +156,14 @@ func (r *userRepo) InsertUser(ctx context.Context, u *domain.User) (*domain.User
 	return &result, nil
 }
 
+// RetryUpdateUser is an optimistic-lock read-modify-write. It opens no
+// transaction: the write is a single version-guarded UPDATE (atomic on its
+// own), so outside a tx no connection is held while mutateFn runs. A caller
+// that needs other writes to commit atomically with it wraps the call in
+// transaction.WithTx; getDB(ctx) then runs the read and the write in that tx.
 func (r *userRepo) RetryUpdateUser(ctx context.Context, id string, mutateFn func(*domain.User) error) (*domain.User, error) {
 	var result *domain.User
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
+	err := database.WithRetry(ctx, func() error {
 		u, err := r.GetUserByID(ctx, id) // current state + version
 		if err != nil {
 			return err
@@ -158,13 +173,11 @@ func (r *userRepo) RetryUpdateUser(ctx context.Context, id string, mutateFn func
 			return err // business rule failed, don't retry
 		}
 
-		txFromCtx := transaction.TxFromCtx(txCtx)
-		dbRole := ToDBRole(u.Role)
-		updated, err := r.q.UpdateUser(txCtx, txFromCtx, userdb.UpdateUserParams{
+		updated, err := r.q.UpdateUser(ctx, r.getDB(ctx), userdb.UpdateUserParams{
 			ID:                 u.ID,
 			Email:              u.Email,
 			Password:           u.Password,
-			Role:               &dbRole,
+			Role:               toDBRolePtr(u.Role),
 			Name:               u.Name,
 			Salutation:         val.PtrStr(u.Salutation),
 			FirstName:          val.PtrStr(u.FirstName),
@@ -183,9 +196,9 @@ func (r *userRepo) RetryUpdateUser(ctx context.Context, id string, mutateFn func
 		if err != nil {
 			// UPDATE ... RETURNING yields no row when id+version don't match
 			// (sqlc emits raw ErrNoRows for non-SELECT :one), i.e. another
-			// transaction bumped the version first → retryable conflict.
+			// writer bumped the version first → re-read and retry.
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("USER_UPDATE_CONFLICT", "user was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("USER_UPDATE_CONFLICT", "user was updated by another transaction, please retry", nil)
 			}
 			if database.IsUniqueViolation(err) {
 				return errs.NewDuplicateError("EMAIL_ALREADY_EXISTS", "email already registered", nil)
@@ -252,6 +265,16 @@ func (r *userRepo) FindCode(ctx context.Context, code, kind string) (*domain.Use
 	return &uc, nil
 }
 
+// MarkCodeUsed atomically consumes a code: the UPDATE only matches an unused,
+// unexpired row, so of two concurrent requests with the same code exactly one
+// wins; the other gets USER_CODE_ALREADY_USED.
 func (r *userRepo) MarkCodeUsed(ctx context.Context, id string) error {
-	return r.q.MarkUserCodeUsed(ctx, r.getDB(ctx), userdb.MarkUserCodeUsedParams{ID: id})
+	n, err := r.q.MarkUserCodeUsed(ctx, r.getDB(ctx), userdb.MarkUserCodeUsedParams{ID: id})
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return errs.NewConflictError("USER_CODE_ALREADY_USED", "code already used or expired", nil)
+	}
+	return nil
 }

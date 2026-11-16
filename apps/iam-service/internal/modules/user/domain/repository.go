@@ -13,6 +13,8 @@ type UserRepository interface {
 	FindByEmail(ctx context.Context, email string) (*User, error)
 	SaveCode(ctx context.Context, code *UserCode) error
 	FindCode(ctx context.Context, code, kind string) (*UserCode, error)
+	// MarkCodeUsed atomically consumes an unused, unexpired code; returns
+	// errs CodeConflictError USER_CODE_ALREADY_USED otherwise (incl. races).
 	MarkCodeUsed(ctx context.Context, id string) error
 }
 

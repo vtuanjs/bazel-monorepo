@@ -15,15 +15,19 @@ import (
 func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.LoginByCodeOutput, error) {
 	uc, err := c.users.FindCode(ctx, code, userdomain.CodeKindLoginCode)
 	if err != nil {
-		return nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "code not found or expired", nil)
+		if errs.IsNotFoundError(err) {
+			return nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "code not found or expired", nil)
+		}
+		return nil, err
 	}
-	if uc.UsedAt != nil {
-		return nil, errs.NewConflictError("USER_CODE_ALREADY_USED", "code already used", nil)
+	if err := uc.Validate(time.Now().UTC()); err != nil {
+		return nil, err
 	}
-	if time.Now().UTC().After(uc.ExpiresAt) {
-		return nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "code not found or expired", nil)
+	// Atomic consume before issuing tokens: a code can log in only once, even
+	// under concurrent requests.
+	if err := c.users.MarkCodeUsed(ctx, uc.ID); err != nil {
+		return nil, err
 	}
-	_ = c.users.MarkCodeUsed(ctx, uc.ID)
 
 	u, err := c.users.GetUserByID(ctx, uc.UserID)
 	if err != nil {

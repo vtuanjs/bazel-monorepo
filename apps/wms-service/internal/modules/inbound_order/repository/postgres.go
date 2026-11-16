@@ -193,8 +193,8 @@ func (r *inboundOrderRepo) ListInboundOrderItemsByParent(ctx context.Context, or
 
 func (r *inboundOrderRepo) RetryUpdateInboundOrder(ctx context.Context, id, orgID string, mutateFn func(*domain.InboundOrder) error) (*domain.InboundOrder, error) {
 	var result *domain.InboundOrder
-	err := transaction.WithTx(ctx, r.db, func(txCtx context.Context) error {
-		o, err := r.GetInboundOrderByID(txCtx, id, orgID)
+	err := database.WithRetry(ctx, func() error {
+		o, err := r.GetInboundOrderByID(ctx, id, orgID)
 		if err != nil {
 			return err
 		}
@@ -202,13 +202,13 @@ func (r *inboundOrderRepo) RetryUpdateInboundOrder(ctx context.Context, id, orgI
 			return err
 		}
 
-		tx := transaction.TxFromCtx(txCtx)
+		db := r.getDB(ctx)
 		var qc *inbounddb.QualityControl
 		if o.QCStatus != nil {
 			v := inbounddb.QualityControl(*o.QCStatus)
 			qc = &v
 		}
-		updated, err := r.q.UpdateInboundOrder(txCtx, tx, inbounddb.UpdateInboundOrderParams{
+		updated, err := r.q.UpdateInboundOrder(ctx, db, inbounddb.UpdateInboundOrderParams{
 			WmsStatus:   inbounddb.WmsStatusInbound(o.WMSStatus),
 			QcStatus:    qc,
 			UpdatedByID: o.UpdatedByID,
@@ -219,7 +219,7 @@ func (r *inboundOrderRepo) RetryUpdateInboundOrder(ctx context.Context, id, orgI
 		})
 		if err != nil {
 			if errors.Is(err, database.ErrNoRows) {
-				return errs.NewConflictError("INBOUND_ORDER_UPDATE_CONFLICT", "inbound order was updated by another transaction, please retry", nil)
+				return errs.NewConcurrentUpdateError("INBOUND_ORDER_UPDATE_CONFLICT", "inbound order was updated by another transaction, please retry", nil)
 			}
 			return err
 		}

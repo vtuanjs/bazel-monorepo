@@ -354,3 +354,60 @@ func TestOrgRepo_InsertOrgMember(t *testing.T) {
 		assert.Equal(t, []string{"role-1"}, out.RoleIDs)
 	})
 }
+
+func TestOrgRepo_RetryUpdateReadsOnTx(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	t.Run("read on the pool without opening a tx when RetryUpdateOrganization runs without a tx in ctx", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_org_repo.NewMockQuerier(ctrl)
+		mockPool := mock_db.NewMockPool(ctrl)
+		sut := &orgRepo{db: mockPool, q: mockQ}
+		// arrange — no Begin: the load runs on the pool; mutateFn fails right after
+		mockQ.EXPECT().GetOrganizationByID(gomock.Any(), mockPool, orgdb.GetOrganizationByIDParams{ID: "org-1"}).
+			Return(&orgdb.Organization{ID: "org-1"}, nil)
+		// act
+		out, err := sut.RetryUpdateOrganization(ctx, "org-1", func(*domain.Organization) error { return errors.New("rule failed") })
+		// assert
+		assert.Nil(t, out)
+		assert.EqualError(t, err, "rule failed")
+	})
+
+	t.Run("read on the pool without opening a tx when RetryUpdateOrgRole runs without a tx in ctx", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_org_repo.NewMockQuerier(ctrl)
+		mockPool := mock_db.NewMockPool(ctrl)
+		sut := &orgRepo{db: mockPool, q: mockQ}
+		// arrange — no Begin: the load runs on the pool; mutateFn fails right after
+		mockQ.EXPECT().GetOrgRoleByID(gomock.Any(), mockPool, orgdb.GetOrgRoleByIDParams{ID: "role-1"}).
+			Return(&orgdb.Role{ID: "role-1"}, nil)
+		// act
+		out, err := sut.RetryUpdateOrgRole(ctx, "role-1", func(*domain.OrgRole) error { return errors.New("rule failed") })
+		// assert
+		assert.Nil(t, out)
+		assert.EqualError(t, err, "rule failed")
+	})
+
+	t.Run("read on the tx connection when RetryUpdateOrgMember runs without a tx in ctx", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockQ := mock_org_repo.NewMockQuerier(ctrl)
+		mockPool := mock_db.NewMockPool(ctrl)
+		mockTx := mock_db.NewMockDBTX(ctrl)
+		sut := &orgRepo{db: mockPool, q: mockQ}
+		// arrange — the load must use mockTx (the tx WithTx opened), never the pool;
+		// mutateFn fails so the tx rolls back right after the read
+		mockPool.EXPECT().Begin(ctx).Return(mockTx, nil)
+		mockQ.EXPECT().GetOrgMemberByIDOnly(gomock.Any(), mockTx, orgdb.GetOrgMemberByIDOnlyParams{ID: "member-1"}).
+			Return(&orgdb.OrgMember{ID: "member-1"}, nil)
+		mockQ.EXPECT().ListRoleIDsByMember(gomock.Any(), mockTx, orgdb.ListRoleIDsByMemberParams{OrgMemberID: "member-1"}).
+			Return(nil, nil)
+		mockTx.EXPECT().Rollback(gomock.Any()).Return(nil)
+		// act
+		out, err := sut.RetryUpdateOrgMember(ctx, "member-1", func(*domain.OrgMember) error { return errors.New("rule failed") })
+		// assert
+		assert.Nil(t, out)
+		assert.EqualError(t, err, "rule failed")
+	})
+}

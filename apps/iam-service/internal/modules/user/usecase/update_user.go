@@ -13,31 +13,41 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
-func (c *command) VerifyEmail(ctx context.Context, code string) (*domain.UserOutput, error) {
-	uc, err := c.users.FindCode(ctx, code, domain.CodeKindEmailVerification)
+// findUsableCode loads a code and rejects it early if used or expired — cheap,
+// so a garbage code never reaches bcrypt or a transaction. MarkCodeUsed is
+// still the authoritative (atomic) check against concurrent redemption.
+func (c *command) findUsableCode(ctx context.Context, code, kind string) (*domain.UserCode, error) {
+	uc, err := c.users.FindCode(ctx, code, kind)
 	if err != nil {
-		return nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "code not found or expired", nil)
+		if errs.IsNotFoundError(err) {
+			return nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "code not found or expired", nil)
+		}
+		return nil, err
 	}
-	if uc.UsedAt != nil {
-		return nil, errs.NewConflictError("USER_CODE_ALREADY_USED", "code already used", nil)
+	if err := uc.Validate(time.Now().UTC()); err != nil {
+		return nil, err
+	}
+	return uc, nil
+}
+
+func (c *command) VerifyEmail(ctx context.Context, code string) (*domain.UserOutput, error) {
+	uc, err := c.findUsableCode(ctx, code, domain.CodeKindEmailVerification)
+	if err != nil {
+		return nil, err
 	}
 	var saved *domain.User
 	err = transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
 		if err := c.users.MarkCodeUsed(txCtx, uc.ID); err != nil {
 			return err
 		}
-		updated, err := c.users.RetryUpdateUser(txCtx, uc.UserID, func(u *domain.User) error {
+		saved, err = c.users.RetryUpdateUser(txCtx, uc.UserID, func(u *domain.User) error {
 			if u.Activated {
 				return errs.NewConflictError("USER_ACCOUNT_ALREADY_ACTIVE", "account is already active", nil)
 			}
 			u.Activated = true
 			return nil
 		})
-		if err != nil {
-			return err
-		}
-		saved = updated
-		return nil
+		return err
 	})
 	if err != nil {
 		return nil, err
@@ -85,12 +95,9 @@ func (c *command) ForgotPassword(ctx context.Context, username string) (*domain.
 }
 
 func (c *command) ResetPassword(ctx context.Context, code, newPassword string) (*domain.UserOutput, error) {
-	uc, err := c.users.FindCode(ctx, code, domain.CodeKindPasswordReset)
+	uc, err := c.findUsableCode(ctx, code, domain.CodeKindPasswordReset)
 	if err != nil {
-		return nil, errs.NewNotFoundError("USER_CODE_NOT_FOUND", "code not found or expired", nil)
-	}
-	if uc.UsedAt != nil {
-		return nil, errs.NewConflictError("USER_CODE_ALREADY_USED", "code already used", nil)
+		return nil, err
 	}
 	hashed, err := sharedcrypto.Hash(newPassword)
 	if err != nil {
@@ -98,19 +105,17 @@ func (c *command) ResetPassword(ctx context.Context, code, newPassword string) (
 	}
 	var saved *domain.User
 	err = transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
+		// Atomic consume: of two concurrent resets with the same code, only one
+		// gets past here; the loser's tx rolls back without touching the user.
 		if err := c.users.MarkCodeUsed(txCtx, uc.ID); err != nil {
 			return err
 		}
-		updated, err := c.users.RetryUpdateUser(txCtx, uc.UserID, func(u *domain.User) error {
+		saved, err = c.users.RetryUpdateUser(txCtx, uc.UserID, func(u *domain.User) error {
 			u.Password = hashed
 			u.ChangePassRequired = false
 			return nil
 		})
-		if err != nil {
-			return err
-		}
-		saved = updated
-		return nil
+		return err
 	})
 	if err != nil {
 		return nil, err
@@ -120,10 +125,14 @@ func (c *command) ResetPassword(ctx context.Context, code, newPassword string) (
 
 func (c *command) ChangePassword(ctx context.Context, oldPassword, newPassword string) (*domain.UserOutput, error) {
 	userID := cserver.UserIDFromCtx(ctx)
+	// Hash doesn't depend on the stored user, so do it once up front instead of
+	// on every conflict retry.
 	hashed, err := sharedcrypto.Hash(newPassword)
 	if err != nil {
 		return nil, err
 	}
+	// RetryUpdateUser opens no transaction, so the bcrypt Verify inside mutateFn
+	// holds no DB connection; it only re-runs on a (rare) version conflict.
 	result, err := c.users.RetryUpdateUser(ctx, userID, func(u *domain.User) error {
 		if err := sharedcrypto.Verify(oldPassword, u.Password); err != nil {
 			return errs.NewUnauthorizedError("USER_WRONG_PASSWORD", "current password is incorrect", nil)
