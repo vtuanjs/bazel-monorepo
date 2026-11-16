@@ -32,19 +32,18 @@ Package = the directory name (`domain`, `usecase`, `repository`, `transport`). M
   Insert<Entity>(ctx context.Context, e *<Entity>) (*<Entity>, error)
   RetryUpdate<Entity>(ctx context.Context, id string, mutateFn func(*<Entity>) error) (*<Entity>, error)
   ```
-- `usecase.go` — same `//go:generate` directive, then `<Module>CommandPort` (writes) + `<Module>QueryPort` (reads); method names match the proto RPCs.
 
 **usecase/**
-- `abtraction.go` — unexported `command{ repo domain.<Module>Repository }` + `NewCommand(repo domain.<Module>Repository) *command` (no `db`/`getDB` by default — `RetryUpdate` opens no transaction; add `db database.Pool` + `getDB` only if the command opens its own `WithTx` to make several writes atomic, e.g. outbox); unexported `query{ db database.DB; q <module>db.Querier }` + `NewQuery(db database.DB) *query` + `getDB(ctx) database.DB` helper. No interfaces in this file.
+- `abtraction.go` — exported `Command{ repo domain.<Module>Repository }` + `NewCommand(repo domain.<Module>Repository) *Command` (no `db`/`getDB` by default — `RetryUpdate` opens no transaction; add `db database.Pool` + `getDB` only if the command opens its own `WithTx` to make several writes atomic, e.g. outbox); exported `Query{ db database.DB; q <module>db.Querier }` + `NewQuery(db database.DB, q <module>db.Querier) *Query` (the querier is injected so transport tests can mock it) + `getDB(ctx) database.DB` helper. No interfaces — there is no `domain/usecase.go`.
 - `mapper.go` — `<entity>From<Query>Row(row <module>db.<Query>Row) domain.<Entity>` converters (by value).
-- `<flow>.go` — grouped by business flow, not one file per op: reads in `query.go`; a small CRUD module keeps its writes in `command.go`, a larger one splits writes per flow (split past ~300 lines). Reference: `user/usecase` (`registration.go`, `password.go`, `account_status.go`, `query.go`). Commands hang off `*command`: **create** → `domain.New(...)` → set actor → `Insert<Entity>`; **update/delete** → `RetryUpdate<Entity>(ctx, id, func(e){ mutate; return nil })`, guarding `if err != nil { return nil, err }` before `ToOutput` (set actor from `cserver.UserIDFromCtx(ctx)` inside the closure). Queries hang off `*query` (call `q.q.<Query>(ctx, q.getDB(ctx), …)` → map → return; missing row → `errs.NewNotFoundError`, never `nil,nil`).
+- `<flow>.go` — grouped by business flow, not one file per op: reads in `query.go`; a small CRUD module keeps its writes in `command.go`, a larger one splits writes per flow (split past ~300 lines). Reference: `user/usecase` (`registration.go`, `password.go`, `account_status.go`, `query.go`). Commands hang off `*Command`: **create** → `domain.New(...)` → set actor → `Insert<Entity>`; **update/delete** → `RetryUpdate<Entity>(ctx, id, func(e){ mutate; return nil })`, guarding `if err != nil { return nil, err }` before `ToOutput` (set actor from `cserver.UserIDFromCtx(ctx)` inside the closure). Queries hang off `*Query` (call `q.q.<Query>(ctx, q.getDB(ctx), …)` → map → return; missing row → `errs.NewNotFoundError`, never `nil,nil`).
 
 **repository/**
 - `postgres.go` — unexported `<abbr>Repo{ db database.Pool; q <module>db.Querier }` (Pool, as wired from main), `NewPostgres(db database.Pool) domain.<Module>Repository`, `getDB(ctx) database.DB`, named mappers, the three interface methods. `Insert<Entity>` → `Save<Entity>`, translating `database.IsUniqueViolation` → `errs.NewDuplicateError`. `RetryUpdate<Entity>` wraps `database.WithRetry(ctx, …)` (**no** `WithTx`): load via `Get<Entity>ByID(ctx, …)` → `mutateFn` → version-guarded `Update<Entity>` on `r.getDB(ctx)` (passing `e.Version`) → branch on `err != nil` FIRST: `errors.Is(err, database.ErrNoRows)` → `errs.NewConcurrentUpdateError("<ENTITY>_UPDATE_CONFLICT", …)` (zero rows = stale version → retried), `database.IsUniqueViolation` → `errs.NewDuplicateError`, else return; map on success. Only if the method issues several write statements, wrap those in `transaction.WithTx`. See go-code-style.md for the full body and the ErrNoRows gotcha.
 - `queries/<module>.sql` — written via the **sqlc-writer** skill (one file per table).
 
 **transport/**
-- `api.go` — `Handler{ cmd domain.<Module>CommandPort; qry domain.<Module>QueryPort }`, `NewHandler(cmd, qry) *Handler`, proto↔domain helpers (`to<Entity>Msg`, `from…Request`), and RPC methods `func (h *Handler) <RPC>(ctx, *connect.Request[iamv1.<Req>]) (*connect.Response[iamv1.<Resp>], error)` wrapping errors with `api.NewRPCError(err)` and returning `api.ResOK(...)`.
+- `api.go` — `Handler{ cmd *usecase.Command; qry *usecase.Query }`, `NewHandler(cmd, qry) *Handler` (concrete usecase types — no port interfaces), proto↔domain helpers (`to<Entity>Msg`, `from…Request`), and RPC methods `func (h *Handler) <RPC>(ctx, *connect.Request[iamv1.<Req>]) (*connect.Response[iamv1.<Resp>], error)` wrapping errors with `api.NewRPCError(err)` and returning `api.ResOK(...)`.
 
 ## Generated — do not hand-write
 
@@ -52,7 +51,7 @@ Package = the directory name (`domain`, `usecase`, `repository`, `transport`). M
 |---|---|
 | `repository/db/*` (sqlc) | register module in `sqlc.yaml` (**sqlc-setup** skill), then `just sqlc iam-service` |
 | `repository/mock/querier.go` | produced by `just sqlc iam-service` (sqlc `go_generate_mock`) |
-| `domain/mock/{repository,usecase}.go` | `just mock iam-service` (from the two `//go:generate` directives) |
+| `domain/mock/repository.go` | `just mock iam-service` (from the `//go:generate` directive) |
 | `BUILD.bazel` (all dirs) | `bazel run //:gazelle` |
 
 ## Wire into the service
@@ -61,7 +60,7 @@ Edit `apps/<domain>-service/cmd/api/main.go` — add import aliases (`<module>re
 ```go
 <m>Postgres := <module>repo.NewPostgres(pool)
 <m>Cmd := <module>uc.NewCommand(pool, <m>Postgres)
-<m>Qry := <module>uc.NewQuery(pool)
+<m>Qry := <module>uc.NewQuery(pool, <module>db.New())
 // ...
 path, svc = <domain>v1connect.New<Module>ServiceHandler(<module>transport.NewHandler(<m>Cmd, <m>Qry), opts...)
 mux.Handle(path, svc)

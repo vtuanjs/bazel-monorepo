@@ -17,7 +17,7 @@ Adds a consumer for **$ARGUMENTS** following the **`log`** module's `transport/c
 
 - **Topic(s) + group ID** — both come from `internal/constants` (`TopicX`, `GroupIDXConsumer`); add the constants if absent, never inline string literals.
 - **Handler shape per topic** — *batch* (`handleBatch` pulls via `next()` until `batchSize` or `ok=false`, then one insert; **not** retryable) vs *single-message* (`handleX`, ignores `next`; safe to set `SubscriptionOptions{MaxAttempts, AttemptDelay}`). See the reference for which to pick.
-- **Where the records land** — if they persist to a *new* aggregate, run the **new-module** skill first (and **sqlc-writer** for the insert query, often a bulk insert); if an existing usecase command already accepts the domain type, just inject its `<Module>CommandPort`.
+- **Where the records land** — if they persist to a *new* aggregate, run the **new-module** skill first (and **sqlc-writer** for the insert query, often a bulk insert); if an existing usecase command already accepts the domain type, just inject its `*usecase.Command`.
 - **Cross-module event?** — if the topic is owned by another module, declare a **local** unexported struct mirroring only the JSON fields you need (no cross-module import) — only the topic name + JSON shape are the shared contract.
 
 ## Files to hand-write
@@ -26,7 +26,7 @@ Package = `transport`. Module path prefix: `github.com/vtuanjsorg/monorepo/apps/
 
 - `internal/constants/*.go` — `Topic<X>` + `GroupID<X>Consumer` constants (if not already present).
 - `transport/consumer.go`:
-  - `type Consumer struct{ cmd domain.<Module>CommandPort; subscriber kafka.Subscriber }` + `NewConsumer(cmd, subscriber) *Consumer`.
+  - `type Consumer struct{ cmd *usecase.Command; subscriber kafka.Subscriber }` + `NewConsumer(cmd, subscriber) *Consumer`.
   - `Run(ctx) error` → `return kafka.RunSubscriptions(ctx, c.subscriber, []kafka.Subscription{ … })` (one entry per topic; set `Options` only on single-message handlers).
   - one handler method per subscription, `func(ctx, msg kafka.Message, next kafka.NextFunc) error`; malformed payload → log + `return nil` (skip/ack); best-effort persistence → log insert failure + `return nil`; only an unrecoverable `next()` read error returns the error.
   - the event-payload type (`<X>Event`, JSON-tagged, in `domain`) + a `To<Aggregate>()` mapper, or the cross-module local mirror struct.
@@ -53,7 +53,7 @@ if kafkaSubscriber != nil {
 ## Order of operations
 
 1. Add `Topic`/`GroupID` constants.
-2. Persistence target ready? If new aggregate → **new-module** (+ **sqlc-writer**); else identify the existing `<Module>CommandPort`.
+2. Persistence target ready? If new aggregate → **new-module** (+ **sqlc-writer**); else identify the existing `usecase.Command` method.
 3. Write `transport/consumer.go` (+ event-payload/mirror type).
 4. Wire `main.go`.
 5. `bazel run //:gazelle` → `bazel build //apps/<domain>-service/...`.

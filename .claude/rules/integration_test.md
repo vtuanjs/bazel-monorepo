@@ -33,7 +33,7 @@ func (s *FooSuite) SetupTest() {
 
     repo := foorepo.NewPostgres(s.Pool)
     s.cmd = NewCommand(s.Pool, repo)
-    s.qry = NewQuery(s.Pool)
+    s.qry = NewQuery(s.Pool, <module>db.New())
 }
 ```
 

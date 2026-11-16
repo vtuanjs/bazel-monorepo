@@ -26,7 +26,7 @@ Generated into `mock/` beside the source. Base path: `github.com/vtuanjsorg/mono
 
 | Source | Mock package | Alias |
 |---|---|---|
-| `<module>/domain/{repository,usecase}.go` | `<module>/domain/mock` | `mock_<module>_domain` |
+| `<module>/domain/repository.go` | `<module>/domain/mock` | `mock_<module>_domain` |
 | `<module>/repository/querier.go` | `<module>/repository/mock` | `mock_<module>_repo` |
 | `auth/usecase/abtraction.go` | `auth/usecase/mock` | `mock_auth_usecase` |
 
@@ -46,7 +46,9 @@ Usecase files are grouped by business flow, not one per operation: reads in `que
 
 ## Structure
 
-Sub-test-per-case with a `newSuite` factory defined **inline inside the test function**, taking `*gomock.Controller`. `sut` holds the concrete unexported struct (`*command` / `*query`) — instantiate it directly (same package), setting only the fields this test needs.
+Sub-test-per-case with a `newSuite` factory defined **inline inside the test function**, taking `*gomock.Controller`. `sut` holds the concrete struct (`*Command` / `*Query`) — instantiate it directly (same package), setting only the fields this test needs.
+
+**Transport tests** run the handler on the **real usecases** (`NewHandler(usecase.NewCommand(nil, mockRepo, …), usecase.NewQuery(nil, mockQuerier))`), mocking only the repository / sqlc querier / outbox; pass `testutil.StubTxCtx(ctx)` so `WithTx` runs inline. Since every test builds the same suite, `newSuite` lives once at package level in `api_test.go`. Assert the proto mapping and the Connect code (`connect.CodeOf(err)`). Canonical: `user/transport/api_test.go`.
 
 - `t.Parallel()` at the top of every `TestXxx`; `context.WithTimeout` for the test context.
 - New `ctrl` + `newSuite(ctrl)` at the top of every `t.Run`; `// arrange`, `// act`, `// assert` sections in each.

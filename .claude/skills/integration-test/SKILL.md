@@ -20,7 +20,7 @@ Note:
 - Which struct owns the method: `command` or `query`
 - What fields the struct has (each is a dependency to wire)
 - For `command`: wire `NewCommand(s.Pool, <module>repo.NewPostgres(s.Pool), …)` — pass the pool; writes pick up the per-test tx from the context via `getDB`.
-- For `query`: wire `NewQuery(s.Pool)` — pass the pool; the query's own `getDB` picks up the per-test tx, so reads see writes made earlier in the same test.
+- For `query`: wire `NewQuery(s.Pool, <module>db.New())` — pass the pool; the query's own `getDB` picks up the per-test tx, so reads see writes made earlier in the same test.
 
 ### 2. Check for existing integration_test.go
 
@@ -72,8 +72,8 @@ import (
 
 type <Module>Suite struct {
 	testutil.DBSuite
-	cmd *command // omit if module has no command
-	qry *query   // omit if module has no query
+	cmd *Command // omit if module has no command
+	qry *Query   // omit if module has no query
 	// declare fixture IDs here (populated in SetupTest)
 }
 
@@ -98,7 +98,7 @@ func (s *<Module>Suite) SetupTest() {
 
 	repo := <module>repo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, <module>db.New())
 }
 ```
 
