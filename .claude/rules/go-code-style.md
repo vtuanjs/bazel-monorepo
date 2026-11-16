@@ -54,7 +54,8 @@ func (s *svc) CreateItem(ctx context.Context, db database.DB, input CreateItemIn
 ## Layer architecture
 
 - **Domain owns business logic** — validation, invariants, rules live in `domain/<module>.go`.
-- **Usecase orchestrates** — sequences domain + repo calls; no `if`/`switch` encoding business rules.
+- **State changes are domain methods** — named for the business action (`u.Block(actorID)`, `u.VerifyEmail()`, `u.ChangePassword(old, newHash, actorID)`), returning `error` when a rule can reject. A `mutateFn` just calls them: `func(u *domain.User) error { return u.VerifyEmail() }`. Usecases don't assign entity fields directly. Fields stay exported (the repo maps rows to them; auth reads them). Don't add per-field setters — `SetLocked(true)` is still a raw assignment. Pass in what the domain shouldn't fetch itself: the actor ID, `now`, and an already-hashed password (hash outside the retry). Codes and tokens built from rules (TTL, randomness) get a domain constructor too (`domain.NewPasswordResetCode(userID, now)`). Canonical: `user/domain/user.go`, `user/domain/user_code.go`.
+- **Usecase orchestrates** — sequences domain + repo calls (transactions, outbox, actor from ctx, hashing); no `if`/`switch` encoding business rules.
 - **Actor ID belongs in the usecase**, never transport. The usecase reads it from context (`cserver.UserIDFromCtx(ctx)`) and sets `CreatedByID`/`UpdatedByID`/`DeletedByID`. Input DTOs must **not** expose those fields. In tests, inject via `cserver.SetAuthClaims(ctx, "actor-1", "jti", "")` (userID, jti, role) and assert the actor field in mock expectations.
 - **Read path** — transport calls the sqlc `db/Querier` directly (transport → querier db), passing `transport.db` to query methods. Route through a usecase only for meaningful orchestration; then the usecase passes `query.db` directly. Never route simple reads through `repository/postgres.go`. Query methods return domain types via mappers in `usecase/mapper.go`.
 - **Write path** — always go through the `domain.<Module>Repository` interface; never call `db/Querier` directly for writes.
@@ -64,14 +65,14 @@ func (s *svc) CreateItem(ctx context.Context, db database.DB, input CreateItemIn
 The `domain.<Module>Repository` interface exposes exactly three methods (`role` is the reference module):
 `Get<Entity>ByID` (load by PK, `deleted_at IS NULL`, NotFound when missing), `Insert<Entity>` (create), `RetryUpdate<Entity>(ctx, id, mutateFn)` (optimistic-lock read-modify-write — **opens no transaction**).
 
-- **Create**: `domain.New(...)`, set `CreatedByID`/`UpdatedByID` from ctx, call `Insert`. No prior `Get`. (`version` is DB-managed.)
+- **Create**: a domain constructor that takes the input and actor (`domain.Create(in, actorID)`, wrapping `domain.New(...)`), then `Insert`. No prior `Get`. (`version` is DB-managed.)
 - **Update / delete**: never load-then-save in the usecase — mutate inside the `RetryUpdate` closure (set fields, or `DeletedAt` for soft delete). Business rules in the closure; returning an error aborts with no retry.
 - **The `version` check is what prevents lost updates, not the transaction** (READ COMMITTED lets two txs overwrite each other; `UPDATE … WHERE version = ?` turns the loser into `errs.CodeConcurrentUpdateError` → re-read → retry). A transaction is only for making **several writes** commit together.
 - **`RetryUpdate` shape**: `database.WithRetry(ctx, func() error { Get<Entity>ByID(ctx) → mutateFn → version-guarded UPDATE via r.getDB(ctx) })`. No `WithTx`, no `Begin` — the single `UPDATE` is atomic on its own; `WithRetry` re-reads and retries only on `CodeConcurrentUpdateError`. Canonical: `user/repository/postgres.go: RetryUpdateUser`.
-- **Transactions are opened by the usecase**, only when several writes must commit together (outbox, mark code used, another aggregate): `transaction.WithTx(ctx, c.db, …)` and pass `txCtx` — `getDB` makes the repo's read + UPDATE run in that tx. Canonical: `user/usecase/update_user.go: VerifyEmail`/`ResetPassword`.
+- **Transactions are opened by the usecase**, only when several writes must commit together (outbox, mark code used, another aggregate): `transaction.WithTx(ctx, c.db, …)` and pass `txCtx` — `getDB` makes the repo's read + UPDATE run in that tx. Canonical: `user/usecase/registration.go: VerifyEmail`, `user/usecase/password.go: ResetPassword`.
 - **Only exception**: a `RetryUpdate` that itself issues **several** write statements (today only `organization` `RetryUpdateOrgMember`: member + its roles) wraps them in `transaction.WithTx` so it stays atomic when called without a usecase tx.
 - **`mutateFn` should stay fast** — it re-runs on every conflict retry, and when the usecase opened a tx it holds that connection. Pure CPU work that needs the current state (e.g. bcrypt `Verify` against the stored hash) is fine in a no-tx `RetryUpdate`; anything with side effects is not.
-  - Work that doesn't depend on the stored aggregate goes **before** `RetryUpdate` (runs once, not per retry), result passed into the closure. Canonical: `user/usecase/update_user.go: ChangePassword` (`Hash` outside, `Verify` against `u.Password` inside).
+  - Work that doesn't depend on the stored aggregate goes **before** `RetryUpdate` (runs once, not per retry), result passed into the closure. Canonical: `user/usecase/password.go: ChangePassword` (`Hash` outside, `Verify` against `u.Password` inside).
   - Non-idempotent side effects (charge, email, external create): never call inline — insert an outbox event in that tx.
   - Very hot single fields (`last_login`, counters): use a dedicated targeted `UPDATE … SET col = …` query, not `RetryUpdate` — a full-row CAS would conflict with every other update.
 - Inside any `WithTx` closure, pass `txCtx` to repo calls, never the outer `ctx` — `ctx` makes `getDB` fall back to the pool and borrow a **second** connection while the tx holds one (pool-exhaustion deadlock under load).
@@ -79,7 +80,7 @@ The `domain.<Module>Repository` interface exposes exactly three methods (`role` 
 - Repo holds `database.Pool` (wired from main; `Begin` is only used where `WithTx` is called); `RetryUpdate` is a version-guarded CAS — branch on `err != nil` **first** (`ErrNoRows`→`errs.NewConcurrentUpdateError`, `IsUniqueViolation`→duplicate), then map success.
 - Some repos expose extra methods beyond the three (e.g. `user`: `FindByEmail`, `SaveCode`, `FindCode`, `MarkCodeUsed`) — fine for side tables/lookups, but the aggregate itself is written only via `Insert`/`RetryUpdate`.
 
-Canonical: the **`role`** module — `repository/postgres.go` (`GetRoleByID`/`InsertRole`/`RetryUpdateRole` via `database.WithRetry`), `usecase/{create,update,delete}_role.go`, `usecase/abtraction.go` (`command`/`query`/`getDB`). Read it instead of reconstructing. Gotcha: `UPDATE … RETURNING :one` emits raw `pgx.ErrNoRows` (a plain `SELECT :one` returns `nil,nil`) — that's why the conflict check is `errors.Is(err, database.ErrNoRows)`.
+Canonical: the **`role`** module — `repository/postgres.go` (`GetRoleByID`/`InsertRole`/`RetryUpdateRole` via `database.WithRetry`), `usecase/command.go` (writes calling `Create`/`Update`/`SoftDelete` on the domain), `usecase/query.go`, `usecase/abtraction.go` (`command`/`query`/`getDB`). Read it instead of reconstructing. Gotcha: `UPDATE … RETURNING :one` emits raw `pgx.ErrNoRows` (a plain `SELECT :one` returns `nil,nil`) — that's why the conflict check is `errors.Is(err, database.ErrNoRows)`.
 
 ## Repository layer
 
@@ -113,7 +114,7 @@ Canonical: `libs/go/database/` (`WithRetry`, `IsUniqueViolation`) + `libs/go/tra
 - **Event payload** = its own `<X>Event` type in `domain`, JSON-tagged, additive-only, with a `To<Aggregate>()` mapper. Cross-module events use a **local** mirror struct (no cross-module import).
 - When delivery must be atomic with the DB write, use the **outbox** (`event_store` + `libs/go/outboxevent`) instead of best-effort publish.
 
-Canonical: `libs/go/kafka/` (interfaces/client/runner); direct producer = `iam-service/internal/middlewares/audit_log_interceptor.go` (`publishAuditLog`); consumer = `apps/audit-log-service/internal/auditlog/consumer.go` (+ `handler.go`, tests `audit_log_test.go`/`integration_test.go`); outbox = `iam-service` `user/usecase/create_user.go` + `event_store/outbox_event.go`; wiring = `cmd/api/main.go`.
+Canonical: `libs/go/kafka/` (interfaces/client/runner); direct producer = `iam-service/internal/middlewares/audit_log_interceptor.go` (`publishAuditLog`); consumer = `apps/audit-log-service/internal/auditlog/consumer.go` (+ `handler.go`, tests `audit_log_test.go`/`integration_test.go`); outbox = `iam-service` `user/usecase/registration.go` (`RegisterUser`) + `event_store/outbox_event.go`; wiring = `cmd/api/main.go`.
 → To scaffold one: the **kafka-consumer** / **kafka-producer** skills (they chain `new-module`/`sqlc-writer`).
 
 ## Shared Go libs (`libs/go`)

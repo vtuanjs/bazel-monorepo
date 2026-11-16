@@ -42,7 +42,7 @@ just coverage-path ./apps/<service>/internal/modules/<module>/... # coverage rep
 
 ## File layout
 
-One test file per usecase file (`create_user.go` → `create_user_test.go`). Never aggregate into `command_test.go`.
+Usecase files are grouped by business flow, not one per operation: reads in `query.go`; writes in one file per flow (`user/usecase`: `registration.go`, `password.go`, `account_status.go`). A small CRUD module may keep all its writes in `command.go`; split a file once it passes ~300 lines or mixes unrelated flows. One test file per usecase file (`password.go` → `password_test.go`); helpers shared across test files go in `helpers_test.go`.
 
 ## Structure
 

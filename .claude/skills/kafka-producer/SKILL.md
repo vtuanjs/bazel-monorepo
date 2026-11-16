@@ -6,11 +6,11 @@ argument-hint: "<module> <event, e.g. UserRegistered>"
 
 # Kafka Producer Scaffold
 
-Adds event publishing for **$ARGUMENTS**. The canonical **direct-publish** example is the audit-log interceptor (`middlewares/audit_log_interceptor.go`, `NewAuditLogger` / `publishAuditLog`). Note: the `user` module (`usecase/create_user.go`) is the canonical **outbox** example, not direct publish — see the decision section below.
+Adds event publishing for **$ARGUMENTS**. The canonical **direct-publish** example is the audit-log interceptor (`middlewares/audit_log_interceptor.go`, `NewAuditLogger` / `publishAuditLog`). Note: the `user` module (`usecase/registration.go`, `RegisterUser`) is the canonical **outbox** example, not direct publish — see the decision section below.
 
 **Read first** — this skill is the workflow; conventions live in the rule + canonical code, do not duplicate them:
 - `.claude/rules/go-code-style.md` → **Event-driven / Kafka** — the must-follow checklist (nil-safe, publish-after-commit, log-and-continue, event-payload types, outbox alternative).
-- Canonical direct producer: `middlewares/audit_log_interceptor.go` (`NewAuditLogger` / `publishAuditLog`); wiring in `cmd/api/main.go`. Canonical outbox producer: `user/usecase/create_user.go` + `event_store/outbox_event.go`.
+- Canonical direct producer: `middlewares/audit_log_interceptor.go` (`NewAuditLogger` / `publishAuditLog`); wiring in `cmd/api/main.go`. Canonical outbox producer: `user/usecase/registration.go` (`RegisterUser`) + `event_store/outbox_event.go`.
 
 ## Decide first — direct publish vs outbox
 
@@ -21,7 +21,7 @@ Adds event publishing for **$ARGUMENTS**. The canonical **direct-publish** examp
 
 - `domain/<event>.go` (or in `domain/<module>.go`) — `type <X>Event struct{ … `json:"…"` }`, JSON-tagged, **additive-only**; plus a `Topic<X>` constant.
 - `usecase/abtraction.go` — add `publisher kafka.Publisher` to the `command` struct (document `// optional; nil disables event publishing`) and thread it through `NewCommand(…, publisher kafka.Publisher)`.
-- `usecase/<operation>.go` — after the write commits (never inside `WithTx`), call a small `publish<X>` helper:
+- `usecase/<flow>.go` — after the write commits (never inside `WithTx`), call a small `publish<X>` helper:
   - guard `if c.publisher == nil { return }`;
   - `json.Marshal` the `<X>Event`; on marshal/publish error `slog.Error` and **return** (never fail the business call);
   - `c.publisher.Publish(ctx, kafka.Message{Topic: domain.Topic<X>, Key: []byte(<aggregateID>), Value: payload})` — `Key` = aggregate id for per-entity ordering.
