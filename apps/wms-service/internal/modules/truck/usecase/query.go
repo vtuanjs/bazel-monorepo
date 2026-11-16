@@ -8,7 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-func (q *query) GetTruck(ctx context.Context, id, orgID string) (*domain.TruckOutput, error) {
+func (q *Query) GetTruck(ctx context.Context, id, orgID string) (*domain.TruckOutput, error) {
 	row, err := q.q.GetTruckByID(ctx, q.getDB(ctx), truckdb.GetTruckByIDParams{ID: id, OrgID: orgID})
 	if err != nil {
 		return nil, err
@@ -20,7 +20,7 @@ func (q *query) GetTruck(ctx context.Context, id, orgID string) (*domain.TruckOu
 	return &out, nil
 }
 
-func (q *query) ListTrucks(ctx context.Context, in domain.ListTrucksInput) ([]domain.TruckOutput, int32, error) {
+func (q *Query) ListTrucks(ctx context.Context, in domain.ListTrucksInput) ([]domain.TruckOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	f := toDBFilter(in.Filter)
@@ -88,7 +88,7 @@ func (q *query) ListTrucks(ctx context.Context, in domain.ListTrucksInput) ([]do
 // AllTrucks is the unpaged list. Matching legacy `listNoPaging`, it applies only
 // the cheap equality filters — the capacity and date-range filters are
 // list-only.
-func (q *query) AllTrucks(ctx context.Context, in domain.AllTrucksInput) ([]domain.TruckOutput, error) {
+func (q *Query) AllTrucks(ctx context.Context, in domain.AllTrucksInput) ([]domain.TruckOutput, error) {
 	db := q.getDB(ctx)
 
 	f := toDBFilter(in.Filter)
@@ -116,7 +116,7 @@ func (q *query) AllTrucks(ctx context.Context, in domain.AllTrucksInput) ([]doma
 // GetTrucksByCodes resolves trucks by business code (legacy GetTrucksByNoQuery,
 // a mediator query used by the TMS import flow). Only ACTIVATED trucks match.
 // An empty code list short-circuits — the query would otherwise scan the org.
-func (q *query) GetTrucksByCodes(ctx context.Context, orgID string, codes []string) ([]domain.TruckOutput, error) {
+func (q *Query) GetTrucksByCodes(ctx context.Context, orgID string, codes []string) ([]domain.TruckOutput, error) {
 	if len(codes) == 0 {
 		return nil, nil
 	}

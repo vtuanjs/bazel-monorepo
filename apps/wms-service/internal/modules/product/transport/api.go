@@ -7,105 +7,75 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/domain"
-	productdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/repository/db"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
-	"github.com/vtuanjsorg/monorepo/libs/go/database"
-	"github.com/vtuanjsorg/monorepo/libs/go/errs"
-	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
 )
 
 // Handler implements wmsv1connect.ProductServiceHandler.
 type Handler struct {
-	db  database.DB
-	q   productdb.Querier
-	cmd domain.ProductGroupCommandPort
-	qry domain.ProductGroupQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
 // NewHandler constructs a product Handler.
-func NewHandler(db database.DB, cmd domain.ProductGroupCommandPort, qry domain.ProductGroupQueryPort) *Handler {
-	return &Handler{db: db, q: productdb.New(), cmd: cmd, qry: qry}
-}
-
-func (h *Handler) getDB(ctx context.Context) database.DB {
-	if tx := transaction.TxFromCtx(ctx); tx != nil {
-		return tx
-	}
-	return h.db
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
+	return &Handler{cmd: cmd, qry: qry}
 }
 
 func (h *Handler) GetProduct(
 	ctx context.Context,
 	req *connect.Request[wmsv1.GetProductRequest],
 ) (*connect.Response[wmsv1.GetProductResponse], error) {
-	orgID := cserver.OrgIDFromCtx(ctx)
-	row, err := h.q.GetProductByID(ctx, h.getDB(ctx), productdb.GetProductByIDParams{
-		ID:    req.Msg.Id,
-		OrgID: orgID,
-	})
+	out, err := h.qry.GetProduct(ctx, req.Msg.Id, cserver.OrgIDFromCtx(ctx))
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	if row == nil {
-		return nil, api.NewRPCError(errs.NewNotFoundError("PRODUCT_NOT_FOUND", "product not found", nil))
-	}
-	return api.ResOK(&wmsv1.GetProductResponse{Product: toProductMsg(row)})
+	return api.ResOK(&wmsv1.GetProductResponse{Product: toProductMsg(out)})
 }
 
 func (h *Handler) ListProducts(
 	ctx context.Context,
 	req *connect.Request[wmsv1.ListProductsRequest],
 ) (*connect.Response[wmsv1.ListProductsResponse], error) {
-	orgID := cserver.OrgIDFromCtx(ctx)
 	input := req.Msg.Input
 	if input == nil {
 		input = &wmsv1.ListInput{}
 	}
 
-	page := int(input.Page)
+	page := input.Page
 	if page < 1 {
 		page = 1
 	}
-	limit := int(input.Limit)
+	limit := input.Limit
 	if limit < 1 || limit > 100 {
 		limit = 20
 	}
-	offset := (page - 1) * limit
 
 	var search *string
 	if input.Search != "" {
 		search = &input.Search
 	}
 
-	db := h.getDB(ctx)
-	rows, err := h.q.ListProducts(ctx, db, productdb.ListProductsParams{
-		OrgID:  orgID,
+	list, total, err := h.qry.ListProducts(ctx, domain.ListProductsInput{
+		OrgID:  cserver.OrgIDFromCtx(ctx),
 		Search: search,
-		Lmt:    int32(limit),
-		Off:    int32(offset),
+		Limit:  limit,
+		Offset: (page - 1) * limit,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
 
-	count, err := h.q.CountProducts(ctx, db, productdb.CountProductsParams{
-		OrgID:  orgID,
-		Search: search,
-	})
-	if err != nil {
-		return nil, api.NewRPCError(err)
+	msgs := make([]*wmsv1.Product, len(list))
+	for i := range list {
+		msgs[i] = toProductMsg(&list[i])
 	}
-
-	msgs := make([]*wmsv1.Product, len(rows))
-	for i, row := range rows {
-		msgs[i] = toProductMsg(&row)
-	}
-
 	return api.ResOK(&wmsv1.ListProductsResponse{
 		Products: msgs,
-		Total:    int32(count),
+		Total:    total,
 	})
 }
 
@@ -113,31 +83,15 @@ func (h *Handler) GetProductByDetail(
 	ctx context.Context,
 	req *connect.Request[wmsv1.GetProductByDetailRequest],
 ) (*connect.Response[wmsv1.GetProductByDetailResponse], error) {
-	orgID := cserver.OrgIDFromCtx(ctx)
-	db := h.getDB(ctx)
-
-	// Use ListProducts with a broad limit and filter client-side for exact sku/barcode match.
-	// A dedicated query will be added in a later iteration.
-	rows, err := h.q.ListProducts(ctx, db, productdb.ListProductsParams{
-		OrgID: orgID,
-		Lmt:   100,
-		Off:   0,
+	out, err := h.qry.GetProductByDetail(ctx, domain.GetProductByDetailInput{
+		OrgID:   cserver.OrgIDFromCtx(ctx),
+		SKU:     req.Msg.Sku,
+		Barcode: req.Msg.Barcode,
 	})
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-
-	for i := range rows {
-		row := &rows[i]
-		if req.Msg.Sku != "" && row.Sku != nil && *row.Sku == req.Msg.Sku {
-			return api.ResOK(&wmsv1.GetProductByDetailResponse{Product: toProductMsg(row)})
-		}
-		if req.Msg.Barcode != "" && row.Barcode != nil && *row.Barcode == req.Msg.Barcode {
-			return api.ResOK(&wmsv1.GetProductByDetailResponse{Product: toProductMsg(row)})
-		}
-	}
-
-	return nil, api.NewRPCError(errs.NewNotFoundError("PRODUCT_NOT_FOUND", "product not found", nil))
+	return api.ResOK(&wmsv1.GetProductByDetailResponse{Product: toProductMsg(out)})
 }
 
 func (h *Handler) ExportProducts(
@@ -147,38 +101,30 @@ func (h *Handler) ExportProducts(
 	return api.ResOK(&wmsv1.ExportProductsResponse{})
 }
 
-func toProductMsg(row *productdb.Product) *wmsv1.Product {
-	p := &wmsv1.Product{
-		Id:          row.ID,
-		OrgId:       row.OrgID,
-		Name:        row.Name,
-		ProductType: wmsv1.ProductType(wmsv1.ProductType_value[string(row.ProductType)]),
-		StorageType: wmsv1.StorageType(wmsv1.StorageType_value[string(row.StorageType)]),
-		CreatedAt:   timestamppb.New(row.CreatedAt),
-		UpdatedAt:   timestamppb.New(row.UpdatedAt),
+func toProductMsg(p *domain.ProductOutput) *wmsv1.Product {
+	msg := &wmsv1.Product{
+		Id:          p.ID,
+		OrgId:       p.OrgID,
+		Name:        p.Name,
+		Code:        val.DerefStr(p.Code),
+		Sku:         val.DerefStr(p.SKU),
+		Barcode:     val.DerefStr(p.Barcode),
+		ProductType: wmsv1.ProductType(wmsv1.ProductType_value[string(p.ProductType)]),
+		StorageType: wmsv1.StorageType(wmsv1.StorageType_value[string(p.StorageType)]),
+		Uom:         val.DerefStr(p.UOM),
+		CreatedAt:   timestamppb.New(p.CreatedAt),
+		UpdatedAt:   timestamppb.New(p.UpdatedAt),
 	}
-	if row.Code != nil {
-		p.Code = *row.Code
+	if p.Weight != nil {
+		msg.Weight = *p.Weight
 	}
-	if row.Sku != nil {
-		p.Sku = *row.Sku
+	if p.AdditionalUOMs != nil {
+		msg.AdditionalUoms = *p.AdditionalUOMs
 	}
-	if row.Barcode != nil {
-		p.Barcode = *row.Barcode
+	if p.ComboItems != nil {
+		msg.ComboItems = *p.ComboItems
 	}
-	if row.Uom != nil {
-		p.Uom = *row.Uom
-	}
-	if row.Weight != nil {
-		p.Weight = *row.Weight
-	}
-	if row.AdditionalUoms != nil {
-		p.AdditionalUoms = *row.AdditionalUoms
-	}
-	if row.ComboItems != nil {
-		p.ComboItems = *row.ComboItems
-	}
-	return p
+	return msg
 }
 
 // ── ProductGroupService ───────────────────────────────────────────────────────

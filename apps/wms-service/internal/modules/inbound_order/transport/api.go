@@ -7,6 +7,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
@@ -14,13 +15,13 @@ import (
 
 // Handler serves InboundOrderService. There is no CreateInboundOrder RPC in
 // this wave — inbound orders are created by the OMS→WMS Kafka consumer (a
-// later wave); see domain.InboundOrderCommandPort.CreateInboundOrder.
+// later wave); see usecase.Command.CreateInboundOrder.
 type Handler struct {
-	cmd domain.InboundOrderCommandPort
-	qry domain.InboundOrderQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.InboundOrderCommandPort, qry domain.InboundOrderQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

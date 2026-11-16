@@ -59,7 +59,7 @@ func (e *listEdits) setNext(id string, next *string) {
 
 // apply flushes every accumulated edit through the write path and returns the
 // resulting aggregates keyed by id.
-func (c *command) applyListEdits(ctx context.Context, orgID, actorID string, edits *listEdits) (map[string]*domain.CustomFieldMapping, error) {
+func (c *Command) applyListEdits(ctx context.Context, orgID, actorID string, edits *listEdits) (map[string]*domain.CustomFieldMapping, error) {
 	results := make(map[string]*domain.CustomFieldMapping, len(edits.order))
 	for _, id := range edits.order {
 		edit := edits.byID[id]
@@ -77,7 +77,7 @@ func (c *command) applyListEdits(ctx context.Context, orgID, actorID string, edi
 
 // unlinkEdits records the pointer rewrites that take m out of its list without
 // touching m itself: the head moves on, or m's predecessor skips over it.
-func (c *command) unlinkEdits(ctx context.Context, m *domain.CustomFieldMapping, edits *listEdits) error {
+func (c *Command) unlinkEdits(ctx context.Context, m *domain.CustomFieldMapping, edits *listEdits) error {
 	if m.IsHead {
 		if m.Next != nil {
 			edits.setHead(*m.Next, true)
@@ -97,7 +97,7 @@ func (c *command) unlinkEdits(ctx context.Context, m *domain.CustomFieldMapping,
 
 // findMappingByNext returns the node whose `next` is id, within scope's list.
 // nil means there is none (scope is the head, or the list is inconsistent).
-func (c *command) findMappingByNext(ctx context.Context, scope *domain.CustomFieldMapping, id string) (*domain.CustomFieldMapping, error) {
+func (c *Command) findMappingByNext(ctx context.Context, scope *domain.CustomFieldMapping, id string) (*domain.CustomFieldMapping, error) {
 	row, err := c.q.FindCustomFieldMappingByNext(ctx, c.getDB(ctx), customfielddb.FindCustomFieldMappingByNextParams{
 		OrgID:  scope.OrgID,
 		Entity: customfielddb.CustomFieldEntity(scope.Entity),
@@ -114,7 +114,7 @@ func (c *command) findMappingByNext(ctx context.Context, scope *domain.CustomFie
 // findMappingTail returns scope's list's last node, ignoring scope itself so a
 // node being moved to the tail never links to itself. nil means scope is the
 // only node in the list.
-func (c *command) findMappingTail(ctx context.Context, scope *domain.CustomFieldMapping) (*domain.CustomFieldMapping, error) {
+func (c *Command) findMappingTail(ctx context.Context, scope *domain.CustomFieldMapping) (*domain.CustomFieldMapping, error) {
 	row, err := c.q.FindCustomFieldMappingTail(ctx, c.getDB(ctx), customfielddb.FindCustomFieldMappingTailParams{
 		OrgID:     scope.OrgID,
 		Entity:    customfielddb.CustomFieldEntity(scope.Entity),

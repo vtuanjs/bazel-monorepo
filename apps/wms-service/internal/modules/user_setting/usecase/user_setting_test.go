@@ -23,12 +23,12 @@ func TestCommand_SetUserSetting(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut   *command
+		sut   *Command
 		mockQ *mock_user_setting_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_user_setting_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &command{q: mockQ}, mockQ: mockQ}
+		return &testSuite{sut: &Command{q: mockQ}, mockQ: mockQ}
 	}
 
 	validInput := domain.SetUserSettingInput{
@@ -103,7 +103,7 @@ func TestQuery_GetUserSetting(t *testing.T) {
 	t.Run("return error when the query fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_user_setting_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().GetUserSetting(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, errors.New("db down"))
@@ -117,7 +117,7 @@ func TestQuery_GetUserSetting(t *testing.T) {
 	t.Run("return nil without error when nothing has been saved", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_user_setting_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().GetUserSetting(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
 		// act
@@ -130,7 +130,7 @@ func TestQuery_GetUserSetting(t *testing.T) {
 	t.Run("scope the lookup to the org and user", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_user_setting_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().GetUserSetting(gomock.Any(), gomock.Any(),
 			usersettingdb.GetUserSettingParams{OrgID: "org-1", UserID: "user-1"}).

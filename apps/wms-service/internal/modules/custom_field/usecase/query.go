@@ -8,7 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-func (q *query) GetCustomField(ctx context.Context, id, orgID string) (*domain.CustomFieldOutput, error) {
+func (q *Query) GetCustomField(ctx context.Context, id, orgID string) (*domain.CustomFieldOutput, error) {
 	row, err := q.q.GetCustomFieldByID(ctx, q.getDB(ctx), customfielddb.GetCustomFieldByIDParams{ID: id, OrgID: orgID})
 	if err != nil {
 		return nil, err
@@ -24,7 +24,7 @@ func (q *query) GetCustomField(ctx context.Context, id, orgID string) (*domain.C
 // form can validate before submitting. Legacy checked the composite Mongo `_id`
 // for existence; here it is the same case-insensitive (org, type, name) key the
 // unique index enforces.
-func (q *query) UniqueCustomField(ctx context.Context, in domain.UniqueCustomFieldInput) (bool, error) {
+func (q *Query) UniqueCustomField(ctx context.Context, in domain.UniqueCustomFieldInput) (bool, error) {
 	if !in.Type.Valid() {
 		return false, errs.NewValidationError("CUSTOM_FIELD_INVALID_TYPE", "unknown custom field type", nil)
 	}
@@ -39,7 +39,7 @@ func (q *query) UniqueCustomField(ctx context.Context, in domain.UniqueCustomFie
 	return count == 0, nil
 }
 
-func (q *query) ListCustomFields(ctx context.Context, in domain.ListCustomFieldsInput) ([]domain.CustomFieldOutput, int32, error) {
+func (q *Query) ListCustomFields(ctx context.Context, in domain.ListCustomFieldsInput) ([]domain.CustomFieldOutput, int32, error) {
 	db := q.getDB(ctx)
 	typeFilter := dbFieldType(in.Type)
 	search := optionalStr(in.Search)
@@ -71,7 +71,7 @@ func (q *query) ListCustomFields(ctx context.Context, in domain.ListCustomFields
 	return out, int32(total), nil
 }
 
-func (q *query) AllCustomFields(ctx context.Context, in domain.AllCustomFieldsInput) ([]domain.CustomFieldOutput, error) {
+func (q *Query) AllCustomFields(ctx context.Context, in domain.AllCustomFieldsInput) ([]domain.CustomFieldOutput, error) {
 	rows, err := q.q.AllCustomFields(ctx, q.getDB(ctx), customfielddb.AllCustomFieldsParams{
 		OrgID:  in.OrgID,
 		Type:   dbFieldType(in.Type),
@@ -94,7 +94,7 @@ func (q *query) AllCustomFields(ctx context.Context, in domain.AllCustomFieldsIn
 // Signature mappings only ever carry SIGNATURE fields, so the request's mapping
 // type decides whether SIGNATURE definitions are the only candidates or the
 // only exclusions.
-func (q *query) AllUnmappedCustomFields(ctx context.Context, in domain.AllUnmappedCustomFieldsInput) ([]domain.CustomFieldOutput, error) {
+func (q *Query) AllUnmappedCustomFields(ctx context.Context, in domain.AllUnmappedCustomFieldsInput) ([]domain.CustomFieldOutput, error) {
 	if !in.Entity.Valid() {
 		return nil, errs.NewValidationError("CUSTOM_FIELD_MAPPING_INVALID_ENTITY", "unknown entity", nil)
 	}
@@ -124,7 +124,7 @@ func (q *query) AllUnmappedCustomFields(ctx context.Context, in domain.AllUnmapp
 	return out, nil
 }
 
-func (q *query) GetCustomFieldMapping(ctx context.Context, id, orgID string) (*domain.CustomFieldMappingOutput, error) {
+func (q *Query) GetCustomFieldMapping(ctx context.Context, id, orgID string) (*domain.CustomFieldMappingOutput, error) {
 	row, err := q.q.GetCustomFieldMappingByID(ctx, q.getDB(ctx), customfielddb.GetCustomFieldMappingByIDParams{ID: id, OrgID: orgID})
 	if err != nil {
 		return nil, err
@@ -140,7 +140,7 @@ func (q *query) GetCustomFieldMapping(ctx context.Context, id, orgID string) (*d
 //
 // The order lives in the is_head/next linked list rather than a sort column, so
 // the rows come back in creation order and are re-linked here.
-func (q *query) AllCustomFieldMappings(ctx context.Context, in domain.AllCustomFieldMappingsInput) ([]domain.CustomFieldMappingOutput, error) {
+func (q *Query) AllCustomFieldMappings(ctx context.Context, in domain.AllCustomFieldMappingsInput) ([]domain.CustomFieldMappingOutput, error) {
 	if !in.Entity.Valid() {
 		return nil, errs.NewValidationError("CUSTOM_FIELD_MAPPING_INVALID_ENTITY", "unknown entity", nil)
 	}

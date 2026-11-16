@@ -6,6 +6,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
 )
@@ -13,10 +14,10 @@ import (
 // Handler serves the global division catalog. No org is read from the
 // context: these rows are not tenant-scoped.
 type Handler struct {
-	qry domain.LocationQueryPort
+	qry *usecase.Query
 }
 
-func NewHandler(qry domain.LocationQueryPort) *Handler {
+func NewHandler(qry *usecase.Query) *Handler {
 	return &Handler{qry: qry}
 }
 

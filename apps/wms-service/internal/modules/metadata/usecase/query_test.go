@@ -21,12 +21,12 @@ func TestQuery_GetMetadata(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_metadata_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_metadata_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockQ}, mockQ: mockQ}
+		return &testSuite{sut: &Query{q: mockQ}, mockQ: mockQ}
 	}
 
 	t.Run("return error when the lookup fails", func(t *testing.T) {
@@ -112,12 +112,12 @@ func TestQuery_ListMetadata(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_metadata_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_metadata_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockQ}, mockQ: mockQ}
+		return &testSuite{sut: &Query{q: mockQ}, mockQ: mockQ}
 	}
 
 	t.Run("return error when the count query fails", func(t *testing.T) {
@@ -195,7 +195,7 @@ func TestQuery_AllMetadata(t *testing.T) {
 	t.Run("return error when the query fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_metadata_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().AllMetadata(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, errors.New("db down"))
@@ -209,7 +209,7 @@ func TestQuery_AllMetadata(t *testing.T) {
 	t.Run("return every matching entry unpaged", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_metadata_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().AllMetadata(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return([]metadatadb.Metadata{

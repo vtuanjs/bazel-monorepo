@@ -7,17 +7,18 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
 )
 
 type Handler struct {
-	cmd domain.LabelCommandPort
-	qry domain.LabelQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.LabelCommandPort, qry domain.LabelQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

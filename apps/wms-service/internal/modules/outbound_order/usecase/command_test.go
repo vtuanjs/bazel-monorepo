@@ -30,7 +30,7 @@ func TestCommand_CreateOutboundOrder(t *testing.T) {
 	ctx = testutil.StubTxCtx(ctx)
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockRepo    *mock_outbound_order_domain.MockOutboundOrderRepository
 		mockCounter *mock_outbound_order_usecase.MockCounterUsecase
 		mockAttach  *mock_attachments_domain.MockAttachmentRepository
@@ -40,7 +40,7 @@ func TestCommand_CreateOutboundOrder(t *testing.T) {
 		mockCounter := mock_outbound_order_usecase.NewMockCounterUsecase(ctrl)
 		mockAttach := mock_attachments_domain.NewMockAttachmentRepository(ctrl)
 		return &testSuite{
-			sut:         &command{repo: mockRepo, counter: mockCounter, attachmentRepo: mockAttach},
+			sut:         &Command{repo: mockRepo, counter: mockCounter, attachmentRepo: mockAttach},
 			mockRepo:    mockRepo,
 			mockCounter: mockCounter,
 			mockAttach:  mockAttach,
@@ -163,7 +163,7 @@ func TestCommand_CreateFromBatchOrder(t *testing.T) {
 	ctx = testutil.StubTxCtx(ctx)
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockRepo    *mock_outbound_order_domain.MockOutboundOrderRepository
 		mockCounter *mock_outbound_order_usecase.MockCounterUsecase
 	}
@@ -171,7 +171,7 @@ func TestCommand_CreateFromBatchOrder(t *testing.T) {
 		mockRepo := mock_outbound_order_domain.NewMockOutboundOrderRepository(ctrl)
 		mockCounter := mock_outbound_order_usecase.NewMockCounterUsecase(ctrl)
 		return &testSuite{
-			sut:         &command{repo: mockRepo, counter: mockCounter},
+			sut:         &Command{repo: mockRepo, counter: mockCounter},
 			mockRepo:    mockRepo,
 			mockCounter: mockCounter,
 		}
@@ -219,12 +219,12 @@ func TestCommand_AcceptOutboundOrder(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_outbound_order_domain.MockOutboundOrderRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_outbound_order_domain.NewMockOutboundOrderRepository(ctrl)
-		return &testSuite{sut: &command{repo: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Command{repo: mockRepo}, mockRepo: mockRepo}
 	}
 
 	t.Run("return error when repo fails", func(t *testing.T) {
@@ -305,12 +305,12 @@ func TestCommand_CancelOutboundOrder(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_outbound_order_domain.MockOutboundOrderRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_outbound_order_domain.NewMockOutboundOrderRepository(ctrl)
-		return &testSuite{sut: &command{repo: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Command{repo: mockRepo}, mockRepo: mockRepo}
 	}
 
 	t.Run("return error when repo fails", func(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
-func (c *command) CreateCustomField(ctx context.Context, in domain.CreateCustomFieldInput) (*domain.CustomFieldOutput, error) {
+func (c *Command) CreateCustomField(ctx context.Context, in domain.CreateCustomFieldInput) (*domain.CustomFieldOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	f, err := domain.NewCustomField(in.OrgID, in, actorID)
@@ -34,7 +34,7 @@ func (c *command) CreateCustomField(ctx context.Context, in domain.CreateCustomF
 // the same transaction. In the legacy services that refresh was a
 // CUSTOM_FIELD_MAPPING_UPDATE broker round-trip that could silently fail and
 // leave mappings serving stale options.
-func (c *command) UpdateCustomField(ctx context.Context, in domain.UpdateCustomFieldInput) (*domain.CustomFieldOutput, error) {
+func (c *Command) UpdateCustomField(ctx context.Context, in domain.UpdateCustomFieldInput) (*domain.CustomFieldOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	var result *domain.CustomField
@@ -72,7 +72,7 @@ func (c *command) UpdateCustomField(ctx context.Context, in domain.UpdateCustomF
 // Legacy fanned this out over a CUSTOM_FIELD_MAPPING_DELETE broker message, so
 // a failure mid-way left the field gone and its mappings pointing at nothing.
 // Here the whole cascade is one transaction.
-func (c *command) DeleteCustomField(ctx context.Context, in domain.DeleteCustomFieldInput) error {
+func (c *Command) DeleteCustomField(ctx context.Context, in domain.DeleteCustomFieldInput) error {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	return transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {

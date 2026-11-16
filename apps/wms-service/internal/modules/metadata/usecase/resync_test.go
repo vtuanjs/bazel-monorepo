@@ -25,12 +25,12 @@ func TestCommand_ResyncMetadata(t *testing.T) {
 	ctx = testutil.StubTxCtx(ctx)
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_metadata_domain.MockMetadataRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_metadata_domain.NewMockMetadataRepository(ctrl)
-		return &testSuite{sut: &command{repo: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Command{repo: mockRepo}, mockRepo: mockRepo}
 	}
 
 	t.Run("seed the whole catalog and count the inserted rows", func(t *testing.T) {

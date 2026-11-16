@@ -7,6 +7,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
@@ -14,11 +15,11 @@ import (
 )
 
 type Handler struct {
-	cmd domain.PointCommandPort
-	qry domain.PointQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.PointCommandPort, qry domain.PointQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

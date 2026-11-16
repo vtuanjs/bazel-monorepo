@@ -10,12 +10,13 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/domain"
-	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
 	counterrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/repository"
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	inventoryrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/repository"
 	inventoryusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/usecase"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/domain"
+	transferrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository"
+	transferdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
@@ -24,8 +25,8 @@ const testOrgID = "org-transfer-test"
 
 type TransferRequestSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 	inv *inventoryusecase.Command
 }
 
@@ -56,7 +57,7 @@ func (s *TransferRequestSuite) SetupTest() {
 
 	trRepo := transferrequestrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, trRepo, counterCmd, s.inv)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, transferdb.New())
 }
 
 func (s *TransferRequestSuite) seedInventory(id string, qty float64) {

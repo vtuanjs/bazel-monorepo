@@ -16,7 +16,7 @@ import (
 // There is no plain CreateOutboundOrder RPC in this wave: outbound orders are
 // created by a future OMS→WMS integration, or via CreateFromBatchOrder (which
 // calls this same method with BatchOrderID/BatchOrder set on the input).
-func (c *command) CreateOutboundOrder(ctx context.Context, in domain.CreateOutboundOrderInput) (*domain.OutboundOrderOutput, error) {
+func (c *Command) CreateOutboundOrder(ctx context.Context, in domain.CreateOutboundOrderInput) (*domain.OutboundOrderOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	code, err := c.counter.NextCode(ctx, in.OrgID, "OUT")
@@ -69,7 +69,7 @@ func (c *command) CreateOutboundOrder(ctx context.Context, in domain.CreateOutbo
 // This simply delegates to the same internal create-order path as
 // CreateOutboundOrder, reusing CreateOutboundOrderInput (which already
 // carries BatchOrderID/BatchOrder).
-func (c *command) CreateFromBatchOrder(ctx context.Context, in domain.CreateOutboundOrderInput) (*domain.OutboundOrderOutput, error) {
+func (c *Command) CreateFromBatchOrder(ctx context.Context, in domain.CreateOutboundOrderInput) (*domain.OutboundOrderOutput, error) {
 	return c.CreateOutboundOrder(ctx, in)
 }
 
@@ -77,7 +77,7 @@ func (c *command) CreateFromBatchOrder(ctx context.Context, in domain.CreateOutb
 // starting status is rejected. Optimistic-locked via
 // RetryUpdateOutboundOrder: a concurrent transition surfaces as
 // errs.CodeConflictError.
-func (c *command) AcceptOutboundOrder(ctx context.Context, id, orgID string, version int32) (*domain.OutboundOrderOutput, error) {
+func (c *Command) AcceptOutboundOrder(ctx context.Context, id, orgID string, version int32) (*domain.OutboundOrderOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateOutboundOrder(ctx, id, orgID, func(o *domain.OutboundOrder) error {
@@ -95,7 +95,7 @@ func (c *command) AcceptOutboundOrder(ctx context.Context, id, orgID string, ver
 // picklist/packing modules, not built here. Optimistic-locked via
 // RetryUpdateOutboundOrder: a concurrent transition surfaces as
 // errs.CodeConflictError.
-func (c *command) CancelOutboundOrder(ctx context.Context, id, orgID string, version int32) (*domain.OutboundOrderOutput, error) {
+func (c *Command) CancelOutboundOrder(ctx context.Context, id, orgID string, version int32) (*domain.OutboundOrderOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateOutboundOrder(ctx, id, orgID, func(o *domain.OutboundOrder) error {

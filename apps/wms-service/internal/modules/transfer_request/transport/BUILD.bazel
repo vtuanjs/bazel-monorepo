@@ -7,6 +7,7 @@ go_library(
     visibility = ["//apps/wms-service:__subpackages__"],
     deps = [
         "//apps/wms-service/internal/modules/transfer_request/domain",
+        "//apps/wms-service/internal/modules/transfer_request/usecase",
         "//libs/go/api",
         "//libs/go/cserver",
         "//libs/gobuf/wms/v1:wms",

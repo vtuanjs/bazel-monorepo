@@ -18,7 +18,7 @@ import (
 // which loses an update when two cron instances refresh the same token at
 // once. Here the create arm maps that collision (unique violation) onto the
 // update arm instead, so the loser of the race still writes its token.
-func (c *command) SaveSystemSetting(ctx context.Context, in domain.SaveSystemSettingInput) (*domain.SystemSettingOutput, error) {
+func (c *Command) SaveSystemSetting(ctx context.Context, in domain.SaveSystemSettingInput) (*domain.SystemSettingOutput, error) {
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
@@ -60,7 +60,7 @@ func (c *command) SaveSystemSetting(ctx context.Context, in domain.SaveSystemSet
 }
 
 // findByType returns nil when the org has no row for that carrier yet.
-func (c *command) findByType(ctx context.Context, orgID string, settingType domain.Type) (*domain.SystemSetting, error) {
+func (c *Command) findByType(ctx context.Context, orgID string, settingType domain.Type) (*domain.SystemSetting, error) {
 	row, err := c.q.GetSystemSettingByType(ctx, c.getDB(ctx), systemsettingdb.GetSystemSettingByTypeParams{
 		OrgID:       orgID,
 		SettingType: systemsettingdb.SystemSettingType(settingType),

@@ -14,6 +14,7 @@ import (
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/domain"
 	truckrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/repository"
+	truckdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
@@ -22,8 +23,8 @@ const testOrgID = "org-truck-test"
 
 type TruckSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestTruckSuite(t *testing.T) {
@@ -49,7 +50,7 @@ func (s *TruckSuite) SetupTest() {
 	counterCmd := counterusecase.NewCommand(s.Pool, cRepo)
 
 	s.cmd = NewCommand(s.Pool, truckrepo.NewPostgres(s.Pool), counterCmd)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, truckdb.New())
 }
 
 func (s *TruckSuite) newInput(plate string) domain.CreateTruckInput {

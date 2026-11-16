@@ -11,6 +11,7 @@ import (
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/domain"
 	customfieldrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/repository"
+	customfielddb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
@@ -19,8 +20,8 @@ const testOrgID = "org-custom-field-test"
 
 type CustomFieldSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestCustomFieldSuite(t *testing.T) {
@@ -47,7 +48,7 @@ func (s *CustomFieldSuite) SetupTest() {
 	fieldRepo := customfieldrepo.NewPostgres(s.Pool)
 	mappingRepo := customfieldrepo.NewMappingPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, fieldRepo, mappingRepo)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, customfielddb.New())
 }
 
 // newField creates a plain TEXT definition and returns its id.

@@ -9,17 +9,18 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
 )
 
 type Handler struct {
-	cmd domain.AdjustRequestCommandPort
-	qry domain.AdjustRequestQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.AdjustRequestCommandPort, qry domain.AdjustRequestQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

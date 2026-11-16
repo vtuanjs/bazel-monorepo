@@ -6,7 +6,6 @@ go_library(
         "dto.go",
         "inbound_order.go",
         "repository.go",
-        "usecase.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/domain",
     visibility = ["//apps/wms-service:__subpackages__"],

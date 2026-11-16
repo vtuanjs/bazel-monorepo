@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "usecase",
@@ -19,5 +19,21 @@ go_library(
         "//libs/go/errs",
         "//libs/go/transaction",
         "//libs/go/val",
+    ],
+)
+
+go_test(
+    name = "usecase_test",
+    srcs = ["query_test.go"],
+    embed = [":usecase"],
+    deps = [
+        "//apps/wms-service/internal/modules/attachments/domain",
+        "//apps/wms-service/internal/modules/attachments/domain/mock",
+        "//apps/wms-service/internal/modules/partner/domain",
+        "//apps/wms-service/internal/modules/partner/repository/db",
+        "//apps/wms-service/internal/modules/partner/repository/mock",
+        "//libs/go/errs",
+        "@com_github_stretchr_testify//assert",
+        "@org_uber_go_mock//gomock",
     ],
 )

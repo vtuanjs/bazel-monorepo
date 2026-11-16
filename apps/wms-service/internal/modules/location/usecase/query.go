@@ -8,7 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (q *query) ListProvinces(ctx context.Context) ([]domain.ProvinceOutput, error) {
+func (q *Query) ListProvinces(ctx context.Context) ([]domain.ProvinceOutput, error) {
 	rows, err := q.q.ListProvinces(ctx, q.getDB(ctx))
 	if err != nil {
 		return nil, err
@@ -20,7 +20,7 @@ func (q *query) ListProvinces(ctx context.Context) ([]domain.ProvinceOutput, err
 	return out, nil
 }
 
-func (q *query) ListDistricts(ctx context.Context, provinceID string) ([]domain.DistrictOutput, error) {
+func (q *Query) ListDistricts(ctx context.Context, provinceID string) ([]domain.DistrictOutput, error) {
 	rows, err := q.q.ListDistrictsByProvince(ctx, q.getDB(ctx), locationdb.ListDistrictsByProvinceParams{
 		ProvinceID: provinceID,
 	})
@@ -34,7 +34,7 @@ func (q *query) ListDistricts(ctx context.Context, provinceID string) ([]domain.
 	return out, nil
 }
 
-func (q *query) ListWards(ctx context.Context, districtID string) ([]domain.WardOutput, error) {
+func (q *Query) ListWards(ctx context.Context, districtID string) ([]domain.WardOutput, error) {
 	rows, err := q.q.ListWardsByDistrict(ctx, q.getDB(ctx), locationdb.ListWardsByDistrictParams{
 		DistrictID: districtID,
 	})

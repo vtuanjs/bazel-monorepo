@@ -26,7 +26,7 @@ producttransport "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modul
 
 ```go
 // ProductService
-productHandler := producttransport.NewHandler(db)
+productHandler := producttransport.NewHandler(productCmd, productQry)
 ```
 
 Where `db` is the `database.Pool` (pgxpool) used by other handlers.

@@ -25,7 +25,7 @@ func TestCommand_CreateMetadata(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockRepo    *mock_metadata_domain.MockMetadataRepository
 		mockCounter *mock_metadata_usecase.MockCounterUsecase
 	}
@@ -33,7 +33,7 @@ func TestCommand_CreateMetadata(t *testing.T) {
 		mockRepo := mock_metadata_domain.NewMockMetadataRepository(ctrl)
 		mockCounter := mock_metadata_usecase.NewMockCounterUsecase(ctrl)
 		return &testSuite{
-			sut:         &command{repo: mockRepo, counter: mockCounter},
+			sut:         &Command{repo: mockRepo, counter: mockCounter},
 			mockRepo:    mockRepo,
 			mockCounter: mockCounter,
 		}
@@ -141,7 +141,7 @@ func TestCommand_UpdateMetadata(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_metadata_domain.MockMetadataRepository
 		mockQ    *mock_metadata_repo.MockQuerier
 	}
@@ -149,7 +149,7 @@ func TestCommand_UpdateMetadata(t *testing.T) {
 		mockRepo := mock_metadata_domain.NewMockMetadataRepository(ctrl)
 		mockQ := mock_metadata_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo, q: mockQ},
+			sut:      &Command{repo: mockRepo, q: mockQ},
 			mockRepo: mockRepo,
 			mockQ:    mockQ,
 		}
@@ -246,7 +246,7 @@ func TestCommand_DeleteMetadata(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_metadata_domain.MockMetadataRepository
 		mockQ    *mock_metadata_repo.MockQuerier
 	}
@@ -254,7 +254,7 @@ func TestCommand_DeleteMetadata(t *testing.T) {
 		mockRepo := mock_metadata_domain.NewMockMetadataRepository(ctrl)
 		mockQ := mock_metadata_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo, q: mockQ},
+			sut:      &Command{repo: mockRepo, q: mockQ},
 			mockRepo: mockRepo,
 			mockQ:    mockQ,
 		}

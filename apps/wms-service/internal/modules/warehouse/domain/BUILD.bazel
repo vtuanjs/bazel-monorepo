@@ -6,7 +6,6 @@ go_library(
         "dto.go",
         "location.go",
         "repository.go",
-        "usecase.go",
         "zone.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/domain",

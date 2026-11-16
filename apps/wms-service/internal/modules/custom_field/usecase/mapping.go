@@ -14,7 +14,7 @@ import (
 // CreateCustomFieldMapping attaches a definition to an entity and appends it to
 // the end of that entity's display order: the current tail gains it as `next`,
 // or it becomes the head when the list was empty.
-func (c *command) CreateCustomFieldMapping(ctx context.Context, in domain.CreateCustomFieldMappingInput) (*domain.CustomFieldMappingOutput, error) {
+func (c *Command) CreateCustomFieldMapping(ctx context.Context, in domain.CreateCustomFieldMappingInput) (*domain.CustomFieldMappingOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	var result *domain.CustomFieldMapping
@@ -69,7 +69,7 @@ func (c *command) CreateCustomFieldMapping(ctx context.Context, in domain.Create
 // type and the referenced definition are immutable — legacy marked them
 // @IsSkip on the update DTO — and the list position is moved by
 // ResortCustomFieldMapping, never here.
-func (c *command) UpdateCustomFieldMapping(ctx context.Context, in domain.UpdateCustomFieldMappingInput) (*domain.CustomFieldMappingOutput, error) {
+func (c *Command) UpdateCustomFieldMapping(ctx context.Context, in domain.UpdateCustomFieldMappingInput) (*domain.CustomFieldMappingOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	result, err := c.mappingRepo.RetryUpdateCustomFieldMapping(ctx, in.ID, in.OrgID, func(m *domain.CustomFieldMapping) error {
@@ -81,7 +81,7 @@ func (c *command) UpdateCustomFieldMapping(ctx context.Context, in domain.Update
 	return domain.ToCustomFieldMappingOutput(result), nil
 }
 
-func (c *command) DeleteCustomFieldMapping(ctx context.Context, in domain.DeleteCustomFieldMappingInput) error {
+func (c *Command) DeleteCustomFieldMapping(ctx context.Context, in domain.DeleteCustomFieldMappingInput) error {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	return transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
@@ -96,7 +96,7 @@ func (c *command) DeleteCustomFieldMapping(ctx context.Context, in domain.Delete
 //
 // Callers must already hold a transaction: the relink and the delete have to
 // commit together or the list is left broken.
-func (c *command) deleteMapping(ctx context.Context, id, orgID, actorID string) error {
+func (c *Command) deleteMapping(ctx context.Context, id, orgID, actorID string) error {
 	m, err := c.mappingRepo.GetCustomFieldMappingByID(ctx, id, orgID)
 	if err != nil {
 		return err

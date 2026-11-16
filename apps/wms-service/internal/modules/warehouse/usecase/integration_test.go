@@ -14,6 +14,7 @@ import (
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/domain"
 	warehouserepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/repository"
+	warehousedb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
@@ -54,7 +55,7 @@ func (s *WarehouseSuite) SetupTest() {
 	zoneRepo := warehouserepo.NewZonePostgres(s.Pool)
 	locRepo := warehouserepo.NewLocationPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, zoneRepo, locRepo, cCmd)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, warehousedb.New())
 }
 
 func (s *WarehouseSuite) TestCreateZone_Success() {

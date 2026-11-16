@@ -7,6 +7,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
@@ -14,11 +15,11 @@ import (
 
 // Handler serves CustomFieldService.
 type Handler struct {
-	cmd domain.CustomFieldCommandPort
-	qry domain.CustomFieldQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.CustomFieldCommandPort, qry domain.CustomFieldQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 
@@ -148,11 +149,11 @@ func (h *Handler) UniqueCustomField(
 
 // MappingHandler serves CustomFieldMappingService.
 type MappingHandler struct {
-	cmd domain.CustomFieldMappingCommandPort
-	qry domain.CustomFieldMappingQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewMappingHandler(cmd domain.CustomFieldMappingCommandPort, qry domain.CustomFieldMappingQueryPort) *MappingHandler {
+func NewMappingHandler(cmd *usecase.Command, qry *usecase.Query) *MappingHandler {
 	return &MappingHandler{cmd: cmd, qry: qry}
 }
 

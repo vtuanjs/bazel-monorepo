@@ -12,7 +12,7 @@ import (
 // (legacy CounterPrefix.Truck = "TR", CounterFormat.Truck = "0000").
 const truckCounterName = "TRK"
 
-func (c *command) CreateTruck(ctx context.Context, in domain.CreateTruckInput) (*domain.TruckOutput, error) {
+func (c *Command) CreateTruck(ctx context.Context, in domain.CreateTruckInput) (*domain.TruckOutput, error) {
 	if err := in.Validate(time.Now().UTC()); err != nil {
 		return nil, err
 	}
@@ -35,7 +35,7 @@ func (c *command) CreateTruck(ctx context.Context, in domain.CreateTruckInput) (
 	return domain.ToOutput(saved), nil
 }
 
-func (c *command) UpdateTruck(ctx context.Context, in domain.UpdateTruckInput) (*domain.TruckOutput, error) {
+func (c *Command) UpdateTruck(ctx context.Context, in domain.UpdateTruckInput) (*domain.TruckOutput, error) {
 	if err := in.Validate(time.Now().UTC()); err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (c *command) UpdateTruck(ctx context.Context, in domain.UpdateTruckInput) (
 // Wave E (06-oms-tms-merge-plan.md §11) — so that guard is deliberately
 // deferred rather than faked; re-add it here as an in-transaction EXISTS check
 // once the table ships.
-func (c *command) DeleteTruck(ctx context.Context, in domain.DeleteTruckInput) error {
+func (c *Command) DeleteTruck(ctx context.Context, in domain.DeleteTruckInput) error {
 	_, err := c.repo.RetryUpdateTruck(ctx, in.ID, in.OrgID, func(t *domain.Truck) error {
 		t.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
 		return nil

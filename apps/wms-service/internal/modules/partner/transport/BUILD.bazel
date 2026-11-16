@@ -8,9 +8,9 @@ go_library(
     deps = [
         "//apps/wms-service/internal/modules/attachments/domain",
         "//apps/wms-service/internal/modules/partner/domain",
+        "//apps/wms-service/internal/modules/partner/usecase",
         "//libs/go/api",
         "//libs/go/cserver",
-        "//libs/go/database",
         "//libs/gobuf/wms/v1:wms",
         "@com_connectrpc_connect//:connect",
         "@org_golang_google_protobuf//types/known/timestamppb",

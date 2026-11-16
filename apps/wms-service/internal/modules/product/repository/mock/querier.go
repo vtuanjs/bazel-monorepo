@@ -101,6 +101,21 @@ func (mr *MockQuerierMockRecorder) GetProductByID(ctx, arg1, arg any) *gomock.Ca
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetProductByID", reflect.TypeOf((*MockQuerier)(nil).GetProductByID), ctx, arg1, arg)
 }
 
+// GetProductBySkuOrBarcode mocks base method.
+func (m *MockQuerier) GetProductBySkuOrBarcode(ctx context.Context, arg1 db.DBTX, arg db.GetProductBySkuOrBarcodeParams) (*db.Product, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetProductBySkuOrBarcode", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.Product)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetProductBySkuOrBarcode indicates an expected call of GetProductBySkuOrBarcode.
+func (mr *MockQuerierMockRecorder) GetProductBySkuOrBarcode(ctx, arg1, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetProductBySkuOrBarcode", reflect.TypeOf((*MockQuerier)(nil).GetProductBySkuOrBarcode), ctx, arg1, arg)
+}
+
 // GetProductGroupByID mocks base method.
 func (m *MockQuerier) GetProductGroupByID(ctx context.Context, arg1 db.DBTX, arg db.GetProductGroupByIDParams) (*db.ProductGroup, error) {
 	m.ctrl.T.Helper()

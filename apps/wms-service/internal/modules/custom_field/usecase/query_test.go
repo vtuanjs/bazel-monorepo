@@ -21,12 +21,12 @@ func TestQuery_GetCustomField(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_custom_field_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: q}, mockQ: q}
+		return &testSuite{sut: &Query{q: q}, mockQ: q}
 	}
 
 	t.Run("return error when the query fails", func(t *testing.T) {
@@ -78,12 +78,12 @@ func TestQuery_UniqueCustomField(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_custom_field_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: q}, mockQ: q}
+		return &testSuite{sut: &Query{q: q}, mockQ: q}
 	}
 
 	t.Run("reject an unknown type before querying", func(t *testing.T) {
@@ -151,12 +151,12 @@ func TestQuery_ListCustomFields(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_custom_field_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: q}, mockQ: q}
+		return &testSuite{sut: &Query{q: q}, mockQ: q}
 	}
 
 	t.Run("return error when the count fails", func(t *testing.T) {
@@ -232,12 +232,12 @@ func TestQuery_AllCustomFields(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_custom_field_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: q}, mockQ: q}
+		return &testSuite{sut: &Query{q: q}, mockQ: q}
 	}
 
 	t.Run("return error when the query fails", func(t *testing.T) {
@@ -273,12 +273,12 @@ func TestQuery_AllUnmappedCustomFields(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_custom_field_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: q}, mockQ: q}
+		return &testSuite{sut: &Query{q: q}, mockQ: q}
 	}
 
 	t.Run("reject an unknown entity before querying", func(t *testing.T) {
@@ -368,12 +368,12 @@ func TestQuery_GetCustomFieldMapping(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_custom_field_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: q}, mockQ: q}
+		return &testSuite{sut: &Query{q: q}, mockQ: q}
 	}
 
 	t.Run("return error when the query fails", func(t *testing.T) {
@@ -433,12 +433,12 @@ func TestQuery_AllCustomFieldMappings(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_custom_field_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: q}, mockQ: q}
+		return &testSuite{sut: &Query{q: q}, mockQ: q}
 	}
 
 	t.Run("reject an unknown entity before querying", func(t *testing.T) {

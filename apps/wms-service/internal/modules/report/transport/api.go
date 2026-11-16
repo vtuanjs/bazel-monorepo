@@ -8,6 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
@@ -17,10 +18,10 @@ import (
 // stubs) delegates straight to the query layer over inventories /
 // inventory_trans — there is no command port for this module.
 type Handler struct {
-	qry domain.ReportQueryPort
+	qry *usecase.Query
 }
 
-func NewHandler(qry domain.ReportQueryPort) *Handler {
+func NewHandler(qry *usecase.Query) *Handler {
 	return &Handler{qry: qry}
 }
 

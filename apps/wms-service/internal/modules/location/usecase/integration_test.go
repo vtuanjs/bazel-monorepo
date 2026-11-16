@@ -9,12 +9,13 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	locationdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type LocationSuite struct {
 	testutil.DBSuite
-	qry *query
+	qry *Query
 }
 
 func TestLocationSuite(t *testing.T) {
@@ -34,7 +35,7 @@ func (s *LocationSuite) SetupTest() {
 	_, err := s.Tx.Exec(s.Ctx, `TRUNCATE wards, districts, provinces CASCADE`)
 	s.Require().NoError(err)
 
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, locationdb.New())
 	s.seed()
 }
 

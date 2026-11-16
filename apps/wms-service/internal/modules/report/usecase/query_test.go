@@ -22,12 +22,12 @@ func TestQuery_OnHand(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_report_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_report_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.Filter{OrgID: "org-1", Limit: 20}
@@ -106,12 +106,12 @@ func TestQuery_Summary(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_report_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_report_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.Filter{OrgID: "org-1"}
@@ -159,12 +159,12 @@ func TestQuery_StockInOut(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_report_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_report_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.Filter{OrgID: "org-1"}
@@ -206,12 +206,12 @@ func TestQuery_ExpiryDate(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_report_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_report_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.Filter{OrgID: "org-1", Limit: 20}
@@ -270,12 +270,12 @@ func TestQuery_Transaction(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_report_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_report_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.Filter{OrgID: "org-1", Limit: 20}
@@ -362,12 +362,12 @@ func TestQuery_ItemHistory(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_report_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_report_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	itemCode := "SKU-1"

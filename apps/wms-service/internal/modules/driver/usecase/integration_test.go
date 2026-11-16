@@ -14,6 +14,7 @@ import (
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/domain"
 	driverrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/repository"
+	driverdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
@@ -22,8 +23,8 @@ const testOrgID = "org-driver-test"
 
 type DriverSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestDriverSuite(t *testing.T) {
@@ -49,7 +50,7 @@ func (s *DriverSuite) SetupTest() {
 
 	dRepo := driverrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, dRepo, counterCmd)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, driverdb.New())
 }
 
 // newInput builds a valid create payload; the caller varies the identity fields

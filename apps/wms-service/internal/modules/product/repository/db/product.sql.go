@@ -77,6 +77,53 @@ func (q *Queries) GetProductByID(ctx context.Context, db DBTX, arg GetProductByI
 	return &i, err
 }
 
+const getProductBySkuOrBarcode = `-- name: GetProductBySkuOrBarcode :one
+SELECT id, org_id, name, code, sku, barcode, product_type, storage_type, uom, weight, additional_uoms, combo_items, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version FROM products
+WHERE org_id = $1 AND deleted_at IS NULL
+  AND (sku = $2::text OR barcode = $3::text)
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+type GetProductBySkuOrBarcodeParams struct {
+	OrgID   string
+	Sku     *string
+	Barcode *string
+}
+
+// Most recent live product whose SKU or barcode matches exactly; an empty
+// (NULL) sku/barcode never matches.
+func (q *Queries) GetProductBySkuOrBarcode(ctx context.Context, db DBTX, arg GetProductBySkuOrBarcodeParams) (*Product, error) {
+	ctx, span := tracing.StartTracing(ctx, "ProductQuerier.GetProductBySkuOrBarcode")
+	defer span.End()
+	row := db.QueryRow(ctx, getProductBySkuOrBarcode, arg.OrgID, arg.Sku, arg.Barcode)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.OrgID,
+		&i.Name,
+		&i.Code,
+		&i.Sku,
+		&i.Barcode,
+		&i.ProductType,
+		&i.StorageType,
+		&i.Uom,
+		&i.Weight,
+		&i.AdditionalUoms,
+		&i.ComboItems,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CreatedByID,
+		&i.UpdatedByID,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
 const listProducts = `-- name: ListProducts :many
 SELECT id, org_id, name, code, sku, barcode, product_type, storage_type, uom, weight, additional_uoms, combo_items, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version FROM products
 WHERE org_id = $1 AND deleted_at IS NULL

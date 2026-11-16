@@ -13,6 +13,7 @@ import (
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/domain"
 	metadatarepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/repository"
+	metadatadb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
@@ -21,8 +22,8 @@ const testOrgID = "org-metadata-test"
 
 type MetadataSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestMetadataSuite(t *testing.T) {
@@ -50,7 +51,7 @@ func (s *MetadataSuite) SetupTest() {
 
 	mRepo := metadatarepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, mRepo, counterCmd)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, metadatadb.New())
 }
 
 func (s *MetadataSuite) TestCreate_ThenGet() {

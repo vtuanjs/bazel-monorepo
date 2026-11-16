@@ -38,8 +38,8 @@ type Query struct {
 	q  pgdb.Querier
 }
 
-func NewQuery(db database.DB) *Query {
-	return &Query{db: db, q: pgdb.New()}
+func NewQuery(db database.DB, q pgdb.Querier) *Query {
+	return &Query{db: db, q: q}
 }
 
 func (q *Query) getDB(ctx context.Context) database.DB {

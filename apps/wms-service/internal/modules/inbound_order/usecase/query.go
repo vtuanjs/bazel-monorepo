@@ -13,7 +13,7 @@ import (
 
 // GetInboundOrder returns the inbound-order header only (no items) — the
 // lightweight lookup used by list/detail-adjacent views.
-func (q *query) GetInboundOrder(ctx context.Context, id, orgID string) (*domain.InboundOrderOutput, error) {
+func (q *Query) GetInboundOrder(ctx context.Context, id, orgID string) (*domain.InboundOrderOutput, error) {
 	db := q.getDB(ctx)
 
 	row, err := q.q.GetInboundOrderByID(ctx, db, inbounddb.GetInboundOrderByIDParams{ID: id, OrgID: orgID})
@@ -29,7 +29,7 @@ func (q *query) GetInboundOrder(ctx context.Context, id, orgID string) (*domain.
 }
 
 // GetInboundOrderDetail returns the inbound-order header plus its line items.
-func (q *query) GetInboundOrderDetail(ctx context.Context, id, orgID string) (*domain.InboundOrderDetailOutput, error) {
+func (q *Query) GetInboundOrderDetail(ctx context.Context, id, orgID string) (*domain.InboundOrderDetailOutput, error) {
 	db := q.getDB(ctx)
 
 	row, err := q.q.GetInboundOrderByID(ctx, db, inbounddb.GetInboundOrderByIDParams{ID: id, OrgID: orgID})
@@ -61,7 +61,7 @@ func (q *query) GetInboundOrderDetail(ctx context.Context, id, orgID string) (*d
 
 // ListInboundOrders returns a paginated, filtered list of inbound-order
 // headers (no items — see GetInboundOrderDetail for a single order's items).
-func (q *query) ListInboundOrders(ctx context.Context, in domain.ListInboundOrdersInput) ([]domain.InboundOrderOutput, int32, error) {
+func (q *Query) ListInboundOrders(ctx context.Context, in domain.ListInboundOrdersInput) ([]domain.InboundOrderOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	var wmsStatus *inbounddb.WmsStatusInbound
@@ -106,7 +106,7 @@ func (q *query) ListInboundOrders(ctx context.Context, in domain.ListInboundOrde
 
 // CountInboundOrders returns the total count of inbound orders matching the
 // given filter, applying the same WHERE clauses as ListInboundOrders.
-func (q *query) CountInboundOrders(ctx context.Context, in domain.ListInboundOrdersInput) (int32, error) {
+func (q *Query) CountInboundOrders(ctx context.Context, in domain.ListInboundOrdersInput) (int32, error) {
 	db := q.getDB(ctx)
 
 	var wmsStatus *inbounddb.WmsStatusInbound
@@ -136,7 +136,7 @@ func (q *query) CountInboundOrders(ctx context.Context, in domain.ListInboundOrd
 // callers may filter ListInboundOrders/CountInboundOrders by. This is a
 // simplification for this task's scope — it does not query the DB for
 // distinct values actually in use.
-func (q *query) FilteringOptions(_ context.Context) ([]string, []string) {
+func (q *Query) FilteringOptions(_ context.Context) ([]string, []string) {
 	statuses := inbounddb.AllWmsStatusInboundValues()
 	sources := inbounddb.AllOrderSourceValues()
 

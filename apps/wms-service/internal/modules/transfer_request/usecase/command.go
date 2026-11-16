@@ -21,7 +21,7 @@ import (
 // (AllowIncreaseInventory only covers OUTBOUND_OUT/ADJUST_IN/ADJUST_OUT), so
 // IncreaseInventory only writes the ledger row for each leg: a transfer moves
 // stock between locations without changing the item's org-wide balance.
-func (c *command) CreateTransferRequest(ctx context.Context, in domain.CreateTransferRequestInput) (*domain.TransferRequestOutput, error) {
+func (c *Command) CreateTransferRequest(ctx context.Context, in domain.CreateTransferRequestInput) (*domain.TransferRequestOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	code, err := c.counter.NextCode(ctx, in.OrgID, "TRF")

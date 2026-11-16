@@ -13,7 +13,7 @@ const exportDateLayout = "02/01/2006"
 // ExportDrivers returns the spreadsheet rows the legacy POST /drivers/export
 // produced: code, name, citizen id, phone, licence no, licence class, licence
 // expiry — unpaged, same filters as the list.
-func (q *query) ExportDrivers(ctx context.Context, in domain.ExportDriversInput) ([][]string, error) {
+func (q *Query) ExportDrivers(ctx context.Context, in domain.ExportDriversInput) ([][]string, error) {
 	db := q.getDB(ctx)
 	f := toDBFilter(in.Filter, in.Search)
 

@@ -41,7 +41,7 @@ counterCmd     := counterusecase.NewCommand(pool, cRepo)
 // PartnerService
 partnerRepo     := partnerrepo.NewPostgres(pool)
 partnerCmd      := partnerusecase.NewCommand(pool, partnerRepo, counterCmd, attachmentRepo)
-partnerQry      := partnerusecase.NewQuery(pool)
+partnerQry      := partnerusecase.NewQuery(pool, partnerdb.New(), attachRepo)
 partnerHandler  := partnertransport.NewHandler(partnerCmd, partnerQry, attachmentRepo, pool)
 
 path, svc = wmsv1connect.NewPartnerServiceHandler(partnerHandler, opts...)

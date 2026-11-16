@@ -12,7 +12,7 @@ import (
 
 // OnHand lists current stock-balance rows (`inventories`), filtered/paginated
 // by the shared filter.
-func (q *query) OnHand(ctx context.Context, f domain.Filter) ([]domain.OnHandOutput, int32, error) {
+func (q *Query) OnHand(ctx context.Context, f domain.Filter) ([]domain.OnHandOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	total, err := q.q.CountOnHand(ctx, db, reportdb.CountOnHandParams{
@@ -60,7 +60,7 @@ func likeParam(search *string) *string {
 
 // Summary aggregates on-hand totals (quantity/volume/weight) grouped by
 // item_code, filtered by the shared filter. Not paginated.
-func (q *query) Summary(ctx context.Context, f domain.Filter) ([]domain.SummaryOutput, error) {
+func (q *Query) Summary(ctx context.Context, f domain.Filter) ([]domain.SummaryOutput, error) {
 	db := q.getDB(ctx)
 
 	rows, err := q.q.SummaryByItem(ctx, db, reportdb.SummaryByItemParams{
@@ -82,7 +82,7 @@ func (q *query) Summary(ctx context.Context, f domain.Filter) ([]domain.SummaryO
 // StockInOut aggregates import vs export quantity per item_code within a
 // date range, computed from the signed inventory_trans ledger: "in" sums the
 // positive deltas, "out" sums the negative deltas.
-func (q *query) StockInOut(ctx context.Context, f domain.Filter) ([]domain.StockInOutOutput, error) {
+func (q *Query) StockInOut(ctx context.Context, f domain.Filter) ([]domain.StockInOutOutput, error) {
 	db := q.getDB(ctx)
 
 	rows, err := q.q.StockInOutByItem(ctx, db, reportdb.StockInOutByItemParams{
@@ -105,7 +105,7 @@ func (q *query) StockInOut(ctx context.Context, f domain.Filter) ([]domain.Stock
 // ExpiryDate lists `inventories` rows that have a non-null item_expiry_date,
 // optionally narrowed by the filter's date range, ordered by
 // item_expiry_date ASC.
-func (q *query) ExpiryDate(ctx context.Context, f domain.Filter) ([]domain.ExpiryDateOutput, int32, error) {
+func (q *Query) ExpiryDate(ctx context.Context, f domain.Filter) ([]domain.ExpiryDateOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	total, err := q.q.CountExpiryDate(ctx, db, reportdb.CountExpiryDateParams{
@@ -141,7 +141,7 @@ func (q *query) ExpiryDate(ctx context.Context, f domain.Filter) ([]domain.Expir
 
 // Transaction lists ledger entries (`inventory_trans`), filtered by
 // date-range / item_code / type, ordered by created_at DESC.
-func (q *query) Transaction(ctx context.Context, f domain.Filter) ([]domain.TransactionOutput, int32, error) {
+func (q *Query) Transaction(ctx context.Context, f domain.Filter) ([]domain.TransactionOutput, int32, error) {
 	db := q.getDB(ctx)
 	transType := transTypeParam(f.Type)
 
@@ -188,7 +188,7 @@ func transTypeParam(t *string) *reportdb.InventoryTransType {
 
 // ItemHistory lists every ledger movement for one specific item_code
 // (required), same shape as Transaction, ordered by created_at DESC.
-func (q *query) ItemHistory(ctx context.Context, f domain.Filter) ([]domain.TransactionOutput, int32, error) {
+func (q *Query) ItemHistory(ctx context.Context, f domain.Filter) ([]domain.TransactionOutput, int32, error) {
 	if f.ItemCode == nil || *f.ItemCode == "" {
 		return nil, 0, errs.NewValidationError("ITEM_CODE_REQUIRED", "item_code is required", nil)
 	}

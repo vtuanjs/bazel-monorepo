@@ -12,6 +12,7 @@ import (
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/domain"
 	adjustrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/repository"
+	adjustdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/repository/db"
 	counterrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/repository"
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	inventoryrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inventory/repository"
@@ -24,8 +25,8 @@ const testOrgID = "org-adjust-test"
 
 type AdjustRequestSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 	inv *inventoryusecase.Command
 }
 
@@ -56,7 +57,7 @@ func (s *AdjustRequestSuite) SetupTest() {
 
 	arRepo := adjustrequestrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, arRepo, counterCmd, s.inv)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, adjustdb.New())
 }
 
 func (s *AdjustRequestSuite) seedInventory(id string, qty float64) {

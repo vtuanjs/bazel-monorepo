@@ -11,7 +11,7 @@ import (
 
 // GetMetadata returns the entry along with its computed `IsUsed` flag — the
 // legacy detail endpoint called checkInUsed() rather than a plain find.
-func (q *query) GetMetadata(ctx context.Context, id, orgID string) (*domain.MetadataOutput, error) {
+func (q *Query) GetMetadata(ctx context.Context, id, orgID string) (*domain.MetadataOutput, error) {
 	db := q.getDB(ctx)
 
 	row, err := q.q.GetMetadataByID(ctx, db, metadatadb.GetMetadataByIDParams{
@@ -40,7 +40,7 @@ func (q *query) GetMetadata(ctx context.Context, id, orgID string) (*domain.Meta
 	return &out, nil
 }
 
-func (q *query) ListMetadata(ctx context.Context, in domain.ListMetadataInput) ([]domain.MetadataOutput, int32, error) {
+func (q *Query) ListMetadata(ctx context.Context, in domain.ListMetadataInput) ([]domain.MetadataOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	typeFilter := dbType(in.Type)
@@ -94,7 +94,7 @@ func optionalStr(s string) *string {
 
 // AllMetadata returns every matching entry, unpaged — the legacy `POST
 // /metadata/all` surface used to populate dropdowns.
-func (q *query) AllMetadata(ctx context.Context, in domain.AllMetadataInput) ([]domain.MetadataOutput, error) {
+func (q *Query) AllMetadata(ctx context.Context, in domain.AllMetadataInput) ([]domain.MetadataOutput, error) {
 	rows, err := q.q.AllMetadata(ctx, q.getDB(ctx), metadatadb.AllMetadataParams{
 		OrgID:  in.OrgID,
 		Type:   dbType(in.Type),

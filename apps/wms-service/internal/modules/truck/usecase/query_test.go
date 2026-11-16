@@ -21,12 +21,12 @@ func TestQuery_GetTruck(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_truck_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_truck_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockQ}, mockQ: mockQ}
+		return &testSuite{sut: &Query{q: mockQ}, mockQ: mockQ}
 	}
 
 	t.Run("return error when the query fails", func(t *testing.T) {
@@ -112,12 +112,12 @@ func TestQuery_ListTrucks(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_truck_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_truck_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockQ}, mockQ: mockQ}
+		return &testSuite{sut: &Query{q: mockQ}, mockQ: mockQ}
 	}
 
 	t.Run("return error when the count query fails", func(t *testing.T) {
@@ -255,12 +255,12 @@ func TestQuery_AllTrucks(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_truck_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_truck_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockQ}, mockQ: mockQ}
+		return &testSuite{sut: &Query{q: mockQ}, mockQ: mockQ}
 	}
 
 	t.Run("return error when the query fails", func(t *testing.T) {
@@ -320,12 +320,12 @@ func TestQuery_GetTrucksByCodes(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_truck_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_truck_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockQ}, mockQ: mockQ}
+		return &testSuite{sut: &Query{q: mockQ}, mockQ: mockQ}
 	}
 
 	t.Run("return nothing without touching the database when no code is given", func(t *testing.T) {

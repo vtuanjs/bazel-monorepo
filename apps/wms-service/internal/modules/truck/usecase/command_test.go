@@ -23,7 +23,7 @@ func TestCommand_CreateTruck(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockRepo    *mock_truck_domain.MockTruckRepository
 		mockCounter *mock_truck_usecase.MockCounterUsecase
 	}
@@ -31,7 +31,7 @@ func TestCommand_CreateTruck(t *testing.T) {
 		mockRepo := mock_truck_domain.NewMockTruckRepository(ctrl)
 		mockCounter := mock_truck_usecase.NewMockCounterUsecase(ctrl)
 		return &testSuite{
-			sut:         &command{repo: mockRepo, counter: mockCounter},
+			sut:         &Command{repo: mockRepo, counter: mockCounter},
 			mockRepo:    mockRepo,
 			mockCounter: mockCounter,
 		}
@@ -183,12 +183,12 @@ func TestCommand_UpdateTruck(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_truck_domain.MockTruckRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_truck_domain.NewMockTruckRepository(ctrl)
-		return &testSuite{sut: &command{repo: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Command{repo: mockRepo}, mockRepo: mockRepo}
 	}
 
 	validInput := domain.UpdateTruckInput{
@@ -354,12 +354,12 @@ func TestCommand_DeleteTruck(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_truck_domain.MockTruckRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_truck_domain.NewMockTruckRepository(ctrl)
-		return &testSuite{sut: &command{repo: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Command{repo: mockRepo}, mockRepo: mockRepo}
 	}
 
 	input := domain.DeleteTruckInput{ID: "truck-1", OrgID: "org-1", Version: 1}

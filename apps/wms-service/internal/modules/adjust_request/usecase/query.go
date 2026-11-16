@@ -9,7 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (q *query) GetAdjustRequest(ctx context.Context, id, orgID string) (*domain.AdjustRequestOutput, error) {
+func (q *Query) GetAdjustRequest(ctx context.Context, id, orgID string) (*domain.AdjustRequestOutput, error) {
 	db := q.getDB(ctx)
 
 	row, err := q.q.GetAdjustRequestByID(ctx, db, adjustdb.GetAdjustRequestByIDParams{ID: id, OrgID: orgID})
@@ -31,7 +31,7 @@ func (q *query) GetAdjustRequest(ctx context.Context, id, orgID string) (*domain
 	return headerRowToOutput(*row, itemRows), nil
 }
 
-func (q *query) ListAdjustRequests(ctx context.Context, in domain.ListAdjustRequestsInput) ([]domain.AdjustRequestOutput, int32, error) {
+func (q *Query) ListAdjustRequests(ctx context.Context, in domain.ListAdjustRequestsInput) ([]domain.AdjustRequestOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	total, err := q.q.CountAdjustRequests(ctx, db, adjustdb.CountAdjustRequestsParams{OrgID: in.OrgID})

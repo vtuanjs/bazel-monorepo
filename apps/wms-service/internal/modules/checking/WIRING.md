@@ -28,7 +28,7 @@ import (
 
 checkingRepo := checkingrepo.NewPostgres(pool)
 checkingCmd  := checkingusecase.NewCommand(pool, checkingRepo, counterCmd, attachCmd)
-checkingQry  := checkingusecase.NewQuery(pool)
+checkingQry  := checkingusecase.NewQuery(pool, checkdb.New())
 checkingHandler := checkingtransport.NewHandler(checkingCmd, checkingQry)
 
 path, handler := wmsv1connect.NewCheckingServiceHandler(checkingHandler, authOpt)

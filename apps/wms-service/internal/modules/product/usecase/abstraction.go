@@ -15,26 +15,26 @@ type CounterUsecase interface {
 	NextCode(ctx context.Context, orgID, name string) (string, error)
 }
 
-type command struct {
+type Command struct {
 	products domain.ProductRepository
 	pgRepo   domain.ProductGroupRepository
 	counter  CounterUsecase
 }
 
-func NewCommand(products domain.ProductRepository, pgRepo domain.ProductGroupRepository, counter *counterusecase.Command) *command {
-	return &command{products: products, pgRepo: pgRepo, counter: counter}
+func NewCommand(products domain.ProductRepository, pgRepo domain.ProductGroupRepository, counter *counterusecase.Command) *Command {
+	return &Command{products: products, pgRepo: pgRepo, counter: counter}
 }
 
-type query struct {
+type Query struct {
 	db database.DB
 	q  productdb.Querier
 }
 
-func NewQuery(db database.DB) *query {
-	return &query{db: db, q: productdb.New()}
+func NewQuery(db database.DB, q productdb.Querier) *Query {
+	return &Query{db: db, q: q}
 }
 
-func (q *query) getDB(ctx context.Context) database.DB {
+func (q *Query) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

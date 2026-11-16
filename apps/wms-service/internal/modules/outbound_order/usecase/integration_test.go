@@ -14,6 +14,7 @@ import (
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/domain"
 	outboundorderrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository"
+	outbounddb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
@@ -22,8 +23,8 @@ const testOutboundOrgID = "org-outbound-test"
 
 type OutboundOrderSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestOutboundOrderSuite(t *testing.T) {
@@ -52,7 +53,7 @@ func (s *OutboundOrderSuite) SetupTest() {
 
 	repo := outboundorderrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo, counterCmd, attachRepo)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, outbounddb.New())
 }
 
 func (s *OutboundOrderSuite) createBasicInput() domain.CreateOutboundOrderInput {

@@ -23,7 +23,7 @@ func TestCommand_CreateDriver(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockRepo    *mock_driver_domain.MockDriverRepository
 		mockCounter *mock_driver_usecase.MockCounterUsecase
 	}
@@ -31,7 +31,7 @@ func TestCommand_CreateDriver(t *testing.T) {
 		mockRepo := mock_driver_domain.NewMockDriverRepository(ctrl)
 		mockCounter := mock_driver_usecase.NewMockCounterUsecase(ctrl)
 		return &testSuite{
-			sut:         &command{repo: mockRepo, counter: mockCounter},
+			sut:         &Command{repo: mockRepo, counter: mockCounter},
 			mockRepo:    mockRepo,
 			mockCounter: mockCounter,
 		}
@@ -183,12 +183,12 @@ func TestCommand_UpdateDriver(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_driver_domain.MockDriverRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_driver_domain.NewMockDriverRepository(ctrl)
-		return &testSuite{sut: &command{repo: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Command{repo: mockRepo}, mockRepo: mockRepo}
 	}
 
 	validInput := func() domain.UpdateDriverInput {
@@ -373,12 +373,12 @@ func TestCommand_MobileUpdateDriver(t *testing.T) {
 	ctx := cserver.SetAuthClaims(base, "user-9", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_driver_domain.MockDriverRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_driver_domain.NewMockDriverRepository(ctrl)
-		return &testSuite{sut: &command{repo: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Command{repo: mockRepo}, mockRepo: mockRepo}
 	}
 
 	stored := func() *domain.Driver {
@@ -486,12 +486,12 @@ func TestCommand_DeleteDriver(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_driver_domain.MockDriverRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_driver_domain.NewMockDriverRepository(ctrl)
-		return &testSuite{sut: &command{repo: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Command{repo: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.DeleteDriverInput{ID: "drv-1", OrgID: "org-1", Version: 1}

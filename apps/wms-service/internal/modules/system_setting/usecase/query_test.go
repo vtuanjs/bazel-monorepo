@@ -21,12 +21,12 @@ func TestQuery_GetSystemSetting(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_system_setting_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_system_setting_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockQ}, mockQ: mockQ}
+		return &testSuite{sut: &Query{q: mockQ}, mockQ: mockQ}
 	}
 
 	t.Run("return validation error when the setting type is unknown", func(t *testing.T) {

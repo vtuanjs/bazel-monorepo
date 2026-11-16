@@ -30,7 +30,7 @@ func (c *Command) CreatePartner(ctx context.Context, in domain.CreatePartnerInpu
 		if len(in.Attachments) > 0 {
 			db := c.getDB(txCtx)
 			items := toAttachmentInputs(in.Attachments)
-			if _, err := c.attachmentRepo.ReplaceAttachments(txCtx, db, in.OrgID, saved.ID, "PARTNER", items); err != nil {
+			if _, err := c.attachmentRepo.ReplaceAttachments(txCtx, db, in.OrgID, saved.ID, attachmentRefType, items); err != nil {
 				return err
 			}
 		}
@@ -56,7 +56,7 @@ func (c *Command) UpdatePartner(ctx context.Context, in domain.UpdatePartnerInpu
 
 		db := c.getDB(txCtx)
 		items := toAttachmentInputs(in.Attachments)
-		if _, err := c.attachmentRepo.ReplaceAttachments(txCtx, db, in.OrgID, in.ID, "PARTNER", items); err != nil {
+		if _, err := c.attachmentRepo.ReplaceAttachments(txCtx, db, in.OrgID, in.ID, attachmentRefType, items); err != nil {
 			return err
 		}
 		return nil

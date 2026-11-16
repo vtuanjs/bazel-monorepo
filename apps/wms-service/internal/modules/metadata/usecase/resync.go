@@ -16,7 +16,7 @@ import (
 // handler also created the INBOUND and DAMAGED warehouse zones as a
 // best-effort side call (errors swallowed); zone bootstrap belongs to the
 // org-provisioning consumer rather than this RPC and is not reproduced here.
-func (c *command) ResyncMetadata(ctx context.Context, in domain.ResyncMetadataInput) (int32, error) {
+func (c *Command) ResyncMetadata(ctx context.Context, in domain.ResyncMetadataInput) (int32, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	var created int32

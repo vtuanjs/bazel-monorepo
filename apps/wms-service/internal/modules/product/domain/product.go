@@ -41,3 +41,36 @@ type Product struct {
 	DeletedAt      *time.Time
 	Version        int32
 }
+
+// ListProductsInput is the paginated product list filter.
+type ListProductsInput struct {
+	OrgID  string
+	Search *string
+	Limit  int32
+	Offset int32
+}
+
+// GetProductByDetailInput looks a product up by exact SKU or barcode.
+type GetProductByDetailInput struct {
+	OrgID   string
+	SKU     string
+	Barcode string
+}
+
+// ProductOutput is the read model returned by the product queries.
+type ProductOutput struct {
+	ID             string
+	OrgID          string
+	Name           string
+	Code           *string
+	SKU            *string
+	Barcode        *string
+	ProductType    ProductType
+	StorageType    StorageType
+	UOM            *string
+	Weight         *float64
+	AdditionalUOMs *[]byte
+	ComboItems     *[]byte
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}

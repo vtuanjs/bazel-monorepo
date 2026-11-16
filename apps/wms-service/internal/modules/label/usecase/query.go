@@ -9,7 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (q *query) GetLabel(ctx context.Context, id, orgID string) (*domain.LabelOutput, error) {
+func (q *Query) GetLabel(ctx context.Context, id, orgID string) (*domain.LabelOutput, error) {
 	row, err := q.q.GetLabelByID(ctx, q.getDB(ctx), labeldb.GetLabelByIDParams{
 		ID:    id,
 		OrgID: orgID,
@@ -23,7 +23,7 @@ func (q *query) GetLabel(ctx context.Context, id, orgID string) (*domain.LabelOu
 	return rowToOutput(*row), nil
 }
 
-func (q *query) ListLabels(ctx context.Context, in domain.ListLabelsInput) ([]domain.LabelOutput, int32, error) {
+func (q *Query) ListLabels(ctx context.Context, in domain.ListLabelsInput) ([]domain.LabelOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	total, err := q.q.CountLabels(ctx, db, labeldb.CountLabelsParams{OrgID: in.OrgID})

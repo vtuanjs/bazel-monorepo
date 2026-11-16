@@ -21,12 +21,12 @@ func TestQuery_GetOutboundOrder(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_outbound_order_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_outbound_order_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	t.Run("return error when header lookup fails", func(t *testing.T) {
@@ -90,12 +90,12 @@ func TestQuery_ListOutboundOrders(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_outbound_order_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_outbound_order_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.ListOutboundOrdersInput{OrgID: "org-1", Limit: 10, Offset: 0}
@@ -175,12 +175,12 @@ func TestQuery_AllOutboundOrders(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_outbound_order_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_outbound_order_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.ListOutboundOrdersInput{OrgID: "org-1"}
@@ -221,12 +221,12 @@ func TestQuery_CountOutboundOrders(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *query
+		sut      *Query
 		mockRepo *mock_outbound_order_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_outbound_order_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mockRepo}, mockRepo: mockRepo}
+		return &testSuite{sut: &Query{q: mockRepo}, mockRepo: mockRepo}
 	}
 
 	in := domain.ListOutboundOrdersInput{OrgID: "org-1"}
@@ -264,7 +264,7 @@ func TestQuery_FilteringOptions(t *testing.T) {
 	t.Run("return static wms_status and source enum values", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockRepo := mock_outbound_order_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockRepo}
+		sut := &Query{q: mockRepo}
 		// act
 		wmsStatuses, sources := sut.FilteringOptions(ctx)
 		// assert
@@ -283,7 +283,7 @@ func TestQuery_ShippingCarriers(t *testing.T) {
 	t.Run("return static third_party_logistic enum values", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockRepo := mock_outbound_order_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockRepo}
+		sut := &Query{q: mockRepo}
 		// act
 		carriers := sut.ShippingCarriers(ctx)
 		// assert

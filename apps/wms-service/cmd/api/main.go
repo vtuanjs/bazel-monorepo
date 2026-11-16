@@ -9,8 +9,29 @@ import (
 	"syscall"
 	"time"
 
+	adjustrequestdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/repository/db"
+	checkingdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/repository/db"
+	customfielddb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/repository/db"
+	driverdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/repository/db"
+	inboundorderdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/inbound_order/repository/db"
+	labeldb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/repository/db"
+	locationdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/repository/db"
+	metadatadb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/repository/db"
+	outboundorderdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/repository/db"
+	partnerdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/repository/db"
+	pointdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/repository/db"
+	productdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/repository/db"
+	reportdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/repository/db"
+	systemsettingdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/repository/db"
+	transferrequestdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/repository/db"
+	truckdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/repository/db"
+	usersettingdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/repository/db"
+	warehousedb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/repository/db"
+
 	"connectrpc.com/connect"
 	"connectrpc.com/otelconnect"
+	"go.opentelemetry.io/contrib/instrumentation/runtime"
+
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/config"
 	middleware "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/middlewares"
 	adjustrequestrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/repository"
@@ -83,7 +104,6 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1/wmsv1connect"
-	"go.opentelemetry.io/contrib/instrumentation/runtime"
 )
 
 func main() {
@@ -183,41 +203,41 @@ func main() {
 	productProductRepo := productrepo.NewPostgres(pool)
 	productGroupRepo := productrepo.NewProductGroupPostgres(pool)
 	productCmd := productusecase.NewCommand(productProductRepo, productGroupRepo, counterCmd)
-	productQry := productusecase.NewQuery(pool)
-	productHandler := producttransport.NewHandler(pool, productCmd, productQry)
+	productQry := productusecase.NewQuery(pool, productdb.New())
+	productHandler := producttransport.NewHandler(productCmd, productQry)
 
 	// WarehouseService (merged: zone + location)
 	zoneRepo := warehouserepo.NewZonePostgres(pool)
 	locRepo := warehouserepo.NewLocationPostgres(pool)
 	warehouseCmd := warehouseusecase.NewCommand(pool, zoneRepo, locRepo, counterCmd)
-	warehouseQry := warehouseusecase.NewQuery(pool)
-	warehouseHandler := warehousetransport.NewHandler(warehouseCmd, warehouseQry, warehouseCmd, warehouseQry)
+	warehouseQry := warehouseusecase.NewQuery(pool, warehousedb.New())
+	warehouseHandler := warehousetransport.NewHandler(warehouseCmd, warehouseQry)
 
 	// LabelService
 	labelRepo := labelrepo.NewPostgres(pool)
 	labelCmd := labelusecase.NewCommand(pool, labelRepo, counterCmd)
-	labelQry := labelusecase.NewQuery(pool)
+	labelQry := labelusecase.NewQuery(pool, labeldb.New())
 	labelHandler := labeltransport.NewHandler(labelCmd, labelQry)
 
 	// UserSettingService (per-user preferences; caller-scoped)
 	userSettingCmd := usersettingusecase.NewCommand(pool)
-	userSettingQry := usersettingusecase.NewQuery(pool)
+	userSettingQry := usersettingusecase.NewQuery(pool, usersettingdb.New())
 	userSettingHandler := usersettingtransport.NewHandler(userSettingCmd, userSettingQry)
 
 	// SystemSettingService (per-org 3PL carrier credentials)
 	systemSettingRepo := systemsettingrepo.NewPostgres(pool)
 	systemSettingCmd := systemsettingusecase.NewCommand(pool, systemSettingRepo)
-	systemSettingQry := systemsettingusecase.NewQuery(pool)
+	systemSettingQry := systemsettingusecase.NewQuery(pool, systemsettingdb.New())
 	systemSettingHandler := systemsettingtransport.NewHandler(systemSettingCmd, systemSettingQry)
 
 	// LocationService (global VN administrative divisions; read-only, not org-scoped)
-	locationQry := locationusecase.NewQuery(pool)
+	locationQry := locationusecase.NewQuery(pool, locationdb.New())
 	locationHandler := locationtransport.NewHandler(locationQry)
 
 	// MetadataService (shared reference data: OMS + WMS + TMS)
 	metadataRepo := metadatarepo.NewPostgres(pool)
 	metadataCmd := metadatausecase.NewCommand(pool, metadataRepo, counterCmd)
-	metadataQry := metadatausecase.NewQuery(pool)
+	metadataQry := metadatausecase.NewQuery(pool, metadatadb.New())
 	metadataHandler := metadatatransport.NewHandler(metadataCmd, metadataQry)
 
 	// CustomFieldService + CustomFieldMappingService (shared: WMS + TMS).
@@ -226,26 +246,26 @@ func main() {
 	customFieldRepo := customfieldrepo.NewPostgres(pool)
 	customFieldMappingRepo := customfieldrepo.NewMappingPostgres(pool)
 	customFieldCmd := customfieldusecase.NewCommand(pool, customFieldRepo, customFieldMappingRepo)
-	customFieldQry := customfieldusecase.NewQuery(pool)
+	customFieldQry := customfieldusecase.NewQuery(pool, customfielddb.New())
 	customFieldHandler := customfieldtransport.NewHandler(customFieldCmd, customFieldQry)
 	customFieldMappingHandler := customfieldtransport.NewMappingHandler(customFieldCmd, customFieldQry)
 
 	// TruckService (TMS fleet master data)
 	truckRepo := truckrepo.NewPostgres(pool)
 	truckCmd := truckusecase.NewCommand(pool, truckRepo, counterCmd)
-	truckQry := truckusecase.NewQuery(pool)
+	truckQry := truckusecase.NewQuery(pool, truckdb.New())
 	truckHandler := trucktransport.NewHandler(truckCmd, truckQry)
 
 	// DriverService (TMS master data; includes the Mobile* self-service RPCs)
 	driverRepo := driverrepo.NewPostgres(pool)
 	driverCmd := driverusecase.NewCommand(pool, driverRepo, counterCmd)
-	driverQry := driverusecase.NewQuery(pool)
+	driverQry := driverusecase.NewQuery(pool, driverdb.New())
 	driverHandler := drivertransport.NewHandler(driverCmd, driverQry)
 
 	// PointService
 	pointRepo := pointrepo.NewPostgres(pool)
 	pointCmd := pointusecase.NewCommand(pool, pointRepo, counterCmd)
-	pointQry := pointusecase.NewQuery(pool)
+	pointQry := pointusecase.NewQuery(pool, pointdb.New())
 	pointHandler := pointtransport.NewHandler(pointCmd, pointQry)
 
 	// UnitLoadService
@@ -273,29 +293,29 @@ func main() {
 	// PartnerService
 	partnerRepo := partnerrepo.NewPostgres(pool)
 	partnerCmd := partnerusecase.NewCommand(pool, partnerRepo, counterCmd, attachRepo)
-	partnerQry := partnerusecase.NewQuery(pool)
-	partnerHandler := partnertransport.NewHandler(partnerCmd, partnerQry, attachRepo, pool)
+	partnerQry := partnerusecase.NewQuery(pool, partnerdb.New(), attachRepo)
+	partnerHandler := partnertransport.NewHandler(partnerCmd, partnerQry)
 
 	// CheckingService
 	checkingRepo := checkingrepo.NewPostgres(pool)
 	checkingCmd := checkingusecase.NewCommand(pool, checkingRepo, counterCmd, attachCmd)
-	checkingQry := checkingusecase.NewQuery(pool)
+	checkingQry := checkingusecase.NewQuery(pool, checkingdb.New())
 	checkingHandler := checkingtransport.NewHandler(checkingCmd, checkingQry)
 
 	// AdjustRequestService
 	adjustRequestRepo := adjustrequestrepo.NewPostgres(pool)
 	adjustRequestCmd := adjustrequestusecase.NewCommand(pool, adjustRequestRepo, counterCmd, inventoryCmd)
-	adjustRequestQry := adjustrequestusecase.NewQuery(pool)
+	adjustRequestQry := adjustrequestusecase.NewQuery(pool, adjustrequestdb.New())
 	adjustRequestHandler := adjustrequesttransport.NewHandler(adjustRequestCmd, adjustRequestQry)
 
 	// TransferRequestService
 	transferRequestRepo := transferrequestrepo.NewPostgres(pool)
 	transferRequestCmd := transferrequestusecase.NewCommand(pool, transferRequestRepo, counterCmd, inventoryCmd)
-	transferRequestQry := transferrequestusecase.NewQuery(pool)
+	transferRequestQry := transferrequestusecase.NewQuery(pool, transferrequestdb.New())
 	transferRequestHandler := transferrequesttransport.NewHandler(transferRequestCmd, transferRequestQry)
 
 	// ReportService (read-only; computed live over inventories/inventory_trans)
-	reportQry := reportusecase.NewQuery(pool)
+	reportQry := reportusecase.NewQuery(pool, reportdb.New())
 	reportHandler := reporttransport.NewHandler(reportQry)
 
 	// InboundOrderService — no CreateInboundOrder RPC in this wave; orders are
@@ -303,7 +323,7 @@ func main() {
 	// which will call inboundOrderCmd.CreateInboundOrder directly.
 	inboundOrderRepo := inboundorderrepo.NewPostgres(pool)
 	inboundOrderCmd := inboundorderusecase.NewCommand(pool, inboundOrderRepo, counterCmd, attachRepo)
-	inboundOrderQry := inboundorderusecase.NewQuery(pool)
+	inboundOrderQry := inboundorderusecase.NewQuery(pool, inboundorderdb.New())
 	inboundOrderHandler := inboundordertransport.NewHandler(inboundOrderCmd, inboundOrderQry)
 
 	// OutboundOrderService — no plain CreateOutboundOrder RPC in this wave;
@@ -311,7 +331,7 @@ func main() {
 	// (wms-6.1-consumer-oms) or via CreateFromBatchOrder.
 	outboundOrderRepo := outboundorderrepo.NewPostgres(pool)
 	outboundOrderCmd := outboundorderusecase.NewCommand(pool, outboundOrderRepo, counterCmd, attachRepo)
-	outboundOrderQry := outboundorderusecase.NewQuery(pool)
+	outboundOrderQry := outboundorderusecase.NewQuery(pool, outboundorderdb.New())
 	outboundOrderHandler := outboundordertransport.NewHandler(outboundOrderCmd, outboundOrderQry)
 
 	mux := http.NewServeMux()

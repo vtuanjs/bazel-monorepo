@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/domain"
+	reportdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
@@ -18,7 +19,7 @@ const testOrgID = "org-report-test"
 
 type ReportSuite struct {
 	testutil.DBSuite
-	qry *query
+	qry *Query
 }
 
 func TestReportSuite(t *testing.T) {
@@ -40,7 +41,7 @@ func (s *ReportSuite) SetupTest() {
 		s.Require().NoError(err)
 	}
 
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, reportdb.New())
 }
 
 func (s *ReportSuite) seedInventory(id, itemCode string, qty float64, expiry, received *time.Time) {

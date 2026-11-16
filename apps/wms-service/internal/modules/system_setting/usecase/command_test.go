@@ -24,7 +24,7 @@ func TestCommand_SaveSystemSetting(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_system_setting_domain.MockSystemSettingRepository
 		mockQ    *mock_system_setting_repo.MockQuerier
 	}
@@ -32,7 +32,7 @@ func TestCommand_SaveSystemSetting(t *testing.T) {
 		mockRepo := mock_system_setting_domain.NewMockSystemSettingRepository(ctrl)
 		mockQ := mock_system_setting_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo, q: mockQ},
+			sut:      &Command{repo: mockRepo, q: mockQ},
 			mockRepo: mockRepo,
 			mockQ:    mockQ,
 		}

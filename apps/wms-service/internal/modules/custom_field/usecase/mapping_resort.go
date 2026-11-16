@@ -23,7 +23,7 @@ import (
 // here. The unreachable swap branch is deliberately not reproduced: it was the
 // one branch whose result disagreed with the insert-before contract, and no
 // caller could ever have hit it.
-func (c *command) ResortCustomFieldMapping(ctx context.Context, in domain.ResortCustomFieldMappingInput) (*domain.CustomFieldMappingOutput, error) {
+func (c *Command) ResortCustomFieldMapping(ctx context.Context, in domain.ResortCustomFieldMappingInput) (*domain.CustomFieldMappingOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	var result *domain.CustomFieldMapping
@@ -67,7 +67,7 @@ func (c *command) ResortCustomFieldMapping(ctx context.Context, in domain.Resort
 
 // spliceEdits records the rewrites that put current immediately before target.
 // A nil target means "append to the tail".
-func (c *command) spliceEdits(ctx context.Context, current, target *domain.CustomFieldMapping, edits *listEdits) error {
+func (c *Command) spliceEdits(ctx context.Context, current, target *domain.CustomFieldMapping, edits *listEdits) error {
 	if target == nil {
 		tail, err := c.findMappingTail(ctx, current)
 		if err != nil {
@@ -103,7 +103,7 @@ func (c *command) spliceEdits(ctx context.Context, current, target *domain.Custo
 
 // resolveResortTarget loads the node current should be placed before, and
 // rejects targets that are not part of the same list. nil means "the tail".
-func (c *command) resolveResortTarget(ctx context.Context, current *domain.CustomFieldMapping, nextID string) (*domain.CustomFieldMapping, error) {
+func (c *Command) resolveResortTarget(ctx context.Context, current *domain.CustomFieldMapping, nextID string) (*domain.CustomFieldMapping, error) {
 	if nextID == "" {
 		return nil, nil
 	}

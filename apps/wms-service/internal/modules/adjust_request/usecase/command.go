@@ -14,7 +14,7 @@ import (
 // CreateAdjustRequest persists the adjust-request header and its line items,
 // then emits one ADJUST_IN/ADJUST_OUT inventory_trans ledger entry per item —
 // all inside a single (possibly ambient) transaction.
-func (c *command) CreateAdjustRequest(ctx context.Context, in domain.CreateAdjustRequestInput) (*domain.AdjustRequestOutput, error) {
+func (c *Command) CreateAdjustRequest(ctx context.Context, in domain.CreateAdjustRequestInput) (*domain.AdjustRequestOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	code, err := c.counter.NextCode(ctx, in.OrgID, "ADJ")

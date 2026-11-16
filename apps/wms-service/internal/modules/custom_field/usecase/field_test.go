@@ -30,12 +30,12 @@ func TestCommand_CreateCustomField(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_custom_field_domain.MockCustomFieldRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		repo := mock_custom_field_domain.NewMockCustomFieldRepository(ctrl)
-		return &testSuite{sut: &command{repo: repo}, mockRepo: repo}
+		return &testSuite{sut: &Command{repo: repo}, mockRepo: repo}
 	}
 
 	t.Run("return validation error when the type is unknown", func(t *testing.T) {
@@ -171,7 +171,7 @@ func TestCommand_UpdateCustomField(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockRepo    *mock_custom_field_domain.MockCustomFieldRepository
 		mockMapping *mock_custom_field_domain.MockCustomFieldMappingRepository
 	}
@@ -179,7 +179,7 @@ func TestCommand_UpdateCustomField(t *testing.T) {
 		repo := mock_custom_field_domain.NewMockCustomFieldRepository(ctrl)
 		mapping := mock_custom_field_domain.NewMockCustomFieldMappingRepository(ctrl)
 		return &testSuite{
-			sut:         &command{repo: repo, mappingRepo: mapping},
+			sut:         &Command{repo: repo, mappingRepo: mapping},
 			mockRepo:    repo,
 			mockMapping: mapping,
 		}
@@ -282,7 +282,7 @@ func TestCommand_DeleteCustomField(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockRepo    *mock_custom_field_domain.MockCustomFieldRepository
 		mockMapping *mock_custom_field_domain.MockCustomFieldMappingRepository
 		mockQ       *mock_custom_field_repo.MockQuerier
@@ -292,7 +292,7 @@ func TestCommand_DeleteCustomField(t *testing.T) {
 		mapping := mock_custom_field_domain.NewMockCustomFieldMappingRepository(ctrl)
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:         &command{repo: repo, mappingRepo: mapping, q: q},
+			sut:         &Command{repo: repo, mappingRepo: mapping, q: q},
 			mockRepo:    repo,
 			mockMapping: mapping,
 			mockQ:       q,

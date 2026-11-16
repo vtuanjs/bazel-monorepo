@@ -18,6 +18,15 @@ WHERE org_id = @org_id AND deleted_at IS NULL
 ORDER BY created_at DESC
 LIMIT @lmt OFFSET @off;
 
+-- name: GetProductBySkuOrBarcode :one
+-- Most recent live product whose SKU or barcode matches exactly; an empty
+-- (NULL) sku/barcode never matches.
+SELECT * FROM products
+WHERE org_id = @org_id AND deleted_at IS NULL
+  AND (sku = sqlc.narg(sku)::text OR barcode = sqlc.narg(barcode)::text)
+ORDER BY created_at DESC
+LIMIT 1;
+
 -- name: CountProducts :one
 SELECT COUNT(*) FROM products
 WHERE org_id = @org_id AND deleted_at IS NULL

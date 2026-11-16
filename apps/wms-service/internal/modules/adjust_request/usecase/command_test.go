@@ -29,7 +29,7 @@ func TestCommand_CreateAdjustRequest(t *testing.T) {
 	ctx = testutil.StubTxCtx(ctx)
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockRepo    *mock_adjust_request_domain.MockAdjustRequestRepository
 		mockCounter *mock_adjust_request_usecase.MockCounterUsecase
 		mockInv     *mock_adjust_request_usecase.MockInventoryCommand
@@ -39,7 +39,7 @@ func TestCommand_CreateAdjustRequest(t *testing.T) {
 		mockCounter := mock_adjust_request_usecase.NewMockCounterUsecase(ctrl)
 		mockInv := mock_adjust_request_usecase.NewMockInventoryCommand(ctrl)
 		return &testSuite{
-			sut:         &command{repo: mockRepo, counter: mockCounter, inventory: mockInv},
+			sut:         &Command{repo: mockRepo, counter: mockCounter, inventory: mockInv},
 			mockRepo:    mockRepo,
 			mockCounter: mockCounter,
 			mockInv:     mockInv,

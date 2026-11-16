@@ -14,7 +14,7 @@ import (
 // It returns nil (not an error) when the org has never stored a token for that
 // carrier: the legacy `GetSystemSettingQuery` returned an empty document and
 // the callers treat that as "no credential configured".
-func (q *query) GetSystemSetting(ctx context.Context, orgID string, settingType domain.Type) (*domain.SystemSettingOutput, error) {
+func (q *Query) GetSystemSetting(ctx context.Context, orgID string, settingType domain.Type) (*domain.SystemSettingOutput, error) {
 	if !settingType.Valid() {
 		return nil, errs.NewValidationError("SYSTEM_SETTING_INVALID_TYPE", "unknown system setting type", nil)
 	}

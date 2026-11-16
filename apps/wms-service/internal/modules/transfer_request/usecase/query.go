@@ -9,7 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (q *query) GetTransferRequest(ctx context.Context, id, orgID string) (*domain.TransferRequestOutput, error) {
+func (q *Query) GetTransferRequest(ctx context.Context, id, orgID string) (*domain.TransferRequestOutput, error) {
 	db := q.getDB(ctx)
 
 	row, err := q.q.GetTransferRequestByID(ctx, db, transferdb.GetTransferRequestByIDParams{ID: id, OrgID: orgID})
@@ -31,7 +31,7 @@ func (q *query) GetTransferRequest(ctx context.Context, id, orgID string) (*doma
 	return headerRowToOutput(*row, itemRows), nil
 }
 
-func (q *query) ListTransferRequests(ctx context.Context, in domain.ListTransferRequestsInput) ([]domain.TransferRequestOutput, int32, error) {
+func (q *Query) ListTransferRequests(ctx context.Context, in domain.ListTransferRequestsInput) ([]domain.TransferRequestOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	total, err := q.q.CountTransferRequests(ctx, db, transferdb.CountTransferRequestsParams{OrgID: in.OrgID})

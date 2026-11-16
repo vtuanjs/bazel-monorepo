@@ -13,6 +13,9 @@ type Querier interface {
 	CountProducts(ctx context.Context, db DBTX, arg CountProductsParams) (int64, error)
 	DeleteProductGroup(ctx context.Context, db DBTX, arg DeleteProductGroupParams) (*ProductGroup, error)
 	GetProductByID(ctx context.Context, db DBTX, arg GetProductByIDParams) (*Product, error)
+	// Most recent live product whose SKU or barcode matches exactly; an empty
+	// (NULL) sku/barcode never matches.
+	GetProductBySkuOrBarcode(ctx context.Context, db DBTX, arg GetProductBySkuOrBarcodeParams) (*Product, error)
 	GetProductGroupByID(ctx context.Context, db DBTX, arg GetProductGroupByIDParams) (*ProductGroup, error)
 	InsertProductGroup(ctx context.Context, db DBTX, arg InsertProductGroupParams) (*ProductGroup, error)
 	ListProductGroups(ctx context.Context, db DBTX, arg ListProductGroupsParams) ([]ProductGroup, error)

@@ -20,7 +20,14 @@ func (q *Query) GetPartner(ctx context.Context, id, orgID string) (*domain.Partn
 	if row == nil {
 		return nil, errs.NewNotFoundError("PARTNER_NOT_FOUND", "partner not found", nil)
 	}
-	return rowToOutput(*row), nil
+	out := rowToOutput(*row)
+
+	attachments, err := q.attachmentRepo.ListAttachments(ctx, q.getDB(ctx), orgID, id, attachmentRefType)
+	if err != nil {
+		return nil, err
+	}
+	out.Attachments = attachments
+	return out, nil
 }
 
 func (q *Query) ListPartners(ctx context.Context, in domain.ListPartnersInput) ([]domain.PartnerOutput, int32, error) {

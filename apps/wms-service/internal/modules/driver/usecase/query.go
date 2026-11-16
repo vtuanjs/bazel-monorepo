@@ -10,7 +10,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-func (q *query) GetDriver(ctx context.Context, id, orgID string) (*domain.DriverOutput, error) {
+func (q *Query) GetDriver(ctx context.Context, id, orgID string) (*domain.DriverOutput, error) {
 	row, err := q.q.GetDriverByID(ctx, q.getDB(ctx), driverdb.GetDriverByIDParams{
 		ID:    id,
 		OrgID: orgID,
@@ -25,7 +25,7 @@ func (q *query) GetDriver(ctx context.Context, id, orgID string) (*domain.Driver
 	return &out, nil
 }
 
-func (q *query) ListDrivers(ctx context.Context, in domain.ListDriversInput) ([]domain.DriverOutput, int32, error) {
+func (q *Query) ListDrivers(ctx context.Context, in domain.ListDriversInput) ([]domain.DriverOutput, int32, error) {
 	db := q.getDB(ctx)
 	f := toDBFilter(in.Filter, in.Search)
 
@@ -76,7 +76,7 @@ func (q *query) ListDrivers(ctx context.Context, in domain.ListDriversInput) ([]
 
 // MobileGetDriver returns the record bound to the calling IAM user. It takes no
 // id: the mobile surface may only ever read the caller's own personal data.
-func (q *query) MobileGetDriver(ctx context.Context, orgID string) (*domain.DriverOutput, error) {
+func (q *Query) MobileGetDriver(ctx context.Context, orgID string) (*domain.DriverOutput, error) {
 	userID := cserver.UserIDFromCtx(ctx)
 	if userID == "" {
 		return nil, errs.NewUnauthorizedError("DRIVER_NO_CALLER", "no authenticated caller", nil)

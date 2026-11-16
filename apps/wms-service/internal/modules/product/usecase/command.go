@@ -25,7 +25,7 @@ type SaveProductInput struct {
 }
 
 // SaveProduct upserts a product (called by the Kafka consumer in wms-6.1).
-func (c *command) SaveProduct(ctx context.Context, input SaveProductInput) (*domain.Product, error) {
+func (c *Command) SaveProduct(ctx context.Context, input SaveProductInput) (*domain.Product, error) {
 	p := &domain.Product{
 		ID:             input.ID,
 		OrgID:          input.OrgID,
@@ -43,7 +43,7 @@ func (c *command) SaveProduct(ctx context.Context, input SaveProductInput) (*dom
 	return c.products.SaveProduct(ctx, p)
 }
 
-func (c *command) CreateProductGroup(ctx context.Context, in domain.CreateProductGroupInput) (*domain.ProductGroupOutput, error) {
+func (c *Command) CreateProductGroup(ctx context.Context, in domain.CreateProductGroupInput) (*domain.ProductGroupOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 	code, err := c.counter.NextCode(ctx, in.OrgID, "PG")
 	if err != nil {
@@ -57,7 +57,7 @@ func (c *command) CreateProductGroup(ctx context.Context, in domain.CreateProduc
 	return domain.ToProductGroupOutput(saved), nil
 }
 
-func (c *command) UpdateProductGroup(ctx context.Context, in domain.UpdateProductGroupInput) (*domain.ProductGroupOutput, error) {
+func (c *Command) UpdateProductGroup(ctx context.Context, in domain.UpdateProductGroupInput) (*domain.ProductGroupOutput, error) {
 	result, err := c.pgRepo.RetryUpdateProductGroup(ctx, in.ID, in.OrgID, func(pg *domain.ProductGroup) error {
 		pg.Update(in, cserver.UserIDFromCtx(ctx))
 		return nil
@@ -68,7 +68,7 @@ func (c *command) UpdateProductGroup(ctx context.Context, in domain.UpdateProduc
 	return domain.ToProductGroupOutput(result), nil
 }
 
-func (c *command) DeleteProductGroup(ctx context.Context, in domain.DeleteProductGroupInput) error {
+func (c *Command) DeleteProductGroup(ctx context.Context, in domain.DeleteProductGroupInput) error {
 	_, err := c.pgRepo.RetryUpdateProductGroup(ctx, in.ID, in.OrgID, func(pg *domain.ProductGroup) error {
 		pg.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
 		return nil

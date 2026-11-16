@@ -6,7 +6,6 @@ go_library(
         "dto.go",
         "label.go",
         "repository.go",
-        "usecase.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/domain",
     visibility = ["//apps/wms-service:__subpackages__"],

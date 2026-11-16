@@ -17,33 +17,33 @@ type CounterUsecase interface {
 	NextCode(ctx context.Context, orgID, name string) (string, error)
 }
 
-type command struct {
+type Command struct {
 	db      database.Pool
 	repo    domain.TruckRepository
 	counter CounterUsecase
 }
 
-func NewCommand(db database.Pool, repo domain.TruckRepository, counter *counterusecase.Command) *command {
-	return &command{db: db, repo: repo, counter: counter}
+func NewCommand(db database.Pool, repo domain.TruckRepository, counter *counterusecase.Command) *Command {
+	return &Command{db: db, repo: repo, counter: counter}
 }
 
-func (c *command) getDB(ctx context.Context) database.DB {
+func (c *Command) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}
 	return c.db
 }
 
-type query struct {
+type Query struct {
 	db database.DB
 	q  truckdb.Querier
 }
 
-func NewQuery(db database.DB) *query {
-	return &query{db: db, q: truckdb.New()}
+func NewQuery(db database.DB, q truckdb.Querier) *Query {
+	return &Query{db: db, q: q}
 }
 
-func (q *query) getDB(ctx context.Context) database.DB {
+func (q *Query) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

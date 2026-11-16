@@ -7,6 +7,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
@@ -14,19 +15,12 @@ import (
 
 // Handler implements WarehouseServiceHandler.
 type Handler struct {
-	zoneCmd domain.WarehouseZoneCommandPort
-	zoneQry domain.WarehouseZoneQueryPort
-	locCmd  domain.WarehouseLocationCommandPort
-	locQry  domain.WarehouseLocationQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(
-	zoneCmd domain.WarehouseZoneCommandPort,
-	zoneQry domain.WarehouseZoneQueryPort,
-	locCmd domain.WarehouseLocationCommandPort,
-	locQry domain.WarehouseLocationQueryPort,
-) *Handler {
-	return &Handler{zoneCmd: zoneCmd, zoneQry: zoneQry, locCmd: locCmd, locQry: locQry}
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
+	return &Handler{cmd: cmd, qry: qry}
 }
 
 // ── WarehouseService ──────────────────────────────────────────────────────────
@@ -56,7 +50,7 @@ func (h *Handler) CreateWarehouseZone(
 	req *connect.Request[wmsv1.CreateWarehouseZoneRequest],
 ) (*connect.Response[wmsv1.CreateWarehouseZoneResponse], error) {
 	orgID := cserver.OrgIDFromCtx(ctx)
-	out, err := h.zoneCmd.CreateWarehouseZone(ctx, domain.CreateWarehouseZoneInput{
+	out, err := h.cmd.CreateWarehouseZone(ctx, domain.CreateWarehouseZoneInput{
 		OrgID:        orgID,
 		Name:         req.Msg.Name,
 		Remark:       req.Msg.Remark,
@@ -75,7 +69,7 @@ func (h *Handler) UpdateWarehouseZone(
 	req *connect.Request[wmsv1.UpdateWarehouseZoneRequest],
 ) (*connect.Response[wmsv1.UpdateWarehouseZoneResponse], error) {
 	orgID := cserver.OrgIDFromCtx(ctx)
-	out, err := h.zoneCmd.UpdateWarehouseZone(ctx, domain.UpdateWarehouseZoneInput{
+	out, err := h.cmd.UpdateWarehouseZone(ctx, domain.UpdateWarehouseZoneInput{
 		ID:           req.Msg.Id,
 		OrgID:        orgID,
 		Name:         req.Msg.Name,
@@ -96,7 +90,7 @@ func (h *Handler) DeleteWarehouseZone(
 	req *connect.Request[wmsv1.DeleteWarehouseZoneRequest],
 ) (*connect.Response[wmsv1.DeleteWarehouseZoneResponse], error) {
 	orgID := cserver.OrgIDFromCtx(ctx)
-	if err := h.zoneCmd.DeleteWarehouseZone(ctx, domain.DeleteWarehouseZoneInput{
+	if err := h.cmd.DeleteWarehouseZone(ctx, domain.DeleteWarehouseZoneInput{
 		ID:      req.Msg.Id,
 		OrgID:   orgID,
 		Version: req.Msg.Version,
@@ -111,7 +105,7 @@ func (h *Handler) GetWarehouseZone(
 	req *connect.Request[wmsv1.GetWarehouseZoneRequest],
 ) (*connect.Response[wmsv1.GetWarehouseZoneResponse], error) {
 	orgID := cserver.OrgIDFromCtx(ctx)
-	out, err := h.zoneQry.GetWarehouseZone(ctx, req.Msg.Id, orgID)
+	out, err := h.qry.GetWarehouseZone(ctx, req.Msg.Id, orgID)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -135,7 +129,7 @@ func (h *Handler) ListWarehouseZones(
 	}
 	offset := (page - 1) * limit
 
-	list, total, err := h.zoneQry.ListWarehouseZones(ctx, domain.ListWarehouseZonesInput{
+	list, total, err := h.qry.ListWarehouseZones(ctx, domain.ListWarehouseZonesInput{
 		OrgID:  orgID,
 		Limit:  limit,
 		Offset: offset,
@@ -186,7 +180,7 @@ func (h *Handler) CreateWarehouseLocation(
 	req *connect.Request[wmsv1.CreateWarehouseLocationRequest],
 ) (*connect.Response[wmsv1.CreateWarehouseLocationResponse], error) {
 	orgID := cserver.OrgIDFromCtx(ctx)
-	out, err := h.locCmd.CreateWarehouseLocation(ctx, domain.CreateWarehouseLocationInput{
+	out, err := h.cmd.CreateWarehouseLocation(ctx, domain.CreateWarehouseLocationInput{
 		OrgID:           orgID,
 		WarehouseZoneID: req.Msg.WarehouseZoneId,
 		Name:            req.Msg.Name,
@@ -206,7 +200,7 @@ func (h *Handler) UpdateWarehouseLocation(
 	req *connect.Request[wmsv1.UpdateWarehouseLocationRequest],
 ) (*connect.Response[wmsv1.UpdateWarehouseLocationResponse], error) {
 	orgID := cserver.OrgIDFromCtx(ctx)
-	out, err := h.locCmd.UpdateWarehouseLocation(ctx, domain.UpdateWarehouseLocationInput{
+	out, err := h.cmd.UpdateWarehouseLocation(ctx, domain.UpdateWarehouseLocationInput{
 		ID:       req.Msg.Id,
 		OrgID:    orgID,
 		Name:     req.Msg.Name,
@@ -227,7 +221,7 @@ func (h *Handler) DeleteWarehouseLocation(
 	req *connect.Request[wmsv1.DeleteWarehouseLocationRequest],
 ) (*connect.Response[wmsv1.DeleteWarehouseLocationResponse], error) {
 	orgID := cserver.OrgIDFromCtx(ctx)
-	if err := h.locCmd.DeleteWarehouseLocation(ctx, domain.DeleteWarehouseLocationInput{
+	if err := h.cmd.DeleteWarehouseLocation(ctx, domain.DeleteWarehouseLocationInput{
 		ID:      req.Msg.Id,
 		OrgID:   orgID,
 		Version: req.Msg.Version,
@@ -242,7 +236,7 @@ func (h *Handler) GetWarehouseLocation(
 	req *connect.Request[wmsv1.GetWarehouseLocationRequest],
 ) (*connect.Response[wmsv1.GetWarehouseLocationResponse], error) {
 	orgID := cserver.OrgIDFromCtx(ctx)
-	out, err := h.locQry.GetWarehouseLocation(ctx, req.Msg.Id, orgID)
+	out, err := h.qry.GetWarehouseLocation(ctx, req.Msg.Id, orgID)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
@@ -266,7 +260,7 @@ func (h *Handler) ListWarehouseLocations(
 	}
 	offset := (page - 1) * limit
 
-	list, total, err := h.locQry.ListWarehouseLocations(ctx, domain.ListWarehouseLocationsInput{
+	list, total, err := h.qry.ListWarehouseLocations(ctx, domain.ListWarehouseLocationsInput{
 		OrgID:           orgID,
 		WarehouseZoneID: req.Msg.WarehouseZoneId,
 		Limit:           limit,

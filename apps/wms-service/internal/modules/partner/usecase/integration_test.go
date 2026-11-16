@@ -14,6 +14,7 @@ import (
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/domain"
 	partnerrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/repository"
+	partnerdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
@@ -52,7 +53,7 @@ func (s *PartnerSuite) SetupTest() {
 
 	pRepo := partnerrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, pRepo, counterCmd, aRepo)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, partnerdb.New(), aRepo)
 }
 
 func (s *PartnerSuite) TestCreate_ThenGet() {
@@ -63,6 +64,7 @@ func (s *PartnerSuite) TestCreate_ThenGet() {
 		Phone:       strPtr("0900000001"),
 		Email:       strPtr("acme@example.com"),
 		TaxCode:     strPtr("TX001"),
+		Attachments: []domain.AttachmentItemInput{{URL: "https://files/contract.pdf", Name: "contract.pdf"}},
 	})
 	s.Require().NoError(err)
 	s.NotEmpty(out.ID)
@@ -74,6 +76,8 @@ func (s *PartnerSuite) TestCreate_ThenGet() {
 	s.Require().NoError(err)
 	s.Equal(out.ID, got.ID)
 	s.Equal("Acme Corp", got.Name)
+	s.Require().Len(got.Attachments, 1)
+	s.Equal("https://files/contract.pdf", got.Attachments[0].URL)
 }
 
 func (s *PartnerSuite) TestUpdate_ChangesFields() {

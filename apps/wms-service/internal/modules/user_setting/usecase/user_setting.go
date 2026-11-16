@@ -21,7 +21,7 @@ func rowToOutput(row usersettingdb.UserSetting) domain.UserSettingOutput {
 	}
 }
 
-func (c *command) SetUserSetting(ctx context.Context, in domain.SetUserSettingInput) (*domain.UserSettingOutput, error) {
+func (c *Command) SetUserSetting(ctx context.Context, in domain.SetUserSettingInput) (*domain.UserSettingOutput, error) {
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
@@ -45,7 +45,7 @@ func (c *command) SetUserSetting(ctx context.Context, in domain.SetUserSettingIn
 // GetUserSetting returns nil (not an error) when the caller has never saved a
 // setting — the legacy endpoint returned an empty body in that case, and the
 // frontend treats "no settings yet" as normal.
-func (q *query) GetUserSetting(ctx context.Context, orgID, userID string) (*domain.UserSettingOutput, error) {
+func (q *Query) GetUserSetting(ctx context.Context, orgID, userID string) (*domain.UserSettingOutput, error) {
 	row, err := q.q.GetUserSetting(ctx, q.getDB(ctx), usersettingdb.GetUserSettingParams{
 		OrgID:  orgID,
 		UserID: userID,

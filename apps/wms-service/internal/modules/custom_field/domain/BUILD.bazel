@@ -7,7 +7,6 @@ go_library(
         "custom_field_mapping.go",
         "dto.go",
         "repository.go",
-        "usecase.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/domain",
     visibility = ["//apps/wms-service:__subpackages__"],

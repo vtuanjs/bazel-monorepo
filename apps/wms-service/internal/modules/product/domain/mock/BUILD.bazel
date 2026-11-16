@@ -5,7 +5,6 @@ go_library(
     srcs = [
         "repository.go",
         "repository_product_group.go",
-        "usecase_product_group.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/domain/mock",
     visibility = ["//apps/wms-service:__subpackages__"],

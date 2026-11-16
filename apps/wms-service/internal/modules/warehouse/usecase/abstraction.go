@@ -38,8 +38,8 @@ type Query struct {
 	q  warehousedb.Querier
 }
 
-func NewQuery(db database.DB) *Query {
-	return &Query{db: db, q: warehousedb.New()}
+func NewQuery(db database.DB, q warehousedb.Querier) *Query {
+	return &Query{db: db, q: q}
 }
 
 func (q *Query) getDB(ctx context.Context) database.DB {

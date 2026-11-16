@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/outbound_order/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
@@ -17,13 +18,13 @@ import (
 // Handler serves OutboundOrderService. There is no plain CreateOutboundOrder
 // RPC in this wave — outbound orders are created by a future OMS→WMS
 // integration or via CreateFromBatchOrder; see
-// domain.OutboundOrderCommandPort.CreateOutboundOrder.
+// usecase.Command.CreateOutboundOrder.
 type Handler struct {
-	cmd domain.OutboundOrderCommandPort
-	qry domain.OutboundOrderQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.OutboundOrderCommandPort, qry domain.OutboundOrderQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

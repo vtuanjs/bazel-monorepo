@@ -1,6 +1,10 @@
 package domain
 
-import "time"
+import (
+	"time"
+
+	attachmentsdomain "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/domain"
+)
 
 // AttachmentItemInput describes a single attachment to associate with a partner.
 type AttachmentItemInput struct {
@@ -61,6 +65,8 @@ type PartnerOutput struct {
 	Remark      string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	// Attachments is populated only by Query.GetPartner.
+	Attachments []attachmentsdomain.Attachment
 }
 
 func ToOutput(p *Partner) *PartnerOutput {

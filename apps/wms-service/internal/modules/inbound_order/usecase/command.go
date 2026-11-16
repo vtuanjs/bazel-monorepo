@@ -16,7 +16,7 @@ import (
 // There is no CreateInboundOrder RPC in this wave: inbound orders are created
 // by the OMS→WMS Kafka consumer (wms-6.1-consumer-oms, a later wave). This
 // method exists now so that future consumer work has something to call.
-func (c *command) CreateInboundOrder(ctx context.Context, in domain.CreateInboundOrderInput) (*domain.InboundOrderOutput, error) {
+func (c *Command) CreateInboundOrder(ctx context.Context, in domain.CreateInboundOrderInput) (*domain.InboundOrderOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	code, err := c.counter.NextCode(ctx, in.OrgID, "INB")
@@ -62,7 +62,7 @@ func (c *command) CreateInboundOrder(ctx context.Context, in domain.CreateInboun
 // AcceptInboundOrder transitions an inbound order NEW → ACCEPTED. Any other
 // starting status is rejected. Optimistic-locked via RetryUpdateInboundOrder:
 // a concurrent transition surfaces as errs.CodeConflictError.
-func (c *command) AcceptInboundOrder(ctx context.Context, id, orgID string, version int32) (*domain.InboundOrderOutput, error) {
+func (c *Command) AcceptInboundOrder(ctx context.Context, id, orgID string, version int32) (*domain.InboundOrderOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateInboundOrder(ctx, id, orgID, func(o *domain.InboundOrder) error {
@@ -78,7 +78,7 @@ func (c *command) AcceptInboundOrder(ctx context.Context, id, orgID string, vers
 // Rejected from COMPLETED/CANCELLED (or any other status). Optimistic-locked
 // via RetryUpdateInboundOrder: a concurrent transition surfaces as
 // errs.CodeConflictError.
-func (c *command) CancelInboundOrder(ctx context.Context, id, orgID string, version int32) (*domain.InboundOrderOutput, error) {
+func (c *Command) CancelInboundOrder(ctx context.Context, id, orgID string, version int32) (*domain.InboundOrderOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateInboundOrder(ctx, id, orgID, func(o *domain.InboundOrder) error {
@@ -94,7 +94,7 @@ func (c *command) CancelInboundOrder(ctx context.Context, id, orgID string, vers
 // records the quality-control outcome. Rejected from any other starting
 // status. Optimistic-locked via RetryUpdateInboundOrder: a concurrent
 // transition surfaces as errs.CodeConflictError.
-func (c *command) CompleteInboundOrder(ctx context.Context, id, orgID string, version int32, qcStatus domain.EQualityControl) (*domain.InboundOrderOutput, error) {
+func (c *Command) CompleteInboundOrder(ctx context.Context, id, orgID string, version int32, qcStatus domain.EQualityControl) (*domain.InboundOrderOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateInboundOrder(ctx, id, orgID, func(o *domain.InboundOrder) error {

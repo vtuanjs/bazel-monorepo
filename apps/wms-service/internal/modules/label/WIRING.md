@@ -29,7 +29,7 @@ import (
 // LabelService
 labelRepo := labelrepo.NewPostgres(pool)
 labelCmd := labelusecase.NewCommand(pool, labelRepo, counterCmd)
-labelQry := labelusecase.NewQuery(pool)
+labelQry := labelusecase.NewQuery(pool, labeldb.New())
 labelHandler := labeltransport.NewHandler(labelCmd, labelQry)
 
 path, svc = wmsv1connect.NewLabelServiceHandler(labelHandler, opts...)

@@ -9,17 +9,18 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
 )
 
 type Handler struct {
-	cmd domain.TransferRequestCommandPort
-	qry domain.TransferRequestQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.TransferRequestCommandPort, qry domain.TransferRequestQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 
@@ -151,19 +152,19 @@ func toProto(tr *domain.TransferRequestOutput) *wmsv1.TransferRequest {
 
 func toItemProto(it *domain.TransferRequestItemOutput) *wmsv1.TransferRequestItem {
 	return &wmsv1.TransferRequestItem{
-		Id:                 it.ID,
-		OrgId:              it.OrgID,
-		TransferRequestId:  it.TransferRequestID,
-		Seq:                it.Seq,
-		ItemCode:           it.ItemCode,
-		Name:               it.Name,
-		Sku:                it.SKU,
-		Uom:                it.UOM,
-		PackageHu:          it.PackageHU,
-		Quantity:           it.Quantity,
-		FromLocation:       it.FromLocation,
-		ToLocation:         it.ToLocation,
-		InventoryId:        it.InventoryID,
-		DataJson:           it.Data,
+		Id:                it.ID,
+		OrgId:             it.OrgID,
+		TransferRequestId: it.TransferRequestID,
+		Seq:               it.Seq,
+		ItemCode:          it.ItemCode,
+		Name:              it.Name,
+		Sku:               it.SKU,
+		Uom:               it.UOM,
+		PackageHu:         it.PackageHU,
+		Quantity:          it.Quantity,
+		FromLocation:      it.FromLocation,
+		ToLocation:        it.ToLocation,
+		InventoryId:       it.InventoryID,
+		DataJson:          it.Data,
 	}
 }

@@ -13,6 +13,7 @@ import (
 	attachusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/usecase"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/domain"
 	checkingrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/repository"
+	checkdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/repository/db"
 	counterrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/repository"
 	counterusecase "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
@@ -48,7 +49,7 @@ func (s *CheckingSuite) SetupTest() {
 
 	repo := checkingrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo, counter, attach)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, checkdb.New())
 }
 
 func (s *CheckingSuite) TestCreateChecking_And_GetChecking() {

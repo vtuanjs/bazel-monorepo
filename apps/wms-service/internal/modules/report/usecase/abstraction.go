@@ -8,17 +8,17 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
-type query struct {
+type Query struct {
 	db database.DB
 	q  reportdb.Querier
 }
 
 // NewQuery creates a query with a database pool and sqlc querier.
-func NewQuery(db database.DB) *query {
-	return &query{db: db, q: reportdb.New()}
+func NewQuery(db database.DB, q reportdb.Querier) *Query {
+	return &Query{db: db, q: q}
 }
 
-func (q *query) getDB(ctx context.Context) database.DB {
+func (q *Query) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

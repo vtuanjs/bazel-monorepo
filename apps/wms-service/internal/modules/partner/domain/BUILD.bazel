@@ -6,11 +6,13 @@ go_library(
         "dto.go",
         "partner.go",
         "repository.go",
-        "usecase.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/domain",
     visibility = ["//apps/wms-service:__subpackages__"],
-    deps = ["//libs/go/idutil"],
+    deps = [
+        "//apps/wms-service/internal/modules/attachments/domain",
+        "//libs/go/idutil",
+    ],
 )
 
 go_test(

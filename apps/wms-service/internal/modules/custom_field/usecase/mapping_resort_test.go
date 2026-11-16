@@ -139,7 +139,7 @@ func TestCommand_ResortCustomFieldMapping(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut  *command
+		sut  *Command
 		list *fakeList
 	}
 	newSuite := func(ctrl *gomock.Controller, ids ...string) *testSuite {
@@ -147,7 +147,7 @@ func TestCommand_ResortCustomFieldMapping(t *testing.T) {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
 		list := newFakeList(ids...)
 		list.wire(repo, q)
-		return &testSuite{sut: &command{mappingRepo: repo, q: q}, list: list}
+		return &testSuite{sut: &Command{mappingRepo: repo, q: q}, list: list}
 	}
 
 	// Every case below starts from A → B → C → D and names the move by the

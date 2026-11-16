@@ -9,6 +9,7 @@ import (
 
 	attachdomain "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/domain"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
@@ -24,11 +25,11 @@ func protoToTime(ts *timestamppb.Timestamp) *time.Time {
 }
 
 type Handler struct {
-	cmd domain.CheckingCommandPort
-	qry domain.CheckingQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.CheckingCommandPort, qry domain.CheckingQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

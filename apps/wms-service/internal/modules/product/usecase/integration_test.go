@@ -14,13 +14,14 @@ import (
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/domain"
 	productrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/repository"
 	productdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/repository/db"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type ProductSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestProductSuite(t *testing.T) {
@@ -43,7 +44,7 @@ func (s *ProductSuite) SetupTest() {
 	repo := productrepo.NewPostgres(s.Pool)
 	pgRepo := productrepo.NewProductGroupPostgres(s.Pool)
 	s.cmd = NewCommand(repo, pgRepo, cCmd)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, productdb.New())
 }
 
 func strPtr(v string) *string   { return &v }
@@ -143,4 +144,30 @@ func (s *ProductSuite) TestSaveProduct_Upsert() {
 	s.Require().NoError(err)
 	s.Equal("Updated", out.Name)
 	s.Equal(int32(2), out.Version)
+}
+
+func (s *ProductSuite) TestGetProductByDetail_MatchesSkuOrBarcode() {
+	for _, in := range []SaveProductInput{
+		{ID: "prod-detail-1", OrgID: "org-1", Name: "A", SKU: strPtr("SKU-A"), Barcode: strPtr("BAR-A"),
+			ProductType: domain.ProductTypeProduct, StorageType: domain.StorageTypeNormal},
+		{ID: "prod-detail-2", OrgID: "org-1", Name: "B", SKU: strPtr("SKU-B"),
+			ProductType: domain.ProductTypeProduct, StorageType: domain.StorageTypeNormal},
+	} {
+		_, err := s.cmd.SaveProduct(s.Ctx, in)
+		s.Require().NoError(err)
+	}
+
+	bySKU, err := s.qry.GetProductByDetail(s.Ctx, domain.GetProductByDetailInput{OrgID: "org-1", SKU: "SKU-B"})
+	s.Require().NoError(err)
+	s.Equal("prod-detail-2", bySKU.ID)
+
+	byBarcode, err := s.qry.GetProductByDetail(s.Ctx, domain.GetProductByDetailInput{OrgID: "org-1", Barcode: "BAR-A"})
+	s.Require().NoError(err)
+	s.Equal("prod-detail-1", byBarcode.ID)
+
+	_, err = s.qry.GetProductByDetail(s.Ctx, domain.GetProductByDetailInput{OrgID: "org-1"})
+	s.True(errs.IsKey(err, "PRODUCT_NOT_FOUND"))
+
+	_, err = s.qry.GetProductByDetail(s.Ctx, domain.GetProductByDetailInput{OrgID: "org-2", SKU: "SKU-B"})
+	s.True(errs.IsKey(err, "PRODUCT_NOT_FOUND"))
 }

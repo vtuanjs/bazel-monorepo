@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/domain"
+	usersettingdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
@@ -20,8 +21,8 @@ const (
 
 type UserSettingSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestUserSettingSuite(t *testing.T) {
@@ -41,7 +42,7 @@ func (s *UserSettingSuite) SetupTest() {
 	s.Require().NoError(err)
 
 	s.cmd = NewCommand(s.Pool)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, usersettingdb.New())
 }
 
 func (s *UserSettingSuite) TestGet_ReturnsNilBeforeAnythingIsSaved() {

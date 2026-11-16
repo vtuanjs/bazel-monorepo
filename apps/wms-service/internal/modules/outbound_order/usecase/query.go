@@ -13,7 +13,7 @@ import (
 
 // GetOutboundOrder returns the outbound-order header with its line items —
 // this proto has no separate "Detail" RPC (unlike inbound_order).
-func (q *query) GetOutboundOrder(ctx context.Context, id, orgID string) (*domain.OutboundOrderOutput, error) {
+func (q *Query) GetOutboundOrder(ctx context.Context, id, orgID string) (*domain.OutboundOrderOutput, error) {
 	db := q.getDB(ctx)
 
 	row, err := q.q.GetOutboundOrderByID(ctx, db, outbounddb.GetOutboundOrderByIDParams{ID: id, OrgID: orgID})
@@ -42,7 +42,7 @@ func (q *query) GetOutboundOrder(ctx context.Context, id, orgID string) (*domain
 
 // ListOutboundOrders returns a paginated, filtered list of outbound-order
 // headers (no items — items are only loaded by GetOutboundOrder).
-func (q *query) ListOutboundOrders(ctx context.Context, in domain.ListOutboundOrdersInput) ([]domain.OutboundOrderOutput, int32, error) {
+func (q *Query) ListOutboundOrders(ctx context.Context, in domain.ListOutboundOrdersInput) ([]domain.OutboundOrderOutput, int32, error) {
 	db := q.getDB(ctx)
 
 	wmsStatus, source := filterEnums(in)
@@ -84,7 +84,7 @@ const allOutboundOrdersLimit = 500
 // AllOutboundOrders returns an unpaginated (capped) list of outbound-order
 // headers using the same filters as ListOutboundOrders minus pagination —
 // it delegates to the same query with a large fixed limit.
-func (q *query) AllOutboundOrders(ctx context.Context, in domain.ListOutboundOrdersInput) ([]domain.OutboundOrderOutput, error) {
+func (q *Query) AllOutboundOrders(ctx context.Context, in domain.ListOutboundOrdersInput) ([]domain.OutboundOrderOutput, error) {
 	db := q.getDB(ctx)
 
 	wmsStatus, source := filterEnums(in)
@@ -110,7 +110,7 @@ func (q *query) AllOutboundOrders(ctx context.Context, in domain.ListOutboundOrd
 
 // CountOutboundOrders returns the total count of outbound orders matching
 // the given filter, applying the same WHERE clauses as ListOutboundOrders.
-func (q *query) CountOutboundOrders(ctx context.Context, in domain.ListOutboundOrdersInput) (int32, error) {
+func (q *Query) CountOutboundOrders(ctx context.Context, in domain.ListOutboundOrdersInput) (int32, error) {
 	db := q.getDB(ctx)
 
 	wmsStatus, source := filterEnums(in)
@@ -131,7 +131,7 @@ func (q *query) CountOutboundOrders(ctx context.Context, in domain.ListOutboundO
 // callers may filter ListOutboundOrders/CountOutboundOrders by. This is a
 // simplification for this task's scope — it does not query the DB for
 // distinct values actually in use.
-func (q *query) FilteringOptions(_ context.Context) ([]string, []string) {
+func (q *Query) FilteringOptions(_ context.Context) ([]string, []string) {
 	statuses := outbounddb.AllWmsStatusOutboundValues()
 	sources := outbounddb.AllOrderSourceValues()
 
@@ -150,7 +150,7 @@ func (q *query) FilteringOptions(_ context.Context) ([]string, []string) {
 // no distinct-values-in-use query, same simplification as FilteringOptions.
 // This enum isn't referenced by any table column (yet), so sqlc never
 // generates a Go type for it — the values live in domain instead.
-func (q *query) ShippingCarriers(_ context.Context) []string {
+func (q *Query) ShippingCarriers(_ context.Context) []string {
 	carriers := domain.AllThirdPartyLogisticValues()
 	out := make([]string, len(carriers))
 	for i, c := range carriers {

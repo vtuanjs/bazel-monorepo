@@ -8,21 +8,19 @@ import (
 
 	attachmentsdomain "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/domain"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/domain"
+	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/usecase"
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
-	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	wmsv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/wms/v1"
 )
 
 type Handler struct {
-	cmd            domain.PartnerCommandPort
-	qry            domain.PartnerQueryPort
-	attachmentRepo attachmentsdomain.AttachmentRepository
-	db             database.DB
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.PartnerCommandPort, qry domain.PartnerQueryPort, attachmentRepo attachmentsdomain.AttachmentRepository, db database.DB) *Handler {
-	return &Handler{cmd: cmd, qry: qry, attachmentRepo: attachmentRepo, db: db}
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
+	return &Handler{cmd: cmd, qry: qry}
 }
 
 func (h *Handler) CreatePartner(
@@ -44,7 +42,7 @@ func (h *Handler) CreatePartner(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&wmsv1.CreatePartnerResponse{Partner: toPartnerMsg(out, nil)})
+	return api.ResOK(&wmsv1.CreatePartnerResponse{Partner: toPartnerMsg(out)})
 }
 
 func (h *Handler) UpdatePartner(
@@ -68,7 +66,7 @@ func (h *Handler) UpdatePartner(
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-	return api.ResOK(&wmsv1.UpdatePartnerResponse{Partner: toPartnerMsg(out, nil)})
+	return api.ResOK(&wmsv1.UpdatePartnerResponse{Partner: toPartnerMsg(out)})
 }
 
 func (h *Handler) DeletePartner(
@@ -96,12 +94,7 @@ func (h *Handler) GetPartner(
 		return nil, api.NewRPCError(err)
 	}
 
-	attachments, err := h.attachmentRepo.ListAttachments(ctx, h.db, orgID, req.Msg.Id, "PARTNER")
-	if err != nil {
-		return nil, api.NewRPCError(err)
-	}
-
-	return api.ResOK(&wmsv1.GetPartnerResponse{Partner: toPartnerMsg(out, attachments)})
+	return api.ResOK(&wmsv1.GetPartnerResponse{Partner: toPartnerMsg(out)})
 }
 
 func (h *Handler) ListPartners(
@@ -131,7 +124,7 @@ func (h *Handler) ListPartners(
 
 	msgs := make([]*wmsv1.Partner, len(list))
 	for i := range list {
-		msgs[i] = toPartnerMsg(&list[i], nil)
+		msgs[i] = toPartnerMsg(&list[i])
 	}
 	return api.ResOK(&wmsv1.ListPartnersResponse{
 		Partners: msgs,
@@ -148,7 +141,7 @@ func (h *Handler) ExportPartners(
 
 // --- helpers ---
 
-func toPartnerMsg(p *domain.PartnerOutput, attachments []attachmentsdomain.Attachment) *wmsv1.Partner {
+func toPartnerMsg(p *domain.PartnerOutput) *wmsv1.Partner {
 	if p == nil {
 		return nil
 	}
@@ -166,8 +159,8 @@ func toPartnerMsg(p *domain.PartnerOutput, attachments []attachmentsdomain.Attac
 		CreatedAt:   timestamppb.New(p.CreatedAt),
 		UpdatedAt:   timestamppb.New(p.UpdatedAt),
 	}
-	if len(attachments) > 0 {
-		msg.Attachments = toProtoAttachments(attachments)
+	if len(p.Attachments) > 0 {
+		msg.Attachments = toProtoAttachments(p.Attachments)
 	}
 	return msg
 }

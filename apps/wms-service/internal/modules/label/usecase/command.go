@@ -8,7 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *command) CreateLabel(ctx context.Context, in domain.CreateLabelInput) (*domain.LabelOutput, error) {
+func (c *Command) CreateLabel(ctx context.Context, in domain.CreateLabelInput) (*domain.LabelOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 	code, err := c.counter.NextCode(ctx, in.OrgID, "LBL")
 	if err != nil {
@@ -22,7 +22,7 @@ func (c *command) CreateLabel(ctx context.Context, in domain.CreateLabelInput) (
 	return domain.ToOutput(saved), nil
 }
 
-func (c *command) UpdateLabel(ctx context.Context, in domain.UpdateLabelInput) (*domain.LabelOutput, error) {
+func (c *Command) UpdateLabel(ctx context.Context, in domain.UpdateLabelInput) (*domain.LabelOutput, error) {
 	result, err := c.repo.RetryUpdateLabel(ctx, in.ID, in.OrgID, func(l *domain.Label) error {
 		l.Update(in, cserver.UserIDFromCtx(ctx))
 		return nil
@@ -33,7 +33,7 @@ func (c *command) UpdateLabel(ctx context.Context, in domain.UpdateLabelInput) (
 	return domain.ToOutput(result), nil
 }
 
-func (c *command) DeleteLabel(ctx context.Context, in domain.DeleteLabelInput) error {
+func (c *Command) DeleteLabel(ctx context.Context, in domain.DeleteLabelInput) error {
 	_, err := c.repo.RetryUpdateLabel(ctx, in.ID, in.OrgID, func(l *domain.Label) error {
 		l.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
 		return nil

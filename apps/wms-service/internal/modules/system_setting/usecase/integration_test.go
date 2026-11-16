@@ -11,6 +11,7 @@ import (
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/domain"
 	systemsettingrepo "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/repository"
+	systemsettingdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
@@ -18,8 +19,8 @@ const testOrgID = "org-system-setting-test"
 
 type SystemSettingSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestSystemSettingSuite(t *testing.T) {
@@ -39,7 +40,7 @@ func (s *SystemSettingSuite) SetupTest() {
 	s.Require().NoError(err)
 
 	s.cmd = NewCommand(s.Pool, systemsettingrepo.NewPostgres(s.Pool))
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, systemsettingdb.New())
 }
 
 func (s *SystemSettingSuite) TestGet_ReturnsNilBeforeAnythingIsSaved() {

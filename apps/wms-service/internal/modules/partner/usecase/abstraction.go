@@ -11,6 +11,9 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
+// attachmentRefType keys partner rows in the shared attachments table.
+const attachmentRefType = "PARTNER"
+
 // CounterUsecase is the minimal interface the partner usecase needs from the counter module.
 type CounterUsecase interface {
 	NextCode(ctx context.Context, orgID, name string) (string, error)
@@ -35,12 +38,15 @@ func (c *Command) getDB(ctx context.Context) database.DB {
 }
 
 type Query struct {
-	db database.DB
-	q  partnerdb.Querier
+	db             database.DB
+	q              partnerdb.Querier
+	attachmentRepo attachmentsdomain.AttachmentRepository
 }
 
-func NewQuery(db database.DB) *Query {
-	return &Query{db: db, q: partnerdb.New()}
+// NewQuery takes the querier so callers (and tests) can inject a mock;
+// production passes partnerdb.New().
+func NewQuery(db database.DB, q partnerdb.Querier, attachmentRepo attachmentsdomain.AttachmentRepository) *Query {
+	return &Query{db: db, q: q, attachmentRepo: attachmentRepo}
 }
 
 func (q *Query) getDB(ctx context.Context) database.DB {

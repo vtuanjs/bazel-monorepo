@@ -24,14 +24,14 @@ func TestCommand_CreateCustomFieldMapping(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockMapping *mock_custom_field_domain.MockCustomFieldMappingRepository
 		mockQ       *mock_custom_field_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mapping := mock_custom_field_domain.NewMockCustomFieldMappingRepository(ctrl)
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
-		return &testSuite{sut: &command{mappingRepo: mapping, q: q}, mockMapping: mapping, mockQ: q}
+		return &testSuite{sut: &Command{mappingRepo: mapping, q: q}, mockMapping: mapping, mockQ: q}
 	}
 
 	input := domain.CreateCustomFieldMappingInput{
@@ -222,12 +222,12 @@ func TestCommand_UpdateCustomFieldMapping(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut         *command
+		sut         *Command
 		mockMapping *mock_custom_field_domain.MockCustomFieldMappingRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mapping := mock_custom_field_domain.NewMockCustomFieldMappingRepository(ctrl)
-		return &testSuite{sut: &command{mappingRepo: mapping}, mockMapping: mapping}
+		return &testSuite{sut: &Command{mappingRepo: mapping}, mockMapping: mapping}
 	}
 
 	runMutation := func(s *testSuite, loaded *domain.CustomFieldMapping) {
@@ -334,7 +334,7 @@ func TestCommand_DeleteCustomFieldMapping(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut  *command
+		sut  *Command
 		list *fakeList
 	}
 	newSuite := func(ctrl *gomock.Controller, ids ...string) *testSuite {
@@ -342,7 +342,7 @@ func TestCommand_DeleteCustomFieldMapping(t *testing.T) {
 		q := mock_custom_field_repo.NewMockQuerier(ctrl)
 		list := newFakeList(ids...)
 		list.wire(repo, q)
-		return &testSuite{sut: &command{mappingRepo: repo, q: q}, list: list}
+		return &testSuite{sut: &Command{mappingRepo: repo, q: q}, list: list}
 	}
 
 	// remaining drops the soft-deleted nodes so order() reflects the live list.

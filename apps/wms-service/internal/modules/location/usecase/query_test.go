@@ -21,7 +21,7 @@ func TestQuery_ListProvinces(t *testing.T) {
 	t.Run("return error when the query fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_location_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().ListProvinces(gomock.Any(), gomock.Any()).Return(nil, errors.New("db down"))
 		// act
@@ -34,7 +34,7 @@ func TestQuery_ListProvinces(t *testing.T) {
 	t.Run("return an empty slice when no provinces exist", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_location_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().ListProvinces(gomock.Any(), gomock.Any()).Return(nil, nil)
 		// act
@@ -47,7 +47,7 @@ func TestQuery_ListProvinces(t *testing.T) {
 	t.Run("map nullable columns to zero values", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_location_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange — every optional column is NULL
 		mockQ.EXPECT().ListProvinces(gomock.Any(), gomock.Any()).
 			Return([]locationdb.Province{{ID: "01", Name: "Hà Nội"}}, nil)
@@ -65,7 +65,7 @@ func TestQuery_ListProvinces(t *testing.T) {
 	t.Run("pass through populated columns", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_location_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		slug, lat := "ha-noi", 21.03
 		tpl := []byte(`{"ghn":{"code":"201"}}`)
@@ -91,7 +91,7 @@ func TestQuery_ListDistricts(t *testing.T) {
 	t.Run("return error when the query fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_location_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().ListDistrictsByProvince(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, errors.New("db down"))
@@ -105,7 +105,7 @@ func TestQuery_ListDistricts(t *testing.T) {
 	t.Run("scope the query to the requested province", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_location_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().ListDistrictsByProvince(gomock.Any(), gomock.Any(),
 			locationdb.ListDistrictsByProvinceParams{ProvinceID: "01"}).
@@ -127,7 +127,7 @@ func TestQuery_ListWards(t *testing.T) {
 	t.Run("return error when the query fails", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_location_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange
 		mockQ.EXPECT().ListWardsByDistrict(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, errors.New("db down"))
@@ -141,7 +141,7 @@ func TestQuery_ListWards(t *testing.T) {
 	t.Run("scope the query to the requested district", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		mockQ := mock_location_repo.NewMockQuerier(ctrl)
-		sut := &query{q: mockQ}
+		sut := &Query{q: mockQ}
 		// arrange — ward name is nullable in the legacy data
 		mockQ.EXPECT().ListWardsByDistrict(gomock.Any(), gomock.Any(),
 			locationdb.ListWardsByDistrictParams{DistrictID: "001"}).

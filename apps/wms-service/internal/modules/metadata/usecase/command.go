@@ -10,7 +10,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 )
 
-func (c *command) CreateMetadata(ctx context.Context, in domain.CreateMetadataInput) (*domain.MetadataOutput, error) {
+func (c *Command) CreateMetadata(ctx context.Context, in domain.CreateMetadataInput) (*domain.MetadataOutput, error) {
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
@@ -31,7 +31,7 @@ func (c *command) CreateMetadata(ctx context.Context, in domain.CreateMetadataIn
 	return domain.ToOutput(saved), nil
 }
 
-func (c *command) UpdateMetadata(ctx context.Context, in domain.UpdateMetadataInput) (*domain.MetadataOutput, error) {
+func (c *Command) UpdateMetadata(ctx context.Context, in domain.UpdateMetadataInput) (*domain.MetadataOutput, error) {
 	result, err := c.repo.RetryUpdateMetadata(ctx, in.ID, in.OrgID, func(m *domain.Metadata) error {
 		return m.Update(in, c.inUseCheck(ctx, m), cserver.UserIDFromCtx(ctx))
 	})
@@ -41,7 +41,7 @@ func (c *command) UpdateMetadata(ctx context.Context, in domain.UpdateMetadataIn
 	return domain.ToOutput(result), nil
 }
 
-func (c *command) DeleteMetadata(ctx context.Context, in domain.DeleteMetadataInput) error {
+func (c *Command) DeleteMetadata(ctx context.Context, in domain.DeleteMetadataInput) error {
 	_, err := c.repo.RetryUpdateMetadata(ctx, in.ID, in.OrgID, func(m *domain.Metadata) error {
 		return m.SoftDelete(c.inUseCheck(ctx, m), cserver.UserIDFromCtx(ctx), time.Now())
 	})
@@ -75,7 +75,7 @@ func metadataInUse(ctx context.Context, q metadatadb.Querier, db database.DB, m 
 }
 
 // inUseCheck binds metadataInUse to m for the domain's lazy in-use rule.
-func (c *command) inUseCheck(ctx context.Context, m *domain.Metadata) domain.InUseFunc {
+func (c *Command) inUseCheck(ctx context.Context, m *domain.Metadata) domain.InUseFunc {
 	return func() (bool, error) {
 		return metadataInUse(ctx, c.q, c.getDB(ctx), m)
 	}

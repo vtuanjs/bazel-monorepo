@@ -17,7 +17,7 @@ import (
 // id against that single arbitrary match, so a duplicate could slip through
 // whenever two different drivers held the two matched fields. That bug is not
 // reproduced.
-func (c *command) CreateDriver(ctx context.Context, in domain.CreateDriverInput) (*domain.DriverOutput, error) {
+func (c *Command) CreateDriver(ctx context.Context, in domain.CreateDriverInput) (*domain.DriverOutput, error) {
 	if err := domain.ValidateEnums(in.LicenseType, in.BankName, nil); err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func (c *command) CreateDriver(ctx context.Context, in domain.CreateDriverInput)
 
 // UpdateDriver replaces the editable field set inside the optimistic-lock CAS.
 // The phone number is not editable — it is the driver's sign-in identity.
-func (c *command) UpdateDriver(ctx context.Context, in domain.UpdateDriverInput) (*domain.DriverOutput, error) {
+func (c *Command) UpdateDriver(ctx context.Context, in domain.UpdateDriverInput) (*domain.DriverOutput, error) {
 	if err := domain.ValidateEnums(in.LicenseType, in.BankName, in.Status); err != nil {
 		return nil, err
 	}
@@ -63,7 +63,7 @@ func (c *command) UpdateDriver(ctx context.Context, in domain.UpdateDriverInput)
 // MobileUpdateDriver is the driver's own self-service edit: e-mail and avatar
 // only, on the record bound to the calling IAM user. The target is resolved
 // from the token, never from the request, so one driver cannot edit another.
-func (c *command) MobileUpdateDriver(ctx context.Context, in domain.MobileUpdateDriverInput) (*domain.DriverOutput, error) {
+func (c *Command) MobileUpdateDriver(ctx context.Context, in domain.MobileUpdateDriverInput) (*domain.DriverOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 	if actorID == "" {
 		return nil, errs.NewUnauthorizedError("DRIVER_NO_CALLER", "no authenticated caller", nil)
@@ -93,7 +93,7 @@ func (c *command) MobileUpdateDriver(ctx context.Context, in domain.MobileUpdate
 //   - nulling out general.phone to free the number. The unique indexes are
 //     partial (WHERE deleted_at IS NULL), so the soft delete releases the
 //     phone, e-mail and citizen id on its own.
-func (c *command) DeleteDriver(ctx context.Context, in domain.DeleteDriverInput) error {
+func (c *Command) DeleteDriver(ctx context.Context, in domain.DeleteDriverInput) error {
 	_, err := c.repo.RetryUpdateDriver(ctx, in.ID, in.OrgID, func(d *domain.Driver) error {
 		d.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now().UTC())
 		return nil
