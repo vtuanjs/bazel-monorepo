@@ -56,3 +56,9 @@ func NewSystemSetting(orgID string, in SaveSystemSettingInput, actorID string) S
 		UpdatedAt:   time.Now().UTC(),
 	}
 }
+
+// ReplaceToken swaps the stored access token for a fresh one.
+func (s *SystemSetting) ReplaceToken(accessToken, actorID string) {
+	s.AccessToken = accessToken
+	s.UpdatedByID = &actorID
+}

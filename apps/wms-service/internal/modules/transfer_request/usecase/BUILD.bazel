@@ -4,10 +4,8 @@ go_library(
     name = "usecase",
     srcs = [
         "abstraction.go",
-        "create_transfer_request.go",
-        "get_transfer_request.go",
-        "list_transfer_requests.go",
-        "mapper.go",
+        "command.go",
+        "query.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/transfer_request/usecase",
     visibility = ["//apps/wms-service:__subpackages__"],
@@ -29,9 +27,9 @@ go_library(
 go_test(
     name = "usecase_test",
     srcs = [
-        "create_transfer_request_test.go",
-        "get_transfer_request_test.go",
-        "list_transfer_requests_test.go",
+        "command_test.go",
+        "helpers_test.go",
+        "query_test.go",
     ],
     embed = [":usecase"],
     deps = [

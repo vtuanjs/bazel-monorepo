@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "domain",
@@ -14,5 +14,18 @@ go_library(
     deps = [
         "//libs/go/errs",
         "//libs/go/idutil",
+    ],
+)
+
+go_test(
+    name = "domain_test",
+    srcs = [
+        "custom_field_mapping_test.go",
+        "custom_field_test.go",
+    ],
+    embed = [":domain"],
+    deps = [
+        "//libs/go/errs",
+        "@com_github_stretchr_testify//assert",
     ],
 )

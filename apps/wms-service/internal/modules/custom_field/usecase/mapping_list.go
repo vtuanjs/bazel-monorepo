@@ -64,13 +64,7 @@ func (c *command) applyListEdits(ctx context.Context, orgID, actorID string, edi
 	for _, id := range edits.order {
 		edit := edits.byID[id]
 		updated, err := c.mappingRepo.RetryUpdateCustomFieldMapping(ctx, id, orgID, func(m *domain.CustomFieldMapping) error {
-			if edit.isHead != nil {
-				m.IsHead = *edit.isHead
-			}
-			if edit.setNext {
-				m.Next = edit.next
-			}
-			m.UpdatedByID = &actorID
+			m.Relink(edit.isHead, edit.next, edit.setNext, actorID)
 			return nil
 		})
 		if err != nil {

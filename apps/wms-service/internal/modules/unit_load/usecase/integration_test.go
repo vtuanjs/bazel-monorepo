@@ -136,6 +136,30 @@ func (s *UnitLoadSuite) TestUpdateUnitLoad_Success() {
 	s.Equal("ACTIVE", status)
 }
 
+// A stale client version is a business conflict, rejected without retrying
+// and without touching the row.
+func (s *UnitLoadSuite) TestUpdateUnitLoad_StaleVersion() {
+	created, err := s.cmd.CreateUnitLoads(s.Ctx, domain.CreateUnitLoadsInput{
+		OrgID:    "org-integ-stale",
+		Quantity: 1,
+	})
+	s.Require().NoError(err)
+	ul := created[0]
+
+	_, err = s.cmd.UpdateUnitLoad(s.Ctx, domain.UpdateUnitLoadInput{
+		ID:      ul.ID,
+		Status:  domain.StatusActive,
+		Version: ul.Version + 1,
+	})
+
+	s.True(errs.IsKey(err, "UNIT_LOAD_VERSION_MISMATCH"))
+	var status string
+	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
+		`SELECT status FROM unit_loads WHERE id = $1`, ul.ID,
+	).Scan(&status))
+	s.Equal("DRAFT", status)
+}
+
 func (s *UnitLoadSuite) TestDeleteUnitLoad_Success() {
 	created, err := s.cmd.CreateUnitLoads(s.Ctx, domain.CreateUnitLoadsInput{
 		OrgID:    "org-integ-delete",

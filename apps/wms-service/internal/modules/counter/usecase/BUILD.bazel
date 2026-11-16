@@ -4,8 +4,7 @@ go_library(
     name = "usecase",
     srcs = [
         "abstraction.go",
-        "next_code.go",
-        "next_count.go",
+        "command.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/counter/usecase",
     visibility = ["//apps/wms-service:__subpackages__"],

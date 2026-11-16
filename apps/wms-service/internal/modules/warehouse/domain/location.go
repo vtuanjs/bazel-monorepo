@@ -41,3 +41,19 @@ func NewWarehouseLocation(orgID, zoneID, name, code string, row, col, level int3
 		UpdatedAt:       time.Now().UTC(),
 	}
 }
+
+// Update applies the editable fields from in. An empty remark clears it.
+func (wl *WarehouseLocation) Update(in UpdateWarehouseLocationInput, actorID string) {
+	wl.Name = in.Name
+	wl.RowNo = in.RowNo
+	wl.ColumnNo = in.ColumnNo
+	wl.LevelNo = in.LevelNo
+	wl.Remark = optionalRemark(in.Remark)
+	wl.UpdatedByID = &actorID
+}
+
+// SoftDelete marks the location deleted at now.
+func (wl *WarehouseLocation) SoftDelete(actorID string, now time.Time) {
+	wl.DeletedAt = &now
+	wl.UpdatedByID = &actorID
+}

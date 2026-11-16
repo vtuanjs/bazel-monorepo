@@ -4,10 +4,8 @@ go_library(
     name = "usecase",
     srcs = [
         "abstraction.go",
-        "create_adjust_request.go",
-        "get_adjust_request.go",
-        "list_adjust_requests.go",
-        "mapper.go",
+        "command.go",
+        "query.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/adjust_request/usecase",
     visibility = ["//apps/wms-service:__subpackages__"],
@@ -28,9 +26,8 @@ go_library(
 go_test(
     name = "usecase_test",
     srcs = [
-        "create_adjust_request_test.go",
-        "get_adjust_request_test.go",
-        "list_adjust_requests_test.go",
+        "command_test.go",
+        "query_test.go",
     ],
     embed = [":usecase"],
     deps = [

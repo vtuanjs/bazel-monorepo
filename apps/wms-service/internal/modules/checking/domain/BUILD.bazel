@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "domain",
@@ -13,5 +13,13 @@ go_library(
     deps = [
         "//apps/wms-service/internal/modules/attachments/domain",
         "//libs/go/idutil",
+        "//libs/go/val",
     ],
+)
+
+go_test(
+    name = "domain_test",
+    srcs = ["checking_test.go"],
+    embed = [":domain"],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

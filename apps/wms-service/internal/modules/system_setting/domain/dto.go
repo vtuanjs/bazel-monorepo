@@ -1,6 +1,10 @@
 package domain
 
-import "time"
+import (
+	"time"
+
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+)
 
 type SaveSystemSettingInput struct {
 	OrgID       string
@@ -31,4 +35,15 @@ func ToOutput(s *SystemSetting) *SystemSettingOutput {
 		UpdatedAt:   s.UpdatedAt,
 		Version:     s.Version,
 	}
+}
+
+// Validate checks that the carrier type is known and a token is present.
+func (in SaveSystemSettingInput) Validate() error {
+	if !in.SettingType.Valid() {
+		return errs.NewValidationError("SYSTEM_SETTING_INVALID_TYPE", "unknown system setting type", nil)
+	}
+	if in.AccessToken == "" {
+		return errs.NewValidationError("SYSTEM_SETTING_TOKEN_REQUIRED", "access token is required", nil)
+	}
+	return nil
 }

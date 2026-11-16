@@ -39,3 +39,27 @@ func NewWarehouseZone(orgID, name, code string, remark *string, rows, cols, leve
 		UpdatedAt:    time.Now().UTC(),
 	}
 }
+
+// Update applies the editable fields from in. An empty remark clears it.
+func (wz *WarehouseZone) Update(in UpdateWarehouseZoneInput, actorID string) {
+	wz.Name = in.Name
+	wz.TotalRows = in.TotalRows
+	wz.TotalColumns = in.TotalColumns
+	wz.TotalLevels = in.TotalLevels
+	wz.Remark = optionalRemark(in.Remark)
+	wz.UpdatedByID = &actorID
+}
+
+// SoftDelete marks the zone deleted at now.
+func (wz *WarehouseZone) SoftDelete(actorID string, now time.Time) {
+	wz.DeletedAt = &now
+	wz.UpdatedByID = &actorID
+}
+
+// optionalRemark returns nil for an empty remark, otherwise a pointer to it.
+func optionalRemark(remark string) *string {
+	if remark == "" {
+		return nil
+	}
+	return &remark
+}

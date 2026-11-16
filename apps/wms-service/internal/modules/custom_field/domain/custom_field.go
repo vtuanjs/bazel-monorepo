@@ -120,3 +120,27 @@ func ValidateExtraData(t FieldType, extra *[]byte) error {
 	}
 	return nil
 }
+
+// UpdateOptions rewrites a SELECT field's option list. Only SELECT fields are
+// editable: changing e.g. a NUMBER field's min/max after documents already
+// carry values would invalidate them.
+func (f *CustomField) UpdateOptions(extra *[]byte, actorID string) error {
+	if f.Type != FieldTypeSelect {
+		return errs.NewValidationError(
+			"CUSTOM_FIELD_NOT_EDITABLE",
+			"only SELECT custom fields can be updated",
+			nil,
+		)
+	}
+	if err := ValidateExtraData(f.Type, extra); err != nil {
+		return err
+	}
+	f.ExtraData = extra
+	f.UpdatedByID = &actorID
+	return nil
+}
+
+func (f *CustomField) SoftDelete(actorID string, now time.Time) {
+	f.DeletedAt = &now
+	f.UpdatedByID = &actorID
+}

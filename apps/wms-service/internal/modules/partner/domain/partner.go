@@ -54,3 +54,22 @@ func NewPartner(in CreatePartnerInput, code, actorID string) Partner {
 		UpdatedAt:   time.Now().UTC(),
 	}
 }
+
+// Update replaces the editable field set; the code is immutable. Attachments
+// live in the attachments module and are replaced by the caller.
+func (p *Partner) Update(in UpdatePartnerInput, actorID string) {
+	p.Name = in.Name
+	p.PartnerType = in.PartnerType
+	p.Phone = in.Phone
+	p.Email = in.Email
+	p.Address = in.Address
+	p.TaxCode = in.TaxCode
+	p.Remark = in.Remark
+	p.UpdatedByID = actorID
+}
+
+// SoftDelete marks the partner deleted and records who did it.
+func (p *Partner) SoftDelete(actorID string, now time.Time) {
+	p.DeletedAt = &now
+	p.UpdatedByID = actorID
+}

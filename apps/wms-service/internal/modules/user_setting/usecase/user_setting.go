@@ -2,12 +2,10 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/domain"
 	usersettingdb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
-	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
@@ -24,13 +22,8 @@ func rowToOutput(row usersettingdb.UserSetting) domain.UserSettingOutput {
 }
 
 func (c *command) SetUserSetting(ctx context.Context, in domain.SetUserSettingInput) (*domain.UserSettingOutput, error) {
-	if in.Key == "" {
-		return nil, errs.NewValidationError("USER_SETTING_KEY_REQUIRED", "setting key is required", nil)
-	}
-	// The value is concatenated into the document with `||`, so it must be
-	// valid JSON or the statement fails inside Postgres with an opaque error.
-	if !json.Valid(in.Data) {
-		return nil, errs.NewValidationError("USER_SETTING_INVALID_JSON", "setting data must be valid JSON", nil)
+	if err := in.Validate(); err != nil {
+		return nil, err
 	}
 
 	actorID := cserver.UserIDFromCtx(ctx)

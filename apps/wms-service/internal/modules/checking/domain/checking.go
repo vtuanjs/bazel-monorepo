@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
+	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
 // CheckingStatus is the lifecycle status of a checking record.
@@ -48,4 +49,50 @@ func NewChecking(orgID, code string) Checking {
 		CreatedAt: time.Now().UTC(),
 		UpdatedAt: time.Now().UTC(),
 	}
+}
+
+// Create builds a checking recorded by an authenticated operator.
+func Create(in CreateCheckingInput, code, actorID string) Checking {
+	ch := NewChecking(in.OrgID, code)
+	ch.CreatedByID = actorID
+	ch.UpdatedByID = actorID
+	ch.VehiclePlate = val.PtrStr(in.VehiclePlate)
+	ch.DriverName = val.PtrStr(in.DriverName)
+	ch.DriverPhone = val.PtrStr(in.DriverPhone)
+	ch.DriverIDNo = val.PtrStr(in.DriverIDNo)
+	ch.ScheduledAt = in.ScheduledAt
+	ch.Remark = val.PtrStr(in.Remark)
+	return ch
+}
+
+// RegisterDriver builds a checking from a public driver self-registration:
+// no actor (created_by/updated_by stay empty) and no remark.
+func RegisterDriver(in RegisterDriverInput, code string) Checking {
+	ch := NewChecking(in.OrgID, code)
+	ch.VehiclePlate = val.PtrStr(in.VehiclePlate)
+	ch.DriverName = val.PtrStr(in.DriverName)
+	ch.DriverPhone = val.PtrStr(in.DriverPhone)
+	ch.DriverIDNo = val.PtrStr(in.DriverIDNo)
+	ch.ScheduledAt = in.ScheduledAt
+	return ch
+}
+
+// Update replaces the editable field set, including the status; the code is
+// immutable. Attachments are replaced by the caller.
+func (c *Checking) Update(in UpdateCheckingInput, actorID string) {
+	c.Status = in.Status
+	c.VehiclePlate = val.PtrStr(in.VehiclePlate)
+	c.DriverName = val.PtrStr(in.DriverName)
+	c.DriverPhone = val.PtrStr(in.DriverPhone)
+	c.DriverIDNo = val.PtrStr(in.DriverIDNo)
+	c.ScheduledAt = in.ScheduledAt
+	c.CheckedAt = in.CheckedAt
+	c.Remark = val.PtrStr(in.Remark)
+	c.UpdatedByID = actorID
+}
+
+// SoftDelete marks the checking deleted and records who did it.
+func (c *Checking) SoftDelete(actorID string, now time.Time) {
+	c.DeletedAt = &now
+	c.UpdatedByID = actorID
 }

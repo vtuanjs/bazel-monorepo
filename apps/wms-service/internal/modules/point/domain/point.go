@@ -41,3 +41,19 @@ func NewPoint(orgID, name, code string, lat, lon *float64, address, remark *stri
 		UpdatedAt:   time.Now().UTC(),
 	}
 }
+
+// Update replaces the editable field set; the code is immutable.
+func (p *Point) Update(in UpdatePointInput, actorID string) {
+	p.Name = in.Name
+	p.Latitude = in.Latitude
+	p.Longitude = in.Longitude
+	p.Address = in.Address
+	p.Remark = in.Remark
+	p.UpdatedByID = &actorID
+}
+
+// SoftDelete marks the point deleted and records who did it.
+func (p *Point) SoftDelete(actorID string, now time.Time) {
+	p.DeletedAt = &now
+	p.UpdatedByID = &actorID
+}

@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
@@ -132,6 +133,24 @@ type CreateInventoryTransInput struct {
 	Rfids              []string
 	PickPackageHUID    string
 	PickQuantity       decimal.Decimal
+}
+
+// ValidateForCreate rejects a movement that may not open a new stock-master
+// row: only INBOUND_IN creates inventory.
+func (in CreateInventoryTransInput) ValidateForCreate() error {
+	if !in.Type.AllowCreateInventory() {
+		return errs.NewValidationError("INVENTORY_TRANS_TYPE_NOT_CREATABLE", "only INBOUND_IN can create inventory", nil)
+	}
+	return nil
+}
+
+// ValidateForIncrease rejects a movement against an existing stock-master row
+// that does not name the row it targets.
+func (in CreateInventoryTransInput) ValidateForIncrease() error {
+	if in.InventoryID == "" {
+		return errs.NewValidationError("INVENTORY_ID_REQUIRED", "inventory id is required", nil)
+	}
+	return nil
 }
 
 // NewInventoryTrans builds a signed ledger entry from the input. It negates the

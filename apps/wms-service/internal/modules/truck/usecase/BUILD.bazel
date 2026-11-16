@@ -4,14 +4,8 @@ go_library(
     name = "usecase",
     srcs = [
         "abstraction.go",
-        "all_trucks.go",
-        "create_truck.go",
-        "delete_truck.go",
-        "get_truck.go",
-        "get_trucks_by_codes.go",
-        "list_trucks.go",
-        "mapper.go",
-        "update_truck.go",
+        "command.go",
+        "query.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/truck/usecase",
     visibility = ["//apps/wms-service:__subpackages__"],
@@ -29,13 +23,8 @@ go_library(
 go_test(
     name = "usecase_test",
     srcs = [
-        "all_trucks_test.go",
-        "create_truck_test.go",
-        "delete_truck_test.go",
-        "get_truck_test.go",
-        "get_trucks_by_codes_test.go",
-        "list_trucks_test.go",
-        "update_truck_test.go",
+        "command_test.go",
+        "query_test.go",
     ],
     embed = [":usecase"],
     deps = [

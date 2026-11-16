@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
@@ -147,6 +148,43 @@ type OutboundOrderItem struct {
 	ProductDimension *[]byte
 	ProductType      *[]byte
 	Measure          *[]byte
+}
+
+// checkVersion rejects a transition attempted against a stale snapshot of the
+// order: the caller's expected version must match the loaded row.
+func (o *OutboundOrder) checkVersion(expected int32) error {
+	if o.Version != expected {
+		return errs.NewConflictError("OUTBOUND_ORDER_UPDATE_CONFLICT", "outbound order was updated by another transaction, please retry", nil)
+	}
+	return nil
+}
+
+// Accept transitions the order NEW → ACCEPTED. Rejected when the expected
+// version is stale or the order is in any other status.
+func (o *OutboundOrder) Accept(expectedVersion int32, actorID string) error {
+	if err := o.checkVersion(expectedVersion); err != nil {
+		return err
+	}
+	if !o.WMSStatus.AllowAccept() {
+		return errs.NewValidationError("OUTBOUND_ORDER_INVALID_TRANSITION", "outbound order can only be accepted from NEW", nil)
+	}
+	o.WMSStatus = OutboundStatusAccepted
+	o.UpdatedByID = &actorID
+	return nil
+}
+
+// Cancel transitions the order NEW or ACCEPTED → CANCELLED. Rejected when the
+// expected version is stale or the order is in any other status.
+func (o *OutboundOrder) Cancel(expectedVersion int32, actorID string) error {
+	if err := o.checkVersion(expectedVersion); err != nil {
+		return err
+	}
+	if !o.WMSStatus.AllowCancel() {
+		return errs.NewValidationError("OUTBOUND_ORDER_INVALID_TRANSITION", "outbound order can only be cancelled from NEW or ACCEPTED", nil)
+	}
+	o.WMSStatus = OutboundStatusCancelled
+	o.UpdatedByID = &actorID
+	return nil
 }
 
 // NewOutboundOrder builds a fresh OutboundOrder header aggregate, starting in

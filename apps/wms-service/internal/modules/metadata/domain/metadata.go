@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
@@ -51,9 +52,23 @@ type Metadata struct {
 	Version     int32
 }
 
-// NewMetadata builds a fresh user-created Metadata aggregate.
+// userNoOffset matches the legacy pipeline, which minted user-created entries
+// as `counter + 1000` to keep them above the seeded system rows.
+const userNoOffset = 1000
+
+// Validate rejects a create request before any sequence number is consumed.
+func (in CreateMetadataInput) Validate() error {
+	if !in.Type.Valid() {
+		return errs.NewValidationError("METADATA_INVALID_TYPE", "unknown metadata type", nil)
+	}
+	return nil
+}
+
+// NewMetadata builds a fresh user-created Metadata aggregate. seq is the
+// per-type counter value; the display number is offset above system rows.
 // Version is DB-managed (DEFAULT 1 on insert) and read back from the row.
-func NewMetadata(orgID string, in CreateMetadataInput, no int32, actorID string) Metadata {
+func NewMetadata(orgID string, in CreateMetadataInput, seq int32, actorID string) Metadata {
+	no := seq + userNoOffset
 	vi, en := normalizeNames(in.Type, in.Vi, in.En)
 	return Metadata{
 		ID:          idutil.Uuidv7(),
@@ -81,4 +96,71 @@ func normalizeNames(t Type, vi, en string) (string, string) {
 		return strings.ToLower(vi), strings.ToLower(en)
 	}
 	return vi, en
+}
+
+// NewSystemMetadata builds one seeded, read-only reference-data row. An empty
+// abr leaves Abr unset.
+func NewSystemMetadata(orgID string, t Type, no int32, vi, en, abr, actorID string) Metadata {
+	m := Metadata{
+		ID:          idutil.Uuidv7(),
+		OrgID:       orgID,
+		Vi:          vi,
+		En:          en,
+		Type:        t,
+		System:      true,
+		No:          no,
+		CreatedByID: &actorID,
+		UpdatedByID: &actorID,
+	}
+	if abr != "" {
+		m.Abr = &abr
+	}
+	return m
+}
+
+// InUseFunc reports whether products reference the entry. The domain calls it
+// lazily, only once the cheaper rules have passed, so the lookup is skipped
+// for system rows.
+type InUseFunc func() (bool, error)
+
+// ensureMutable rejects system rows and entries products already reference;
+// verb ("modified"/"deleted") completes the error messages.
+func (m *Metadata) ensureMutable(inUse InUseFunc, verb string) error {
+	// Seeded reference data is not editable (legacy: PermissionDeniedError).
+	if m.System {
+		return errs.NewForbiddenError("METADATA_SYSTEM_READONLY", "system metadata cannot be "+verb, nil)
+	}
+	used, err := inUse()
+	if err != nil {
+		return err
+	}
+	if used {
+		return errs.NewForbiddenError("METADATA_IN_USE", "metadata is referenced by a product and cannot be "+verb, nil)
+	}
+	return nil
+}
+
+// Update applies an UpdateMetadataInput. System rows are read-only, and
+// renaming an entry that products already reference would orphan them.
+func (m *Metadata) Update(in UpdateMetadataInput, inUse InUseFunc, actorID string) error {
+	if err := m.ensureMutable(inUse, "modified"); err != nil {
+		return err
+	}
+	m.Vi, m.En = normalizeNames(m.Type, in.Vi, in.En)
+	m.Abr = in.Abr
+	m.Priority = in.Priority
+	m.Group = in.Group
+	m.Extra = in.Extra
+	m.UpdatedByID = &actorID
+	return nil
+}
+
+// SoftDelete marks the entry deleted under the same rules as Update.
+func (m *Metadata) SoftDelete(inUse InUseFunc, actorID string, now time.Time) error {
+	if err := m.ensureMutable(inUse, "deleted"); err != nil {
+		return err
+	}
+	m.DeletedAt = &now
+	m.UpdatedByID = &actorID
+	return nil
 }

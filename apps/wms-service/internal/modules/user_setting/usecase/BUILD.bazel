@@ -13,7 +13,6 @@ go_library(
         "//apps/wms-service/internal/modules/user_setting/repository/db",
         "//libs/go/cserver",
         "//libs/go/database",
-        "//libs/go/errs",
         "//libs/go/idutil",
         "//libs/go/transaction",
     ],

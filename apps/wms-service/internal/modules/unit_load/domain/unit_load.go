@@ -3,6 +3,7 @@ package domain
 import (
 	"time"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
@@ -46,4 +47,35 @@ func New(orgID, code, actorID string) UnitLoad {
 		CreatedByID: &actorID,
 		UpdatedByID: &actorID,
 	}
+}
+
+// Update sets the status and items. The client's expected version must match
+// the stored one: a stale edit is a ConflictError (not retried), unlike a
+// concurrent write between read and UPDATE, which RetryUpdate retries.
+func (ul *UnitLoad) Update(in UpdateUnitLoadInput, actorID string) error {
+	if err := ul.checkVersion(in.Version); err != nil {
+		return err
+	}
+	ul.Status = in.Status
+	ul.Items = in.Items
+	ul.UpdatedByID = &actorID
+	return nil
+}
+
+// SoftDelete marks the unit load deleted if the client's expected version
+// matches the stored one.
+func (ul *UnitLoad) SoftDelete(actorID string, expectedVersion int32, now time.Time) error {
+	if err := ul.checkVersion(expectedVersion); err != nil {
+		return err
+	}
+	ul.DeletedAt = &now
+	ul.UpdatedByID = &actorID
+	return nil
+}
+
+func (ul *UnitLoad) checkVersion(expected int32) error {
+	if ul.Version != expected {
+		return errs.NewConflictError("UNIT_LOAD_VERSION_MISMATCH", "unit load has been modified, reload and try again", nil)
+	}
+	return nil
 }

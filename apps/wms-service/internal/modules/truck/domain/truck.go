@@ -235,3 +235,50 @@ func NewTruck(orgID string, in CreateTruckInput, code, actorID string) Truck {
 		UpdatedAt:        time.Now().UTC(),
 	}
 }
+
+// validateWrite applies the create/update invariants: the general block rules,
+// then an optional status that must be a known value when present.
+func validateWrite(g General, status Status, now time.Time) error {
+	if err := g.Validate(now); err != nil {
+		return err
+	}
+	if status != "" && !status.Valid() {
+		return errs.NewValidationError("TRUCK_INVALID_STATUS", "unknown truck status", nil)
+	}
+	return nil
+}
+
+// Validate checks a create payload against now.
+func (in CreateTruckInput) Validate(now time.Time) error {
+	return validateWrite(in.General, in.Status, now)
+}
+
+// Validate checks an update payload against now.
+func (in UpdateTruckInput) Validate(now time.Time) error {
+	return validateWrite(in.General, in.Status, now)
+}
+
+// Update replaces the editable field set. The driver snapshot is owned by the
+// driver module, not by this RPC, so the one on the row is kept rather than
+// letting a client blank it. An empty status leaves the current one alone.
+func (t *Truck) Update(in UpdateTruckInput, actorID string) {
+	general := in.General
+	general.Driver = t.General.Driver
+
+	t.General = general
+	t.Specification = in.Specification
+	t.Additional = in.Additional
+	if in.Status != "" {
+		t.Status = in.Status
+	}
+	t.Vehicle = in.Vehicle
+	t.LegacyAdditional = in.LegacyAdditional
+	t.Attachment = in.Attachment
+	t.UpdatedByID = &actorID
+}
+
+// SoftDelete marks the truck deleted and records who did it.
+func (t *Truck) SoftDelete(actorID string, now time.Time) {
+	t.DeletedAt = &now
+	t.UpdatedByID = &actorID
+}

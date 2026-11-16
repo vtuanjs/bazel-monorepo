@@ -4,8 +4,7 @@ go_library(
     name = "usecase",
     srcs = [
         "abstraction.go",
-        "list_locations.go",
-        "mapper.go",
+        "query.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/location/usecase",
     visibility = ["//apps/wms-service:__subpackages__"],
@@ -20,7 +19,7 @@ go_library(
 
 go_test(
     name = "usecase_test",
-    srcs = ["list_locations_test.go"],
+    srcs = ["query_test.go"],
     embed = [":usecase"],
     deps = [
         "//apps/wms-service/internal/modules/location/repository/db",

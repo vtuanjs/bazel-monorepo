@@ -202,3 +202,63 @@ func validateSignaturePairing(mappingType MappingType, fieldType FieldType) erro
 	}
 	return nil
 }
+
+// UpdateDisplayRules validates and applies new presentation flags, recording
+// the actor. Entity, mapping type and referenced field stay immutable.
+func (m *CustomFieldMapping) UpdateDisplayRules(rules DisplayRules, actorID string) error {
+	if err := m.ApplyDisplayRules(rules); err != nil {
+		return err
+	}
+	m.UpdatedByID = &actorID
+	return nil
+}
+
+// AppendAfter positions a detached mapping at the end of its list: with no
+// existing tail it becomes the head. The tail's own `next` is rewritten by the
+// caller.
+func (m *CustomFieldMapping) AppendAfter(tail *CustomFieldMapping) {
+	m.IsHead = tail == nil
+}
+
+// Relink rewrites m's list pointers. A nil isHead leaves IsHead alone; setNext
+// distinguishes "set Next to next (possibly nil)" from "leave Next alone".
+func (m *CustomFieldMapping) Relink(isHead *bool, next *string, setNext bool, actorID string) {
+	if isHead != nil {
+		m.IsHead = *isHead
+	}
+	if setNext {
+		m.Next = next
+	}
+	m.UpdatedByID = &actorID
+}
+
+// SoftDelete detaches m from its list and marks it deleted. Neighbours must be
+// relinked by the caller first.
+func (m *CustomFieldMapping) SoftDelete(actorID string, now time.Time) {
+	m.IsHead = false
+	m.Next = nil
+	m.DeletedAt = &now
+	m.UpdatedByID = &actorID
+}
+
+// ValidateMoveBefore rejects moving a mapping in front of itself.
+func (m *CustomFieldMapping) ValidateMoveBefore(targetID string) error {
+	if targetID == m.ID {
+		return errs.NewValidationError("CUSTOM_FIELD_MAPPING_INVALID_TARGET", "a mapping cannot be moved before itself", nil)
+	}
+	return nil
+}
+
+// ValidateSameList rejects a resort target from another list: each (entity,
+// mapping type) pair owns its own list, and splicing across two of them would
+// corrupt both.
+func (m *CustomFieldMapping) ValidateSameList(target CustomFieldMapping) error {
+	if target.Entity != m.Entity || target.Type != m.Type {
+		return errs.NewValidationError(
+			"CUSTOM_FIELD_MAPPING_INVALID_TARGET",
+			"the mapping to sort before belongs to a different entity or mapping type",
+			nil,
+		)
+	}
+	return nil
+}

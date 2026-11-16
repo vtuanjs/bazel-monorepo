@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "domain",
@@ -8,4 +8,15 @@ go_library(
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/user_setting/domain",
     visibility = ["//apps/wms-service:__subpackages__"],
+    deps = ["//libs/go/errs"],
+)
+
+go_test(
+    name = "domain_test",
+    srcs = ["dto_test.go"],
+    embed = [":domain"],
+    deps = [
+        "//libs/go/errs",
+        "@com_github_stretchr_testify//assert",
+    ],
 )

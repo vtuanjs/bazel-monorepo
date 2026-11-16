@@ -4,13 +4,7 @@ go_library(
     name = "usecase",
     srcs = [
         "abstraction.go",
-        "expiry_date.go",
-        "item_history.go",
-        "mapper.go",
-        "on_hand.go",
-        "stock_in_out.go",
-        "summary.go",
-        "transaction.go",
+        "query.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/report/usecase",
     visibility = ["//apps/wms-service:__subpackages__"],
@@ -26,14 +20,7 @@ go_library(
 
 go_test(
     name = "usecase_test",
-    srcs = [
-        "expiry_date_test.go",
-        "item_history_test.go",
-        "on_hand_test.go",
-        "stock_in_out_test.go",
-        "summary_test.go",
-        "transaction_test.go",
-    ],
+    srcs = ["query_test.go"],
     embed = [":usecase"],
     deps = [
         "//apps/wms-service/internal/modules/report/domain",

@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
@@ -70,4 +71,34 @@ func NewInventory(in CreateInventoryTransInput, actorID string) Inventory {
 		UpdatedByID:        &actorID,
 	}
 	return inv
+}
+
+// ApplyMovement applies a signed ledger movement to the running balance:
+// quantity/volume/weight grow by the movement's (already signed) deltas and the
+// actor is recorded. A movement that would leave the on-hand quantity below
+// zero is rejected and the balance is left untouched.
+func (inv *Inventory) ApplyMovement(trans InventoryTrans, actorID string) error {
+	newQty := inv.Quantity.Add(trans.Quantity)
+	if newQty.IsNegative() {
+		return errs.NewValidationError("INVENTORY_BALANCE_NEGATIVE", "resulting inventory balance cannot be negative", nil)
+	}
+	inv.Quantity = newQty
+	inv.Volume = addDecPtr(inv.Volume, trans.Volume)
+	inv.Weight = addDecPtr(inv.Weight, trans.Weight)
+	inv.UpdatedByID = &actorID
+	return nil
+}
+
+// addDecPtr returns base + delta, treating nil pointers as zero.
+func addDecPtr(base, delta *decimal.Decimal) *decimal.Decimal {
+	b := decimal.Zero
+	if base != nil {
+		b = *base
+	}
+	d := decimal.Zero
+	if delta != nil {
+		d = *delta
+	}
+	r := b.Add(d)
+	return &r
 }

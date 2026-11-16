@@ -17,8 +17,10 @@ func NewPostgres(db database.Pool) domain.CounterRepository {
 	return &counterRepo{db: db, q: counterdb.New()}
 }
 
-func rowToDomain(row *counterdb.NextCounterRow) domain.Counter {
+func rowToDomain(row *counterdb.NextCounterRow, orgID, name string) domain.Counter {
 	return domain.Counter{
+		OrgID:      orgID,
+		Name:       name,
 		CurrentVal: int(row.CurrentVal),
 		LastDate:   row.LastDate.Time,
 	}
@@ -32,5 +34,5 @@ func (r *counterRepo) NextCounter(ctx context.Context, db database.DB, orgID, na
 	if err != nil {
 		return domain.Counter{}, err
 	}
-	return rowToDomain(row), nil
+	return rowToDomain(row, orgID, name), nil
 }

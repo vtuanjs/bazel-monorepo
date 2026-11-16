@@ -37,3 +37,17 @@ func NewLabel(orgID, name, code string, color, remark *string, actorID string) L
 		UpdatedAt:   time.Now().UTC(),
 	}
 }
+
+// Update replaces the editable field set; the code is immutable.
+func (l *Label) Update(in UpdateLabelInput, actorID string) {
+	l.Name = in.Name
+	l.Color = in.Color
+	l.Remark = in.Remark
+	l.UpdatedByID = &actorID
+}
+
+// SoftDelete marks the label deleted and records who did it.
+func (l *Label) SoftDelete(actorID string, now time.Time) {
+	l.DeletedAt = &now
+	l.UpdatedByID = &actorID
+}

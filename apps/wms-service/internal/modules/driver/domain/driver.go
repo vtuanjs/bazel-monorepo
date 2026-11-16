@@ -181,6 +181,54 @@ func NewDriver(orgID, code string, in CreateDriverInput, actorID string) Driver 
 	}
 }
 
+// Update replaces the editable field set. The phone number is not editable —
+// it is the driver's sign-in identity. Status is optional: an update that omits
+// it leaves the driver's activation state alone.
+func (d *Driver) Update(in UpdateDriverInput, actorID string) {
+	d.Name = in.Name
+	d.Email = in.Email
+	d.IDCardNo = in.IDCardNo
+	d.IDCardIssuedDate = in.IDCardIssuedDate
+	d.IDCardIssuedPlace = in.IDCardIssuedPlace
+	d.Address = in.Address
+
+	d.LicenseNo = in.LicenseNo
+	d.LicenseExpiryDate = in.LicenseExpiryDate
+	d.LicenseType = in.LicenseType
+
+	d.EmergencyContactPhone = in.EmergencyContactPhone
+
+	d.BankName = in.BankName
+	d.BankAccountNumber = in.BankAccountNumber
+	d.BankAccountName = in.BankAccountName
+	d.BankBranchName = in.BankBranchName
+
+	if in.Status != nil {
+		d.Status = *in.Status
+	}
+	d.UpdatedByID = &actorID
+}
+
+// UpdateProfile is the driver's own self-service edit: e-mail and avatar only.
+// An empty e-mail or nil avatar means "leave it alone" — the legacy mobile
+// payload stripped undefined keys before merging, so omitting a field never
+// cleared it.
+func (d *Driver) UpdateProfile(in MobileUpdateDriverInput, actorID string) {
+	if in.Email != "" {
+		d.Email = in.Email
+	}
+	if in.Avatar != nil {
+		d.Avatar = in.Avatar
+	}
+	d.UpdatedByID = &actorID
+}
+
+// SoftDelete marks the driver deleted and records who did it.
+func (d *Driver) SoftDelete(actorID string, now time.Time) {
+	d.DeletedAt = &now
+	d.UpdatedByID = &actorID
+}
+
 // ValidateIdentity enforces the two legacy create-time invariants: a citizen ID
 // cannot have been issued in the future, and a driving licence must not already
 // have expired. Both dates are compared against now.

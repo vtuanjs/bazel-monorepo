@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/idutil"
 )
 
@@ -122,6 +123,59 @@ type InboundOrderItem struct {
 	ProductDimension *[]byte
 	ProductType      *[]byte
 	Measure          *[]byte
+}
+
+// checkVersion rejects a transition attempted against a stale snapshot of the
+// order: the caller's expected version must match the loaded row.
+func (o *InboundOrder) checkVersion(expected int32) error {
+	if o.Version != expected {
+		return errs.NewConflictError("INBOUND_ORDER_UPDATE_CONFLICT", "inbound order was updated by another transaction, please retry", nil)
+	}
+	return nil
+}
+
+// Accept transitions the order NEW → ACCEPTED. Rejected when the expected
+// version is stale or the order is in any other status.
+func (o *InboundOrder) Accept(expectedVersion int32, actorID string) error {
+	if err := o.checkVersion(expectedVersion); err != nil {
+		return err
+	}
+	if !o.WMSStatus.AllowAccept() {
+		return errs.NewValidationError("INBOUND_ORDER_INVALID_TRANSITION", "inbound order can only be accepted from NEW", nil)
+	}
+	o.WMSStatus = InboundStatusAccepted
+	o.UpdatedByID = &actorID
+	return nil
+}
+
+// Cancel transitions the order NEW or ACCEPTED → CANCELLED. Rejected when the
+// expected version is stale or the order is in any other status.
+func (o *InboundOrder) Cancel(expectedVersion int32, actorID string) error {
+	if err := o.checkVersion(expectedVersion); err != nil {
+		return err
+	}
+	if !o.WMSStatus.AllowCancel() {
+		return errs.NewValidationError("INBOUND_ORDER_INVALID_TRANSITION", "inbound order can only be cancelled from NEW or ACCEPTED", nil)
+	}
+	o.WMSStatus = InboundStatusCancelled
+	o.UpdatedByID = &actorID
+	return nil
+}
+
+// Complete transitions the order ACCEPTED → COMPLETED and records the
+// quality-control outcome. Rejected when the expected version is stale or the
+// order is in any other status.
+func (o *InboundOrder) Complete(expectedVersion int32, qcStatus EQualityControl, actorID string) error {
+	if err := o.checkVersion(expectedVersion); err != nil {
+		return err
+	}
+	if !o.WMSStatus.AllowComplete() {
+		return errs.NewValidationError("INBOUND_ORDER_INVALID_TRANSITION", "inbound order can only be completed from ACCEPTED", nil)
+	}
+	o.WMSStatus = InboundStatusCompleted
+	o.QCStatus = &qcStatus
+	o.UpdatedByID = &actorID
+	return nil
 }
 
 // NewInboundOrder builds a fresh InboundOrder header aggregate, starting in

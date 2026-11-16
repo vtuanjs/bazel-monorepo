@@ -92,3 +92,20 @@ func ToProductGroupOutput(pg *ProductGroup) *ProductGroupOutput {
 		UpdatedAt: pg.UpdatedAt,
 	}
 }
+
+// Update applies the editable fields from in. An empty remark clears it.
+func (pg *ProductGroup) Update(in UpdateProductGroupInput, actorID string) {
+	pg.Name = in.Name
+	if in.Remark != "" {
+		pg.Remark = &in.Remark
+	} else {
+		pg.Remark = nil
+	}
+	pg.UpdatedByID = actorID
+}
+
+// SoftDelete marks the group deleted at now.
+func (pg *ProductGroup) SoftDelete(actorID string, now time.Time) {
+	pg.DeletedAt = &now
+	pg.UpdatedByID = actorID
+}

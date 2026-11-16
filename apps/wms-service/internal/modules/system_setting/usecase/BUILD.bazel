@@ -4,9 +4,8 @@ go_library(
     name = "usecase",
     srcs = [
         "abstraction.go",
-        "get_system_setting.go",
-        "mapper.go",
-        "save_system_setting.go",
+        "command.go",
+        "query.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/system_setting/usecase",
     visibility = ["//apps/wms-service:__subpackages__"],
@@ -23,8 +22,8 @@ go_library(
 go_test(
     name = "usecase_test",
     srcs = [
-        "get_system_setting_test.go",
-        "save_system_setting_test.go",
+        "command_test.go",
+        "query_test.go",
     ],
     embed = [":usecase"],
     deps = [
