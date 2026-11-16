@@ -26,7 +26,7 @@ func TestCommand_GenerateToken(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut        *command
+		sut        *Command
 		mockUsers  *mock_user_domain.MockUserRepository
 		mockTokens *mock_token_domain.MockTokenRepository
 		mockOrgq   *mock_org_repo.MockQuerier
@@ -36,7 +36,7 @@ func TestCommand_GenerateToken(t *testing.T) {
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
 		mo := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:        &command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
+			sut:        &Command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
 			mockUsers:  mu,
 			mockTokens: mt,
 			mockOrgq:   mo,
@@ -218,7 +218,7 @@ func TestCommand_ExchangeToken(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut        *command
+		sut        *Command
 		mockTokens *mock_token_domain.MockTokenRepository
 		mockOrgq   *mock_org_repo.MockQuerier
 	}
@@ -227,7 +227,7 @@ func TestCommand_ExchangeToken(t *testing.T) {
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
 		mo := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:        &command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
+			sut:        &Command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
 			mockTokens: mt,
 			mockOrgq:   mo,
 		}
@@ -329,8 +329,8 @@ func TestCommand_Authenticate(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	newSuite := func(_ *gomock.Controller) *command {
-		return &command{jwt: testJWTCfg}
+	newSuite := func(_ *gomock.Controller) *Command {
+		return &Command{jwt: testJWTCfg}
 	}
 
 	t.Run("return error when token is not a jwt", func(t *testing.T) {
@@ -381,14 +381,14 @@ func TestCommand_Logout(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut        *command
+		sut        *Command
 		mockTokens *mock_token_domain.MockTokenRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
 		return &testSuite{
-			sut:        &command{users: mu, tokens: mt, jwt: testJWTCfg},
+			sut:        &Command{users: mu, tokens: mt, jwt: testJWTCfg},
 			mockTokens: mt,
 		}
 	}

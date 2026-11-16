@@ -8,7 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *command) Create(ctx context.Context, in domain.CreateInput) (*domain.RoleOutput, error) {
+func (c *Command) Create(ctx context.Context, in domain.CreateInput) (*domain.RoleOutput, error) {
 	r := domain.Create(in, cserver.UserIDFromCtx(ctx))
 	saved, err := c.roles.InsertRole(ctx, &r)
 	if err != nil {
@@ -17,7 +17,7 @@ func (c *command) Create(ctx context.Context, in domain.CreateInput) (*domain.Ro
 	return domain.ToOutput(saved), nil
 }
 
-func (c *command) Update(ctx context.Context, in domain.UpdateInput) (*domain.RoleOutput, error) {
+func (c *Command) Update(ctx context.Context, in domain.UpdateInput) (*domain.RoleOutput, error) {
 	result, err := c.roles.RetryUpdateRole(ctx, in.ID, func(r *domain.Role) error {
 		r.Update(in, cserver.UserIDFromCtx(ctx))
 		return nil
@@ -28,7 +28,7 @@ func (c *command) Update(ctx context.Context, in domain.UpdateInput) (*domain.Ro
 	return domain.ToOutput(result), nil
 }
 
-func (c *command) Delete(ctx context.Context, id string) error {
+func (c *Command) Delete(ctx context.Context, id string) error {
 	_, err := c.roles.RetryUpdateRole(ctx, id, func(r *domain.Role) error {
 		r.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
 		return nil

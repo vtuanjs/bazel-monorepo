@@ -25,14 +25,14 @@ func TestCommand_RegisterUser(t *testing.T) {
 	ctx = testutil.StubTxCtx(ctx)
 
 	type testSuite struct {
-		sut        *command
+		sut        *Command
 		mockUsers  *mock_user_domain.MockUserRepository
 		mockOutbox *mockoutbox.MockOutboxEvents
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
 		mo := mockoutbox.NewMockOutboxEvents(ctrl)
-		return &testSuite{sut: &command{users: mu, outbox: mo}, mockUsers: mu, mockOutbox: mo}
+		return &testSuite{sut: &Command{users: mu, outbox: mo}, mockUsers: mu, mockOutbox: mo}
 	}
 
 	t.Run("return error when save user fails", func(t *testing.T) {
@@ -104,7 +104,7 @@ func TestCommand_RegisterUser_WritesOutboxEvent(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mu := mock_user_domain.NewMockUserRepository(ctrl)
 	mo := mockoutbox.NewMockOutboxEvents(ctrl)
-	sut := &command{users: mu, outbox: mo}
+	sut := &Command{users: mu, outbox: mo}
 
 	saved := &domain.User{ID: "u1", Email: "new@example.com", Name: "New User"}
 	mu.EXPECT().InsertUser(gomock.Any(), gomock.Any()).Return(saved, nil)
@@ -140,7 +140,7 @@ func TestCommand_VerifyEmail(t *testing.T) {
 	ctx := testutil.StubTxCtx(context.Background())
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 		mockPool  *mockdatabase.MockPool
 		mockTx    *mockdatabase.MockDBTX
@@ -149,7 +149,7 @@ func TestCommand_VerifyEmail(t *testing.T) {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
 		mockPool := mockdatabase.NewMockPool(ctrl)
 		mockTx := mockdatabase.NewMockDBTX(ctrl)
-		return &testSuite{sut: &command{db: mockPool, users: mu}, mockUsers: mu, mockPool: mockPool, mockTx: mockTx}
+		return &testSuite{sut: &Command{db: mockPool, users: mu}, mockUsers: mu, mockPool: mockPool, mockTx: mockTx}
 	}
 
 	t.Run("return error when code not found", func(t *testing.T) {
@@ -313,12 +313,12 @@ func TestCommand_ResendVerification(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		return &testSuite{sut: &Command{users: mu}, mockUsers: mu}
 	}
 
 	t.Run("return nil when email not found", func(t *testing.T) {

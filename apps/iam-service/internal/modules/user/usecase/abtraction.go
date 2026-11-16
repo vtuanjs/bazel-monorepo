@@ -11,26 +11,30 @@ import (
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 )
 
-type command struct {
+// Command holds the user write usecases.
+type Command struct {
 	db     database.Pool
 	users  domain.UserRepository
 	outbox outboxevent.OutboxEvents // transactional outbox; events commit with the business write
 }
 
-func NewCommand(db database.Pool, users domain.UserRepository, outbox outboxevent.OutboxEvents) *command {
-	return &command{db: db, users: users, outbox: outbox}
+func NewCommand(db database.Pool, users domain.UserRepository, outbox outboxevent.OutboxEvents) *Command {
+	return &Command{db: db, users: users, outbox: outbox}
 }
 
-type query struct {
+// Query holds the user read usecases.
+type Query struct {
 	db database.DB
 	q  userdb.Querier
 }
 
-func NewQuery(db database.DB) *query {
-	return &query{db: db, q: userdb.New()}
+// NewQuery takes the querier so callers (and transport tests) can inject a
+// mock; production passes userdb.New().
+func NewQuery(db database.DB, q userdb.Querier) *Query {
+	return &Query{db: db, q: q}
 }
 
-func (q *query) getDB(ctx context.Context) database.DB {
+func (q *Query) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

@@ -67,3 +67,23 @@ func ToOutput(u *User) *UserOutput {
 		UpdatedAt:          u.UpdatedAt,
 	}
 }
+
+// CurrentUserOutput is the signed-in user plus, when an org was requested,
+// that org and the user's roles in it.
+type CurrentUserOutput struct {
+	User     UserOutput
+	Org      *OrgInfo // nil when no org was requested or it doesn't exist
+	OrgRoles []OrgRoleInfo
+}
+
+type OrgInfo struct {
+	ID      string
+	Name    string
+	Code    string
+	LogoURL string
+}
+
+type OrgRoleInfo struct {
+	ID   string
+	Name string
+}

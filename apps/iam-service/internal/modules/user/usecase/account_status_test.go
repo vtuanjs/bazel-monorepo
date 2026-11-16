@@ -20,12 +20,12 @@ func TestCommand_ActivateUser(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		return &testSuite{sut: &Command{users: mu}, mockUsers: mu}
 	}
 
 	t.Run("return error when user not found", func(t *testing.T) {
@@ -71,12 +71,12 @@ func TestCommand_BlockUser(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		return &testSuite{sut: &Command{users: mu}, mockUsers: mu}
 	}
 
 	t.Run("return error when user not found", func(t *testing.T) {
@@ -122,12 +122,12 @@ func TestCommand_UnlockUser(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		return &testSuite{sut: &Command{users: mu}, mockUsers: mu}
 	}
 
 	t.Run("return error when user not found", func(t *testing.T) {
@@ -173,12 +173,12 @@ func TestCommand_Delete(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		return &testSuite{sut: &Command{users: mu}, mockUsers: mu}
 	}
 
 	t.Run("return error when user not found", func(t *testing.T) {

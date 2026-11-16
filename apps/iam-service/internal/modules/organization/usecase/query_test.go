@@ -21,13 +21,13 @@ func TestQuery_GetOrganization(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{querier: mockDB},
+			sut:    &Query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -77,13 +77,13 @@ func TestQuery_ListOrganizations(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{querier: mockDB},
+			sut:    &Query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -140,13 +140,13 @@ func TestQuery_GetOrgRole(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{querier: mockDB},
+			sut:    &Query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -196,13 +196,13 @@ func TestQuery_ListOrgRoles(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{querier: mockDB},
+			sut:    &Query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -259,13 +259,13 @@ func TestQuery_GetOrgMember(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{querier: mockDB},
+			sut:    &Query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -331,13 +331,13 @@ func TestQuery_ListOrgMembers(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{querier: mockDB},
+			sut:    &Query{querier: mockDB},
 			mockDB: mockDB,
 		}
 	}

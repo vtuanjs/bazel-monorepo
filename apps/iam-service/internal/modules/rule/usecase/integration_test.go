@@ -11,14 +11,15 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain"
 	rulerepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/repository"
+	ruledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type RuleSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestRuleSuite(t *testing.T) {
@@ -41,7 +42,7 @@ func (s *RuleSuite) SetupTest() {
 	s.Require().NoError(err)
 	repo := rulerepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(repo)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, ruledb.New())
 }
 
 // strPtr is a local helper for tenant scoping in tests.

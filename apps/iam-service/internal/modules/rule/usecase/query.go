@@ -9,7 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (q *query) GetRuleLabel(ctx context.Context, id string) (*domain.RuleLabelOutput, error) {
+func (q *Query) GetRuleLabel(ctx context.Context, id string) (*domain.RuleLabelOutput, error) {
 	row, err := q.q.GetRuleLabelByID(ctx, q.getDB(ctx), ruledb.GetRuleLabelByIDParams{ID: id})
 	if err != nil {
 		return nil, err
@@ -20,7 +20,7 @@ func (q *query) GetRuleLabel(ctx context.Context, id string) (*domain.RuleLabelO
 	return ruleLabelByIDRowToOutput(*row), nil
 }
 
-func (q *query) ListRuleLabels(ctx context.Context) ([]domain.RuleLabelOutput, error) {
+func (q *Query) ListRuleLabels(ctx context.Context) ([]domain.RuleLabelOutput, error) {
 	rows, err := q.q.ListRuleLabels(ctx, q.getDB(ctx))
 	if err != nil {
 		return nil, err
@@ -32,7 +32,7 @@ func (q *query) ListRuleLabels(ctx context.Context) ([]domain.RuleLabelOutput, e
 	return out, nil
 }
 
-func (q *query) ListRules(ctx context.Context, labelID string) ([]domain.RuleOutput, error) {
+func (q *Query) ListRules(ctx context.Context, labelID string) ([]domain.RuleOutput, error) {
 	rows, err := q.q.ListRulesByLabel(ctx, q.getDB(ctx), ruledb.ListRulesByLabelParams{LabelID: labelID})
 	if err != nil {
 		return nil, err
@@ -44,7 +44,7 @@ func (q *query) ListRules(ctx context.Context, labelID string) ([]domain.RuleOut
 	return out, nil
 }
 
-func (q *query) ListRuleLabelFields(ctx context.Context, labelID string) ([]domain.RuleLabelFieldOutput, error) {
+func (q *Query) ListRuleLabelFields(ctx context.Context, labelID string) ([]domain.RuleLabelFieldOutput, error) {
 	rows, err := q.q.ListRuleLabelFields(ctx, q.getDB(ctx), ruledb.ListRuleLabelFieldsParams{LabelID: labelID})
 	if err != nil {
 		return nil, err

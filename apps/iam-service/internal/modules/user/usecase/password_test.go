@@ -23,12 +23,12 @@ func TestCommand_ForgotPassword(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		return &testSuite{sut: &Command{users: mu}, mockUsers: mu}
 	}
 
 	t.Run("return blank output when email not found", func(t *testing.T) {
@@ -67,12 +67,12 @@ func TestCommand_ResetPassword(t *testing.T) {
 	ctx = testutil.StubTxCtx(ctx)
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		return &testSuite{sut: &Command{users: mu}, mockUsers: mu}
 	}
 
 	t.Run("return error when code not found", func(t *testing.T) {
@@ -190,12 +190,12 @@ func TestCommand_ChangePassword(t *testing.T) {
 	authCtx := cserver.SetAuthClaims(ctx, "u1", "jti", "")
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
-		return &testSuite{sut: &command{users: mu}, mockUsers: mu}
+		return &testSuite{sut: &Command{users: mu}, mockUsers: mu}
 	}
 
 	t.Run("return error when user not found", func(t *testing.T) {

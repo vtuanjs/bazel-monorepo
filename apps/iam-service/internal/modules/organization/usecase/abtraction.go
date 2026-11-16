@@ -10,32 +10,32 @@ import (
 	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 )
 
-type command struct {
+type Command struct {
 	db   database.DB
 	repo domain.OrgRepository
 }
 
-func NewCommand(db database.DB, repo domain.OrgRepository) *command {
-	return &command{db: db, repo: repo}
+func NewCommand(db database.DB, repo domain.OrgRepository) *Command {
+	return &Command{db: db, repo: repo}
 }
 
-func (c *command) getDB(ctx context.Context) database.DB {
+func (c *Command) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}
 	return c.db
 }
 
-type query struct {
+type Query struct {
 	db      database.DB
 	querier orgdb.Querier
 }
 
-func NewQuery(db database.DB) *query {
-	return &query{db: db, querier: orgdb.New()}
+func NewQuery(db database.DB, q orgdb.Querier) *Query {
+	return &Query{db: db, querier: q}
 }
 
-func (q *query) getDB(ctx context.Context) database.DB {
+func (q *Query) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

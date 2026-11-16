@@ -9,7 +9,6 @@ go_library(
         "field.go",
         "repository.go",
         "rule.go",
-        "usecase.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain",
     visibility = ["//apps/iam-service:__subpackages__"],

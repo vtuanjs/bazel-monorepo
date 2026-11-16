@@ -23,13 +23,13 @@ func TestQuery_ListOrgConfigs(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_config_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_config_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{q: mockDB},
+			sut:    &Query{q: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -111,13 +111,13 @@ func TestQuery_GetOrgConfig(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_config_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_config_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{q: mockDB},
+			sut:    &Query{q: mockDB},
 			mockDB: mockDB,
 		}
 	}
@@ -178,13 +178,13 @@ func TestQuery_ListAllOrgConfigs(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut    *query
+		sut    *Query
 		mockDB *mock_org_config_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockDB := mock_org_config_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:    &query{q: mockDB},
+			sut:    &Query{q: mockDB},
 			mockDB: mockDB,
 		}
 	}

@@ -8,7 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-func (q *query) GetConfig(ctx context.Context, key string) (*domain.ConfigKeySummary, error) {
+func (q *Query) GetConfig(ctx context.Context, key string) (*domain.ConfigKeySummary, error) {
 	row, err := q.q.GetConfigKeyByIDWithCount(ctx, q.getDB(ctx), ocdb.GetConfigKeyByIDWithCountParams{ID: key})
 	if err != nil {
 		return nil, err
@@ -20,7 +20,7 @@ func (q *query) GetConfig(ctx context.Context, key string) (*domain.ConfigKeySum
 	return &result, nil
 }
 
-func (q *query) ListConfigs(ctx context.Context, input domain.ListConfigsInput) (*domain.ListConfigsResult, error) {
+func (q *Query) ListConfigs(ctx context.Context, input domain.ListConfigsInput) (*domain.ListConfigsResult, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
@@ -43,7 +43,7 @@ func (q *query) ListConfigs(ctx context.Context, input domain.ListConfigsInput) 
 	return &domain.ListConfigsResult{Items: items, Total: int(total)}, nil
 }
 
-func (q *query) GetOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
+func (q *Query) GetOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
 	row, err := q.q.GetOrgConfigByKeyName(ctx, q.getDB(ctx), ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: key})
 	if err != nil {
 		return nil, err
@@ -55,7 +55,7 @@ func (q *query) GetOrgConfig(ctx context.Context, orgID, key string) (*domain.Or
 	return &result, nil
 }
 
-func (q *query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
+func (q *Query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsInput) (*domain.ListOrgConfigsResult, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
@@ -83,7 +83,7 @@ func (q *query) ListOrgConfigs(ctx context.Context, input domain.ListOrgConfigsI
 	return &domain.ListOrgConfigsResult{Items: configs, Total: int(total)}, nil
 }
 
-func (q *query) ListAllOrgConfigs(ctx context.Context, input domain.ListAllOrgConfigsInput) (*domain.ListAllOrgConfigsResult, error) {
+func (q *Query) ListAllOrgConfigs(ctx context.Context, input domain.ListAllOrgConfigsInput) (*domain.ListAllOrgConfigsResult, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50

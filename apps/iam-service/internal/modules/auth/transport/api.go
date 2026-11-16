@@ -9,6 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
@@ -63,12 +64,12 @@ func readRefreshCookie(reqHeader http.Header) string {
 }
 
 type Handler struct {
-	cmd authdomain.AuthCommandPort
+	cmd *usecase.Command
 	// sameSite is the SameSite mode applied to the refresh-token cookie.
 	sameSite http.SameSite
 }
 
-func NewHandler(cmd authdomain.AuthCommandPort, sameSite http.SameSite) *Handler {
+func NewHandler(cmd *usecase.Command, sameSite http.SameSite) *Handler {
 	return &Handler{cmd: cmd, sameSite: sameSite}
 }
 

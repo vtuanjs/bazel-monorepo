@@ -21,8 +21,8 @@ import (
 
 type RoleSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestRoleSuite(t *testing.T) {
@@ -52,7 +52,7 @@ func (s *RoleSuite) SetupTest() {
 	s.Require().NoError(err)
 	repo := rolerepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(repo)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, roledb.New())
 }
 
 func (s *RoleSuite) TestCreate_Success() {

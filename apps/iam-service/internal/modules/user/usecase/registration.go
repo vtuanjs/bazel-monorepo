@@ -10,7 +10,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
-func (c *command) RegisterUser(ctx context.Context, in domain.CreateInput) (*domain.UserOutput, error) {
+func (c *Command) RegisterUser(ctx context.Context, in domain.CreateInput) (*domain.UserOutput, error) {
 	hashed, err := sharedcrypto.Hash(in.Password)
 	if err != nil {
 		return nil, err
@@ -51,7 +51,7 @@ func (c *command) RegisterUser(ctx context.Context, in domain.CreateInput) (*dom
 	return domain.ToOutput(saved), nil
 }
 
-func (c *command) VerifyEmail(ctx context.Context, code string) (*domain.UserOutput, error) {
+func (c *Command) VerifyEmail(ctx context.Context, code string) (*domain.UserOutput, error) {
 	uc, err := c.findUsableCode(ctx, code, domain.CodeKindEmailVerification)
 	if err != nil {
 		return nil, err
@@ -72,7 +72,7 @@ func (c *command) VerifyEmail(ctx context.Context, code string) (*domain.UserOut
 	return domain.ToOutput(saved), nil
 }
 
-func (c *command) ResendVerification(ctx context.Context, username string) error {
+func (c *Command) ResendVerification(ctx context.Context, username string) error {
 	u, err := c.users.FindByEmail(ctx, username)
 	if err != nil {
 		return nil

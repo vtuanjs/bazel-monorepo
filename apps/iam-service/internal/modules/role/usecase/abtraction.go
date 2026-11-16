@@ -10,27 +10,27 @@ import (
 	roledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository/db"
 )
 
-type command struct {
+type Command struct {
 	roles domain.RoleRepository
 }
 
 // NewCommand takes only the repository: the role write path delegates
 // transaction handling to the repo (RetryUpdateRole), so the command holds
 // no db/getDB of its own.
-func NewCommand(roles domain.RoleRepository) *command {
-	return &command{roles: roles}
+func NewCommand(roles domain.RoleRepository) *Command {
+	return &Command{roles: roles}
 }
 
-type query struct {
+type Query struct {
 	db database.DB
 	q  roledb.Querier
 }
 
-func NewQuery(db database.DB) *query {
-	return &query{db: db, q: roledb.New()}
+func NewQuery(db database.DB, q roledb.Querier) *Query {
+	return &Query{db: db, q: q}
 }
 
-func (q *query) getDB(ctx context.Context) database.DB {
+func (q *Query) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

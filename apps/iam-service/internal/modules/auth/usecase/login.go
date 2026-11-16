@@ -13,7 +13,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (c *command) Login(ctx context.Context, in authdomain.LoginInput) (*authdomain.LoginOutput, error) {
+func (c *Command) Login(ctx context.Context, in authdomain.LoginInput) (*authdomain.LoginOutput, error) {
 	u, err := c.users.FindByEmail(ctx, in.Username)
 	if err != nil {
 		return nil, errs.NewUnauthorizedError("USER_INVALID_CREDENTIALS", "invalid credentials", nil)
@@ -32,7 +32,7 @@ func (c *command) Login(ctx context.Context, in authdomain.LoginInput) (*authdom
 	}, nil
 }
 
-func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.LoginByCodeOutput, error) {
+func (c *Command) LoginByCode(ctx context.Context, code string) (*authdomain.LoginByCodeOutput, error) {
 	uc, err := c.users.FindCode(ctx, code, userdomain.CodeKindLoginCode)
 	if err != nil {
 		if errs.IsNotFoundError(err) {
@@ -87,7 +87,7 @@ func (c *command) LoginByCode(ctx context.Context, code string) (*authdomain.Log
 	}, nil
 }
 
-func (c *command) DirectLogin(ctx context.Context, in authdomain.LoginInput) (*authdomain.DirectLoginOutput, error) {
+func (c *Command) DirectLogin(ctx context.Context, in authdomain.LoginInput) (*authdomain.DirectLoginOutput, error) {
 	u, err := c.users.FindByEmail(ctx, in.Username)
 	if err != nil {
 		return nil, errs.NewUnauthorizedError("USER_INVALID_CREDENTIALS", "invalid credentials", nil)

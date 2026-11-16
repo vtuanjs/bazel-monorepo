@@ -10,7 +10,7 @@ import (
 	ruledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/repository/db"
 )
 
-type command struct {
+type Command struct {
 	repo   domain.RuleRepository
 	engine *ruleEngine
 }
@@ -18,15 +18,15 @@ type command struct {
 // NewCommand takes only the repository: the write path delegates transaction
 // handling to the repo (RetryUpdate*), so the command holds no db/getDB. The
 // engine is used to validate rule expressions before persisting.
-func NewCommand(repo domain.RuleRepository) *command {
-	return &command{repo: repo, engine: newRuleEngine()}
+func NewCommand(repo domain.RuleRepository) *Command {
+	return &Command{repo: repo, engine: newRuleEngine()}
 }
 
 // resolveCondition produces the CEL condition_expr and the clauses JSON to
 // persist. When cond is set, it is validated against the label's fields and
 // compiled (type-enforced builder path); otherwise rawExpr is used verbatim
 // (advanced raw-CEL path) and no clauses are stored.
-func (c *command) resolveCondition(ctx context.Context, labelID, rawExpr string, cond *domain.RuleCondition) (string, []byte, error) {
+func (c *Command) resolveCondition(ctx context.Context, labelID, rawExpr string, cond *domain.RuleCondition) (string, []byte, error) {
 	if cond == nil {
 		return rawExpr, nil, nil
 	}
@@ -49,17 +49,17 @@ func (c *command) resolveCondition(ctx context.Context, labelID, rawExpr string,
 	return expr, clauses, nil
 }
 
-type query struct {
+type Query struct {
 	db     database.DB
 	q      ruledb.Querier
 	engine *ruleEngine
 }
 
-func NewQuery(db database.DB) *query {
-	return &query{db: db, q: ruledb.New(), engine: newRuleEngine()}
+func NewQuery(db database.DB, q ruledb.Querier) *Query {
+	return &Query{db: db, q: q, engine: newRuleEngine()}
 }
 
-func (q *query) getDB(ctx context.Context) database.DB {
+func (q *Query) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

@@ -14,14 +14,15 @@ import (
 	eventstore "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/event_store"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
+	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type UserSuite struct {
 	testutil.DBSuite
-	cmd *command
-	qry *query
+	cmd *Command
+	qry *Query
 }
 
 func TestUserSuite(t *testing.T) {
@@ -50,7 +51,7 @@ func (s *UserSuite) SetupTest() {
 
 	repo := userrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo, eventstore.NewOutboxEvents())
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, userdb.New())
 }
 
 // seedUserID reads a committed seed user's ID by email straight from the users
@@ -179,11 +180,44 @@ func (s *UserSuite) TestGetByID_NotFound() {
 func (s *UserSuite) TestGetCurrentUser_Success() {
 	// The suite ctx carries auth claims with user id "actor-id"; SetupTest
 	// inserts that row, so GetCurrentUser resolves it from context.
-	out, err := s.qry.GetCurrentUser(s.Ctx)
+	out, err := s.qry.GetCurrentUser(s.Ctx, "")
 
 	s.NoError(err)
-	s.Equal("actor-id", out.ID)
-	s.Equal("actor@test.internal", out.Email)
+	s.Equal("actor-id", out.User.ID)
+	s.Equal("actor@test.internal", out.User.Email)
+	s.Nil(out.Org)
+	s.Empty(out.OrgRoles)
+}
+
+func (s *UserSuite) TestGetCurrentUser_WithOrgAndRoles() {
+	// Two live roles (returned ordered by name) and one soft-deleted role
+	// assignment that must not show up.
+	for _, q := range []string{
+		`INSERT INTO organizations (id, code, name, logo_url) VALUES ('it-org', 'IT_ORG', 'IT Org', 'https://x/logo.png')`,
+		`INSERT INTO roles (id, name) VALUES ('it-role-b', 'IT_ROLE_B'), ('it-role-a', 'IT_ROLE_A'), ('it-role-x', 'IT_ROLE_X')`,
+		`INSERT INTO org_members (id, org_id, user_id) VALUES ('it-member', 'it-org', 'actor-id')`,
+		`INSERT INTO org_member_roles (org_member_id, role_id) VALUES ('it-member', 'it-role-b'), ('it-member', 'it-role-a')`,
+		`INSERT INTO org_member_roles (org_member_id, role_id, deleted_at) VALUES ('it-member', 'it-role-x', now())`,
+	} {
+		_, err := s.Tx.Exec(s.Ctx, q)
+		s.Require().NoError(err)
+	}
+
+	out, err := s.qry.GetCurrentUser(s.Ctx, "it-org")
+
+	s.Require().NoError(err)
+	s.Equal("actor-id", out.User.ID)
+	s.Equal(&domain.OrgInfo{ID: "it-org", Name: "IT Org", Code: "IT_ORG", LogoURL: "https://x/logo.png"}, out.Org)
+	s.Equal([]domain.OrgRoleInfo{{ID: "it-role-a", Name: "IT_ROLE_A"}, {ID: "it-role-b", Name: "IT_ROLE_B"}}, out.OrgRoles)
+}
+
+func (s *UserSuite) TestGetCurrentUser_UnknownOrg() {
+	out, err := s.qry.GetCurrentUser(s.Ctx, "no-such-org")
+
+	s.Require().NoError(err)
+	s.Equal("actor-id", out.User.ID)
+	s.Nil(out.Org)
+	s.Empty(out.OrgRoles)
 }
 
 // ── List ───────────────────────────────────────────────────────────────────

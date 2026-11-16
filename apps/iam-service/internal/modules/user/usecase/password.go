@@ -14,7 +14,7 @@ import (
 // findUsableCode loads a code and rejects it early if used or expired — cheap,
 // so a garbage code never reaches bcrypt or a transaction. MarkCodeUsed is
 // still the authoritative (atomic) check against concurrent redemption.
-func (c *command) findUsableCode(ctx context.Context, code, kind string) (*domain.UserCode, error) {
+func (c *Command) findUsableCode(ctx context.Context, code, kind string) (*domain.UserCode, error) {
 	uc, err := c.users.FindCode(ctx, code, kind)
 	if err != nil {
 		if errs.IsNotFoundError(err) {
@@ -28,7 +28,7 @@ func (c *command) findUsableCode(ctx context.Context, code, kind string) (*domai
 	return uc, nil
 }
 
-func (c *command) ForgotPassword(ctx context.Context, username string) (*domain.UserOutput, error) {
+func (c *Command) ForgotPassword(ctx context.Context, username string) (*domain.UserOutput, error) {
 	u, err := c.users.FindByEmail(ctx, username)
 	if err != nil {
 		return &domain.UserOutput{}, nil
@@ -38,7 +38,7 @@ func (c *command) ForgotPassword(ctx context.Context, username string) (*domain.
 	return domain.ToOutput(u), nil
 }
 
-func (c *command) ResetPassword(ctx context.Context, code, newPassword string) (*domain.UserOutput, error) {
+func (c *Command) ResetPassword(ctx context.Context, code, newPassword string) (*domain.UserOutput, error) {
 	uc, err := c.findUsableCode(ctx, code, domain.CodeKindPasswordReset)
 	if err != nil {
 		return nil, err
@@ -66,7 +66,7 @@ func (c *command) ResetPassword(ctx context.Context, code, newPassword string) (
 	return domain.ToOutput(saved), nil
 }
 
-func (c *command) ChangePassword(ctx context.Context, oldPassword, newPassword string) (*domain.UserOutput, error) {
+func (c *Command) ChangePassword(ctx context.Context, oldPassword, newPassword string) (*domain.UserOutput, error) {
 	userID := cserver.UserIDFromCtx(ctx)
 	// Hash doesn't depend on the stored user, so do it once up front instead of
 	// on every conflict retry.

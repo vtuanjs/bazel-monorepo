@@ -9,8 +9,16 @@ import (
 	"syscall"
 	"time"
 
+	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
+	orgconfigdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+	roledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/repository/db"
+	ruledb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/repository/db"
+
 	"connectrpc.com/connect"
 	"connectrpc.com/otelconnect"
+	"go.opentelemetry.io/contrib/instrumentation/runtime"
+
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/config"
 	middleware "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/middlewares"
 	authtransport "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/transport"
@@ -42,7 +50,6 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/logger"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
-	"go.opentelemetry.io/contrib/instrumentation/runtime"
 )
 
 func main() {
@@ -126,19 +133,19 @@ func main() {
 	// ── Usecases ─────────────────────────────────────────────────
 	outboxEvents := eventstore.NewOutboxEvents()
 
-	authCmd := authusecase.NewCommand(pool, userPostgres, tokenPostgres, jwtCfg)
+	authCmd := authusecase.NewCommand(pool, userPostgres, tokenPostgres, jwtCfg, orgdb.New())
 	userCmd := userusecase.NewCommand(pool, userPostgres, outboxEvents)
-	userQry := userusecase.NewQuery(pool)
+	userQry := userusecase.NewQuery(pool, userdb.New())
 	roleCmd := roleusecase.NewCommand(rolePostgres)
-	roleQry := roleusecase.NewQuery(pool)
+	roleQry := roleusecase.NewQuery(pool, roledb.New())
 	orgCmd := orgusecase.NewCommand(pool, orgPostgres)
-	orgQry := orgusecase.NewQuery(pool)
+	orgQry := orgusecase.NewQuery(pool, orgdb.New())
 	featureFlagCmd := featureflaguc.NewCommand(pool, featureFlagPostgres)
-	featureFlagQry := featureflaguc.NewQuery(pool)
-	orgConfigCmd := orgconfiguc.NewCommand(pool, orgConfigPostgres)
-	orgConfigQry := orgconfiguc.NewQuery(pool)
+	featureFlagQry := featureflaguc.NewQuery(pool, ffdb.New())
+	orgConfigCmd := orgconfiguc.NewCommand(pool, orgconfigdb.New(), orgConfigPostgres)
+	orgConfigQry := orgconfiguc.NewQuery(pool, orgconfigdb.New())
 	ruleCmd := ruleuc.NewCommand(rulePostgres)
-	ruleQry := ruleuc.NewQuery(pool)
+	ruleQry := ruleuc.NewQuery(pool, ruledb.New())
 
 	// ── Transport (ConnectRPC) ─────────────────────────────────────
 	// otelConnect runs outermost so every RPC gets a span + metrics covering
@@ -186,7 +193,7 @@ func main() {
 	mux.Handle(path, svc)
 
 	// UserService
-	path, svc = iamv1connect.NewUserServiceHandler(usertransport.NewHandler(userCmd, userQry, userdb.New(), pool), opts...)
+	path, svc = iamv1connect.NewUserServiceHandler(usertransport.NewHandler(userCmd, userQry), opts...)
 	mux.Handle(path, svc)
 
 	// RoleService

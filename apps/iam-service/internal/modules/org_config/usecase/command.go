@@ -10,7 +10,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-func (c *command) SetOrgConfig(ctx context.Context, input domain.SetOrgConfigInput) (*domain.OrgConfig, error) {
+func (c *Command) SetOrgConfig(ctx context.Context, input domain.SetOrgConfigInput) (*domain.OrgConfig, error) {
 	key, err := c.q.GetConfigKeyByName(ctx, c.getDB(ctx), ocdb.GetConfigKeyByNameParams{Name: input.KeyID})
 	if err != nil {
 		return nil, err
@@ -22,7 +22,7 @@ func (c *command) SetOrgConfig(ctx context.Context, input domain.SetOrgConfigInp
 	return c.repo.SaveOrgConfig(ctx, cfg)
 }
 
-func (c *command) DeleteOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
+func (c *Command) DeleteOrgConfig(ctx context.Context, orgID, key string) (*domain.OrgConfig, error) {
 	row, err := c.q.GetOrgConfigByKeyName(ctx, c.getDB(ctx), ocdb.GetOrgConfigByKeyNameParams{OrgID: orgID, Name: key})
 	if err != nil {
 		return nil, err

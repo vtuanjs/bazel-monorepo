@@ -21,13 +21,13 @@ func TestCommand_Create(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockRoles *mock_role_domain.MockRoleRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
 		return &testSuite{
-			sut:       &command{roles: mockRoles},
+			sut:       &Command{roles: mockRoles},
 			mockRoles: mockRoles,
 		}
 	}
@@ -81,13 +81,13 @@ func TestCommand_Update(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockRoles *mock_role_domain.MockRoleRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
 		return &testSuite{
-			sut:       &command{roles: mockRoles},
+			sut:       &Command{roles: mockRoles},
 			mockRoles: mockRoles,
 		}
 	}
@@ -136,13 +136,13 @@ func TestCommand_Delete(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockRoles *mock_role_domain.MockRoleRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRoles := mock_role_domain.NewMockRoleRepository(ctrl)
 		return &testSuite{
-			sut:       &command{roles: mockRoles},
+			sut:       &Command{roles: mockRoles},
 			mockRoles: mockRoles,
 		}
 	}

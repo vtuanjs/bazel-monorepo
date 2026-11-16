@@ -33,13 +33,13 @@ func TestCommand_UpdateFeatureFlag(t *testing.T) {
 	ctx := cserver.SetAuthClaims(testutil.StubTxCtx(context.Background()), "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo},
+			sut:      &Command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}
@@ -141,13 +141,13 @@ func TestCommand_AddFeatureFlagOrgs(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo},
+			sut:      &Command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}
@@ -198,13 +198,13 @@ func TestCommand_RemoveFeatureFlagOrgs(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_feature_flag_domain.MockFeatureFlagRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_feature_flag_domain.NewMockFeatureFlagRepository(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo},
+			sut:      &Command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}

@@ -20,13 +20,13 @@ func TestCommand_CreateRuleLabel(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_rule_domain.MockRuleRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		repo := mock_rule_domain.NewMockRuleRepository(ctrl)
 		return &testSuite{
-			sut:      &command{repo: repo, engine: newRuleEngine()},
+			sut:      &Command{repo: repo, engine: newRuleEngine()},
 			mockRepo: repo,
 		}
 	}
@@ -78,13 +78,13 @@ func TestCommand_CreateRule(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_rule_domain.MockRuleRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		repo := mock_rule_domain.NewMockRuleRepository(ctrl)
 		return &testSuite{
-			sut:      &command{repo: repo, engine: newRuleEngine()},
+			sut:      &Command{repo: repo, engine: newRuleEngine()},
 			mockRepo: repo,
 		}
 	}

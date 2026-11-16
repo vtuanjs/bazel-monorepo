@@ -8,7 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 )
 
-func (c *command) CreateRuleLabel(ctx context.Context, in domain.CreateRuleLabelInput) (*domain.RuleLabelOutput, error) {
+func (c *Command) CreateRuleLabel(ctx context.Context, in domain.CreateRuleLabelInput) (*domain.RuleLabelOutput, error) {
 	l := domain.CreateRuleLabel(in, cserver.UserIDFromCtx(ctx))
 	saved, err := c.repo.InsertRuleLabel(ctx, &l)
 	if err != nil {
@@ -17,7 +17,7 @@ func (c *command) CreateRuleLabel(ctx context.Context, in domain.CreateRuleLabel
 	return domain.ToRuleLabelOutput(saved), nil
 }
 
-func (c *command) UpdateRuleLabel(ctx context.Context, in domain.UpdateRuleLabelInput) (*domain.RuleLabelOutput, error) {
+func (c *Command) UpdateRuleLabel(ctx context.Context, in domain.UpdateRuleLabelInput) (*domain.RuleLabelOutput, error) {
 	result, err := c.repo.RetryUpdateRuleLabel(ctx, in.ID, func(l *domain.RuleLabel) error {
 		l.Update(in, cserver.UserIDFromCtx(ctx))
 		return nil
@@ -28,7 +28,7 @@ func (c *command) UpdateRuleLabel(ctx context.Context, in domain.UpdateRuleLabel
 	return domain.ToRuleLabelOutput(result), nil
 }
 
-func (c *command) DeleteRuleLabel(ctx context.Context, id string) error {
+func (c *Command) DeleteRuleLabel(ctx context.Context, id string) error {
 	_, err := c.repo.RetryUpdateRuleLabel(ctx, id, func(l *domain.RuleLabel) error {
 		l.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
 		return nil
@@ -36,7 +36,7 @@ func (c *command) DeleteRuleLabel(ctx context.Context, id string) error {
 	return err
 }
 
-func (c *command) CreateRuleLabelField(ctx context.Context, in domain.CreateRuleLabelFieldInput) (*domain.RuleLabelFieldOutput, error) {
+func (c *Command) CreateRuleLabelField(ctx context.Context, in domain.CreateRuleLabelFieldInput) (*domain.RuleLabelFieldOutput, error) {
 	f, err := domain.CreateRuleLabelField(in, cserver.UserIDFromCtx(ctx))
 	if err != nil {
 		return nil, err
@@ -48,7 +48,7 @@ func (c *command) CreateRuleLabelField(ctx context.Context, in domain.CreateRule
 	return domain.ToRuleLabelFieldOutput(saved), nil
 }
 
-func (c *command) UpdateRuleLabelField(ctx context.Context, in domain.UpdateRuleLabelFieldInput) (*domain.RuleLabelFieldOutput, error) {
+func (c *Command) UpdateRuleLabelField(ctx context.Context, in domain.UpdateRuleLabelFieldInput) (*domain.RuleLabelFieldOutput, error) {
 	if err := domain.ValidateFieldDefinition(in.FieldType, in.Options); err != nil {
 		return nil, err
 	}
@@ -62,7 +62,7 @@ func (c *command) UpdateRuleLabelField(ctx context.Context, in domain.UpdateRule
 	return domain.ToRuleLabelFieldOutput(result), nil
 }
 
-func (c *command) DeleteRuleLabelField(ctx context.Context, id string) error {
+func (c *Command) DeleteRuleLabelField(ctx context.Context, id string) error {
 	_, err := c.repo.RetryUpdateRuleLabelField(ctx, id, func(f *domain.RuleLabelField) error {
 		f.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
 		return nil
@@ -70,7 +70,7 @@ func (c *command) DeleteRuleLabelField(ctx context.Context, id string) error {
 	return err
 }
 
-func (c *command) CreateRule(ctx context.Context, in domain.CreateRuleInput) (*domain.RuleOutput, error) {
+func (c *Command) CreateRule(ctx context.Context, in domain.CreateRuleInput) (*domain.RuleOutput, error) {
 	if err := domain.ValidateRuleName(in.Name); err != nil {
 		return nil, err
 	}
@@ -91,7 +91,7 @@ func (c *command) CreateRule(ctx context.Context, in domain.CreateRuleInput) (*d
 
 // UpdateRule updates a rule's mutable fields. name is immutable — set once on
 // create — so it is intentionally not part of UpdateRuleInput or the mutation.
-func (c *command) UpdateRule(ctx context.Context, in domain.UpdateRuleInput) (*domain.RuleOutput, error) {
+func (c *Command) UpdateRule(ctx context.Context, in domain.UpdateRuleInput) (*domain.RuleOutput, error) {
 	result, err := c.repo.RetryUpdateRule(ctx, in.ID, func(r *domain.Rule) error {
 		expr, clauses, err := c.resolveCondition(ctx, r.LabelID, in.ConditionExpr, in.Condition)
 		if err != nil {
@@ -109,7 +109,7 @@ func (c *command) UpdateRule(ctx context.Context, in domain.UpdateRuleInput) (*d
 	return domain.ToRuleOutput(result), nil
 }
 
-func (c *command) DeleteRule(ctx context.Context, id string) error {
+func (c *Command) DeleteRule(ctx context.Context, id string) error {
 	_, err := c.repo.RetryUpdateRule(ctx, id, func(r *domain.Rule) error {
 		r.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
 		return nil

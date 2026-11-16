@@ -21,13 +21,13 @@ func TestCommand_CreateOrganization(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_org_domain.MockOrgRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo},
+			sut:      &Command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}
@@ -79,13 +79,13 @@ func TestCommand_UpdateOrganization(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_org_domain.MockOrgRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo},
+			sut:      &Command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}
@@ -150,13 +150,13 @@ func TestCommand_DeleteOrganization(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "user-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_org_domain.MockOrgRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockRepo := mock_org_domain.NewMockOrgRepository(ctrl)
 		return &testSuite{
-			sut:      &command{repo: mockRepo},
+			sut:      &Command{repo: mockRepo},
 			mockRepo: mockRepo,
 		}
 	}

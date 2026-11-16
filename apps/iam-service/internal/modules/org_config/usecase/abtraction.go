@@ -10,33 +10,39 @@ import (
 	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
 )
 
-type command struct {
+// Command holds the org-config write usecases.
+type Command struct {
 	db   database.DB
 	q    ocdb.Querier
 	repo domain.OrgConfigRepository
 }
 
-func NewCommand(db database.DB, repo domain.OrgConfigRepository) *command {
-	return &command{db: db, q: ocdb.New(), repo: repo}
+// NewCommand takes the querier so callers (and transport tests) can inject a
+// mock; production passes ocdb.New().
+func NewCommand(db database.DB, q ocdb.Querier, repo domain.OrgConfigRepository) *Command {
+	return &Command{db: db, q: q, repo: repo}
 }
 
-func (c *command) getDB(ctx context.Context) database.DB {
+func (c *Command) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}
 	return c.db
 }
 
-type query struct {
+// Query holds the org-config read usecases.
+type Query struct {
 	db database.DB
 	q  ocdb.Querier
 }
 
-func NewQuery(db database.DB) *query {
-	return &query{db: db, q: ocdb.New()}
+// NewQuery takes the querier so callers (and transport tests) can inject a
+// mock; production passes ocdb.New().
+func NewQuery(db database.DB, q ocdb.Querier) *Query {
+	return &Query{db: db, q: q}
 }
 
-func (q *query) getDB(ctx context.Context) database.DB {
+func (q *Query) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

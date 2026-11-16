@@ -2,10 +2,7 @@ load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "domain",
-    srcs = [
-        "dto.go",
-        "usecase.go",
-    ],
+    srcs = ["dto.go"],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain",
     visibility = ["//apps/iam-service:__subpackages__"],
 )

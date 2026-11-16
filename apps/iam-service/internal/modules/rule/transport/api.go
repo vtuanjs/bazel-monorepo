@@ -12,18 +12,19 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain"
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 	"github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1/iamv1connect"
 )
 
 type Handler struct {
-	cmd domain.RuleCommandPort
-	qry domain.RuleQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
 var _ iamv1connect.RuleServiceHandler = (*Handler)(nil)
 
-func NewHandler(cmd domain.RuleCommandPort, qry domain.RuleQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

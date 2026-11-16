@@ -47,6 +47,95 @@ func (q *Queries) CountUsers(ctx context.Context, db DBTX, arg CountUsersParams)
 	return count, err
 }
 
+const getCurrentUser = `-- name: GetCurrentUser :one
+SELECT u.id, u.email, u.role, u.name, u.salutation, u.first_name, u.last_name, u.avatar_url,
+       u.last_login, u.change_pass_required, u.locked, u.activated, u.ref_id, u.ref_description,
+       u.created_at, u.updated_at,
+       o.id AS org_id, o.name AS org_name, o.code AS org_code, o.logo_url AS org_logo_url,
+       mr.role_ids::text[] AS org_role_ids, mr.role_names::text[] AS org_role_names
+FROM users u
+LEFT JOIN organizations o ON o.id = $1::text AND o.deleted_at IS NULL
+CROSS JOIN LATERAL (
+    SELECT COALESCE(array_agg(r.id ORDER BY r.name), '{}') AS role_ids,
+           COALESCE(array_agg(r.name ORDER BY r.name), '{}') AS role_names
+    FROM org_member_roles omr
+    JOIN org_members om ON om.id = omr.org_member_id AND om.deleted_at IS NULL
+    JOIN roles r ON r.id = omr.role_id AND r.deleted_at IS NULL
+    WHERE om.user_id = u.id
+      AND om.org_id = $1::text
+      AND omr.deleted_at IS NULL
+) mr
+WHERE u.id = $2 AND u.deleted_at IS NULL
+`
+
+type GetCurrentUserParams struct {
+	OrgID *string
+	ID    string
+}
+
+type GetCurrentUserRow struct {
+	ID                 string
+	Email              string
+	Role               *UserRole
+	Name               string
+	Salutation         *string
+	FirstName          *string
+	LastName           *string
+	AvatarUrl          *string
+	LastLogin          *time.Time
+	ChangePassRequired bool
+	Locked             bool
+	Activated          bool
+	RefID              *string
+	RefDescription     *string
+	CreatedAt          time.Time
+	UpdatedAt          *time.Time
+	OrgID              *string
+	OrgName            *string
+	OrgCode            *string
+	OrgLogoUrl         *string
+	OrgRoleIds         []string
+	OrgRoleNames       []string
+}
+
+// The signed-in user plus, when @org_id is given, that org (NULL columns if it
+// doesn't exist or is deleted) and the user's role ids/names in it, ordered by
+// name. Without @org_id the org columns are NULL and the role arrays empty.
+func (q *Queries) GetCurrentUser(ctx context.Context, db DBTX, arg GetCurrentUserParams) (*GetCurrentUserRow, error) {
+	ctx, span := tracing.StartTracing(ctx, "UserQuerier.GetCurrentUser")
+	defer span.End()
+	row := db.QueryRow(ctx, getCurrentUser, arg.OrgID, arg.ID)
+	var i GetCurrentUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Role,
+		&i.Name,
+		&i.Salutation,
+		&i.FirstName,
+		&i.LastName,
+		&i.AvatarUrl,
+		&i.LastLogin,
+		&i.ChangePassRequired,
+		&i.Locked,
+		&i.Activated,
+		&i.RefID,
+		&i.RefDescription,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OrgID,
+		&i.OrgName,
+		&i.OrgCode,
+		&i.OrgLogoUrl,
+		&i.OrgRoleIds,
+		&i.OrgRoleNames,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &i, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, email, password, role, name, salutation, first_name, last_name, avatar_url,
        last_login, change_pass_required, locked, activated, ref_id, ref_description,

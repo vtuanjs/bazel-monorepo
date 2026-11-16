@@ -21,13 +21,13 @@ func TestQuery_EvaluateLabel(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mock_rule_repo.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mockQ := mock_rule_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:   &query{q: mockQ, engine: newRuleEngine()},
+			sut:   &Query{q: mockQ, engine: newRuleEngine()},
 			mockQ: mockQ,
 		}
 	}

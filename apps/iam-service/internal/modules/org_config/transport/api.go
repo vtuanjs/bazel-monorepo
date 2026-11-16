@@ -9,16 +9,17 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 // Handler implements the OrgConfigService ConnectRPC handler.
 type Handler struct {
-	cmd domain.OrgConfigCommandPort
-	qry domain.OrgConfigQueryPort
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
-func NewHandler(cmd domain.OrgConfigCommandPort, qry domain.OrgConfigQueryPort) *Handler {
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
 	return &Handler{cmd: cmd, qry: qry}
 }
 

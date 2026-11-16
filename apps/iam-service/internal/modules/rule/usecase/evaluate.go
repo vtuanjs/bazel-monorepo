@@ -14,7 +14,7 @@ import (
 // EvaluateLabel runs the rules under in.LabelKey applicable to the calling
 // tenant against in.Facts and returns the first matching rule's output. When no
 // rule matches, it returns the label's default output (Matched=false).
-func (q *query) EvaluateLabel(ctx context.Context, in domain.EvaluateInput) (*domain.EvaluateResult, error) {
+func (q *Query) EvaluateLabel(ctx context.Context, in domain.EvaluateInput) (*domain.EvaluateResult, error) {
 	label, err := q.q.GetRuleLabelByKey(ctx, q.getDB(ctx), ruledb.GetRuleLabelByKeyParams{Key: in.LabelKey})
 	if err != nil {
 		return nil, err

@@ -24,7 +24,7 @@ func TestCommand_SetOrgConfig(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_org_config_domain.MockOrgConfigRepository
 		mockDB   *mock_org_config_repo.MockQuerier
 	}
@@ -32,7 +32,7 @@ func TestCommand_SetOrgConfig(t *testing.T) {
 		mockRepo := mock_org_config_domain.NewMockOrgConfigRepository(ctrl)
 		mockDB := mock_org_config_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      &command{q: mockDB, repo: mockRepo},
+			sut:      &Command{q: mockDB, repo: mockRepo},
 			mockRepo: mockRepo,
 			mockDB:   mockDB,
 		}
@@ -100,7 +100,7 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 	ctx = cserver.SetAuthClaims(ctx, "actor-1", "jti", "")
 
 	type testSuite struct {
-		sut      *command
+		sut      *Command
 		mockRepo *mock_org_config_domain.MockOrgConfigRepository
 		mockDB   *mock_org_config_repo.MockQuerier
 	}
@@ -108,7 +108,7 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 		mockRepo := mock_org_config_domain.NewMockOrgConfigRepository(ctrl)
 		mockDB := mock_org_config_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:      &command{q: mockDB, repo: mockRepo},
+			sut:      &Command{q: mockDB, repo: mockRepo},
 			mockRepo: mockRepo,
 			mockDB:   mockDB,
 		}

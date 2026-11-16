@@ -9,7 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (q *query) GetByID(ctx context.Context, id string) (*domain.RoleOutput, error) {
+func (q *Query) GetByID(ctx context.Context, id string) (*domain.RoleOutput, error) {
 	row, err := q.q.GetRoleByID(ctx, q.getDB(ctx), roledb.GetRoleByIDParams{ID: id})
 	if err != nil {
 		return nil, err
@@ -20,7 +20,7 @@ func (q *query) GetByID(ctx context.Context, id string) (*domain.RoleOutput, err
 	return getRoleByIDRowToOutput(*row), nil
 }
 
-func (q *query) List(ctx context.Context) ([]domain.RoleOutput, error) {
+func (q *Query) List(ctx context.Context) ([]domain.RoleOutput, error) {
 	rows, err := q.q.ListRoles(ctx, q.getDB(ctx))
 	if err != nil {
 		return nil, err

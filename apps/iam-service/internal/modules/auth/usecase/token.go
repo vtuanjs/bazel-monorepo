@@ -11,7 +11,7 @@ import (
 	sharedjwt "github.com/vtuanjsorg/monorepo/libs/go/jwt"
 )
 
-func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*authdomain.GenerateTokenOutput, error) {
+func (c *Command) GenerateToken(ctx context.Context, refreshToken string) (*authdomain.GenerateTokenOutput, error) {
 	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, refreshToken)
 	if err != nil || parsed.Kind != string(tokendomain.KindRefresh) {
 		return nil, errs.NewUnauthorizedError("INVALID_REFRESH_TOKEN", "invalid refresh token", nil)
@@ -82,7 +82,7 @@ func (c *command) GenerateToken(ctx context.Context, refreshToken string) (*auth
 	}, nil
 }
 
-func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeTokenInput) (*authdomain.ExchangeTokenOutput, error) {
+func (c *Command) ExchangeToken(ctx context.Context, in authdomain.ExchangeTokenInput) (*authdomain.ExchangeTokenOutput, error) {
 	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, in.AccessToken)
 	if err != nil {
 		return nil, errs.NewUnauthorizedError("INVALID_ACCESS_TOKEN", "invalid access token", nil)
@@ -131,7 +131,7 @@ func (c *command) ExchangeToken(ctx context.Context, in authdomain.ExchangeToken
 // another service, returning its claims. It is the reusable counterpart of the
 // inline parse the auth interceptor performs — IAM owns token validation, so
 // callers never need the signing secret.
-func (c *command) Authenticate(ctx context.Context, accessToken string) (*authdomain.AuthenticateOutput, error) {
+func (c *Command) Authenticate(ctx context.Context, accessToken string) (*authdomain.AuthenticateOutput, error) {
 	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, accessToken)
 	if err != nil || parsed.Kind != "ACCESS" {
 		return nil, errs.NewUnauthorizedError("INVALID_ACCESS_TOKEN", "invalid access token", nil)
@@ -147,7 +147,7 @@ func (c *command) Authenticate(ctx context.Context, accessToken string) (*authdo
 	}, nil
 }
 
-func (c *command) Logout(ctx context.Context, refreshToken string) error {
+func (c *Command) Logout(ctx context.Context, refreshToken string) error {
 	parsed, err := sharedjwt.ParseJTI(c.jwt.Secret, refreshToken)
 	if err != nil {
 		return nil // best-effort, don't error on invalid token

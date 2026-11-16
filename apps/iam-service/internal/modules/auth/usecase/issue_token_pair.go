@@ -17,14 +17,14 @@ type tokenPairResult struct {
 	RefreshExpiry time.Time
 }
 
-func (c *command) issueTokenPair(ctx context.Context, u *userdomain.User) (*tokenPairResult, error) {
+func (c *Command) issueTokenPair(ctx context.Context, u *userdomain.User) (*tokenPairResult, error) {
 	return c.issueTokenPairFromInput(ctx, sharedjwt.AccessTokenInput{
 		UserID: u.ID,
 		Role:   string(u.Role),
 	})
 }
 
-func (c *command) issueTokenPairFromInput(ctx context.Context, input sharedjwt.AccessTokenInput) (*tokenPairResult, error) {
+func (c *Command) issueTokenPairFromInput(ctx context.Context, input sharedjwt.AccessTokenInput) (*tokenPairResult, error) {
 	access, err := sharedjwt.GenerateAccessToken(c.jwt, input)
 	if err != nil {
 		return nil, fmt.Errorf("generate access token: %w", err)

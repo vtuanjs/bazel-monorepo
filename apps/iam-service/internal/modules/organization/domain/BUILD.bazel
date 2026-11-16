@@ -5,7 +5,6 @@ go_library(
     srcs = [
         "organization.go",
         "repository.go",
-        "usecase.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain",
     visibility = ["//apps/iam-service:__subpackages__"],

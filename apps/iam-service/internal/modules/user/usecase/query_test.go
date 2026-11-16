@@ -13,6 +13,7 @@ import (
 	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
 	mockdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
 func TestQuery_GetCurrentUser(t *testing.T) {
@@ -23,37 +24,70 @@ func TestQuery_GetCurrentUser(t *testing.T) {
 	authCtx := cserver.SetAuthClaims(ctx, "u1", "jti", "")
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
+
+	t.Run("return error when query fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		s.mockQ.EXPECT().GetCurrentUser(authCtx, gomock.Any(), userdb.GetCurrentUserParams{ID: "u1"}).Return(nil, errors.New("db error"))
+		// act
+		_, err := s.sut.GetCurrentUser(authCtx, "")
+		// assert
+		assert.Error(t, err)
+	})
 
 	t.Run("return not found error when row is nil", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		s.mockQ.EXPECT().GetUserByID(authCtx, gomock.Any(), userdb.GetUserByIDParams{ID: "u1"}).Return(nil, nil)
+		s.mockQ.EXPECT().GetCurrentUser(authCtx, gomock.Any(), userdb.GetCurrentUserParams{ID: "u1"}).Return(nil, nil)
 		// act
-		_, err := s.sut.GetCurrentUser(authCtx)
+		_, err := s.sut.GetCurrentUser(authCtx, "")
 		// assert
-		assert.Error(t, err)
+		assert.True(t, errs.IsNotFoundError(err))
 	})
 
-	t.Run("return user output when found", func(t *testing.T) {
+	t.Run("return user without org when no org is requested", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
-		row := &userdb.GetUserByIDRow{ID: "u1", Email: "user@test.com"}
-		s.mockQ.EXPECT().GetUserByID(authCtx, gomock.Any(), userdb.GetUserByIDParams{ID: "u1"}).Return(row, nil)
+		role := userdb.UserRole("USER")
+		row := &userdb.GetCurrentUserRow{ID: "u1", Email: "user@test.com", Role: &role}
+		s.mockQ.EXPECT().GetCurrentUser(authCtx, gomock.Any(), userdb.GetCurrentUserParams{ID: "u1"}).Return(row, nil)
 		// act
-		out, err := s.sut.GetCurrentUser(authCtx)
+		out, err := s.sut.GetCurrentUser(authCtx, "")
 		// assert
 		assert.Nil(t, err)
-		assert.Equal(t, "u1", out.ID)
-		assert.Equal(t, "user@test.com", out.Email)
+		assert.Equal(t, "u1", out.User.ID)
+		assert.Equal(t, "user@test.com", out.User.Email)
+		assert.Equal(t, domain.RoleUser, out.User.Role)
+		assert.Nil(t, out.Org)
+		assert.Empty(t, out.OrgRoles)
+	})
+
+	t.Run("return user with org and roles when org is requested", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		// arrange
+		s := newSuite(ctrl)
+		orgID, name, code, logo := "org-1", "Acme", "ACME", "https://example.com/logo.png"
+		row := &userdb.GetCurrentUserRow{
+			ID: "u1", OrgID: &orgID, OrgName: &name, OrgCode: &code, OrgLogoUrl: &logo,
+			OrgRoleIds: []string{"role-1", "role-2"}, OrgRoleNames: []string{"ADMIN", "MEMBER"},
+		}
+		s.mockQ.EXPECT().GetCurrentUser(authCtx, gomock.Any(), userdb.GetCurrentUserParams{ID: "u1", OrgID: &orgID}).Return(row, nil)
+		// act
+		out, err := s.sut.GetCurrentUser(authCtx, "org-1")
+		// assert
+		assert.Nil(t, err)
+		assert.Equal(t, &domain.OrgInfo{ID: "org-1", Name: "Acme", Code: "ACME", LogoURL: logo}, out.Org)
+		assert.Equal(t, []domain.OrgRoleInfo{{ID: "role-1", Name: "ADMIN"}, {ID: "role-2", Name: "MEMBER"}}, out.OrgRoles)
 	})
 }
 
@@ -63,12 +97,12 @@ func TestQuery_GetByID(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return not found error when row is nil", func(t *testing.T) {
@@ -102,12 +136,12 @@ func TestQuery_List(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return error when list fails", func(t *testing.T) {

@@ -7,6 +7,7 @@ go_library(
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
         "//apps/iam-service/internal/modules/organization/domain",
+        "//apps/iam-service/internal/modules/organization/usecase",
         "//libs/go/api",
         "//libs/go/val",
         "//libs/gobuf/iam/v1:iam",
@@ -22,6 +23,11 @@ go_test(
     deps = [
         "//apps/iam-service/internal/modules/organization/domain",
         "//apps/iam-service/internal/modules/organization/domain/mock",
+        "//apps/iam-service/internal/modules/organization/repository/db",
+        "//apps/iam-service/internal/modules/organization/repository/mock",
+        "//apps/iam-service/internal/modules/organization/usecase",
+        "//libs/go/errs",
+        "//libs/go/testutil",
         "//libs/gobuf/iam/v1:iam",
         "@com_connectrpc_connect//:connect",
         "@com_github_stretchr_testify//assert",

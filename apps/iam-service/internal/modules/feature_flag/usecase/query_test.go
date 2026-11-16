@@ -20,12 +20,12 @@ func TestQuery_GetFeatureFlag(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return error when query fails", func(t *testing.T) {
@@ -62,12 +62,12 @@ func TestQuery_GetFeatureFlagOrgIDs(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return error when query fails", func(t *testing.T) {
@@ -95,12 +95,12 @@ func TestQuery_ListFeatureFlags(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return error when ListFeatureFlags fails", func(t *testing.T) {
@@ -130,12 +130,12 @@ func TestQuery_ListOrgs(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return error when ListOrgsForFeatureFlag fails", func(t *testing.T) {
@@ -195,12 +195,12 @@ func TestQuery_IsFeatureEnabled(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return false when flag not found (nil row)", func(t *testing.T) {

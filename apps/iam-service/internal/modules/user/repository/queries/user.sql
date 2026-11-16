@@ -106,3 +106,25 @@ WHERE
 -- name: BatchDeleteUser :batchexec
 DELETE FROM users
 WHERE id = $1;
+-- name: GetCurrentUser :one
+-- The signed-in user plus, when @org_id is given, that org (NULL columns if it
+-- doesn't exist or is deleted) and the user's role ids/names in it, ordered by
+-- name. Without @org_id the org columns are NULL and the role arrays empty.
+SELECT u.id, u.email, u.role, u.name, u.salutation, u.first_name, u.last_name, u.avatar_url,
+       u.last_login, u.change_pass_required, u.locked, u.activated, u.ref_id, u.ref_description,
+       u.created_at, u.updated_at,
+       o.id AS org_id, o.name AS org_name, o.code AS org_code, o.logo_url AS org_logo_url,
+       mr.role_ids::text[] AS org_role_ids, mr.role_names::text[] AS org_role_names
+FROM users u
+LEFT JOIN organizations o ON o.id = sqlc.narg(org_id)::text AND o.deleted_at IS NULL
+CROSS JOIN LATERAL (
+    SELECT COALESCE(array_agg(r.id ORDER BY r.name), '{}') AS role_ids,
+           COALESCE(array_agg(r.name ORDER BY r.name), '{}') AS role_names
+    FROM org_member_roles omr
+    JOIN org_members om ON om.id = omr.org_member_id AND om.deleted_at IS NULL
+    JOIN roles r ON r.id = omr.role_id AND r.deleted_at IS NULL
+    WHERE om.user_id = u.id
+      AND om.org_id = sqlc.narg(org_id)::text
+      AND omr.deleted_at IS NULL
+) mr
+WHERE u.id = @id AND u.deleted_at IS NULL;

@@ -11,14 +11,15 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/domain"
 	ffrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository"
+	ffdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type FeatureFlagSuite struct {
 	testutil.DBSuite
-	cmd         *command
-	qry         *query
+	cmd         *Command
+	qry         *Query
 	flagID      string
 	orgID1      string
 	orgID2      string
@@ -103,7 +104,7 @@ func (s *FeatureFlagSuite) SetupTest() {
 
 	repo := ffrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, ffdb.New())
 }
 
 // orgIDsFor reads the org IDs linked to a flag straight from feature_flag_orgs,

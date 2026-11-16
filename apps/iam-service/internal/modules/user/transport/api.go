@@ -7,25 +7,21 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/api"
-	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
-	"github.com/vtuanjsorg/monorepo/libs/go/database"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
-	userdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository/db"
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
 type Handler struct {
-	cmd domain.UserCommandPort
-	qry domain.UserQueryPort
-	q   userdb.Querier
-	db  database.DB
+	cmd *usecase.Command
+	qry *usecase.Query
 }
 
 // var _ iamv1connect.UserServiceHandler = (*Handler)(nil) // restored once connect file updated
 
-func NewHandler(cmd domain.UserCommandPort, qry domain.UserQueryPort, q userdb.Querier, db database.DB) *Handler {
-	return &Handler{cmd: cmd, qry: qry, q: q, db: db}
+func NewHandler(cmd *usecase.Command, qry *usecase.Query) *Handler {
+	return &Handler{cmd: cmd, qry: qry}
 }
 
 func toUserMsg(u *domain.UserOutput) *iamv1.UserMessage {
@@ -132,48 +128,18 @@ func (h *Handler) GetCurrentUser(
 	ctx context.Context,
 	req *connect.Request[iamv1.GetCurrentUserRequest],
 ) (*connect.Response[iamv1.GetCurrentUserResponse], error) {
-	out, err := h.qry.GetCurrentUser(ctx)
+	out, err := h.qry.GetCurrentUser(ctx, req.Msg.GetOrgId())
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}
-
-	resp := &iamv1.GetCurrentUserResponse{User: toCurrentUserInfo(out)}
-
-	if orgID := req.Msg.GetOrgId(); orgID != "" {
-		row, err := h.q.GetOrgByID(ctx, h.db, userdb.GetOrgByIDParams{ID: orgID})
-		if err != nil {
-			return nil, api.NewRPCError(err)
-		}
-		if row != nil {
-			org := &iamv1.OrgInfo{
-				Id:   row.ID,
-				Name: row.Name,
-				Code: row.Code,
-			}
-			if row.LogoUrl != nil {
-				org.LogoUrl = *row.LogoUrl
-			}
-			resp.Org = org
-		}
-
-		userID := cserver.UserIDFromCtx(ctx)
-		roleRows, err := h.q.ListOrgRolesByUserAndOrg(ctx, h.db, userdb.ListOrgRolesByUserAndOrgParams{
-			UserID: userID,
-			OrgID:  orgID,
-		})
-		if err != nil {
-			return nil, api.NewRPCError(err)
-		}
-		roles := make([]*iamv1.OrgRoleInfo, len(roleRows))
-		for i, r := range roleRows {
-			roles[i] = &iamv1.OrgRoleInfo{
-				Id:   r.ID,
-				Name: r.Name,
-			}
-		}
-		resp.OrgRoles = roles
+	resp := &iamv1.GetCurrentUserResponse{User: toCurrentUserInfo(&out.User)}
+	if out.Org != nil {
+		resp.Org = &iamv1.OrgInfo{Id: out.Org.ID, Name: out.Org.Name, Code: out.Org.Code, LogoUrl: out.Org.LogoURL}
 	}
-
+	resp.OrgRoles = make([]*iamv1.OrgRoleInfo, len(out.OrgRoles))
+	for i, r := range out.OrgRoles {
+		resp.OrgRoles[i] = &iamv1.OrgRoleInfo{Id: r.ID, Name: r.Name}
+	}
 	return api.ResOK(resp)
 }
 

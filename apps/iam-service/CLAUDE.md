@@ -30,13 +30,12 @@ IAM is a Go ConnectRPC service (HTTP/2 cleartext via h2c) on port **4000**. It o
 
 ```
 transport/api.go          ← ConnectRPC handler, maps proto ↔ domain DTOs
-usecase/abtraction.go     ← Command/Query struct constructors (no interfaces)
+usecase/abtraction.go     ← exported Command/Query structs + constructors (no interfaces)
 usecase/*.go              ← one file per business flow (registration.go, password.go, query.go, …)
-domain/usecase.go         ← <Module>CommandPort + <Module>QueryPort interfaces
 domain/repository.go      ← <Module>Repository interface
 domain/dto.go             ← input/output types used across layers
 domain/<module>.go        ← aggregate types + factory funcs
-domain/mock/              ← generated mocks for repository.go and usecase.go
+domain/mock/              ← generated mock for repository.go
 repository/postgres.go    ← implements domain.<Module>Repository via db/ Querier
 repository/db/            ← sqlc-generated (do not edit by hand)
 repository/queries/*.sql  ← sqlc source queries (edit these, then regenerate)
@@ -127,10 +126,9 @@ Entity modules (`token/`, `user/`, `permission/`, …) are isolated — they own
 
 ### Patterns to follow
 
-- **Usecase split**: `command`/`query` structs and their constructors live in `usecase/abtraction.go` — no interfaces in that file.
-- **Port interfaces**: `<Module>CommandPort` and `<Module>QueryPort` live in `domain/usecase.go`, not in the usecase package. Mocks are generated into `domain/mock/usecase.go`.
+- **Usecase split**: exported `Command`/`Query` structs and their constructors live in `usecase/abtraction.go`. Transport depends on them directly — there are no usecase port interfaces (`domain/usecase.go` was removed).
 - **Repository naming**: the repository interface is named `<Module>Repository` (e.g. `UserRepository`, `RoleRepository`) and lives in `domain/repository.go`. Its mock is generated into `domain/mock/repository.go`.
 - **DTOs**: input/output types belong in `domain/dto.go` (or inline in `domain/<module>.go` for org-style modules). Never define DTOs in the usecase package.
 - **Token pair issuance**: always goes through the private `issueTokenPair` helper in `auth/usecase/issue_token_pair.go`; never generate JWTs elsewhere.
-- **Mock regeneration**: after changing any interface in `domain/repository.go` or `domain/usecase.go`, run `just mock iam-service` to regenerate `domain/mock/`.
+- **Mock regeneration**: after changing the interface in `domain/repository.go`, run `just mock iam-service` to regenerate `domain/mock/`.
 

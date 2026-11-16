@@ -2,7 +2,6 @@ package transport
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -12,88 +11,147 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	mock_org_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain/mock"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
+	mock_org_repo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/mock"
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/usecase"
+	"github.com/vtuanjsorg/monorepo/libs/go/errs"
+	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )
 
-// ── Organization RPCs ──────────────────────────────────────────────
+// The handler runs on the real usecases; only the repository and querier are
+// mocked. ctx carries a stub tx so query reads resolve a DB without a pool.
+
+type testSuite struct {
+	sut      *Handler
+	mockRepo *mock_org_domain.MockOrgRepository
+	mockQ    *mock_org_repo.MockQuerier
+}
+
+func newSuite(ctrl *gomock.Controller) *testSuite {
+	repo := mock_org_domain.NewMockOrgRepository(ctrl)
+	q := mock_org_repo.NewMockQuerier(ctrl)
+	h := NewHandler(usecase.NewCommand(nil, repo), usecase.NewQuery(nil, q))
+	return &testSuite{sut: h, mockRepo: repo, mockQ: q}
+}
+
+func newCtx(t *testing.T) context.Context {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	t.Cleanup(cancel)
+	return testutil.StubTxCtx(ctx)
+}
+
+// applyMutate stands in for RetryUpdate*: it runs the usecase's mutateFn on
+// the stored aggregate and returns the mutated value.
+func applyMutate[T any](stored *T) func(context.Context, string, func(*T) error) (*T, error) {
+	return func(_ context.Context, _ string, fn func(*T) error) (*T, error) {
+		if err := fn(stored); err != nil {
+			return nil, err
+		}
+		return stored, nil
+	}
+}
+
+func notFound(key string) error { return errs.NewNotFoundError(key, "not found", nil) }
+
+func dbErr() error { return errs.NewInternalError("DB_ERROR", "db error", nil) }
+
+// ── Apps ───────────────────────────────────────────────────────────
+
+func TestOrgHandler_ListApps(t *testing.T) {
+	t.Parallel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.ListAppsRequest{})
+
+	t.Run("return internal error when query fails", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().ListApps(gomock.Any(), gomock.Any()).Return(nil, dbErr())
+		// act
+		resp, err := s.sut.ListApps(ctx, req)
+		// assert
+		assert.Nil(t, resp)
+		assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+	})
+
+	t.Run("return apps on success", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		desc := "Warehouse"
+		s.mockQ.EXPECT().ListApps(gomock.Any(), gomock.Any()).
+			Return([]orgdb.ListAppsRow{{ID: "WMS", Description: &desc}}, nil)
+		// act
+		resp, err := s.sut.ListApps(ctx, req)
+		// assert
+		assert.NoError(t, err)
+		assert.Len(t, resp.Msg.Apps, 1)
+		assert.Equal(t, "WMS", resp.Msg.Apps[0].Id)
+		assert.Equal(t, "Warehouse", resp.Msg.Apps[0].Description)
+	})
+}
+
+// ── Organization ───────────────────────────────────────────────────
 
 func TestOrgHandler_CreateOrganization(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.CreateOrganizationRequest{Code: "ORG001", Name: "Acme"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().CreateOrganization(ctx, gomock.Any()).Return(nil, errors.New("duplicate code"))
+	t.Run("return already exists when code is taken", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().InsertOrganization(gomock.Any(), gomock.Any()).
+			Return(nil, errs.NewDuplicateError("ORGANIZATION_ALREADY_EXISTS", "duplicate code", nil))
 		// act
-		resp, err := s.sut.CreateOrganization(ctx, connect.NewRequest(&iamv1.CreateOrganizationRequest{Code: "ORG001", Name: "Acme"}))
+		resp, err := s.sut.CreateOrganization(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeAlreadyExists, connect.CodeOf(err))
 	})
 
 	t.Run("return org on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		org := &domain.Organization{ID: "org-1", Code: "ORG001", Name: "Acme", CreatedAt: now}
-		s.mockCmd.EXPECT().CreateOrganization(ctx, gomock.Any()).Return(org, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().InsertOrganization(gomock.Any(), gomock.Any()).
+			DoAndReturn(func(_ context.Context, o *domain.Organization) (*domain.Organization, error) {
+				saved := *o
+				saved.ID = "org-1"
+				return &saved, nil
+			})
 		// act
-		resp, err := s.sut.CreateOrganization(ctx, connect.NewRequest(&iamv1.CreateOrganizationRequest{Code: "ORG001", Name: "Acme"}))
+		resp, err := s.sut.CreateOrganization(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "org-1", resp.Msg.Organization.Id)
 		assert.Equal(t, "ORG001", resp.Msg.Organization.Code)
+		assert.Equal(t, "Acme", resp.Msg.Organization.Name)
 	})
 }
 
 func TestOrgHandler_UpdateOrganization(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.UpdateOrganizationRequest{Id: "org-1", Name: "Updated"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().UpdateOrganization(ctx, gomock.Any()).Return(nil, errors.New("not found"))
+	t.Run("return not found when org does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrganization(gomock.Any(), "org-1", gomock.Any()).
+			Return(nil, notFound("ORGANIZATION_NOT_FOUND"))
 		// act
-		resp, err := s.sut.UpdateOrganization(ctx, connect.NewRequest(&iamv1.UpdateOrganizationRequest{Id: "org-1", Name: "Updated"}))
+		resp, err := s.sut.UpdateOrganization(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return org on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		org := &domain.Organization{ID: "org-1", Code: "ORG001", Name: "Updated", CreatedAt: now}
-		s.mockCmd.EXPECT().UpdateOrganization(ctx, gomock.Any()).Return(org, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrganization(gomock.Any(), "org-1", gomock.Any()).
+			DoAndReturn(applyMutate(&domain.Organization{ID: "org-1", Name: "Old"}))
 		// act
-		resp, err := s.sut.UpdateOrganization(ctx, connect.NewRequest(&iamv1.UpdateOrganizationRequest{Id: "org-1", Name: "Updated"}))
+		resp, err := s.sut.UpdateOrganization(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "Updated", resp.Msg.Organization.Name)
@@ -102,39 +160,28 @@ func TestOrgHandler_UpdateOrganization(t *testing.T) {
 
 func TestOrgHandler_DeleteOrganization(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.DeleteOrganizationRequest{Id: "org-1"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().DeleteOrganization(ctx, "org-1").Return(nil, errors.New("not found"))
+	t.Run("return not found when org does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrganization(gomock.Any(), "org-1", gomock.Any()).
+			Return(nil, notFound("ORGANIZATION_NOT_FOUND"))
 		// act
-		resp, err := s.sut.DeleteOrganization(ctx, connect.NewRequest(&iamv1.DeleteOrganizationRequest{Id: "org-1"}))
+		resp, err := s.sut.DeleteOrganization(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return org on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		org := &domain.Organization{ID: "org-1", Code: "ORG001", Name: "Acme", CreatedAt: now}
-		s.mockCmd.EXPECT().DeleteOrganization(ctx, "org-1").Return(org, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrganization(gomock.Any(), "org-1", gomock.Any()).
+			DoAndReturn(applyMutate(&domain.Organization{ID: "org-1"}))
 		// act
-		resp, err := s.sut.DeleteOrganization(ctx, connect.NewRequest(&iamv1.DeleteOrganizationRequest{Id: "org-1"}))
+		resp, err := s.sut.DeleteOrganization(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "org-1", resp.Msg.Organization.Id)
@@ -143,171 +190,131 @@ func TestOrgHandler_DeleteOrganization(t *testing.T) {
 
 func TestOrgHandler_GetOrganization(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.GetOrganizationRequest{Id: "org-1"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when query fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockQry.EXPECT().GetOrganization(ctx, "org-1").Return(nil, errors.New("not found"))
+	t.Run("return not found when org does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().GetOrganizationByID(gomock.Any(), gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).
+			Return(nil, nil)
 		// act
-		resp, err := s.sut.GetOrganization(ctx, connect.NewRequest(&iamv1.GetOrganizationRequest{Id: "org-1"}))
+		resp, err := s.sut.GetOrganization(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return org on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		org := &domain.Organization{ID: "org-1", Code: "ORG001", Name: "Acme", CreatedAt: now}
-		s.mockQry.EXPECT().GetOrganization(ctx, "org-1").Return(org, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		meta := []byte(`{"k":"v"}`)
+		s.mockQ.EXPECT().GetOrganizationByID(gomock.Any(), gomock.Any(), orgdb.GetOrganizationByIDParams{ID: "org-1"}).
+			Return(&orgdb.Organization{ID: "org-1", Code: "ORG001", Metadata: &meta, Apps: []string{"WMS"}}, nil)
 		// act
-		resp, err := s.sut.GetOrganization(ctx, connect.NewRequest(&iamv1.GetOrganizationRequest{Id: "org-1"}))
+		resp, err := s.sut.GetOrganization(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "org-1", resp.Msg.Organization.Id)
+		assert.Equal(t, `{"k":"v"}`, resp.Msg.Organization.Metadata)
+		assert.Equal(t, []string{"WMS"}, resp.Msg.Organization.Apps)
 	})
 }
 
 func TestOrgHandler_ListOrganizations(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.ListOrganizationsRequest{})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when query fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockQry.EXPECT().ListOrganizations(ctx, gomock.Any()).Return(nil, int64(0), errors.New("db error"))
+	t.Run("return internal error when query fails", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().ListOrganizations(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbErr())
 		// act
-		resp, err := s.sut.ListOrganizations(ctx, connect.NewRequest(&iamv1.ListOrganizationsRequest{}))
+		resp, err := s.sut.ListOrganizations(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
 	})
 
 	t.Run("return orgs on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		orgs := []*domain.Organization{
-			{ID: "org-1", Code: "ORG001", Name: "Acme", CreatedAt: now},
-			{ID: "org-2", Code: "ORG002", Name: "Beta", CreatedAt: now},
-		}
-		s.mockQry.EXPECT().ListOrganizations(ctx, gomock.Any()).Return(orgs, int64(2), nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().ListOrganizations(gomock.Any(), gomock.Any(), gomock.Any()).
+			Return([]orgdb.Organization{{ID: "org-1"}, {ID: "org-2"}}, nil)
+		s.mockQ.EXPECT().CountOrganizations(gomock.Any(), gomock.Any()).Return(int64(2), nil)
 		// act
-		resp, err := s.sut.ListOrganizations(ctx, connect.NewRequest(&iamv1.ListOrganizationsRequest{}))
+		resp, err := s.sut.ListOrganizations(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Len(t, resp.Msg.Organizations, 2)
 		assert.Equal(t, "org-1", resp.Msg.Organizations[0].Id)
+		assert.Equal(t, []string{}, resp.Msg.Organizations[0].Apps)
 	})
 }
 
-// ── OrgRole RPCs ──────────────────────────────────────────────────
+// ── OrgRole ────────────────────────────────────────────────────────
 
 func TestOrgHandler_CreateOrgRole(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.CreateOrgRoleRequest{Name: "Manager", AppId: "WMS"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{Name: "Manager", AppID: "app-org", Description: "manages org"}).
-			Return(nil, errors.New("duplicate"))
+	t.Run("return already exists when name is taken", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().InsertOrgRole(gomock.Any(), gomock.Any()).
+			Return(nil, errs.NewDuplicateError("ORG_ROLE_ALREADY_EXISTS", "duplicate", nil))
 		// act
-		resp, err := s.sut.CreateOrgRole(ctx, connect.NewRequest(&iamv1.CreateOrgRoleRequest{Name: "Manager", AppId: "app-org", Description: "manages org"}))
+		resp, err := s.sut.CreateOrgRole(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeAlreadyExists, connect.CodeOf(err))
 	})
 
 	t.Run("return role on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		role := &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org", CreatedAt: now}
-		s.mockCmd.EXPECT().CreateOrgRole(ctx, domain.CreateOrgRoleInput{Name: "Manager", AppID: "app-org", Description: "manages org"}).
-			Return(role, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().InsertOrgRole(gomock.Any(), gomock.Any()).
+			DoAndReturn(func(_ context.Context, r *domain.OrgRole) (*domain.OrgRole, error) {
+				saved := *r
+				saved.ID = "role-1"
+				return &saved, nil
+			})
 		// act
-		resp, err := s.sut.CreateOrgRole(ctx, connect.NewRequest(&iamv1.CreateOrgRoleRequest{Name: "Manager", AppId: "app-org", Description: "manages org"}))
+		resp, err := s.sut.CreateOrgRole(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "role-1", resp.Msg.Role.Id)
 		assert.Equal(t, "Manager", resp.Msg.Role.Name)
+		assert.Equal(t, "WMS", resp.Msg.Role.AppId)
 	})
 }
 
 func TestOrgHandler_UpdateOrgRole(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.UpdateOrgRoleRequest{RoleId: "role-1", Name: "Updated"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().UpdateOrgRole(ctx, gomock.Any()).Return(nil, errors.New("not found"))
+	t.Run("return not found when role does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrgRole(gomock.Any(), "role-1", gomock.Any()).
+			Return(nil, notFound("ORG_ROLE_NOT_FOUND"))
 		// act
-		resp, err := s.sut.UpdateOrgRole(ctx, connect.NewRequest(&iamv1.UpdateOrgRoleRequest{RoleId: "role-1", Name: "Updated"}))
+		resp, err := s.sut.UpdateOrgRole(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return role on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		role := &domain.OrgRole{ID: "role-1", Name: "Updated", AppID: "app-org", CreatedAt: now}
-		s.mockCmd.EXPECT().UpdateOrgRole(ctx, gomock.Any()).Return(role, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrgRole(gomock.Any(), "role-1", gomock.Any()).
+			DoAndReturn(applyMutate(&domain.OrgRole{ID: "role-1", Name: "Old"}))
 		// act
-		resp, err := s.sut.UpdateOrgRole(ctx, connect.NewRequest(&iamv1.UpdateOrgRoleRequest{RoleId: "role-1", Name: "Updated"}))
+		resp, err := s.sut.UpdateOrgRole(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "Updated", resp.Msg.Role.Name)
@@ -316,39 +323,28 @@ func TestOrgHandler_UpdateOrgRole(t *testing.T) {
 
 func TestOrgHandler_DeleteOrgRole(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.DeleteOrgRoleRequest{OrgId: "org-1", RoleId: "role-1"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().DeleteOrgRole(ctx, "org-1", "role-1").Return(nil, errors.New("not found"))
+	t.Run("return not found when role does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrgRole(gomock.Any(), "role-1", gomock.Any()).
+			Return(nil, notFound("ORG_ROLE_NOT_FOUND"))
 		// act
-		resp, err := s.sut.DeleteOrgRole(ctx, connect.NewRequest(&iamv1.DeleteOrgRoleRequest{OrgId: "org-1", RoleId: "role-1"}))
+		resp, err := s.sut.DeleteOrgRole(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return role on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		role := &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org", CreatedAt: now}
-		s.mockCmd.EXPECT().DeleteOrgRole(ctx, "org-1", "role-1").Return(role, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrgRole(gomock.Any(), "role-1", gomock.Any()).
+			DoAndReturn(applyMutate(&domain.OrgRole{ID: "role-1"}))
 		// act
-		resp, err := s.sut.DeleteOrgRole(ctx, connect.NewRequest(&iamv1.DeleteOrgRoleRequest{OrgId: "org-1", RoleId: "role-1"}))
+		resp, err := s.sut.DeleteOrgRole(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "role-1", resp.Msg.Role.Id)
@@ -357,82 +353,59 @@ func TestOrgHandler_DeleteOrgRole(t *testing.T) {
 
 func TestOrgHandler_GetOrgRole(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.GetOrgRoleRequest{OrgId: "org-1", RoleId: "role-1"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when query fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockQry.EXPECT().GetOrgRole(ctx, "org-1", "role-1").Return(nil, errors.New("not found"))
+	t.Run("return not found when role does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().GetOrgRoleByID(gomock.Any(), gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).
+			Return(nil, nil)
 		// act
-		resp, err := s.sut.GetOrgRole(ctx, connect.NewRequest(&iamv1.GetOrgRoleRequest{OrgId: "org-1", RoleId: "role-1"}))
+		resp, err := s.sut.GetOrgRole(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return role on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		role := &domain.OrgRole{ID: "role-1", Name: "Manager", AppID: "app-org", CreatedAt: now}
-		s.mockQry.EXPECT().GetOrgRole(ctx, "org-1", "role-1").Return(role, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().GetOrgRoleByID(gomock.Any(), gomock.Any(), orgdb.GetOrgRoleByIDParams{ID: "role-1"}).
+			Return(&orgdb.Role{ID: "role-1", Name: "Manager"}, nil)
 		// act
-		resp, err := s.sut.GetOrgRole(ctx, connect.NewRequest(&iamv1.GetOrgRoleRequest{OrgId: "org-1", RoleId: "role-1"}))
+		resp, err := s.sut.GetOrgRole(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "role-1", resp.Msg.Role.Id)
+		assert.Equal(t, "Manager", resp.Msg.Role.Name)
 	})
 }
 
 func TestOrgHandler_ListOrgRoles(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.ListOrgRolesRequest{})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when query fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockQry.EXPECT().ListOrgRoles(ctx, gomock.Any()).Return(nil, int64(0), errors.New("db error"))
+	t.Run("return internal error when query fails", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().ListOrgRoles(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbErr())
 		// act
-		resp, err := s.sut.ListOrgRoles(ctx, connect.NewRequest(&iamv1.ListOrgRolesRequest{}))
+		resp, err := s.sut.ListOrgRoles(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
 	})
 
 	t.Run("return roles on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		roles := []*domain.OrgRole{
-			{ID: "role-1", Name: "Manager", AppID: "app-org", CreatedAt: now},
-		}
-		s.mockQry.EXPECT().ListOrgRoles(ctx, gomock.Any()).Return(roles, int64(1), nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().ListOrgRoles(gomock.Any(), gomock.Any(), gomock.Any()).
+			Return([]orgdb.Role{{ID: "role-1"}}, nil)
+		s.mockQ.EXPECT().CountOrgRoles(gomock.Any(), gomock.Any()).Return(int64(1), nil)
 		// act
-		resp, err := s.sut.ListOrgRoles(ctx, connect.NewRequest(&iamv1.ListOrgRolesRequest{}))
+		resp, err := s.sut.ListOrgRoles(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Len(t, resp.Msg.Roles, 1)
@@ -440,85 +413,68 @@ func TestOrgHandler_ListOrgRoles(t *testing.T) {
 	})
 }
 
-// ── OrgMember RPCs ─────────────────────────────────────────────────
+// ── OrgMember ──────────────────────────────────────────────────────
 
 func TestOrgHandler_CreateOrgMember(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.CreateOrgMemberRequest{OrgId: "org-1", UserId: "user-1", RoleIds: []string{"role-1"}})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().CreateOrgMember(ctx, gomock.Any()).Return(nil, errors.New("already exists"))
+	t.Run("return already exists when member exists", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().InsertOrgMember(gomock.Any(), gomock.Any()).
+			Return(nil, errs.NewDuplicateError("MEMBER_ALREADY_EXISTS", "member already exists", nil))
 		// act
-		resp, err := s.sut.CreateOrgMember(ctx, connect.NewRequest(&iamv1.CreateOrgMemberRequest{OrgId: "org-1", UserId: "user-1", RoleIds: []string{"role-1"}}))
+		resp, err := s.sut.CreateOrgMember(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeAlreadyExists, connect.CodeOf(err))
 	})
 
 	t.Run("return member on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, CreatedAt: now}
-		s.mockCmd.EXPECT().CreateOrgMember(ctx, gomock.Any()).Return(member, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().InsertOrgMember(gomock.Any(), gomock.Any()).
+			DoAndReturn(func(_ context.Context, m *domain.OrgMember) (*domain.OrgMember, error) {
+				saved := *m
+				saved.ID = "mem-1"
+				return &saved, nil
+			})
 		// act
-		resp, err := s.sut.CreateOrgMember(ctx, connect.NewRequest(&iamv1.CreateOrgMemberRequest{OrgId: "org-1", UserId: "user-1", RoleIds: []string{"role-1"}}))
+		resp, err := s.sut.CreateOrgMember(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "mem-1", resp.Msg.Member.Id)
 		assert.Equal(t, "org-1", resp.Msg.Member.OrgId)
+		assert.Equal(t, []string{"role-1"}, resp.Msg.Member.RoleIds)
 	})
 }
 
 func TestOrgHandler_UpdateOrgMember(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.UpdateOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1", RoleIds: []string{"role-2"}})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().UpdateOrgMember(ctx, gomock.Any()).Return(nil, errors.New("not found"))
+	t.Run("return not found when member does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrgMember(gomock.Any(), "mem-1", gomock.Any()).
+			Return(nil, notFound("ORG_MEMBER_NOT_FOUND"))
 		// act
-		resp, err := s.sut.UpdateOrgMember(ctx, connect.NewRequest(&iamv1.UpdateOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1", RoleIds: []string{"role-2"}}))
+		resp, err := s.sut.UpdateOrgMember(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return member on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-2"}, CreatedAt: now}
-		s.mockCmd.EXPECT().UpdateOrgMember(ctx, gomock.Any()).Return(member, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrgMember(gomock.Any(), "mem-1", gomock.Any()).
+			DoAndReturn(applyMutate(&domain.OrgMember{ID: "mem-1", RoleIDs: []string{"role-1"}}))
 		// act
-		resp, err := s.sut.UpdateOrgMember(ctx, connect.NewRequest(&iamv1.UpdateOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1", RoleIds: []string{"role-2"}}))
+		resp, err := s.sut.UpdateOrgMember(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"role-2"}, resp.Msg.Member.RoleIds)
@@ -527,39 +483,28 @@ func TestOrgHandler_UpdateOrgMember(t *testing.T) {
 
 func TestOrgHandler_DeleteOrgMember(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.DeleteOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when command fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockCmd.EXPECT().DeleteOrgMember(ctx, "org-1", "mem-1").Return(nil, errors.New("not found"))
+	t.Run("return not found when member does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrgMember(gomock.Any(), "mem-1", gomock.Any()).
+			Return(nil, notFound("ORG_MEMBER_NOT_FOUND"))
 		// act
-		resp, err := s.sut.DeleteOrgMember(ctx, connect.NewRequest(&iamv1.DeleteOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1"}))
+		resp, err := s.sut.DeleteOrgMember(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return member on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, CreatedAt: now}
-		s.mockCmd.EXPECT().DeleteOrgMember(ctx, "org-1", "mem-1").Return(member, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockRepo.EXPECT().RetryUpdateOrgMember(gomock.Any(), "mem-1", gomock.Any()).
+			DoAndReturn(applyMutate(&domain.OrgMember{ID: "mem-1"}))
 		// act
-		resp, err := s.sut.DeleteOrgMember(ctx, connect.NewRequest(&iamv1.DeleteOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1"}))
+		resp, err := s.sut.DeleteOrgMember(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "mem-1", resp.Msg.Member.Id)
@@ -568,86 +513,70 @@ func TestOrgHandler_DeleteOrgMember(t *testing.T) {
 
 func TestOrgHandler_GetOrgMember(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.GetOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1"})
+	params := orgdb.GetOrgMemberByIDParams{ID: "mem-1", OrgID: "org-1"}
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when query fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockQry.EXPECT().GetOrgMember(ctx, "org-1", "mem-1").Return(nil, errors.New("not found"))
+	t.Run("return not found when member does not exist", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().GetOrgMemberByID(gomock.Any(), gomock.Any(), params).Return(nil, nil)
 		// act
-		resp, err := s.sut.GetOrgMember(ctx, connect.NewRequest(&iamv1.GetOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1"}))
+		resp, err := s.sut.GetOrgMember(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
 	t.Run("return member on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		member := &domain.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, CreatedAt: now}
-		s.mockQry.EXPECT().GetOrgMember(ctx, "org-1", "mem-1").Return(member, nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().GetOrgMemberByID(gomock.Any(), gomock.Any(), params).
+			Return(&orgdb.OrgMember{ID: "mem-1", OrgID: "org-1", UserID: "user-1"}, nil)
+		s.mockQ.EXPECT().ListRoleIDsByMember(gomock.Any(), gomock.Any(), orgdb.ListRoleIDsByMemberParams{OrgMemberID: "mem-1"}).
+			Return([]string{"role-1"}, nil)
 		// act
-		resp, err := s.sut.GetOrgMember(ctx, connect.NewRequest(&iamv1.GetOrgMemberRequest{OrgId: "org-1", MemberId: "mem-1"}))
+		resp, err := s.sut.GetOrgMember(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "mem-1", resp.Msg.Member.Id)
 		assert.Equal(t, "user-1", resp.Msg.Member.UserId)
+		assert.Equal(t, []string{"role-1"}, resp.Msg.Member.RoleIds)
 	})
 }
 
 func TestOrgHandler_ListOrgMembers(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	ctx := newCtx(t)
+	req := connect.NewRequest(&iamv1.ListOrgMembersRequest{OrgId: "org-1"})
 
-	type testSuite struct {
-		sut     *Handler
-		mockCmd *mock_org_domain.MockOrgCommandPort
-		mockQry *mock_org_domain.MockOrgQueryPort
-	}
-	newSuite := func(ctrl *gomock.Controller) *testSuite {
-		cmd := mock_org_domain.NewMockOrgCommandPort(ctrl)
-		qry := mock_org_domain.NewMockOrgQueryPort(ctrl)
-		return &testSuite{sut: &Handler{cmd: cmd, qry: qry}, mockCmd: cmd, mockQry: qry}
-	}
-
-	t.Run("return error when query fails", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		s.mockQry.EXPECT().ListOrgMembers(ctx, gomock.Any()).Return(nil, int64(0), errors.New("db error"))
+	t.Run("return internal error when query fails", func(t *testing.T) {
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().ListOrgMembers(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbErr())
 		// act
-		resp, err := s.sut.ListOrgMembers(ctx, connect.NewRequest(&iamv1.ListOrgMembersRequest{OrgId: "org-1"}))
+		resp, err := s.sut.ListOrgMembers(ctx, req)
 		// assert
 		assert.Nil(t, resp)
-		assert.Error(t, err)
+		assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
 	})
 
 	t.Run("return members on success", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		s := newSuite(ctrl)
-		now := time.Now()
-		members := []*domain.OrgMember{
-			{ID: "mem-1", OrgID: "org-1", UserID: "user-1", RoleIDs: []string{"role-1"}, CreatedAt: now},
-		}
-		s.mockQry.EXPECT().ListOrgMembers(ctx, gomock.Any()).Return(members, int64(1), nil)
+		// arrange
+		s := newSuite(gomock.NewController(t))
+		s.mockQ.EXPECT().ListOrgMembers(gomock.Any(), gomock.Any(), gomock.Any()).
+			Return([]orgdb.ListOrgMembersRow{{ID: "mem-1", OrgID: "org-1", UserEmail: "a@b.c", UserName: "A"}}, nil)
+		s.mockQ.EXPECT().CountOrgMembers(gomock.Any(), gomock.Any(), orgdb.CountOrgMembersParams{OrgID: "org-1"}).
+			Return(int64(1), nil)
+		s.mockQ.EXPECT().ListRoleIDsByMember(gomock.Any(), gomock.Any(), orgdb.ListRoleIDsByMemberParams{OrgMemberID: "mem-1"}).
+			Return([]string{"role-1"}, nil)
 		// act
-		resp, err := s.sut.ListOrgMembers(ctx, connect.NewRequest(&iamv1.ListOrgMembersRequest{OrgId: "org-1"}))
+		resp, err := s.sut.ListOrgMembers(ctx, req)
 		// assert
 		assert.NoError(t, err)
 		assert.Len(t, resp.Msg.Members, 1)
 		assert.Equal(t, "mem-1", resp.Msg.Members[0].Id)
+		assert.Equal(t, "a@b.c", resp.Msg.Members[0].Email)
+		assert.Equal(t, []string{"role-1"}, resp.Msg.Members[0].RoleIds)
 	})
 }

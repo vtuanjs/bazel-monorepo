@@ -28,14 +28,14 @@ func TestCommand_Login(t *testing.T) {
 	hashedPassword, _ := sharedcrypto.Hash("correct-password")
 
 	type testSuite struct {
-		sut       *command
+		sut       *Command
 		mockUsers *mock_user_domain.MockUserRepository
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
 		return &testSuite{
-			sut:       &command{users: mu, tokens: mt, jwt: testJWTCfg},
+			sut:       &Command{users: mu, tokens: mt, jwt: testJWTCfg},
 			mockUsers: mu,
 		}
 	}
@@ -97,7 +97,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut        *command
+		sut        *Command
 		mockUsers  *mock_user_domain.MockUserRepository
 		mockTokens *mock_token_domain.MockTokenRepository
 		mockOrgq   *mock_org_repo.MockQuerier
@@ -107,7 +107,7 @@ func TestCommand_LoginByCode(t *testing.T) {
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
 		mo := mock_org_repo.NewMockQuerier(ctrl)
 		return &testSuite{
-			sut:        &command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
+			sut:        &Command{users: mu, tokens: mt, jwt: testJWTCfg, orgq: mo},
 			mockUsers:  mu,
 			mockTokens: mt,
 			mockOrgq:   mo,
@@ -261,7 +261,7 @@ func TestCommand_DirectLogin(t *testing.T) {
 	hashedPassword, _ := sharedcrypto.Hash("correct-password")
 
 	type testSuite struct {
-		sut        *command
+		sut        *Command
 		mockUsers  *mock_user_domain.MockUserRepository
 		mockTokens *mock_token_domain.MockTokenRepository
 	}
@@ -269,7 +269,7 @@ func TestCommand_DirectLogin(t *testing.T) {
 		mu := mock_user_domain.NewMockUserRepository(ctrl)
 		mt := mock_token_domain.NewMockTokenRepository(ctrl)
 		return &testSuite{
-			sut:        &command{users: mu, tokens: mt, jwt: testJWTCfg},
+			sut:        &Command{users: mu, tokens: mt, jwt: testJWTCfg},
 			mockUsers:  mu,
 			mockTokens: mt,
 		}

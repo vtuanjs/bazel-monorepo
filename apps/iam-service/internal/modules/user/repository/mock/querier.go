@@ -85,19 +85,19 @@ func (mr *MockQuerierMockRecorder) FindUserCode(ctx, arg1, arg any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindUserCode", reflect.TypeOf((*MockQuerier)(nil).FindUserCode), ctx, arg1, arg)
 }
 
-// GetOrgByID mocks base method.
-func (m *MockQuerier) GetOrgByID(ctx context.Context, arg1 db.DBTX, arg db.GetOrgByIDParams) (*db.GetOrgByIDRow, error) {
+// GetCurrentUser mocks base method.
+func (m *MockQuerier) GetCurrentUser(ctx context.Context, arg1 db.DBTX, arg db.GetCurrentUserParams) (*db.GetCurrentUserRow, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOrgByID", ctx, arg1, arg)
-	ret0, _ := ret[0].(*db.GetOrgByIDRow)
+	ret := m.ctrl.Call(m, "GetCurrentUser", ctx, arg1, arg)
+	ret0, _ := ret[0].(*db.GetCurrentUserRow)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetOrgByID indicates an expected call of GetOrgByID.
-func (mr *MockQuerierMockRecorder) GetOrgByID(ctx, arg1, arg any) *gomock.Call {
+// GetCurrentUser indicates an expected call of GetCurrentUser.
+func (mr *MockQuerierMockRecorder) GetCurrentUser(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgByID", reflect.TypeOf((*MockQuerier)(nil).GetOrgByID), ctx, arg1, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetCurrentUser", reflect.TypeOf((*MockQuerier)(nil).GetCurrentUser), ctx, arg1, arg)
 }
 
 // GetUserByEmail mocks base method.
@@ -142,21 +142,6 @@ func (m *MockQuerier) InsertUserCode(ctx context.Context, arg1 db.DBTX, arg db.I
 func (mr *MockQuerierMockRecorder) InsertUserCode(ctx, arg1, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertUserCode", reflect.TypeOf((*MockQuerier)(nil).InsertUserCode), ctx, arg1, arg)
-}
-
-// ListOrgRolesByUserAndOrg mocks base method.
-func (m *MockQuerier) ListOrgRolesByUserAndOrg(ctx context.Context, arg1 db.DBTX, arg db.ListOrgRolesByUserAndOrgParams) ([]db.ListOrgRolesByUserAndOrgRow, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListOrgRolesByUserAndOrg", ctx, arg1, arg)
-	ret0, _ := ret[0].([]db.ListOrgRolesByUserAndOrgRow)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListOrgRolesByUserAndOrg indicates an expected call of ListOrgRolesByUserAndOrg.
-func (mr *MockQuerierMockRecorder) ListOrgRolesByUserAndOrg(ctx, arg1, arg any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgRolesByUserAndOrg", reflect.TypeOf((*MockQuerier)(nil).ListOrgRolesByUserAndOrg), ctx, arg1, arg)
 }
 
 // ListUsers mocks base method.

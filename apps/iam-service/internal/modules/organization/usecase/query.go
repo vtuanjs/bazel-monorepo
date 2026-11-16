@@ -9,7 +9,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/val"
 )
 
-func (q *query) GetOrganization(ctx context.Context, id string) (*domain.Organization, error) {
+func (q *Query) GetOrganization(ctx context.Context, id string) (*domain.Organization, error) {
 	row, err := q.querier.GetOrganizationByID(ctx, q.getDB(ctx), orgdb.GetOrganizationByIDParams{ID: id})
 	if err != nil {
 		return nil, err
@@ -21,7 +21,7 @@ func (q *query) GetOrganization(ctx context.Context, id string) (*domain.Organiz
 	return &result, nil
 }
 
-func (q *query) ListOrganizations(ctx context.Context, input domain.ListOrganizationsInput) ([]*domain.Organization, int64, error) {
+func (q *Query) ListOrganizations(ctx context.Context, input domain.ListOrganizationsInput) ([]*domain.Organization, int64, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
@@ -45,7 +45,7 @@ func (q *query) ListOrganizations(ctx context.Context, input domain.ListOrganiza
 	return out, total, nil
 }
 
-func (q *query) GetOrgRole(ctx context.Context, _, roleID string) (*domain.OrgRole, error) {
+func (q *Query) GetOrgRole(ctx context.Context, _, roleID string) (*domain.OrgRole, error) {
 	row, err := q.querier.GetOrgRoleByID(ctx, q.getDB(ctx), orgdb.GetOrgRoleByIDParams{ID: roleID})
 	if err != nil {
 		return nil, err
@@ -57,7 +57,7 @@ func (q *query) GetOrgRole(ctx context.Context, _, roleID string) (*domain.OrgRo
 	return &result, nil
 }
 
-func (q *query) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput) ([]*domain.OrgRole, int64, error) {
+func (q *Query) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput) ([]*domain.OrgRole, int64, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
@@ -81,7 +81,7 @@ func (q *query) ListOrgRoles(ctx context.Context, input domain.ListOrgRolesInput
 	return out, total, nil
 }
 
-func (q *query) GetOrgMember(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
+func (q *Query) GetOrgMember(ctx context.Context, orgID, memberID string) (*domain.OrgMember, error) {
 	row, err := q.querier.GetOrgMemberByID(ctx, q.getDB(ctx), orgdb.GetOrgMemberByIDParams{ID: memberID, OrgID: orgID})
 	if err != nil {
 		return nil, err
@@ -98,7 +98,7 @@ func (q *query) GetOrgMember(ctx context.Context, orgID, memberID string) (*doma
 	return &result, nil
 }
 
-func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) ([]*domain.OrgMember, int64, error) {
+func (q *Query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersInput) ([]*domain.OrgMember, int64, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
@@ -128,7 +128,7 @@ func (q *query) ListOrgMembers(ctx context.Context, input domain.ListOrgMembersI
 	return out, total, nil
 }
 
-func (q *query) ListApps(ctx context.Context) ([]*domain.App, error) {
+func (q *Query) ListApps(ctx context.Context) ([]*domain.App, error) {
 	rows, err := q.querier.ListApps(ctx, q.getDB(ctx))
 	if err != nil {
 		return nil, err

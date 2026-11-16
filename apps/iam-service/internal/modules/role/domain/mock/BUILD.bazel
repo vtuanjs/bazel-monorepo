@@ -2,10 +2,7 @@ load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "mock",
-    srcs = [
-        "repository.go",
-        "usecase.go",
-    ],
+    srcs = ["repository.go"],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain/mock",
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [

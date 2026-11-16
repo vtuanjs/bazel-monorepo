@@ -12,7 +12,8 @@ import (
 	userdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 )
 
-type command struct {
+// Command holds the auth usecases (login, token issue/rotation, logout).
+type Command struct {
 	db     database.DB
 	users  userdomain.UserRepository
 	tokens tokendomain.TokenRepository
@@ -20,16 +21,19 @@ type command struct {
 	orgq   orgdb.Querier
 }
 
+// NewCommand takes the organization querier so callers (and transport tests)
+// can inject a mock; production passes orgdb.New().
 func NewCommand(
 	db database.DB,
 	users userdomain.UserRepository,
 	tokens tokendomain.TokenRepository,
 	jwt sharedjwt.Config,
-) *command {
-	return &command{db: db, users: users, tokens: tokens, jwt: jwt, orgq: orgdb.New()}
+	orgq orgdb.Querier,
+) *Command {
+	return &Command{db: db, users: users, tokens: tokens, jwt: jwt, orgq: orgq}
 }
 
-func (c *command) getDB(ctx context.Context) database.DB {
+func (c *Command) getDB(ctx context.Context) database.DB {
 	if tx := transaction.TxFromCtx(ctx); tx != nil {
 		return tx
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	authdomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/auth/domain"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	tokendomain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/domain"
 	tokenrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository"
 	tokendb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/token/repository/db"
@@ -23,7 +24,7 @@ import (
 
 type AuthSuite struct {
 	testutil.DBSuite
-	cmd *command
+	cmd *Command
 }
 
 func TestAuthSuite(t *testing.T) {
@@ -43,7 +44,7 @@ func (s *AuthSuite) SetupTest() {
 	s.Require().NoError(err)
 	users := userrepo.NewPostgres(s.Pool)
 	tokens := tokenrepo.NewPostgres(s.Pool)
-	s.cmd = NewCommand(s.Pool, users, tokens, jwtCfg)
+	s.cmd = NewCommand(s.Pool, users, tokens, jwtCfg, orgdb.New())
 }
 
 // ─── DirectLogin ─────────────────────────────────────────────────────────────

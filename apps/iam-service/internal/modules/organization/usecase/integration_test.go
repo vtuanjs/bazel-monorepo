@@ -13,14 +13,15 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	orgrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository"
+	orgdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/repository/db"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
 type OrgSuite struct {
 	testutil.DBSuite
-	cmd        *command
-	qry        *query
+	cmd        *Command
+	qry        *Query
 	orgID      string // test org for reads, updates, member ops
 	emptyOrgID string // org with no members (for ListOrgMembers_Empty test)
 	roleID     string // test role
@@ -104,7 +105,7 @@ func (s *OrgSuite) SetupTest() {
 
 	repo := orgrepo.NewPostgres(s.Pool)
 	s.cmd = NewCommand(s.Pool, repo)
-	s.qry = NewQuery(s.Pool)
+	s.qry = NewQuery(s.Pool, orgdb.New())
 }
 
 // ── CreateOrganization ─────────────────────────────────────────────────────

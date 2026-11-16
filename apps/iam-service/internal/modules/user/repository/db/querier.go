@@ -12,11 +12,13 @@ type Querier interface {
 	BatchDeleteUser(ctx context.Context, db DBTX, arg []BatchDeleteUserParams) *BatchDeleteUserBatchResults
 	CountUsers(ctx context.Context, db DBTX, arg CountUsersParams) (int64, error)
 	FindUserCode(ctx context.Context, db DBTX, arg FindUserCodeParams) (*UserCode, error)
-	GetOrgByID(ctx context.Context, db DBTX, arg GetOrgByIDParams) (*GetOrgByIDRow, error)
+	// The signed-in user plus, when @org_id is given, that org (NULL columns if it
+	// doesn't exist or is deleted) and the user's role ids/names in it, ordered by
+	// name. Without @org_id the org columns are NULL and the role arrays empty.
+	GetCurrentUser(ctx context.Context, db DBTX, arg GetCurrentUserParams) (*GetCurrentUserRow, error)
 	GetUserByEmail(ctx context.Context, db DBTX, arg GetUserByEmailParams) (*GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, db DBTX, arg GetUserByIDParams) (*GetUserByIDRow, error)
 	InsertUserCode(ctx context.Context, db DBTX, arg InsertUserCodeParams) error
-	ListOrgRolesByUserAndOrg(ctx context.Context, db DBTX, arg ListOrgRolesByUserAndOrgParams) ([]ListOrgRolesByUserAndOrgRow, error)
 	ListUsers(ctx context.Context, db DBTX, arg ListUsersParams) ([]ListUsersRow, error)
 	// Atomic consume: only an unused, unexpired code is marked. 0 rows affected
 	// means it was already used (possibly by a concurrent request) or expired.

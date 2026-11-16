@@ -19,12 +19,12 @@ func TestQuery_GetByID(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return error when query fails", func(t *testing.T) {
@@ -63,12 +63,12 @@ func TestQuery_List(t *testing.T) {
 	defer cancel()
 
 	type testSuite struct {
-		sut   *query
+		sut   *Query
 		mockQ *mockdb.MockQuerier
 	}
 	newSuite := func(ctrl *gomock.Controller) *testSuite {
 		mq := mockdb.NewMockQuerier(ctrl)
-		return &testSuite{sut: &query{q: mq}, mockQ: mq}
+		return &testSuite{sut: &Query{q: mq}, mockQ: mq}
 	}
 
 	t.Run("return error when list fails", func(t *testing.T) {

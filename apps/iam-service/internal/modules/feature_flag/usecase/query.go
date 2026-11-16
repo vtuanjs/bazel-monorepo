@@ -8,7 +8,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
-func (q *query) GetFeatureFlag(ctx context.Context, id string) (*domain.FeatureFlag, error) {
+func (q *Query) GetFeatureFlag(ctx context.Context, id string) (*domain.FeatureFlag, error) {
 	row, err := q.q.GetFeatureFlagByID(ctx, q.getDB(ctx), ffdb.GetFeatureFlagByIDParams{ID: id})
 	if err != nil {
 		return nil, err
@@ -21,11 +21,11 @@ func (q *query) GetFeatureFlag(ctx context.Context, id string) (*domain.FeatureF
 }
 
 // GetFeatureFlagOrgIDs returns the list of org IDs explicitly enabled for the given feature flag.
-func (q *query) GetFeatureFlagOrgIDs(ctx context.Context, featureFlagID string) ([]string, error) {
+func (q *Query) GetFeatureFlagOrgIDs(ctx context.Context, featureFlagID string) ([]string, error) {
 	return q.q.ListOrgsByFlagID(ctx, q.getDB(ctx), ffdb.ListOrgsByFlagIDParams{FeatureFlagID: featureFlagID})
 }
 
-func (q *query) ListFeatureFlags(ctx context.Context, input domain.ListFeatureFlagsInput) (*domain.ListFeatureFlagsResult, error) {
+func (q *Query) ListFeatureFlags(ctx context.Context, input domain.ListFeatureFlagsInput) (*domain.ListFeatureFlagsResult, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
@@ -50,7 +50,7 @@ func (q *query) ListFeatureFlags(ctx context.Context, input domain.ListFeatureFl
 
 // ListOrgs returns a paginated list of organizations for the flag-admin picker,
 // each marked with whether it is currently linked to the given feature flag.
-func (q *query) ListOrgs(ctx context.Context, input domain.ListOrgsInput) (*domain.ListOrgsResult, error) {
+func (q *Query) ListOrgs(ctx context.Context, input domain.ListOrgsInput) (*domain.ListOrgsResult, error) {
 	limit := int32(input.Limit)
 	if limit <= 0 {
 		limit = 50
@@ -74,7 +74,7 @@ func (q *query) ListOrgs(ctx context.Context, input domain.ListOrgsInput) (*doma
 	return &domain.ListOrgsResult{Items: orgs, Total: int(total)}, nil
 }
 
-func (q *query) GetAllOrgsForFlag(ctx context.Context, featureFlagID string) (*domain.GetAllOrgsForFlagResult, error) {
+func (q *Query) GetAllOrgsForFlag(ctx context.Context, featureFlagID string) (*domain.GetAllOrgsForFlagResult, error) {
 	rows, err := q.q.GetOrgsForFlag(ctx, q.getDB(ctx), ffdb.GetOrgsForFlagParams{FeatureFlagID: featureFlagID})
 	if err != nil {
 		return nil, err
@@ -94,7 +94,7 @@ func (q *query) GetAllOrgsForFlag(ctx context.Context, featureFlagID string) (*d
 //  3. enabled == false → false (global kill-switch)
 //  4. inverse == true  (denylist) → false when the org is listed, otherwise true
 //  5. inverse == false (allowlist) → true when the org is listed, otherwise false
-func (q *query) IsFeatureEnabled(ctx context.Context, name string, orgID string) (bool, error) {
+func (q *Query) IsFeatureEnabled(ctx context.Context, name string, orgID string) (bool, error) {
 	row, err := q.q.GetFeatureFlagByName(ctx, q.getDB(ctx), ffdb.GetFeatureFlagByNameParams{Name: name})
 	if err != nil {
 		return false, err

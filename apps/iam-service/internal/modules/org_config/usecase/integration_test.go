@@ -20,8 +20,8 @@ import (
 
 type OrgConfigSuite struct {
 	testutil.DBSuite
-	cmd       *command
-	qry       *query
+	cmd       *Command
+	qry       *Query
 	orgID     string
 	configKey string
 }
@@ -61,8 +61,8 @@ func (s *OrgConfigSuite) SetupTest() {
 	s.Require().NoError(err)
 
 	repo := ocrepo.NewPostgres(s.Pool)
-	s.cmd = NewCommand(s.Pool, repo)
-	s.qry = NewQuery(s.Pool)
+	s.cmd = NewCommand(s.Pool, ocdb.New(), repo)
+	s.qry = NewQuery(s.Pool, ocdb.New())
 }
 
 func (s *OrgConfigSuite) TestSetOrgConfig_Success() {

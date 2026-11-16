@@ -11,7 +11,7 @@ import (
 // UpdateFeatureFlag updates the flag's scalar fields and reconciles its org
 // list to match input.OrgIDs, both inside one transaction so they commit
 // atomically (and retry together on an optimistic-lock conflict).
-func (c *command) UpdateFeatureFlag(ctx context.Context, input domain.UpdateFeatureFlagInput) (*domain.FeatureFlag, error) {
+func (c *Command) UpdateFeatureFlag(ctx context.Context, input domain.UpdateFeatureFlagInput) (*domain.FeatureFlag, error) {
 	var result *domain.FeatureFlag
 	err := transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
 		actorID := cserver.UserIDFromCtx(txCtx)
@@ -39,7 +39,7 @@ func (c *command) UpdateFeatureFlag(ctx context.Context, input domain.UpdateFeat
 
 // syncOrgs reconciles the flag's org membership to exactly `desired`: it adds
 // orgs that are missing and removes orgs that are no longer requested.
-func (c *command) syncOrgs(ctx context.Context, featureFlagID string, desired []string, actorID string) error {
+func (c *Command) syncOrgs(ctx context.Context, featureFlagID string, desired []string, actorID string) error {
 	current, err := c.repo.ListOrgIDs(ctx, featureFlagID)
 	if err != nil {
 		return err
@@ -61,7 +61,7 @@ func (c *command) syncOrgs(ctx context.Context, featureFlagID string, desired []
 	})
 }
 
-func (c *command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string) (*domain.FeatureFlag, error) {
+func (c *Command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string) (*domain.FeatureFlag, error) {
 	createdByID := cserver.UserIDFromCtx(ctx)
 	if err := c.repo.AddOrgs(ctx, featureFlagID, orgIDs, createdByID); err != nil {
 		return nil, err
@@ -69,7 +69,7 @@ func (c *command) AddFeatureFlagOrgs(ctx context.Context, featureFlagID string, 
 	return c.repo.GetFeatureFlagByID(ctx, featureFlagID)
 }
 
-func (c *command) RemoveFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string) (*domain.FeatureFlag, error) {
+func (c *Command) RemoveFeatureFlagOrgs(ctx context.Context, featureFlagID string, orgIDs []string) (*domain.FeatureFlag, error) {
 	if err := c.repo.RemoveOrgs(ctx, featureFlagID, orgIDs); err != nil {
 		return nil, err
 	}
