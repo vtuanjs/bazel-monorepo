@@ -65,35 +65,73 @@ type OrgMember struct {
 	Name          string
 }
 
-func NewOrganization(input CreateOrganizationInput) Organization {
+// NewOrganization builds a new organization created by actorID, who also
+// becomes its owner.
+func NewOrganization(input CreateOrganizationInput, actorID string) Organization {
 	apps := input.Apps
 	if apps == nil {
 		apps = []string{}
 	}
 	return Organization{
-		ID:        idutil.Uuidv7(),
-		Code:      input.Code,
-		Name:      input.Name,
-		LogoURL:   val.PtrStr(input.LogoURL),
-		Address:   val.PtrStr(input.Address),
-		Metadata:  val.PtrStr(input.Metadata),
-		Locked:    false,
-		Apps:      apps,
-		CreatedAt: time.Now().UTC(),
+		ID:          idutil.Uuidv7(),
+		Code:        input.Code,
+		Name:        input.Name,
+		LogoURL:     val.PtrStr(input.LogoURL),
+		Address:     val.PtrStr(input.Address),
+		Metadata:    val.PtrStr(input.Metadata),
+		Locked:      false,
+		Apps:        apps,
+		CreatedAt:   time.Now().UTC(),
+		CreatedByID: &actorID,
+		OwnerID:     &actorID,
 	}
 }
 
-func NewOrgRole(input CreateOrgRoleInput) OrgRole {
+// Update applies an UpdateOrganizationInput; a nil Apps keeps the current apps.
+func (o *Organization) Update(in UpdateOrganizationInput, actorID string) {
+	o.Name = in.Name
+	o.LogoURL = val.PtrStr(in.LogoURL)
+	o.Address = val.PtrStr(in.Address)
+	o.Metadata = val.PtrStr(in.Metadata)
+	if in.Apps != nil {
+		o.Apps = in.Apps
+	}
+	o.UpdatedByID = &actorID
+}
+
+func (o *Organization) SoftDelete(actorID string, now time.Time) {
+	o.DeletedAt = &now
+	o.UpdatedByID = &actorID
+}
+
+func NewOrgRole(input CreateOrgRoleInput, actorID string) OrgRole {
 	return OrgRole{
 		ID:          idutil.Uuidv7(),
 		Name:        input.Name,
 		AppID:       input.AppID,
 		Description: val.PtrStr(input.Description),
 		CreatedAt:   time.Now().UTC(),
+		CreatedByID: &actorID,
 	}
 }
 
-func NewOrgMember(input CreateOrgMemberInput) OrgMember {
+func (r *OrgRole) Update(in UpdateOrgRoleInput, actorID string) {
+	r.Name = in.Name
+	r.Description = val.PtrStr(in.Description)
+	r.UpdatedByID = &actorID
+}
+
+// SoftDelete marks the role deleted once ValidateDelete allows it.
+func (r *OrgRole) SoftDelete(actorID string, now time.Time) error {
+	if err := r.ValidateDelete(); err != nil {
+		return err
+	}
+	r.DeletedAt = &now
+	r.UpdatedByID = &actorID
+	return nil
+}
+
+func NewOrgMember(input CreateOrgMemberInput, actorID string) OrgMember {
 	isMainContact := input.IsMainContact
 	return OrgMember{
 		ID:            idutil.Uuidv7(),
@@ -104,7 +142,21 @@ func NewOrgMember(input CreateOrgMemberInput) OrgMember {
 		JobTitle:      val.PtrStr(input.JobTitle),
 		IsMainContact: &isMainContact,
 		CreatedAt:     time.Now().UTC(),
+		CreatedByID:   &actorID,
 	}
+}
+
+func (m *OrgMember) Update(in UpdateOrgMemberInput, actorID string) {
+	isMainContact := in.IsMainContact
+	m.RoleIDs = in.RoleIDs
+	m.JobTitle = val.PtrStr(in.JobTitle)
+	m.IsMainContact = &isMainContact
+	m.UpdatedByID = &actorID
+}
+
+func (m *OrgMember) SoftDelete(actorID string, now time.Time) {
+	m.DeletedAt = &now
+	m.UpdatedByID = &actorID
 }
 
 // ── Input DTOs ────────────────────────────────────────────────────

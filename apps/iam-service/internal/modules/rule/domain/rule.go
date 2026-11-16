@@ -72,6 +72,32 @@ func NewRuleLabel(in CreateRuleLabelInput) RuleLabel {
 	}
 }
 
+// CreateRuleLabel builds a new label on behalf of actorID, who is recorded as
+// both creator and last updater.
+func CreateRuleLabel(in CreateRuleLabelInput, actorID string) RuleLabel {
+	l := NewRuleLabel(in)
+	l.CreatedByID = actorID
+	l.UpdatedByID = actorID
+	return l
+}
+
+// Update applies the mutable fields of in; Key is immutable. An empty
+// ResultStrategy keeps the current strategy.
+func (l *RuleLabel) Update(in UpdateRuleLabelInput, actorID string) {
+	l.Name = in.Name
+	l.Description = in.Description
+	if in.ResultStrategy != "" {
+		l.ResultStrategy = in.ResultStrategy
+	}
+	l.DefaultOutput = in.DefaultOutput
+	l.UpdatedByID = actorID
+}
+
+func (l *RuleLabel) SoftDelete(actorID string, now time.Time) {
+	l.DeletedAt = &now
+	l.UpdatedByID = actorID
+}
+
 // Rule is one entry under a label: a CEL condition guarding a CEL output.
 // OrgID nil = global rule (applies to every org); set = org-only.
 type Rule struct {
@@ -110,4 +136,40 @@ func NewRule(in CreateRuleInput) Rule {
 		CreatedAt:     now,
 		UpdatedAt:     now,
 	}
+}
+
+// CompiledCondition is a rule condition resolved to the CEL expression that is
+// evaluated and the structured clauses JSON it came from (nil for raw CEL).
+type CompiledCondition struct {
+	Expr    string
+	Clauses []byte
+}
+
+// CreateRule builds a new rule with its already-compiled condition on behalf
+// of actorID, who is recorded as both creator and last updater.
+func CreateRule(in CreateRuleInput, cond CompiledCondition, actorID string) Rule {
+	r := NewRule(in)
+	r.ConditionExpr = cond.Expr
+	r.Clauses = cond.Clauses
+	r.CreatedByID = actorID
+	r.UpdatedByID = actorID
+	return r
+}
+
+// Update applies the mutable fields of in with its already-compiled
+// condition. LabelID and Name are immutable — set once on create.
+func (r *Rule) Update(in UpdateRuleInput, cond CompiledCondition, actorID string) {
+	r.OrgID = in.OrgID
+	r.Priority = in.Priority
+	r.ConditionExpr = cond.Expr
+	r.Clauses = cond.Clauses
+	r.OutputExpr = in.OutputExpr
+	r.Enabled = in.Enabled
+	r.Description = in.Description
+	r.UpdatedByID = actorID
+}
+
+func (r *Rule) SoftDelete(actorID string, now time.Time) {
+	r.DeletedAt = &now
+	r.UpdatedByID = actorID
 }

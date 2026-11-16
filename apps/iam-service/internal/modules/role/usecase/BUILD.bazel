@@ -4,12 +4,8 @@ go_library(
     name = "usecase",
     srcs = [
         "abtraction.go",
-        "create_role.go",
-        "delete_role.go",
-        "get_role.go",
-        "list_roles.go",
-        "mapper.go",
-        "update_role.go",
+        "command.go",
+        "query.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
@@ -27,11 +23,8 @@ go_library(
 go_test(
     name = "usecase_test",
     srcs = [
-        "create_role_test.go",
-        "delete_role_test.go",
-        "get_role_test.go",
-        "list_roles_test.go",
-        "update_role_test.go",
+        "command_test.go",
+        "query_test.go",
     ],
     embed = [":usecase"],
     deps = [

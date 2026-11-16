@@ -2,6 +2,7 @@ package domain
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -15,5 +16,46 @@ func TestNewOrgConfig(t *testing.T) {
 		assert.Equal(t, "org-1", cfg.OrgID)
 		assert.Equal(t, "key-42", cfg.KeyID)
 		assert.Equal(t, "true", cfg.Value)
+	})
+}
+
+func TestSetOrgConfig(t *testing.T) {
+	t.Parallel()
+
+	t.Run("return org config for resolved key with actor as creator and updater", func(t *testing.T) {
+		cfg := SetOrgConfig("org-1", ConfigKey{ID: "key-uuid", Name: "max_users"}, "10", "actor-1")
+		assert.Equal(t, "org-1", cfg.OrgID)
+		assert.Equal(t, "key-uuid", cfg.KeyID)
+		assert.Equal(t, "max_users", cfg.KeyName)
+		assert.Equal(t, "10", cfg.Value)
+		if assert.NotNil(t, cfg.CreatedByID) {
+			assert.Equal(t, "actor-1", *cfg.CreatedByID)
+		}
+		if assert.NotNil(t, cfg.UpdatedByID) {
+			assert.Equal(t, "actor-1", *cfg.UpdatedByID)
+		}
+	})
+
+	t.Run("return org config with nil actor fields when actor is empty", func(t *testing.T) {
+		cfg := SetOrgConfig("org-1", ConfigKey{ID: "key-uuid", Name: "max_users"}, "10", "")
+		assert.Nil(t, cfg.CreatedByID)
+		assert.Nil(t, cfg.UpdatedByID)
+	})
+}
+
+func TestOrgConfig_SoftDelete(t *testing.T) {
+	t.Parallel()
+
+	t.Run("return org config marked deleted at now by actor", func(t *testing.T) {
+		now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+		cfg := OrgConfig{ID: "cfg-1", KeyName: "max_users"}
+		cfg.SoftDelete("actor-1", now)
+		if assert.NotNil(t, cfg.DeletedAt) {
+			assert.Equal(t, now, *cfg.DeletedAt)
+		}
+		if assert.NotNil(t, cfg.UpdatedByID) {
+			assert.Equal(t, "actor-1", *cfg.UpdatedByID)
+		}
+		assert.Equal(t, "max_users", cfg.KeyName)
 	})
 }

@@ -63,3 +63,18 @@ func TestToken_Revoke(t *testing.T) {
 		assert.True(t, !tok.RevokedAt.Before(before))
 	})
 }
+
+func TestToken_Rotate(t *testing.T) {
+	t.Parallel()
+
+	t.Run("return token with new jti and expiry when rotated", func(t *testing.T) {
+		exp := time.Now().UTC().Add(time.Hour)
+		tok := New("u1", "old-jti", KindRefresh, time.Now().UTC())
+
+		tok.Rotate("new-jti", exp)
+
+		assert.Equal(t, "new-jti", tok.JTI)
+		assert.Equal(t, exp, tok.ExpiresAt)
+		assert.Equal(t, "u1", tok.UserID)
+	})
+}

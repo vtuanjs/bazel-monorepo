@@ -31,7 +31,7 @@ IAM is a Go ConnectRPC service (HTTP/2 cleartext via h2c) on port **4000**. It o
 ```
 transport/api.go          ← ConnectRPC handler, maps proto ↔ domain DTOs
 usecase/abtraction.go     ← Command/Query struct constructors (no interfaces)
-usecase/*.go              ← one file per operation (login.go, create_user.go, …)
+usecase/*.go              ← one file per business flow (registration.go, password.go, query.go, …)
 domain/usecase.go         ← <Module>CommandPort + <Module>QueryPort interfaces
 domain/repository.go      ← <Module>Repository interface
 domain/dto.go             ← input/output types used across layers
@@ -69,7 +69,7 @@ event_store/
 - `processed_events`: idempotency + error tracking for consumed events (upsert keyed by event id).
 - Add new tables/columns to both `sql/migration/` (goose) **and** `sql/schema.sql` (sqlc's schema source), then `just sqlc iam-service`.
 
-**Outbox in use (write-path example).** `user/usecase/create_user.go: RegisterUser` calls `outbox.Insert(txCtx, transaction.TxFromCtx(txCtx), …)` **inside** the `WithTx` closure, so the `UserRegisteredEvent` row commits atomically with the user insert (no dual-write, no lost event). `AggregateType` = `domain.TopicUserRegistered` (= the Kafka topic; Debezium's EventRouter routes by it); `AggregateID` = user id (partition key). New write paths that must emit events atomically should follow this pattern instead of best-effort `Publisher.Publish`.
+**Outbox in use (write-path example).** `user/usecase/registration.go: RegisterUser` calls `outbox.Insert(txCtx, transaction.TxFromCtx(txCtx), …)` **inside** the `WithTx` closure, so the `UserRegisteredEvent` row commits atomically with the user insert (no dual-write, no lost event). `AggregateType` = `domain.TopicUserRegistered` (= the Kafka topic; Debezium's EventRouter routes by it); `AggregateID` = user id (partition key). New write paths that must emit events atomically should follow this pattern instead of best-effort `Publisher.Publish`.
 
 **Relay (Debezium CDC).** Migration `011_debezium_outbox.sql` adds `debezium_heartbeat` (keeps the replication slot alive) **and** creates the `iam_outbox_pub` publication manually. The connector config is `local/debezium/iam-outbox-connector.json`; Postgres runs with `wal_level=logical` (see `local/docker-compose.yml`) and Debezium runs as the `connect` service (opt-in `outbox` compose profile). Bring it up and register it: `just outbox-up && just register-outbox-connector` (status: `just outbox-connector-status`). The publication is pre-created in the migration with `publication.autocreate.mode=disabled`, so the connector role needs no table-ownership/`CREATE` privileges to bootstrap it. `CREATE PUBLICATION` lives only in the goose migration, never in the sqlc-parsed `schema.sql`.
 

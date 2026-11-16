@@ -4,16 +4,8 @@ go_library(
     name = "usecase",
     srcs = [
         "abtraction.go",
-        "add_orgs.go",
-        "get_all_orgs_for_flag.go",
-        "get_feature_flag.go",
-        "get_feature_flag_org_ids.go",
-        "is_enabled.go",
-        "list_feature_flags.go",
-        "list_orgs.go",
-        "mapper.go",
-        "remove_orgs.go",
-        "update_feature_flag.go",
+        "command.go",
+        "query.go",
     ],
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/feature_flag/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
@@ -24,21 +16,14 @@ go_library(
         "//libs/go/database",
         "//libs/go/errs",
         "//libs/go/transaction",
-        "//libs/go/val",
     ],
 )
 
 go_test(
     name = "usecase_test",
     srcs = [
-        "add_orgs_test.go",
-        "get_feature_flag_org_ids_test.go",
-        "get_feature_flag_test.go",
-        "is_enabled_test.go",
-        "list_feature_flags_test.go",
-        "list_orgs_test.go",
-        "remove_orgs_test.go",
-        "update_feature_flag_test.go",
+        "command_test.go",
+        "query_test.go",
     ],
     embed = [":usecase"],
     deps = [

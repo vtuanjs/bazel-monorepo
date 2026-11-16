@@ -13,6 +13,7 @@ go_library(
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain",
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
+        "//libs/go/crypto",
         "//libs/go/errs",
         "//libs/go/idutil",
     ],
@@ -26,6 +27,7 @@ go_test(
     ],
     embed = [":domain"],
     deps = [
+        "//libs/go/crypto",
         "//libs/go/errs",
         "@com_github_stretchr_testify//assert",
     ],

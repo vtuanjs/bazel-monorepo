@@ -33,3 +33,24 @@ func New(name, appID, description string) Role {
 		DeletedAt:   nil,
 	}
 }
+
+// Create builds a new role on behalf of actorID, who is recorded as both
+// creator and last updater.
+func Create(in CreateInput, actorID string) Role {
+	r := New(in.Name, in.AppID, in.Description)
+	r.CreatedByID = actorID
+	r.UpdatedByID = actorID
+	return r
+}
+
+// Update applies the mutable fields of in; AppID is immutable.
+func (r *Role) Update(in UpdateInput, actorID string) {
+	r.Name = in.Name
+	r.Description = in.Description
+	r.UpdatedByID = actorID
+}
+
+func (r *Role) SoftDelete(actorID string, now time.Time) {
+	r.DeletedAt = &now
+	r.UpdatedByID = actorID
+}

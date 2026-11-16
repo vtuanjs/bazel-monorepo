@@ -54,3 +54,10 @@ func (t *Token) Revoke() {
 	now := time.Now().UTC()
 	t.RevokedAt = &now
 }
+
+// Rotate re-points the stored refresh token at a newly issued one (same row,
+// new JTI and expiry), so the previous refresh token stops matching.
+func (t *Token) Rotate(jti string, expiresAt time.Time) {
+	t.JTI = jti
+	t.ExpiresAt = expiresAt
+}

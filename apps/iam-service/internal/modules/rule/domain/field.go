@@ -146,3 +146,38 @@ func NewRuleLabelField(in CreateRuleLabelFieldInput) (RuleLabelField, error) {
 		UpdatedAt: now,
 	}, nil
 }
+
+// ValidateFieldDefinition checks a field's type is known and its options are
+// consistent with that type.
+func ValidateFieldDefinition(fieldType string, options []byte) error {
+	if !IsValidFieldType(fieldType) {
+		return errs.NewValidationError("RULE_FIELD_TYPE_INVALID", "unknown field type: "+fieldType, nil)
+	}
+	return ValidateFieldOptions(fieldType, options)
+}
+
+// CreateRuleLabelField validates and builds a new field on behalf of actorID,
+// who is recorded as both creator and last updater.
+func CreateRuleLabelField(in CreateRuleLabelFieldInput, actorID string) (RuleLabelField, error) {
+	f, err := NewRuleLabelField(in)
+	if err != nil {
+		return RuleLabelField{}, err
+	}
+	f.CreatedByID = actorID
+	f.UpdatedByID = actorID
+	return f, nil
+}
+
+// Update applies the mutable fields of in; LabelID and Key are immutable.
+// The definition must already be validated (ValidateFieldDefinition).
+func (f *RuleLabelField) Update(in UpdateRuleLabelFieldInput, actorID string) {
+	f.FieldType = in.FieldType
+	f.Options = in.Options
+	f.SortOrder = in.SortOrder
+	f.UpdatedByID = actorID
+}
+
+func (f *RuleLabelField) SoftDelete(actorID string, now time.Time) {
+	f.DeletedAt = &now
+	f.UpdatedByID = actorID
+}
