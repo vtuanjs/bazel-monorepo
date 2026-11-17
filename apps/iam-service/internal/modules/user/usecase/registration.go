@@ -6,7 +6,7 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
-	"github.com/vtuanjsorg/monorepo/libs/go/outboxevent"
+	"github.com/vtuanjsorg/monorepo/libs/go/outbox"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 )
 
@@ -33,7 +33,7 @@ func (c *Command) RegisterUser(ctx context.Context, in domain.CreateInput) (*dom
 		// never lost or dual-written. A relay (Debezium) ships it to Kafka.
 		// AggregateType doubles as the Kafka topic (Debezium routes by it).
 		aggID := saved.ID
-		return c.outbox.Insert(txCtx, transaction.TxFromCtx(txCtx), outboxevent.OutboxEventInsert{
+		return c.outbox.Insert(txCtx, transaction.TxFromCtx(txCtx), outbox.InsertInput{
 			AggregateID:   &aggID, // partition key = user id → per-user ordering
 			AggregateType: domain.TopicUserRegistered,
 			EventType:     "UserRegistered",

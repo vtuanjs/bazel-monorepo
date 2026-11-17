@@ -13,7 +13,7 @@ import (
 
 	eventdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/event_store/db"
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/event_store/mock"
-	"github.com/vtuanjsorg/monorepo/libs/go/outboxevent"
+	"github.com/vtuanjsorg/monorepo/libs/go/outbox"
 )
 
 func TestMain(m *testing.M) {
@@ -29,7 +29,7 @@ func TestMain(m *testing.M) {
 func TestOutboxEvents_Insert(t *testing.T) {
 	t.Parallel()
 
-	input := outboxevent.OutboxEventInsert{
+	input := outbox.InsertInput{
 		AggregateType: "test.topic",
 		EventType:     "TestEvent",
 		Payload:       map[string]string{"k": "v"},

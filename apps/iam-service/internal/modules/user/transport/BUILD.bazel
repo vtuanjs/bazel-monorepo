@@ -28,7 +28,7 @@ go_test(
         "//libs/go/crypto",
         "//libs/go/cserver",
         "//libs/go/errs",
-        "//libs/go/outboxevent/mock",
+        "//libs/go/outbox/mock",
         "//libs/go/testutil",
         "//libs/gobuf/iam/v1:iam",
         "@com_connectrpc_connect//:connect",

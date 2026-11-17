@@ -13,7 +13,7 @@ go_library(
         "//libs/go/database",
         "//libs/go/errorevent",
         "//libs/go/kafka",
-        "//libs/go/outboxevent",
+        "//libs/go/outbox",
     ],
 )
 
@@ -24,7 +24,7 @@ go_test(
     deps = [
         "//apps/iam-service/internal/modules/event_store/db",
         "//apps/iam-service/internal/modules/event_store/mock",
-        "//libs/go/outboxevent",
+        "//libs/go/outbox",
         "@com_github_stretchr_testify//assert",
         "@io_opentelemetry_go_otel//:otel",
         "@io_opentelemetry_go_otel//propagation",

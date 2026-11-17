@@ -13,8 +13,8 @@ import (
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
 	mockdatabase "github.com/vtuanjsorg/monorepo/libs/go/database/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
-	"github.com/vtuanjsorg/monorepo/libs/go/outboxevent"
-	mockoutbox "github.com/vtuanjsorg/monorepo/libs/go/outboxevent/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/outbox"
+	mockoutbox "github.com/vtuanjsorg/monorepo/libs/go/outbox/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 )
 
@@ -110,9 +110,9 @@ func TestCommand_RegisterUser_WritesOutboxEvent(t *testing.T) {
 	mu.EXPECT().InsertUser(gomock.Any(), gomock.Any()).Return(saved, nil)
 	mu.EXPECT().SaveCode(gomock.Any(), gomock.Any()).Return(nil)
 
-	var got outboxevent.OutboxEventInsert
+	var got outbox.InsertInput
 	mo.EXPECT().Insert(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ any, in outboxevent.OutboxEventInsert) error {
+		DoAndReturn(func(_ context.Context, _ any, in outbox.InsertInput) error {
 			got = in
 			return nil
 		})

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
-	"github.com/vtuanjsorg/monorepo/libs/go/outboxevent"
+	"github.com/vtuanjsorg/monorepo/libs/go/outbox"
 	"github.com/vtuanjsorg/monorepo/libs/go/transaction"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
@@ -15,10 +15,10 @@ import (
 type Command struct {
 	db     database.Pool
 	users  domain.UserRepository
-	outbox outboxevent.OutboxEvents // transactional outbox; events commit with the business write
+	outbox outbox.OutboxEvents // transactional outbox; events commit with the business write
 }
 
-func NewCommand(db database.Pool, users domain.UserRepository, outbox outboxevent.OutboxEvents) *Command {
+func NewCommand(db database.Pool, users domain.UserRepository, outbox outbox.OutboxEvents) *Command {
 	return &Command{db: db, users: users, outbox: outbox}
 }
 

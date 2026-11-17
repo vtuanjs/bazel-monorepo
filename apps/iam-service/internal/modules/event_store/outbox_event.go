@@ -6,7 +6,7 @@ import (
 
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 	"github.com/vtuanjsorg/monorepo/libs/go/kafka"
-	"github.com/vtuanjsorg/monorepo/libs/go/outboxevent"
+	"github.com/vtuanjsorg/monorepo/libs/go/outbox"
 
 	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/event_store/db"
 )
@@ -15,8 +15,8 @@ type outboxEvents struct {
 	q db.Querier
 }
 
-// NewOutboxEvents returns an outboxevent.OutboxEvents backed by the outbox_events table.
-func NewOutboxEvents() outboxevent.OutboxEvents {
+// NewOutboxEvents returns an outbox.OutboxEvents backed by the outbox_events table.
+func NewOutboxEvents() outbox.OutboxEvents {
 	return &outboxEvents{q: db.New()}
 }
 
@@ -26,7 +26,7 @@ func NewOutboxEvents() outboxevent.OutboxEvents {
 // are populated from kafka.ContextToHeaders — stored as separate columns (not
 // jsonb) so Debezium's HeaderFrom SMT can map each to its x-* Kafka header,
 // letting the consumer rebuild the request context via kafka.HeadersToContext.
-func (r *outboxEvents) Insert(ctx context.Context, dbtx database.DBTX, input outboxevent.OutboxEventInsert) error {
+func (r *outboxEvents) Insert(ctx context.Context, dbtx database.DBTX, input outbox.InsertInput) error {
 	payload, err := json.Marshal(input.Payload)
 	if err != nil {
 		return err

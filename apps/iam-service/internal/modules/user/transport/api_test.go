@@ -18,7 +18,7 @@ import (
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
-	mockoutbox "github.com/vtuanjsorg/monorepo/libs/go/outboxevent/mock"
+	mockoutbox "github.com/vtuanjsorg/monorepo/libs/go/outbox/mock"
 	"github.com/vtuanjsorg/monorepo/libs/go/testutil"
 	iamv1 "github.com/vtuanjsorg/monorepo/libs/gobuf/iam/v1"
 )

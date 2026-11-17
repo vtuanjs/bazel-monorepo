@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 
 	database "github.com/vtuanjsorg/monorepo/libs/go/database"
-	outboxevent "github.com/vtuanjsorg/monorepo/libs/go/outboxevent"
+	outbox "github.com/vtuanjsorg/monorepo/libs/go/outbox"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -43,7 +43,7 @@ func (m *MockOutboxEvents) EXPECT() *MockOutboxEventsMockRecorder {
 }
 
 // Insert mocks base method.
-func (m *MockOutboxEvents) Insert(ctx context.Context, db database.DBTX, input outboxevent.OutboxEventInsert) error {
+func (m *MockOutboxEvents) Insert(ctx context.Context, db database.DBTX, input outbox.InsertInput) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Insert", ctx, db, input)
 	ret0, _ := ret[0].(error)

@@ -1,5 +1,5 @@
 //go:generate mockgen -source=enter.go -destination=./mock/enter.go -package=mock
-package outboxevent
+package outbox
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"github.com/vtuanjsorg/monorepo/libs/go/database"
 )
 
-type OutboxEventInsert struct {
+type InsertInput struct {
 	// Kafka partition key — nil = no ordering (null key, round-robin partition).
 	// If you want to guarantee the order of events for a specific entity, you can use the entity id as partition key.
 	// Eg: user id, order id...
@@ -25,5 +25,5 @@ type OutboxEventInsert struct {
 }
 
 type OutboxEvents interface {
-	Insert(ctx context.Context, db database.DBTX, input OutboxEventInsert) error
+	Insert(ctx context.Context, db database.DBTX, input InsertInput) error
 }
