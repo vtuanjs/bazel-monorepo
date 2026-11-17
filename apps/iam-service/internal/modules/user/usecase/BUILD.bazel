@@ -12,6 +12,7 @@ go_library(
     importpath = "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/usecase",
     visibility = ["//apps/iam-service:__subpackages__"],
     deps = [
+        "//apps/iam-service/internal/constants",
         "//apps/iam-service/internal/modules/user/domain",
         "//apps/iam-service/internal/modules/user/repository/db",
         "//libs/go/crypto",
@@ -35,6 +36,7 @@ go_test(
     ],
     embed = [":usecase"],
     deps = [
+        "//apps/iam-service/internal/constants",
         "//apps/iam-service/internal/modules/user/domain",
         "//apps/iam-service/internal/modules/user/domain/mock",
         "//apps/iam-service/internal/modules/user/repository/db",

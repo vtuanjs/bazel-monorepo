@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
 	eventstore "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/event_store"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	userrepo "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/repository"
@@ -128,10 +129,10 @@ func (s *UserSuite) TestRegisterUser_Success() {
 		`SELECT aggregate_type, aggregate_id, event_type, payload, header_user_id
 		   FROM outbox_events WHERE aggregate_id = $1`, out.ID,
 	).Scan(&aggregateType, &aggregateID, &eventType, &payload, &headerUserID))
-	s.Equal(domain.TopicUserRegistered, aggregateType)
+	s.Equal(constants.TopicUserRegistered, aggregateType)
 	s.Require().NotNil(aggregateID)
 	s.Equal(out.ID, *aggregateID)
-	s.Equal("UserRegistered", eventType)
+	s.Equal(domain.UserRegisteredType, eventType)
 
 	var ev domain.UserRegisteredEvent
 	s.Require().NoError(json.Unmarshal(payload, &ev))

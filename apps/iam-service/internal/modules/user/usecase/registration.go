@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	sharedcrypto "github.com/vtuanjsorg/monorepo/libs/go/crypto"
 	"github.com/vtuanjsorg/monorepo/libs/go/outbox"
@@ -35,8 +36,8 @@ func (c *Command) RegisterUser(ctx context.Context, in domain.CreateInput) (*dom
 		aggID := saved.ID
 		return c.outbox.Insert(txCtx, transaction.TxFromCtx(txCtx), outbox.InsertInput{
 			AggregateID:   &aggID, // partition key = user id → per-user ordering
-			AggregateType: domain.TopicUserRegistered,
-			EventType:     "UserRegistered",
+			AggregateType: constants.TopicUserRegistered,
+			EventType:     domain.UserRegisteredType,
 			Payload: domain.UserRegisteredEvent{
 				UserID:       saved.ID,
 				Email:        saved.Email,

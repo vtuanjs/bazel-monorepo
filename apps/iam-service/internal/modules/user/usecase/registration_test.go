@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"github.com/vtuanjsorg/monorepo/apps/iam-service/internal/constants"
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
 	mockdatabase "github.com/vtuanjsorg/monorepo/libs/go/database/mock"
@@ -122,8 +123,8 @@ func TestCommand_RegisterUser_WritesOutboxEvent(t *testing.T) {
 
 	// assert
 	assert.Nil(t, err)
-	assert.Equal(t, domain.TopicUserRegistered, got.AggregateType)
-	assert.Equal(t, "UserRegistered", got.EventType)
+	assert.Equal(t, constants.TopicUserRegistered, got.AggregateType)
+	assert.Equal(t, domain.UserRegisteredType, got.EventType)
 	assert.NotNil(t, got.AggregateID)
 	assert.Equal(t, "u1", *got.AggregateID)
 	ev, ok := got.Payload.(domain.UserRegisteredEvent)

@@ -2,8 +2,9 @@ package domain
 
 import "time"
 
-// TopicUserRegistered is the Kafka topic carrying UserRegisteredEvent records.
-const TopicUserRegistered = "iam.user.registered"
+const (
+	UserRegisteredType string = "UserRegistered"
+)
 
 // UserRegisteredEvent is published after a user successfully self-registers.
 // It is the cross-service contract for the topic, so keep it additive-only.
