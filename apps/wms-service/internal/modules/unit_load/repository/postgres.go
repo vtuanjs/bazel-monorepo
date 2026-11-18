@@ -141,6 +141,7 @@ func (r *unitLoadRepo) RetryUpdateUnitLoad(ctx context.Context, id string, mutat
 		}
 
 		updated, err := r.q.UpdateUnitLoad(ctx, r.getDB(ctx), uldb.UpdateUnitLoadParams{
+			UpdatedAt:   ul.UpdatedAt,
 			ID:          ul.ID,
 			Status:      uldb.UnitLoadStatus(ul.Status),
 			Items:       itemsToPtr(ul.Items),

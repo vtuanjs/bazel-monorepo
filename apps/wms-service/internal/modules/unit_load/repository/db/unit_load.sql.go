@@ -286,17 +286,19 @@ func (q *Queries) ListUnitLoads(ctx context.Context, db DBTX, arg ListUnitLoadsP
 
 const softDeleteUnitLoad = `-- name: SoftDeleteUnitLoad :one
 UPDATE unit_loads
-SET deleted_at    = now(),
-    updated_at    = now(),
-    updated_by_id = $1,
+SET deleted_at    = $1,
+    updated_at    = $2,
+    updated_by_id = $3,
     version       = version + 1
-WHERE id = $2
-  AND version = $3
+WHERE id = $4
+  AND version = $5
 RETURNING
     id, org_id, code, status, items, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 `
 
 type SoftDeleteUnitLoadParams struct {
+	DeletedAt   *time.Time
+	UpdatedAt   time.Time
 	UpdatedByID *string
 	ID          string
 	Version     int32
@@ -319,7 +321,13 @@ type SoftDeleteUnitLoadRow struct {
 func (q *Queries) SoftDeleteUnitLoad(ctx context.Context, db DBTX, arg SoftDeleteUnitLoadParams) (*SoftDeleteUnitLoadRow, error) {
 	ctx, span := tracing.StartTracing(ctx, "UnitLoadQuerier.SoftDeleteUnitLoad")
 	defer span.End()
-	row := db.QueryRow(ctx, softDeleteUnitLoad, arg.UpdatedByID, arg.ID, arg.Version)
+	row := db.QueryRow(ctx, softDeleteUnitLoad,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.UpdatedByID,
+		arg.ID,
+		arg.Version,
+	)
 	var i SoftDeleteUnitLoadRow
 	err := row.Scan(
 		&i.ID,
@@ -341,12 +349,12 @@ const updateUnitLoad = `-- name: UpdateUnitLoad :one
 UPDATE unit_loads
 SET status        = $1,
     items         = $2,
-    updated_at    = now(),
-    updated_by_id = $3,
-    deleted_at    = $4,
+    updated_at    = $3,
+    updated_by_id = $4,
+    deleted_at    = $5,
     version       = version + 1
-WHERE id = $5
-  AND version = $6
+WHERE id = $6
+  AND version = $7
 RETURNING
     id, org_id, code, status, items, created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
 `
@@ -354,6 +362,7 @@ RETURNING
 type UpdateUnitLoadParams struct {
 	Status      UnitLoadStatus
 	Items       *[]byte
+	UpdatedAt   time.Time
 	UpdatedByID *string
 	DeletedAt   *time.Time
 	ID          string
@@ -383,6 +392,7 @@ func (q *Queries) UpdateUnitLoad(ctx context.Context, db DBTX, arg UpdateUnitLoa
 	row := db.QueryRow(ctx, updateUnitLoad,
 		arg.Status,
 		arg.Items,
+		arg.UpdatedAt,
 		arg.UpdatedByID,
 		arg.DeletedAt,
 		arg.ID,

@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/unit_load/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -43,7 +42,11 @@ func (c *Command) CreateUnitLoads(ctx context.Context, input domain.CreateUnitLo
 // optimistic concurrency control.
 func (c *Command) UpdateUnitLoad(ctx context.Context, input domain.UpdateUnitLoadInput) (*domain.UnitLoadOutput, error) {
 	result, err := c.repo.RetryUpdateUnitLoad(ctx, input.ID, func(ul *domain.UnitLoad) error {
-		return ul.Update(input, cserver.UserIDFromCtx(ctx))
+		if err := ul.Update(input); err != nil {
+			return err
+		}
+		ul.MarkUpdated(cserver.UserIDFromCtx(ctx))
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -54,7 +57,11 @@ func (c *Command) UpdateUnitLoad(ctx context.Context, input domain.UpdateUnitLoa
 // DeleteUnitLoad soft-deletes a unit load by setting deleted_at.
 func (c *Command) DeleteUnitLoad(ctx context.Context, input domain.DeleteUnitLoadInput) error {
 	_, err := c.repo.RetryUpdateUnitLoad(ctx, input.ID, func(ul *domain.UnitLoad) error {
-		return ul.SoftDelete(cserver.UserIDFromCtx(ctx), input.Version, time.Now().UTC())
+		if err := ul.SoftDelete(input.Version); err != nil {
+			return err
+		}
+		ul.MarkUpdated(cserver.UserIDFromCtx(ctx))
+		return nil
 	})
 	return err
 }

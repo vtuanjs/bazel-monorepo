@@ -52,24 +52,23 @@ func New(orgID, code, actorID string) UnitLoad {
 // Update sets the status and items. The client's expected version must match
 // the stored one: a stale edit is a ConflictError (not retried), unlike a
 // concurrent write between read and UPDATE, which RetryUpdate retries.
-func (ul *UnitLoad) Update(in UpdateUnitLoadInput, actorID string) error {
+func (ul *UnitLoad) Update(in UpdateUnitLoadInput) error {
 	if err := ul.checkVersion(in.Version); err != nil {
 		return err
 	}
 	ul.Status = in.Status
 	ul.Items = in.Items
-	ul.UpdatedByID = &actorID
 	return nil
 }
 
 // SoftDelete marks the unit load deleted if the client's expected version
 // matches the stored one.
-func (ul *UnitLoad) SoftDelete(actorID string, expectedVersion int32, now time.Time) error {
+func (ul *UnitLoad) SoftDelete(expectedVersion int32) error {
 	if err := ul.checkVersion(expectedVersion); err != nil {
 		return err
 	}
+	now := time.Now().UTC()
 	ul.DeletedAt = &now
-	ul.UpdatedByID = &actorID
 	return nil
 }
 
@@ -78,4 +77,11 @@ func (ul *UnitLoad) checkVersion(expected int32) error {
 		return errs.NewConflictError("UNIT_LOAD_VERSION_MISMATCH", "unit load has been modified, reload and try again", nil)
 	}
 	return nil
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (ul *UnitLoad) MarkUpdated(actorID string) {
+	ul.UpdatedAt = time.Now().UTC()
+	ul.UpdatedByID = &actorID
 }

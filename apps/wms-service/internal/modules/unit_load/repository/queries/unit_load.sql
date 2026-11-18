@@ -35,7 +35,7 @@ RETURNING
 UPDATE unit_loads
 SET status        = @status,
     items         = @items,
-    updated_at    = now(),
+    updated_at    = @updated_at,
     updated_by_id = @updated_by_id,
     deleted_at    = @deleted_at,
     version       = version + 1
@@ -46,8 +46,8 @@ RETURNING
 
 -- name: SoftDeleteUnitLoad :one
 UPDATE unit_loads
-SET deleted_at    = now(),
-    updated_at    = now(),
+SET deleted_at    = @deleted_at,
+    updated_at    = @updated_at,
     updated_by_id = @updated_by_id,
     version       = version + 1
 WHERE id = @id
