@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -132,13 +133,15 @@ func (q *Queries) CountProductsUsingUom(ctx context.Context, db DBTX, arg CountP
 
 const deleteMetadata = `-- name: DeleteMetadata :one
 UPDATE metadata
-SET deleted_at = NOW(), updated_by_id = $1, updated_at = NOW(), version = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at = $1, updated_by_id = $2, updated_at = $3, version = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, vi, en, type, system, abr, priority, "group", no, extra, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeleteMetadataParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -149,7 +152,9 @@ func (q *Queries) DeleteMetadata(ctx context.Context, db DBTX, arg DeleteMetadat
 	ctx, span := tracing.StartTracing(ctx, "MetadataQuerier.DeleteMetadata")
 	defer span.End()
 	row := db.QueryRow(ctx, deleteMetadata,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -405,8 +410,8 @@ func (q *Queries) ListMetadata(ctx context.Context, db DBTX, arg ListMetadataPar
 const updateMetadata = `-- name: UpdateMetadata :one
 UPDATE metadata
 SET vi = $1, en = $2, abr = $3, priority = $4, "group" = $5, extra = $6,
-    updated_by_id = $7, updated_at = NOW(), version = $8
-WHERE id = $9 AND org_id = $10 AND version = $11 AND deleted_at IS NULL
+    updated_by_id = $7, updated_at = $8, version = $9
+WHERE id = $10 AND org_id = $11 AND version = $12 AND deleted_at IS NULL
 RETURNING id, org_id, vi, en, type, system, abr, priority, "group", no, extra, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -418,6 +423,7 @@ type UpdateMetadataParams struct {
 	GroupName   *string
 	Extra       *[]byte
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -435,6 +441,7 @@ func (q *Queries) UpdateMetadata(ctx context.Context, db DBTX, arg UpdateMetadat
 		arg.GroupName,
 		arg.Extra,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

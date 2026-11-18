@@ -71,7 +71,7 @@ func TestMetadata_Update(t *testing.T) {
 	t.Run("return error and skip in-use check when metadata is system", func(t *testing.T) {
 		m := &Metadata{System: true}
 		called := false
-		err := m.Update(in, func() (bool, error) { called = true; return false, nil }, "actor-1")
+		err := m.Update(in, func() (bool, error) { called = true; return false, nil })
 		assert.True(t, errs.IsKey(err, "METADATA_SYSTEM_READONLY"))
 		assert.Equal(t, "system metadata cannot be modified", err.(*errs.Error).Message)
 		assert.False(t, called)
@@ -79,13 +79,13 @@ func TestMetadata_Update(t *testing.T) {
 
 	t.Run("return error when in-use check fails", func(t *testing.T) {
 		m := &Metadata{}
-		err := m.Update(in, func() (bool, error) { return false, errors.New("db error") }, "actor-1")
+		err := m.Update(in, func() (bool, error) { return false, errors.New("db error") })
 		assert.EqualError(t, err, "db error")
 	})
 
 	t.Run("return error when metadata is in use", func(t *testing.T) {
 		m := &Metadata{En: "old"}
-		err := m.Update(in, func() (bool, error) { return true, nil }, "actor-1")
+		err := m.Update(in, func() (bool, error) { return true, nil })
 		assert.True(t, errs.IsKey(err, "METADATA_IN_USE"))
 		assert.Equal(t, "old", m.En)
 	})
@@ -93,17 +93,17 @@ func TestMetadata_Update(t *testing.T) {
 	t.Run("return nil and apply lower-cased names when type is ProductUOM", func(t *testing.T) {
 		abr := "X"
 		m := &Metadata{Type: TypeProductUOM}
-		err := m.Update(UpdateMetadataInput{Vi: "MỚI", En: "NEW", Abr: &abr}, notInUse, "actor-1")
+		err := m.Update(UpdateMetadataInput{Vi: "MỚI", En: "NEW", Abr: &abr}, notInUse)
 		assert.NoError(t, err)
 		assert.Equal(t, "mới", m.Vi)
 		assert.Equal(t, "new", m.En)
 		assert.Equal(t, &abr, m.Abr)
-		assert.Equal(t, "actor-1", *m.UpdatedByID)
+		assert.Nil(t, m.UpdatedByID)
 	})
 
 	t.Run("return nil and keep names when type is not ProductUOM", func(t *testing.T) {
 		m := &Metadata{Type: TypeLabel}
-		assert.NoError(t, m.Update(in, notInUse, "actor-1"))
+		assert.NoError(t, m.Update(in, notInUse))
 		assert.Equal(t, "NEW", m.En)
 	})
 }
@@ -111,11 +111,9 @@ func TestMetadata_Update(t *testing.T) {
 func TestMetadata_SoftDelete(t *testing.T) {
 	t.Parallel()
 
-	now := time.Now()
-
 	t.Run("return error when metadata is system", func(t *testing.T) {
 		m := &Metadata{System: true}
-		err := m.SoftDelete(notInUse, "actor-1", now)
+		err := m.SoftDelete(notInUse)
 		assert.True(t, errs.IsKey(err, "METADATA_SYSTEM_READONLY"))
 		assert.Equal(t, "system metadata cannot be deleted", err.(*errs.Error).Message)
 		assert.Nil(t, m.DeletedAt)
@@ -123,15 +121,30 @@ func TestMetadata_SoftDelete(t *testing.T) {
 
 	t.Run("return error when metadata is in use", func(t *testing.T) {
 		m := &Metadata{}
-		err := m.SoftDelete(func() (bool, error) { return true, nil }, "actor-1", now)
+		err := m.SoftDelete(func() (bool, error) { return true, nil })
 		assert.True(t, errs.IsKey(err, "METADATA_IN_USE"))
 		assert.Equal(t, "metadata is referenced by a product and cannot be deleted", err.(*errs.Error).Message)
 	})
 
 	t.Run("return nil and mark deleted when metadata is unused", func(t *testing.T) {
 		m := &Metadata{}
-		assert.NoError(t, m.SoftDelete(notInUse, "actor-1", now))
-		assert.Equal(t, now, *m.DeletedAt)
-		assert.Equal(t, "actor-1", *m.UpdatedByID)
+		assert.NoError(t, m.SoftDelete(notInUse))
+		assert.WithinDuration(t, time.Now(), *m.DeletedAt, time.Second)
+		assert.Nil(t, m.UpdatedByID)
+	})
+}
+
+func TestMetadata_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := Metadata{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		assert.WithinDuration(t, time.Now(), x.UpdatedAt, time.Second)
+		assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		assert.Equal(t, int32(3), x.Version)
 	})
 }

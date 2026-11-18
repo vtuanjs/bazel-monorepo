@@ -221,6 +221,7 @@ func TestCommand_UpdateMetadata(t *testing.T) {
 		assert.Equal(t, "carton", out.En)
 		assert.Equal(t, "thùng", out.Vi)
 		assert.Equal(t, "actor-1", *loaded.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), loaded.UpdatedAt, time.Second)
 	})
 
 	t.Run("skip the usage check for types products cannot reference", func(t *testing.T) {
@@ -312,5 +313,6 @@ func TestCommand_DeleteMetadata(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotNil(t, loaded.DeletedAt)
 		assert.Equal(t, "actor-1", *loaded.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), loaded.UpdatedAt, time.Second)
 	})
 }

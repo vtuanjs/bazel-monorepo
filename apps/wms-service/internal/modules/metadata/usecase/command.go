@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/domain"
 	metadatadb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/metadata/repository/db"
@@ -33,7 +32,11 @@ func (c *Command) CreateMetadata(ctx context.Context, in domain.CreateMetadataIn
 
 func (c *Command) UpdateMetadata(ctx context.Context, in domain.UpdateMetadataInput) (*domain.MetadataOutput, error) {
 	result, err := c.repo.RetryUpdateMetadata(ctx, in.ID, in.OrgID, func(m *domain.Metadata) error {
-		return m.Update(in, c.inUseCheck(ctx, m), cserver.UserIDFromCtx(ctx))
+		if err := m.Update(in, c.inUseCheck(ctx, m)); err != nil {
+			return err
+		}
+		m.MarkUpdated(cserver.UserIDFromCtx(ctx))
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -43,7 +46,11 @@ func (c *Command) UpdateMetadata(ctx context.Context, in domain.UpdateMetadataIn
 
 func (c *Command) DeleteMetadata(ctx context.Context, in domain.DeleteMetadataInput) error {
 	_, err := c.repo.RetryUpdateMetadata(ctx, in.ID, in.OrgID, func(m *domain.Metadata) error {
-		return m.SoftDelete(c.inUseCheck(ctx, m), cserver.UserIDFromCtx(ctx), time.Now())
+		if err := m.SoftDelete(c.inUseCheck(ctx, m)); err != nil {
+			return err
+		}
+		m.MarkUpdated(cserver.UserIDFromCtx(ctx))
+		return nil
 	})
 	return err
 }

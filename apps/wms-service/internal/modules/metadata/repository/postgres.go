@@ -134,6 +134,8 @@ func (r *metadataRepo) RetryUpdateMetadata(ctx context.Context, id, orgID string
 		if m.DeletedAt != nil {
 			// soft delete path
 			updated, err = r.q.DeleteMetadata(ctx, r.getDB(ctx), metadatadb.DeleteMetadataParams{
+				UpdatedAt:   m.UpdatedAt,
+				DeletedAt:   m.DeletedAt,
 				ID:          m.ID,
 				OrgID:       m.OrgID,
 				UpdatedByID: m.UpdatedByID,
@@ -143,6 +145,7 @@ func (r *metadataRepo) RetryUpdateMetadata(ctx context.Context, id, orgID string
 		} else {
 			// update path
 			updated, err = r.q.UpdateMetadata(ctx, r.getDB(ctx), metadatadb.UpdateMetadataParams{
+				UpdatedAt:   m.UpdatedAt,
 				ID:          m.ID,
 				OrgID:       m.OrgID,
 				Vi:          m.Vi,

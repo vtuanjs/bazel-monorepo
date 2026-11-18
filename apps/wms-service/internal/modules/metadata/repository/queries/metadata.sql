@@ -17,13 +17,13 @@ RETURNING *;
 -- name: UpdateMetadata :one
 UPDATE metadata
 SET vi = @vi, en = @en, abr = @abr, priority = @priority, "group" = @group_name, extra = @extra,
-    updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+    updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 
 -- name: DeleteMetadata :one
 UPDATE metadata
-SET deleted_at = NOW(), updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+SET deleted_at = @deleted_at, updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 

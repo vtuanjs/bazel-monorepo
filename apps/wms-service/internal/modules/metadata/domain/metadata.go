@@ -142,7 +142,7 @@ func (m *Metadata) ensureMutable(inUse InUseFunc, verb string) error {
 
 // Update applies an UpdateMetadataInput. System rows are read-only, and
 // renaming an entry that products already reference would orphan them.
-func (m *Metadata) Update(in UpdateMetadataInput, inUse InUseFunc, actorID string) error {
+func (m *Metadata) Update(in UpdateMetadataInput, inUse InUseFunc) error {
 	if err := m.ensureMutable(inUse, "modified"); err != nil {
 		return err
 	}
@@ -151,16 +151,22 @@ func (m *Metadata) Update(in UpdateMetadataInput, inUse InUseFunc, actorID strin
 	m.Priority = in.Priority
 	m.Group = in.Group
 	m.Extra = in.Extra
-	m.UpdatedByID = &actorID
 	return nil
 }
 
 // SoftDelete marks the entry deleted under the same rules as Update.
-func (m *Metadata) SoftDelete(inUse InUseFunc, actorID string, now time.Time) error {
+func (m *Metadata) SoftDelete(inUse InUseFunc) error {
 	if err := m.ensureMutable(inUse, "deleted"); err != nil {
 		return err
 	}
+	now := time.Now().UTC()
 	m.DeletedAt = &now
-	m.UpdatedByID = &actorID
 	return nil
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (m *Metadata) MarkUpdated(actorID string) {
+	m.UpdatedAt = time.Now().UTC()
+	m.UpdatedByID = &actorID
 }
