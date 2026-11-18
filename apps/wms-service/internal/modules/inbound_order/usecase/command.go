@@ -66,7 +66,11 @@ func (c *Command) AcceptInboundOrder(ctx context.Context, id, orgID string, vers
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateInboundOrder(ctx, id, orgID, func(o *domain.InboundOrder) error {
-		return o.Accept(version, actorID)
+		if err := o.Accept(version); err != nil {
+			return err
+		}
+		o.MarkUpdated(actorID)
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -82,7 +86,11 @@ func (c *Command) CancelInboundOrder(ctx context.Context, id, orgID string, vers
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateInboundOrder(ctx, id, orgID, func(o *domain.InboundOrder) error {
-		return o.Cancel(version, actorID)
+		if err := o.Cancel(version); err != nil {
+			return err
+		}
+		o.MarkUpdated(actorID)
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -98,7 +106,11 @@ func (c *Command) CompleteInboundOrder(ctx context.Context, id, orgID string, ve
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateInboundOrder(ctx, id, orgID, func(o *domain.InboundOrder) error {
-		return o.Complete(version, qcStatus, actorID)
+		if err := o.Complete(version, qcStatus); err != nil {
+			return err
+		}
+		o.MarkUpdated(actorID)
+		return nil
 	})
 	if err != nil {
 		return nil, err

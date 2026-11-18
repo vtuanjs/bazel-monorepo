@@ -399,8 +399,8 @@ func (q *Queries) ListInboundOrders(ctx context.Context, db DBTX, arg ListInboun
 const updateInboundOrder = `-- name: UpdateInboundOrder :one
 UPDATE inbound_orders
 SET wms_status = $1, qc_status = $2, updated_by_id = $3,
-    updated_at = NOW(), version = $4
-WHERE id = $5 AND org_id = $6 AND version = $7
+    updated_at = $4, version = $5
+WHERE id = $6 AND org_id = $7 AND version = $8
 RETURNING id, org_id, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version, code, warehouse_code, warehouse, transporter, transportation, general, total_count, total_gross_weight, total_volume, total_value, remark, wms_status, qc_status, source, ref_oms, allow_create_receipt_note
 `
 
@@ -408,6 +408,7 @@ type UpdateInboundOrderParams struct {
 	WmsStatus   WmsStatusInbound
 	QcStatus    *QualityControl
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -421,6 +422,7 @@ func (q *Queries) UpdateInboundOrder(ctx context.Context, db DBTX, arg UpdateInb
 		arg.WmsStatus,
 		arg.QcStatus,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

@@ -136,7 +136,7 @@ func (o *InboundOrder) checkVersion(expected int32) error {
 
 // Accept transitions the order NEW → ACCEPTED. Rejected when the expected
 // version is stale or the order is in any other status.
-func (o *InboundOrder) Accept(expectedVersion int32, actorID string) error {
+func (o *InboundOrder) Accept(expectedVersion int32) error {
 	if err := o.checkVersion(expectedVersion); err != nil {
 		return err
 	}
@@ -144,13 +144,12 @@ func (o *InboundOrder) Accept(expectedVersion int32, actorID string) error {
 		return errs.NewValidationError("INBOUND_ORDER_INVALID_TRANSITION", "inbound order can only be accepted from NEW", nil)
 	}
 	o.WMSStatus = InboundStatusAccepted
-	o.UpdatedByID = &actorID
 	return nil
 }
 
 // Cancel transitions the order NEW or ACCEPTED → CANCELLED. Rejected when the
 // expected version is stale or the order is in any other status.
-func (o *InboundOrder) Cancel(expectedVersion int32, actorID string) error {
+func (o *InboundOrder) Cancel(expectedVersion int32) error {
 	if err := o.checkVersion(expectedVersion); err != nil {
 		return err
 	}
@@ -158,14 +157,13 @@ func (o *InboundOrder) Cancel(expectedVersion int32, actorID string) error {
 		return errs.NewValidationError("INBOUND_ORDER_INVALID_TRANSITION", "inbound order can only be cancelled from NEW or ACCEPTED", nil)
 	}
 	o.WMSStatus = InboundStatusCancelled
-	o.UpdatedByID = &actorID
 	return nil
 }
 
 // Complete transitions the order ACCEPTED → COMPLETED and records the
 // quality-control outcome. Rejected when the expected version is stale or the
 // order is in any other status.
-func (o *InboundOrder) Complete(expectedVersion int32, qcStatus EQualityControl, actorID string) error {
+func (o *InboundOrder) Complete(expectedVersion int32, qcStatus EQualityControl) error {
 	if err := o.checkVersion(expectedVersion); err != nil {
 		return err
 	}
@@ -174,7 +172,6 @@ func (o *InboundOrder) Complete(expectedVersion int32, qcStatus EQualityControl,
 	}
 	o.WMSStatus = InboundStatusCompleted
 	o.QCStatus = &qcStatus
-	o.UpdatedByID = &actorID
 	return nil
 }
 
@@ -239,4 +236,11 @@ func NewInboundOrderItem(orgID, inboundOrderID string, seq int32, in CreateInbou
 		ProductType:      in.ProductType,
 		Measure:          in.Measure,
 	}
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (o *InboundOrder) MarkUpdated(actorID string) {
+	o.UpdatedAt = time.Now().UTC()
+	o.UpdatedByID = &actorID
 }

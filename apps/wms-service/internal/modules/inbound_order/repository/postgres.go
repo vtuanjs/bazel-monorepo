@@ -209,6 +209,7 @@ func (r *inboundOrderRepo) RetryUpdateInboundOrder(ctx context.Context, id, orgI
 			qc = &v
 		}
 		updated, err := r.q.UpdateInboundOrder(ctx, db, inbounddb.UpdateInboundOrderParams{
+			UpdatedAt:   o.UpdatedAt,
 			WmsStatus:   inbounddb.WmsStatusInbound(o.WMSStatus),
 			QcStatus:    qc,
 			UpdatedByID: o.UpdatedByID,
