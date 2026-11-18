@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -381,7 +382,7 @@ UPDATE feature_flags
 SET description   = $2,
     enabled       = $3,
     inverse       = $4,
-    updated_at    = now(),
+    updated_at    = $7,
     updated_by_id = $5,
     version       = version + 1
 WHERE id = $1
@@ -407,6 +408,7 @@ type UpdateFeatureFlagParams struct {
 	Inverse     bool
 	UpdatedByID *string
 	Version     int32
+	UpdatedAt   *time.Time
 }
 
 // Optimistic-lock compare-and-swap: only updates when the caller's expected
@@ -422,6 +424,7 @@ func (q *Queries) UpdateFeatureFlag(ctx context.Context, db DBTX, arg UpdateFeat
 		arg.Inverse,
 		arg.UpdatedByID,
 		arg.Version,
+		arg.UpdatedAt,
 	)
 	var i FeatureFlag
 	err := row.Scan(

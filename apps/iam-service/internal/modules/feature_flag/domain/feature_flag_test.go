@@ -10,26 +10,24 @@ import (
 func TestFeatureFlag_Update(t *testing.T) {
 	t.Parallel()
 
-	t.Run("return flag with input fields and actor when updated", func(t *testing.T) {
+	t.Run("return flag with input fields when updated", func(t *testing.T) {
 		creator := "creator"
 		ff := FeatureFlag{ID: "ff-1", Name: "beta", CreatedByID: &creator}
-		ff.Update(UpdateFeatureFlagInput{ID: "ff-1", Description: "desc", Enabled: true, Inverse: true, OrgIDs: []string{"o1"}}, "actor-1")
+		ff.Update(UpdateFeatureFlagInput{ID: "ff-1", Description: "desc", Enabled: true, Inverse: true, OrgIDs: []string{"o1"}})
 		if assert.NotNil(t, ff.Description) {
 			assert.Equal(t, "desc", *ff.Description)
 		}
 		assert.True(t, ff.Enabled)
 		assert.True(t, ff.Inverse)
-		if assert.NotNil(t, ff.UpdatedByID) {
-			assert.Equal(t, "actor-1", *ff.UpdatedByID)
-		}
+		assert.Nil(t, ff.UpdatedByID)
 		assert.Equal(t, "beta", ff.Name)
 		assert.Equal(t, &creator, ff.CreatedByID)
 	})
 
-	t.Run("return flag with nil description and updater when both are empty", func(t *testing.T) {
+	t.Run("return flag with nil description when description is empty", func(t *testing.T) {
 		desc := "old"
 		ff := FeatureFlag{ID: "ff-1", Description: &desc, Enabled: true, Inverse: true}
-		ff.Update(UpdateFeatureFlagInput{ID: "ff-1"}, "")
+		ff.Update(UpdateFeatureFlagInput{ID: "ff-1"})
 		assert.Nil(t, ff.Description)
 		assert.Nil(t, ff.UpdatedByID)
 		assert.False(t, ff.Enabled)
@@ -106,5 +104,22 @@ func TestDiffOrgIDs(t *testing.T) {
 		toAdd, toRemove := DiffOrgIDs(nil, []string{"a", "b"})
 		assert.Equal(t, []string{"a", "b"}, toAdd)
 		assert.Nil(t, toRemove)
+	})
+}
+
+func TestFeatureFlag_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := FeatureFlag{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		if assert.NotNil(t, x.UpdatedAt) {
+			assert.WithinDuration(t, time.Now(), *x.UpdatedAt, time.Second)
+			assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		}
+		assert.EqualValues(t, 3, x.Version)
 	})
 }

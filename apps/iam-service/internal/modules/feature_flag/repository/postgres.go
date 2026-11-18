@@ -78,6 +78,7 @@ func (r *ffRepo) RetryUpdateFeatureFlag(ctx context.Context, id string, mutateFn
 			Description: ff.Description,
 			Enabled:     ff.Enabled,
 			Inverse:     ff.Inverse,
+			UpdatedAt:   ff.UpdatedAt,
 			UpdatedByID: ff.UpdatedByID,
 			Version:     int32(ff.Version),
 		})

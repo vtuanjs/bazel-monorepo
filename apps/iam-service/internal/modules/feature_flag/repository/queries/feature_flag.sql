@@ -42,7 +42,7 @@ UPDATE feature_flags
 SET description   = $2,
     enabled       = $3,
     inverse       = $4,
-    updated_at    = now(),
+    updated_at    = $7,
     updated_by_id = $5,
     version       = version + 1
 WHERE id = $1

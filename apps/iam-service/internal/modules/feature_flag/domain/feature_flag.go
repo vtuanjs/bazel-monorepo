@@ -26,10 +26,17 @@ type FeatureFlag struct {
 
 // Update applies the admin-editable fields of in. The org list (in.OrgIDs) is
 // reconciled separately by the usecase (see DiffOrgIDs).
-func (f *FeatureFlag) Update(in UpdateFeatureFlagInput, actorID string) {
+func (f *FeatureFlag) Update(in UpdateFeatureFlagInput) {
 	f.Description = val.PtrStr(in.Description)
 	f.Enabled = in.Enabled
 	f.Inverse = in.Inverse
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (f *FeatureFlag) MarkUpdated(actorID string) {
+	now := time.Now().UTC()
+	f.UpdatedAt = &now
 	f.UpdatedByID = val.PtrStr(actorID)
 }
 

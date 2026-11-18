@@ -17,7 +17,8 @@ func (c *Command) UpdateFeatureFlag(ctx context.Context, input domain.UpdateFeat
 		actorID := cserver.UserIDFromCtx(txCtx)
 
 		ff, err := c.repo.RetryUpdateFeatureFlag(txCtx, input.ID, func(ff *domain.FeatureFlag) error {
-			ff.Update(input, actorID)
+			ff.Update(input)
+			ff.MarkUpdated(actorID)
 			return nil
 		})
 		if err != nil {

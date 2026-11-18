@@ -116,6 +116,7 @@ func TestCommand_UpdateFeatureFlag(t *testing.T) {
 			func(_ context.Context, _ string, mutate func(*domain.FeatureFlag) error) (*domain.FeatureFlag, error) {
 				assert.NoError(t, mutate(flag))
 				assert.Equal(t, "actor-1", *flag.UpdatedByID)
+				assert.NotNil(t, flag.UpdatedAt)
 				assert.True(t, flag.Enabled)
 				assert.True(t, flag.Inverse)
 				assert.Equal(t, "desc", *flag.Description)
