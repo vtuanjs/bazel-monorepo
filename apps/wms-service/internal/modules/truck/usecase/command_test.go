@@ -148,6 +148,7 @@ func TestCommand_CreateTruck(t *testing.T) {
 				assert.Equal(t, "TRK/20260727/00001", tr.Code)
 				assert.Equal(t, "actor-1", *tr.CreatedByID)
 				assert.Equal(t, "actor-1", *tr.UpdatedByID)
+				assert.WithinDuration(t, time.Now(), tr.UpdatedAt, time.Second)
 				assert.NotEmpty(t, tr.ID)
 				return tr, nil
 			})
@@ -278,6 +279,7 @@ func TestCommand_UpdateTruck(t *testing.T) {
 		// assert
 		assert.NoError(t, err)
 		assert.Equal(t, "actor-1", *loaded.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), loaded.UpdatedAt, time.Second)
 	})
 
 	t.Run("preserve the stored driver snapshot the request cannot set", func(t *testing.T) {
@@ -394,5 +396,6 @@ func TestCommand_DeleteTruck(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotNil(t, loaded.DeletedAt)
 		assert.Equal(t, "actor-1", *loaded.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), loaded.UpdatedAt, time.Second)
 	})
 }

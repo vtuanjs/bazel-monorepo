@@ -60,16 +60,16 @@ SET truck_plate               = @truck_plate,
     additional                = @additional,
     attachment                = @attachment,
     updated_by_id             = @updated_by_id,
-    updated_at                = NOW(),
+    updated_at                = @updated_at,
     version                   = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 
 -- name: DeleteTruck :one
 UPDATE trucks
-SET deleted_at    = NOW(),
+SET deleted_at    = @deleted_at,
     updated_by_id = @updated_by_id,
-    updated_at    = NOW(),
+    updated_at    = @updated_at,
     version       = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;

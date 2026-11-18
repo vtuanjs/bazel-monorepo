@@ -261,7 +261,7 @@ func (in UpdateTruckInput) Validate(now time.Time) error {
 // Update replaces the editable field set. The driver snapshot is owned by the
 // driver module, not by this RPC, so the one on the row is kept rather than
 // letting a client blank it. An empty status leaves the current one alone.
-func (t *Truck) Update(in UpdateTruckInput, actorID string) {
+func (t *Truck) Update(in UpdateTruckInput) {
 	general := in.General
 	general.Driver = t.General.Driver
 
@@ -274,11 +274,17 @@ func (t *Truck) Update(in UpdateTruckInput, actorID string) {
 	t.Vehicle = in.Vehicle
 	t.LegacyAdditional = in.LegacyAdditional
 	t.Attachment = in.Attachment
-	t.UpdatedByID = &actorID
 }
 
 // SoftDelete marks the truck deleted and records who did it.
-func (t *Truck) SoftDelete(actorID string, now time.Time) {
+func (t *Truck) SoftDelete() {
+	now := time.Now().UTC()
 	t.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (t *Truck) MarkUpdated(actorID string) {
+	t.UpdatedAt = time.Now().UTC()
 	t.UpdatedByID = &actorID
 }

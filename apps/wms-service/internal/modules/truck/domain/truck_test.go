@@ -266,7 +266,7 @@ func TestTruck_Update(t *testing.T) {
 			Vehicle:          &vehicle,
 			LegacyAdditional: &legacy,
 			Attachment:       &attachment,
-		}, "actor-1")
+		})
 
 		assert.Equal(t, "51C-123.45", tr.General.TruckPlate)
 		assert.Equal(t, TypeDryBox, tr.General.TruckType)
@@ -278,13 +278,13 @@ func TestTruck_Update(t *testing.T) {
 		assert.Equal(t, &legacy, tr.LegacyAdditional)
 		assert.Equal(t, &attachment, tr.Attachment)
 		assert.Equal(t, "TRK-1", tr.Code)
-		assert.Equal(t, "actor-1", *tr.UpdatedByID)
+		assert.Nil(t, tr.UpdatedByID)
 	})
 
 	t.Run("return truck with its status unchanged when the update omits it", func(t *testing.T) {
 		tr := &Truck{Status: StatusDeactivate}
 
-		tr.Update(UpdateTruckInput{General: General{TruckPlate: "51C", TruckType: TypeVan}}, "actor-1")
+		tr.Update(UpdateTruckInput{General: General{TruckPlate: "51C", TruckType: TypeVan}})
 
 		assert.Equal(t, StatusDeactivate, tr.Status)
 	})
@@ -294,12 +294,26 @@ func TestTruck_SoftDelete(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return truck marked deleted when soft deleted", func(t *testing.T) {
-		now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 		tr := &Truck{ID: "t-1"}
 
-		tr.SoftDelete("actor-1", now)
+		tr.SoftDelete()
 
-		assert.Equal(t, now, *tr.DeletedAt)
-		assert.Equal(t, "actor-1", *tr.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), *tr.DeletedAt, time.Second)
+		assert.Nil(t, tr.UpdatedByID)
+	})
+}
+
+func TestTruck_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := Truck{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		assert.WithinDuration(t, time.Now(), x.UpdatedAt, time.Second)
+		assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		assert.Equal(t, int32(3), x.Version)
 	})
 }

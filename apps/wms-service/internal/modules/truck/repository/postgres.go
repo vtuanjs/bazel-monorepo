@@ -172,6 +172,8 @@ func (r *truckRepo) RetryUpdateTruck(ctx context.Context, id, orgID string, muta
 		if t.DeletedAt != nil {
 			// soft delete path
 			updated, err = r.q.DeleteTruck(ctx, r.getDB(ctx), truckdb.DeleteTruckParams{
+				UpdatedAt:   t.UpdatedAt,
+				DeletedAt:   t.DeletedAt,
 				ID:          t.ID,
 				OrgID:       t.OrgID,
 				UpdatedByID: t.UpdatedByID,
@@ -181,6 +183,7 @@ func (r *truckRepo) RetryUpdateTruck(ctx context.Context, id, orgID string, muta
 		} else {
 			// update path
 			updated, err = r.q.UpdateTruck(ctx, r.getDB(ctx), truckdb.UpdateTruckParams{
+				UpdatedAt:               t.UpdatedAt,
 				ID:                      t.ID,
 				OrgID:                   t.OrgID,
 				TruckPlate:              t.General.TruckPlate,

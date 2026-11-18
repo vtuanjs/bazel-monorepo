@@ -41,7 +41,8 @@ func (c *Command) UpdateTruck(ctx context.Context, in domain.UpdateTruckInput) (
 	}
 
 	result, err := c.repo.RetryUpdateTruck(ctx, in.ID, in.OrgID, func(t *domain.Truck) error {
-		t.Update(in, cserver.UserIDFromCtx(ctx))
+		t.Update(in)
+		t.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -59,7 +60,8 @@ func (c *Command) UpdateTruck(ctx context.Context, in domain.UpdateTruckInput) (
 // once the table ships.
 func (c *Command) DeleteTruck(ctx context.Context, in domain.DeleteTruckInput) error {
 	_, err := c.repo.RetryUpdateTruck(ctx, in.ID, in.OrgID, func(t *domain.Truck) error {
-		t.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		t.SoftDelete()
+		t.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

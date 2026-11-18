@@ -159,16 +159,18 @@ func (q *Queries) CountTrucks(ctx context.Context, db DBTX, arg CountTrucksParam
 
 const deleteTruck = `-- name: DeleteTruck :one
 UPDATE trucks
-SET deleted_at    = NOW(),
-    updated_by_id = $1,
-    updated_at    = NOW(),
-    version       = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at    = $1,
+    updated_by_id = $2,
+    updated_at    = $3,
+    version       = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, code, truck_plate, truck_type, trailer_type, brand, truck_model, manufacture_date, color, engine_number, chassis_number, gps_provider, registration_capacity, registration_number, registration_expiry_date, subsidized_effective_date, capacity_by_ton, capacity_by_cbm, cargo_length, support_fuel, status, operation_party, physical_insurance_no, physical_insurance_expiry, bank_expiry, driver, vehicle, additional, attachment, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeleteTruckParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -179,7 +181,9 @@ func (q *Queries) DeleteTruck(ctx context.Context, db DBTX, arg DeleteTruckParam
 	ctx, span := tracing.StartTracing(ctx, "TruckQuerier.DeleteTruck")
 	defer span.End()
 	row := db.QueryRow(ctx, deleteTruck,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -645,9 +649,9 @@ SET truck_plate               = $1,
     additional                = $26,
     attachment                = $27,
     updated_by_id             = $28,
-    updated_at                = NOW(),
-    version                   = $29
-WHERE id = $30 AND org_id = $31 AND version = $32 AND deleted_at IS NULL
+    updated_at                = $29,
+    version                   = $30
+WHERE id = $31 AND org_id = $32 AND version = $33 AND deleted_at IS NULL
 RETURNING id, org_id, code, truck_plate, truck_type, trailer_type, brand, truck_model, manufacture_date, color, engine_number, chassis_number, gps_provider, registration_capacity, registration_number, registration_expiry_date, subsidized_effective_date, capacity_by_ton, capacity_by_cbm, cargo_length, support_fuel, status, operation_party, physical_insurance_no, physical_insurance_expiry, bank_expiry, driver, vehicle, additional, attachment, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -680,6 +684,7 @@ type UpdateTruckParams struct {
 	Additional              *[]byte
 	Attachment              *[]byte
 	UpdatedByID             *string
+	UpdatedAt               time.Time
 	NewVersion              int32
 	ID                      string
 	OrgID                   string
@@ -720,6 +725,7 @@ func (q *Queries) UpdateTruck(ctx context.Context, db DBTX, arg UpdateTruckParam
 		arg.Additional,
 		arg.Attachment,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
