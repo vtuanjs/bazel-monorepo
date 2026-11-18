@@ -87,7 +87,7 @@ func (c *Command) IncreaseInventory(ctx context.Context, in domain.CreateInvento
 		if err != nil {
 			return err
 		}
-		if applyErr := inv.ApplyMovement(trans, actorID); applyErr != nil {
+		if applyErr := inv.ApplyMovement(trans); applyErr != nil {
 			exists, err := c.repo.InventoryTransExists(txCtx, in.OrgID, in.TransactionID)
 			if err != nil {
 				return err
@@ -99,6 +99,7 @@ func (c *Command) IncreaseInventory(ctx context.Context, in domain.CreateInvento
 			}
 			return applyErr
 		}
+		inv.MarkUpdated(actorID)
 
 		saved, duplicate, err := c.writeLedger(txCtx, &trans)
 		if err != nil {

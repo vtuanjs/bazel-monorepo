@@ -77,7 +77,7 @@ func NewInventory(in CreateInventoryTransInput, actorID string) Inventory {
 // quantity/volume/weight grow by the movement's (already signed) deltas and the
 // actor is recorded. A movement that would leave the on-hand quantity below
 // zero is rejected and the balance is left untouched.
-func (inv *Inventory) ApplyMovement(trans InventoryTrans, actorID string) error {
+func (inv *Inventory) ApplyMovement(trans InventoryTrans) error {
 	newQty := inv.Quantity.Add(trans.Quantity)
 	if newQty.IsNegative() {
 		return errs.NewValidationError("INVENTORY_BALANCE_NEGATIVE", "resulting inventory balance cannot be negative", nil)
@@ -85,7 +85,6 @@ func (inv *Inventory) ApplyMovement(trans InventoryTrans, actorID string) error 
 	inv.Quantity = newQty
 	inv.Volume = addDecPtr(inv.Volume, trans.Volume)
 	inv.Weight = addDecPtr(inv.Weight, trans.Weight)
-	inv.UpdatedByID = &actorID
 	return nil
 }
 
@@ -101,4 +100,11 @@ func addDecPtr(base, delta *decimal.Decimal) *decimal.Decimal {
 	}
 	r := b.Add(d)
 	return &r
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (inv *Inventory) MarkUpdated(actorID string) {
+	inv.UpdatedAt = time.Now().UTC()
+	inv.UpdatedByID = &actorID
 }
