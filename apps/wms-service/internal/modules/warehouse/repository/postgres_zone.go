@@ -96,6 +96,8 @@ func (r *warehouseZoneRepo) RetryUpdateWarehouseZone(ctx context.Context, id, or
 		var updated *warehousedb.WarehouseZone
 		if wz.DeletedAt != nil {
 			updated, err = r.q.DeleteWarehouseZone(ctx, db, warehousedb.DeleteWarehouseZoneParams{
+				UpdatedAt:   wz.UpdatedAt,
+				DeletedAt:   wz.DeletedAt,
 				ID:          wz.ID,
 				OrgID:       wz.OrgID,
 				UpdatedByID: wz.UpdatedByID,
@@ -104,6 +106,7 @@ func (r *warehouseZoneRepo) RetryUpdateWarehouseZone(ctx context.Context, id, or
 			})
 		} else {
 			updated, err = r.q.UpdateWarehouseZone(ctx, db, warehousedb.UpdateWarehouseZoneParams{
+				UpdatedAt:    wz.UpdatedAt,
 				ID:           wz.ID,
 				OrgID:        wz.OrgID,
 				Name:         wz.Name,

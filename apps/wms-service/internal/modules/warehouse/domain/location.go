@@ -43,17 +43,23 @@ func NewWarehouseLocation(orgID, zoneID, name, code string, row, col, level int3
 }
 
 // Update applies the editable fields from in. An empty remark clears it.
-func (wl *WarehouseLocation) Update(in UpdateWarehouseLocationInput, actorID string) {
+func (wl *WarehouseLocation) Update(in UpdateWarehouseLocationInput) {
 	wl.Name = in.Name
 	wl.RowNo = in.RowNo
 	wl.ColumnNo = in.ColumnNo
 	wl.LevelNo = in.LevelNo
 	wl.Remark = optionalRemark(in.Remark)
-	wl.UpdatedByID = &actorID
 }
 
 // SoftDelete marks the location deleted at now.
-func (wl *WarehouseLocation) SoftDelete(actorID string, now time.Time) {
+func (wl *WarehouseLocation) SoftDelete() {
+	now := time.Now().UTC()
 	wl.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (wl *WarehouseLocation) MarkUpdated(actorID string) {
+	wl.UpdatedAt = time.Now().UTC()
 	wl.UpdatedByID = &actorID
 }

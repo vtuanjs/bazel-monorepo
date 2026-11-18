@@ -10,13 +10,13 @@ RETURNING *;
 -- name: UpdateWarehouseZone :one
 UPDATE warehouse_zones
 SET name = @name, remark = @remark, total_rows = @total_rows, total_columns = @total_columns, total_levels = @total_levels,
-    updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+    updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 
 -- name: DeleteWarehouseZone :one
 UPDATE warehouse_zones
-SET deleted_at = NOW(), updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+SET deleted_at = @deleted_at, updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 

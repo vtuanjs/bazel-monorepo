@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/warehouse/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -29,7 +28,8 @@ func (c *Command) CreateWarehouseZone(ctx context.Context, in domain.CreateWareh
 
 func (c *Command) UpdateWarehouseZone(ctx context.Context, in domain.UpdateWarehouseZoneInput) (*domain.WarehouseZoneOutput, error) {
 	result, err := c.zoneRepo.RetryUpdateWarehouseZone(ctx, in.ID, in.OrgID, func(wz *domain.WarehouseZone) error {
-		wz.Update(in, cserver.UserIDFromCtx(ctx))
+		wz.Update(in)
+		wz.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -40,7 +40,8 @@ func (c *Command) UpdateWarehouseZone(ctx context.Context, in domain.UpdateWareh
 
 func (c *Command) DeleteWarehouseZone(ctx context.Context, in domain.DeleteWarehouseZoneInput) error {
 	_, err := c.zoneRepo.RetryUpdateWarehouseZone(ctx, in.ID, in.OrgID, func(wz *domain.WarehouseZone) error {
-		wz.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		wz.SoftDelete()
+		wz.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err
@@ -67,7 +68,8 @@ func (c *Command) CreateWarehouseLocation(ctx context.Context, in domain.CreateW
 
 func (c *Command) UpdateWarehouseLocation(ctx context.Context, in domain.UpdateWarehouseLocationInput) (*domain.WarehouseLocationOutput, error) {
 	result, err := c.locRepo.RetryUpdateWarehouseLocation(ctx, in.ID, in.OrgID, func(wl *domain.WarehouseLocation) error {
-		wl.Update(in, cserver.UserIDFromCtx(ctx))
+		wl.Update(in)
+		wl.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -78,7 +80,8 @@ func (c *Command) UpdateWarehouseLocation(ctx context.Context, in domain.UpdateW
 
 func (c *Command) DeleteWarehouseLocation(ctx context.Context, in domain.DeleteWarehouseLocationInput) error {
 	_, err := c.locRepo.RetryUpdateWarehouseLocation(ctx, in.ID, in.OrgID, func(wl *domain.WarehouseLocation) error {
-		wl.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		wl.SoftDelete()
+		wl.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

@@ -9,13 +9,13 @@ RETURNING *;
 -- name: UpdateWarehouseLocation :one
 UPDATE warehouse_locations
 SET name = @name, row_no = @row_no, column_no = @column_no, level_no = @level_no, remark = @remark,
-    updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+    updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 
 -- name: DeleteWarehouseLocation :one
 UPDATE warehouse_locations
-SET deleted_at = NOW(), updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+SET deleted_at = @deleted_at, updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 

@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -33,13 +34,15 @@ func (q *Queries) CountWarehouseZones(ctx context.Context, db DBTX, arg CountWar
 
 const deleteWarehouseZone = `-- name: DeleteWarehouseZone :one
 UPDATE warehouse_zones
-SET deleted_at = NOW(), updated_by_id = $1, updated_at = NOW(), version = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at = $1, updated_by_id = $2, updated_at = $3, version = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, name, code, remark, total_rows, total_columns, total_levels, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeleteWarehouseZoneParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -50,7 +53,9 @@ func (q *Queries) DeleteWarehouseZone(ctx context.Context, db DBTX, arg DeleteWa
 	ctx, span := tracing.StartTracing(ctx, "WarehouseQuerier.DeleteWarehouseZone")
 	defer span.End()
 	row := db.QueryRow(ctx, deleteWarehouseZone,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -220,8 +225,8 @@ func (q *Queries) ListWarehouseZones(ctx context.Context, db DBTX, arg ListWareh
 const updateWarehouseZone = `-- name: UpdateWarehouseZone :one
 UPDATE warehouse_zones
 SET name = $1, remark = $2, total_rows = $3, total_columns = $4, total_levels = $5,
-    updated_by_id = $6, updated_at = NOW(), version = $7
-WHERE id = $8 AND org_id = $9 AND version = $10 AND deleted_at IS NULL
+    updated_by_id = $6, updated_at = $7, version = $8
+WHERE id = $9 AND org_id = $10 AND version = $11 AND deleted_at IS NULL
 RETURNING id, org_id, name, code, remark, total_rows, total_columns, total_levels, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -232,6 +237,7 @@ type UpdateWarehouseZoneParams struct {
 	TotalColumns int32
 	TotalLevels  int32
 	UpdatedByID  *string
+	UpdatedAt    time.Time
 	NewVersion   int32
 	ID           string
 	OrgID        string
@@ -248,6 +254,7 @@ func (q *Queries) UpdateWarehouseZone(ctx context.Context, db DBTX, arg UpdateWa
 		arg.TotalColumns,
 		arg.TotalLevels,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

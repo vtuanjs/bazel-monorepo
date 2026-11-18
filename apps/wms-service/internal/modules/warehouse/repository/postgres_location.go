@@ -98,6 +98,8 @@ func (r *warehouseLocationRepo) RetryUpdateWarehouseLocation(ctx context.Context
 		var updated *warehousedb.WarehouseLocation
 		if wl.DeletedAt != nil {
 			updated, err = r.q.DeleteWarehouseLocation(ctx, db, warehousedb.DeleteWarehouseLocationParams{
+				UpdatedAt:   wl.UpdatedAt,
+				DeletedAt:   wl.DeletedAt,
 				ID:          wl.ID,
 				OrgID:       wl.OrgID,
 				UpdatedByID: wl.UpdatedByID,
@@ -106,6 +108,7 @@ func (r *warehouseLocationRepo) RetryUpdateWarehouseLocation(ctx context.Context
 			})
 		} else {
 			updated, err = r.q.UpdateWarehouseLocation(ctx, db, warehousedb.UpdateWarehouseLocationParams{
+				UpdatedAt:   wl.UpdatedAt,
 				ID:          wl.ID,
 				OrgID:       wl.OrgID,
 				Name:        wl.Name,

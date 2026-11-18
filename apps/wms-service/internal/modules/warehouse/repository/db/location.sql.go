@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -40,13 +41,15 @@ func (q *Queries) CountWarehouseLocations(ctx context.Context, db DBTX, arg Coun
 
 const deleteWarehouseLocation = `-- name: DeleteWarehouseLocation :one
 UPDATE warehouse_locations
-SET deleted_at = NOW(), updated_by_id = $1, updated_at = NOW(), version = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at = $1, updated_by_id = $2, updated_at = $3, version = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, warehouse_zone_id, name, code, row_no, column_no, level_no, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeleteWarehouseLocationParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -57,7 +60,9 @@ func (q *Queries) DeleteWarehouseLocation(ctx context.Context, db DBTX, arg Dele
 	ctx, span := tracing.StartTracing(ctx, "WarehouseQuerier.DeleteWarehouseLocation")
 	defer span.End()
 	row := db.QueryRow(ctx, deleteWarehouseLocation,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -238,8 +243,8 @@ func (q *Queries) ListWarehouseLocations(ctx context.Context, db DBTX, arg ListW
 const updateWarehouseLocation = `-- name: UpdateWarehouseLocation :one
 UPDATE warehouse_locations
 SET name = $1, row_no = $2, column_no = $3, level_no = $4, remark = $5,
-    updated_by_id = $6, updated_at = NOW(), version = $7
-WHERE id = $8 AND org_id = $9 AND version = $10 AND deleted_at IS NULL
+    updated_by_id = $6, updated_at = $7, version = $8
+WHERE id = $9 AND org_id = $10 AND version = $11 AND deleted_at IS NULL
 RETURNING id, org_id, warehouse_zone_id, name, code, row_no, column_no, level_no, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -250,6 +255,7 @@ type UpdateWarehouseLocationParams struct {
 	LevelNo     int32
 	Remark      *string
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -266,6 +272,7 @@ func (q *Queries) UpdateWarehouseLocation(ctx context.Context, db DBTX, arg Upda
 		arg.LevelNo,
 		arg.Remark,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
