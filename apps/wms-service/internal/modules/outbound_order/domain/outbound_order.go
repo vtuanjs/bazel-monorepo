@@ -54,11 +54,11 @@ func (s EOutboundStatus) AllowCancel() bool {
 type EThirdPartyLogistic string
 
 const (
-	CarrierGHN       EThirdPartyLogistic = "GHN"
-	CarrierLalamove  EThirdPartyLogistic = "LALAMOVE"
-	CarrierGHTK      EThirdPartyLogistic = "GHTK"
-	CarrierNinjaVan  EThirdPartyLogistic = "NINJA_VAN"
-	CarrierAhamove   EThirdPartyLogistic = "AHAMOVE"
+	CarrierGHN      EThirdPartyLogistic = "GHN"
+	CarrierLalamove EThirdPartyLogistic = "LALAMOVE"
+	CarrierGHTK     EThirdPartyLogistic = "GHTK"
+	CarrierNinjaVan EThirdPartyLogistic = "NINJA_VAN"
+	CarrierAhamove  EThirdPartyLogistic = "AHAMOVE"
 )
 
 // AllThirdPartyLogisticValues returns every EThirdPartyLogistic value, in
@@ -85,43 +85,43 @@ const (
 
 // OutboundOrder is the header of a warehouse outbound (shipping) order.
 type OutboundOrder struct {
-	ID                   string
-	OrgID                string
-	CreatedAt            time.Time
-	UpdatedAt            time.Time
-	CreatedByID          *string
-	UpdatedByID          *string
-	DeletedAt            *time.Time
-	Version              int32
-	WarehouseCode        string
-	Code                 string
-	General              []byte
-	TotalCount           *[]byte
-	TotalGrossWeight     *decimal.Decimal
-	TotalValue           *decimal.Decimal
-	TotalVolume          *decimal.Decimal
-	Remark               *string
-	WMSStatus            EOutboundStatus
-	RefOMS               *[]byte
-	Source               EOrderSource
-	AllowCreatePicklist  *bool
-	OutboundLocation     *[]byte
-	Type                 *string
-	Priority             *string
-	PriorityNumber       *decimal.Decimal
-	Note                 *string
-	Transportation       *[]byte
-	TotalCOD             *decimal.Decimal
-	From                 *[]byte
-	To                   *[]byte
-	ETA                  *time.Time
-	ETD                  *time.Time
-	Customer             *[]byte
-	PicklistID           *string
-	PicklistNo           *string
-	BatchOrder           *[]byte
-	BatchOrderID         *string
-	Items                []OutboundOrderItem
+	ID                  string
+	OrgID               string
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	CreatedByID         *string
+	UpdatedByID         *string
+	DeletedAt           *time.Time
+	Version             int32
+	WarehouseCode       string
+	Code                string
+	General             []byte
+	TotalCount          *[]byte
+	TotalGrossWeight    *decimal.Decimal
+	TotalValue          *decimal.Decimal
+	TotalVolume         *decimal.Decimal
+	Remark              *string
+	WMSStatus           EOutboundStatus
+	RefOMS              *[]byte
+	Source              EOrderSource
+	AllowCreatePicklist *bool
+	OutboundLocation    *[]byte
+	Type                *string
+	Priority            *string
+	PriorityNumber      *decimal.Decimal
+	Note                *string
+	Transportation      *[]byte
+	TotalCOD            *decimal.Decimal
+	From                *[]byte
+	To                  *[]byte
+	ETA                 *time.Time
+	ETD                 *time.Time
+	Customer            *[]byte
+	PicklistID          *string
+	PicklistNo          *string
+	BatchOrder          *[]byte
+	BatchOrderID        *string
+	Items               []OutboundOrderItem
 }
 
 // OutboundOrderItem is one line item of an outbound (shipping) order.
@@ -161,7 +161,7 @@ func (o *OutboundOrder) checkVersion(expected int32) error {
 
 // Accept transitions the order NEW → ACCEPTED. Rejected when the expected
 // version is stale or the order is in any other status.
-func (o *OutboundOrder) Accept(expectedVersion int32, actorID string) error {
+func (o *OutboundOrder) Accept(expectedVersion int32) error {
 	if err := o.checkVersion(expectedVersion); err != nil {
 		return err
 	}
@@ -169,13 +169,12 @@ func (o *OutboundOrder) Accept(expectedVersion int32, actorID string) error {
 		return errs.NewValidationError("OUTBOUND_ORDER_INVALID_TRANSITION", "outbound order can only be accepted from NEW", nil)
 	}
 	o.WMSStatus = OutboundStatusAccepted
-	o.UpdatedByID = &actorID
 	return nil
 }
 
 // Cancel transitions the order NEW or ACCEPTED → CANCELLED. Rejected when the
 // expected version is stale or the order is in any other status.
-func (o *OutboundOrder) Cancel(expectedVersion int32, actorID string) error {
+func (o *OutboundOrder) Cancel(expectedVersion int32) error {
 	if err := o.checkVersion(expectedVersion); err != nil {
 		return err
 	}
@@ -183,7 +182,6 @@ func (o *OutboundOrder) Cancel(expectedVersion int32, actorID string) error {
 		return errs.NewValidationError("OUTBOUND_ORDER_INVALID_TRANSITION", "outbound order can only be cancelled from NEW or ACCEPTED", nil)
 	}
 	o.WMSStatus = OutboundStatusCancelled
-	o.UpdatedByID = &actorID
 	return nil
 }
 
@@ -259,4 +257,11 @@ func NewOutboundOrderItem(orgID, outboundOrderID string, seq int32, in CreateOut
 		ProductType:      in.ProductType,
 		Measure:          in.Measure,
 	}
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (o *OutboundOrder) MarkUpdated(actorID string) {
+	o.UpdatedAt = time.Now().UTC()
+	o.UpdatedByID = &actorID
 }

@@ -81,7 +81,11 @@ func (c *Command) AcceptOutboundOrder(ctx context.Context, id, orgID string, ver
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateOutboundOrder(ctx, id, orgID, func(o *domain.OutboundOrder) error {
-		return o.Accept(version, actorID)
+		if err := o.Accept(version); err != nil {
+			return err
+		}
+		o.MarkUpdated(actorID)
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -99,7 +103,11 @@ func (c *Command) CancelOutboundOrder(ctx context.Context, id, orgID string, ver
 	actorID := cserver.UserIDFromCtx(ctx)
 
 	updated, err := c.repo.RetryUpdateOutboundOrder(ctx, id, orgID, func(o *domain.OutboundOrder) error {
-		return o.Cancel(version, actorID)
+		if err := o.Cancel(version); err != nil {
+			return err
+		}
+		o.MarkUpdated(actorID)
+		return nil
 	})
 	if err != nil {
 		return nil, err

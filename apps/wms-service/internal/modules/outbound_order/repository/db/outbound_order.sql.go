@@ -459,14 +459,15 @@ func (q *Queries) ListOutboundOrders(ctx context.Context, db DBTX, arg ListOutbo
 const updateOutboundOrder = `-- name: UpdateOutboundOrder :one
 UPDATE outbound_orders
 SET wms_status = $1, updated_by_id = $2,
-    updated_at = NOW(), version = $3
-WHERE id = $4 AND org_id = $5 AND version = $6
+    updated_at = $3, version = $4
+WHERE id = $5 AND org_id = $6 AND version = $7
 RETURNING id, org_id, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version, warehouse_code, code, general, total_count, total_gross_weight, total_value, total_volume, remark, wms_status, ref_oms, source, allow_create_picklist, outbound_location, type, priority, priority_number, note, transportation, total_cod, "from", "to", eta, etd, customer, picklist_id, picklist_no, batch_order, batch_order_id
 `
 
 type UpdateOutboundOrderParams struct {
 	WmsStatus   WmsStatusOutbound
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -479,6 +480,7 @@ func (q *Queries) UpdateOutboundOrder(ctx context.Context, db DBTX, arg UpdateOu
 	row := db.QueryRow(ctx, updateOutboundOrder,
 		arg.WmsStatus,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

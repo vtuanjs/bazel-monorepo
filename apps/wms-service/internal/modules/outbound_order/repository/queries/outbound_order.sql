@@ -18,7 +18,7 @@ RETURNING *;
 -- name: UpdateOutboundOrder :one
 UPDATE outbound_orders
 SET wms_status = @wms_status, updated_by_id = @updated_by_id,
-    updated_at = NOW(), version = @new_version
+    updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version
 RETURNING *;
 

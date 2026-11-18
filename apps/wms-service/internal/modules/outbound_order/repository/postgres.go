@@ -252,6 +252,7 @@ func (r *outboundOrderRepo) RetryUpdateOutboundOrder(ctx context.Context, id, or
 
 		db := r.getDB(ctx)
 		updated, err := r.q.UpdateOutboundOrder(ctx, db, outbounddb.UpdateOutboundOrderParams{
+			UpdatedAt:   o.UpdatedAt,
 			WmsStatus:   outbounddb.WmsStatusOutbound(o.WMSStatus),
 			UpdatedByID: o.UpdatedByID,
 			NewVersion:  o.Version + 1,
