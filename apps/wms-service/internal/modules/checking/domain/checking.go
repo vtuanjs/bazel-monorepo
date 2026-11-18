@@ -79,7 +79,7 @@ func RegisterDriver(in RegisterDriverInput, code string) Checking {
 
 // Update replaces the editable field set, including the status; the code is
 // immutable. Attachments are replaced by the caller.
-func (c *Checking) Update(in UpdateCheckingInput, actorID string) {
+func (c *Checking) Update(in UpdateCheckingInput) {
 	c.Status = in.Status
 	c.VehiclePlate = val.PtrStr(in.VehiclePlate)
 	c.DriverName = val.PtrStr(in.DriverName)
@@ -88,11 +88,17 @@ func (c *Checking) Update(in UpdateCheckingInput, actorID string) {
 	c.ScheduledAt = in.ScheduledAt
 	c.CheckedAt = in.CheckedAt
 	c.Remark = val.PtrStr(in.Remark)
-	c.UpdatedByID = actorID
 }
 
 // SoftDelete marks the checking deleted and records who did it.
-func (c *Checking) SoftDelete(actorID string, now time.Time) {
+func (c *Checking) SoftDelete() {
+	now := time.Now().UTC()
 	c.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (c *Checking) MarkUpdated(actorID string) {
+	c.UpdatedAt = time.Now().UTC()
 	c.UpdatedByID = actorID
 }

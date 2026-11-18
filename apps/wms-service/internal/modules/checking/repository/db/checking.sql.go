@@ -34,13 +34,15 @@ func (q *Queries) CountCheckings(ctx context.Context, db DBTX, arg CountChecking
 
 const deleteChecking = `-- name: DeleteChecking :one
 UPDATE checkings
-SET deleted_at = NOW(), updated_by_id = $1, updated_at = NOW(), version = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at = $1, updated_by_id = $2, updated_at = $3, version = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, code, status, vehicle_plate, driver_name, driver_phone, driver_id_no, scheduled_at, checked_at, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeleteCheckingParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -51,7 +53,9 @@ func (q *Queries) DeleteChecking(ctx context.Context, db DBTX, arg DeleteCheckin
 	ctx, span := tracing.StartTracing(ctx, "CheckingQuerier.DeleteChecking")
 	defer span.End()
 	row := db.QueryRow(ctx, deleteChecking,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -235,8 +239,8 @@ func (q *Queries) ListCheckings(ctx context.Context, db DBTX, arg ListCheckingsP
 
 const updateChecking = `-- name: UpdateChecking :one
 UPDATE checkings
-SET status = $1, vehicle_plate = $2, driver_name = $3, driver_phone = $4, driver_id_no = $5, scheduled_at = $6, checked_at = $7, remark = $8, updated_by_id = $9, updated_at = NOW(), version = $10
-WHERE id = $11 AND org_id = $12 AND version = $13 AND deleted_at IS NULL
+SET status = $1, vehicle_plate = $2, driver_name = $3, driver_phone = $4, driver_id_no = $5, scheduled_at = $6, checked_at = $7, remark = $8, updated_by_id = $9, updated_at = $10, version = $11
+WHERE id = $12 AND org_id = $13 AND version = $14 AND deleted_at IS NULL
 RETURNING id, org_id, code, status, vehicle_plate, driver_name, driver_phone, driver_id_no, scheduled_at, checked_at, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -250,6 +254,7 @@ type UpdateCheckingParams struct {
 	CheckedAt    *time.Time
 	Remark       *string
 	UpdatedByID  *string
+	UpdatedAt    time.Time
 	NewVersion   int32
 	ID           string
 	OrgID        string
@@ -269,6 +274,7 @@ func (q *Queries) UpdateChecking(ctx context.Context, db DBTX, arg UpdateCheckin
 		arg.CheckedAt,
 		arg.Remark,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

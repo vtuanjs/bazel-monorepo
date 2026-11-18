@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/checking/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -52,7 +51,8 @@ func (c *Command) RegisterDriver(ctx context.Context, in domain.RegisterDriverIn
 
 func (c *Command) UpdateChecking(ctx context.Context, in domain.UpdateCheckingInput) (*domain.CheckingOutput, error) {
 	result, err := c.repo.RetryUpdateChecking(ctx, in.ID, in.OrgID, func(ch *domain.Checking) error {
-		ch.Update(in, cserver.UserIDFromCtx(ctx))
+		ch.Update(in)
+		ch.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -72,7 +72,8 @@ func (c *Command) UpdateChecking(ctx context.Context, in domain.UpdateCheckingIn
 
 func (c *Command) DeleteChecking(ctx context.Context, in domain.DeleteCheckingInput) error {
 	_, err := c.repo.RetryUpdateChecking(ctx, in.ID, in.OrgID, func(ch *domain.Checking) error {
-		ch.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		ch.SoftDelete()
+		ch.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

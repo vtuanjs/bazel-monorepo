@@ -104,6 +104,8 @@ func (r *checkingRepo) RetryUpdateChecking(ctx context.Context, id, orgID string
 		var updated *checkdb.Checking
 		if c.DeletedAt != nil {
 			updated, err = r.q.DeleteChecking(ctx, r.getDB(ctx), checkdb.DeleteCheckingParams{
+				UpdatedAt:   c.UpdatedAt,
+				DeletedAt:   c.DeletedAt,
 				ID:          c.ID,
 				OrgID:       c.OrgID,
 				UpdatedByID: val.PtrStr(c.UpdatedByID),
@@ -112,6 +114,7 @@ func (r *checkingRepo) RetryUpdateChecking(ctx context.Context, id, orgID string
 			})
 		} else {
 			updated, err = r.q.UpdateChecking(ctx, r.getDB(ctx), checkdb.UpdateCheckingParams{
+				UpdatedAt:    c.UpdatedAt,
 				ID:           c.ID,
 				OrgID:        c.OrgID,
 				Status:       checkdb.CheckingStatus(c.Status),

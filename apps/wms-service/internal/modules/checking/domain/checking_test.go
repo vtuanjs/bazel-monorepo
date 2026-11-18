@@ -82,7 +82,7 @@ func TestChecking_Update(t *testing.T) {
 		ch.Update(UpdateCheckingInput{
 			Status: StatusApproved, VehiclePlate: "51C-1", DriverName: "An", DriverPhone: "0901",
 			DriverIDNo: "ID-1", ScheduledAt: &scheduled, CheckedAt: &checked, Remark: "ok",
-		}, "actor-1")
+		})
 
 		assert.Equal(t, StatusApproved, ch.Status)
 		assert.Equal(t, "51C-1", *ch.VehiclePlate)
@@ -94,14 +94,14 @@ func TestChecking_Update(t *testing.T) {
 		assert.Equal(t, "ok", *ch.Remark)
 		assert.Equal(t, "CHK-1", ch.Code)
 		assert.Equal(t, "creator", ch.CreatedByID)
-		assert.Equal(t, "actor-1", ch.UpdatedByID)
+		assert.Empty(t, ch.UpdatedByID)
 	})
 
 	t.Run("return cleared optional fields when inputs are empty", func(t *testing.T) {
 		plate := "51C-1"
 		ch := &Checking{VehiclePlate: &plate}
 
-		ch.Update(UpdateCheckingInput{Status: StatusChecking}, "actor-1")
+		ch.Update(UpdateCheckingInput{Status: StatusChecking})
 
 		assert.Nil(t, ch.VehiclePlate)
 		assert.Nil(t, ch.Remark)
@@ -112,12 +112,24 @@ func TestChecking_SoftDelete(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return checking marked deleted when soft deleted", func(t *testing.T) {
-		now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 		ch := &Checking{ID: "c-1"}
 
-		ch.SoftDelete("actor-1", now)
+		ch.SoftDelete()
 
-		assert.Equal(t, now, *ch.DeletedAt)
-		assert.Equal(t, "actor-1", ch.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), *ch.DeletedAt, time.Second)
+		assert.Empty(t, ch.UpdatedByID)
+	})
+}
+
+func TestChecking_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := Checking{Version: 3}
+		x.MarkUpdated("actor-1")
+		assert.Equal(t, "actor-1", x.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), x.UpdatedAt, time.Second)
+		assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		assert.Equal(t, int32(3), x.Version)
 	})
 }
