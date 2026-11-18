@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/point/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -25,7 +24,8 @@ func (c *Command) CreatePoint(ctx context.Context, in domain.CreatePointInput) (
 func (c *Command) UpdatePoint(ctx context.Context, in domain.UpdatePointInput) (*domain.PointOutput, error) {
 	actorID := cserver.UserIDFromCtx(ctx)
 	result, err := c.repo.RetryUpdatePoint(ctx, in.ID, in.OrgID, func(p *domain.Point) error {
-		p.Update(in, actorID)
+		p.Update(in)
+		p.MarkUpdated(actorID)
 		return nil
 	})
 	if err != nil {
@@ -37,7 +37,8 @@ func (c *Command) UpdatePoint(ctx context.Context, in domain.UpdatePointInput) (
 func (c *Command) DeletePoint(ctx context.Context, in domain.DeletePointInput) error {
 	actorID := cserver.UserIDFromCtx(ctx)
 	_, err := c.repo.RetryUpdatePoint(ctx, in.ID, in.OrgID, func(p *domain.Point) error {
-		p.SoftDelete(actorID, time.Now())
+		p.SoftDelete()
+		p.MarkUpdated(actorID)
 		return nil
 	})
 	return err

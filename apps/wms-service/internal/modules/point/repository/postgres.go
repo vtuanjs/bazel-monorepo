@@ -96,6 +96,7 @@ func (r *pointRepo) RetryUpdatePoint(ctx context.Context, id, orgID string, muta
 		}
 
 		updated, err := r.q.UpdatePoint(ctx, r.getDB(ctx), pgdb.UpdatePointParams{
+			UpdatedAt:   p.UpdatedAt,
 			ID:          p.ID,
 			OrgID:       p.OrgID,
 			Name:        p.Name,

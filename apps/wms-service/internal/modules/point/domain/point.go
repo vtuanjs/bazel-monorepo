@@ -43,17 +43,23 @@ func NewPoint(orgID, name, code string, lat, lon *float64, address, remark *stri
 }
 
 // Update replaces the editable field set; the code is immutable.
-func (p *Point) Update(in UpdatePointInput, actorID string) {
+func (p *Point) Update(in UpdatePointInput) {
 	p.Name = in.Name
 	p.Latitude = in.Latitude
 	p.Longitude = in.Longitude
 	p.Address = in.Address
 	p.Remark = in.Remark
-	p.UpdatedByID = &actorID
 }
 
 // SoftDelete marks the point deleted and records who did it.
-func (p *Point) SoftDelete(actorID string, now time.Time) {
+func (p *Point) SoftDelete() {
+	now := time.Now().UTC()
 	p.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (p *Point) MarkUpdated(actorID string) {
+	p.UpdatedAt = time.Now().UTC()
 	p.UpdatedByID = &actorID
 }

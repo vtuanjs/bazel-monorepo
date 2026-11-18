@@ -177,10 +177,10 @@ SET name          = $1,
     address       = $4,
     remark        = $5,
     updated_by_id = $6,
-    updated_at    = NOW(),
-    deleted_at    = $7,
+    updated_at    = $7,
+    deleted_at    = $8,
     version       = version + 1
-WHERE id = $8 AND org_id = $9 AND version = $10
+WHERE id = $9 AND org_id = $10 AND version = $11
 RETURNING id, org_id, name, code, latitude, longitude, address, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -191,6 +191,7 @@ type UpdatePointParams struct {
 	Address     *string
 	Remark      *string
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	DeletedAt   *time.Time
 	ID          string
 	OrgID       string
@@ -208,6 +209,7 @@ func (q *Queries) UpdatePoint(ctx context.Context, db DBTX, arg UpdatePointParam
 		arg.Address,
 		arg.Remark,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.DeletedAt,
 		arg.ID,
 		arg.OrgID,

@@ -15,7 +15,7 @@ func TestPoint_Update(t *testing.T) {
 		addr, remark := "1 Le Loi", "gate B"
 		p := &Point{ID: "p-1", OrgID: "org-1", Code: "PT-1", Name: "Old"}
 
-		p.Update(UpdatePointInput{Name: "New", Latitude: &lat, Longitude: &lon, Address: &addr, Remark: &remark}, "actor-1")
+		p.Update(UpdatePointInput{Name: "New", Latitude: &lat, Longitude: &lon, Address: &addr, Remark: &remark})
 
 		assert.Equal(t, "New", p.Name)
 		assert.Equal(t, &lat, p.Latitude)
@@ -23,7 +23,7 @@ func TestPoint_Update(t *testing.T) {
 		assert.Equal(t, &addr, p.Address)
 		assert.Equal(t, &remark, p.Remark)
 		assert.Equal(t, "PT-1", p.Code)
-		assert.Equal(t, "actor-1", *p.UpdatedByID)
+		assert.Nil(t, p.UpdatedByID)
 	})
 }
 
@@ -31,12 +31,26 @@ func TestPoint_SoftDelete(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return point marked deleted when soft deleted", func(t *testing.T) {
-		now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 		p := &Point{ID: "p-1"}
 
-		p.SoftDelete("actor-1", now)
+		p.SoftDelete()
 
-		assert.Equal(t, now, *p.DeletedAt)
-		assert.Equal(t, "actor-1", *p.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), *p.DeletedAt, time.Second)
+		assert.Nil(t, p.UpdatedByID)
+	})
+}
+
+func TestPoint_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := Point{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		assert.WithinDuration(t, time.Now(), x.UpdatedAt, time.Second)
+		assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		assert.Equal(t, int32(3), x.Version)
 	})
 }

@@ -15,7 +15,7 @@ SET name          = @name,
     address       = @address,
     remark        = @remark,
     updated_by_id = @updated_by_id,
-    updated_at    = NOW(),
+    updated_at    = @updated_at,
     deleted_at    = @deleted_at,
     version       = version + 1
 WHERE id = @id AND org_id = @org_id AND version = @version
