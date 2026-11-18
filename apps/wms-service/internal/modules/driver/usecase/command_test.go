@@ -142,6 +142,7 @@ func TestCommand_CreateDriver(t *testing.T) {
 				assert.Equal(t, domain.StatusActivated, d.Status)
 				assert.Equal(t, "actor-1", *d.CreatedByID)
 				assert.Equal(t, "actor-1", *d.UpdatedByID)
+				assert.WithinDuration(t, time.Now(), d.UpdatedAt, time.Second)
 				assert.NotEmpty(t, d.ID)
 				return d, nil
 			})
@@ -300,6 +301,7 @@ func TestCommand_UpdateDriver(t *testing.T) {
 		assert.Equal(t, "b@example.com", mutated.Email)
 		assert.Equal(t, "LIC-2", mutated.LicenseNo)
 		assert.Equal(t, "actor-1", *mutated.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), mutated.UpdatedAt, time.Second)
 		assert.Equal(t, "Nguyen Van B", out.Name)
 	})
 
@@ -453,6 +455,7 @@ func TestCommand_MobileUpdateDriver(t *testing.T) {
 		assert.Equal(t, "new@example.com", mutated.Email)
 		assert.Equal(t, "https://cdn/avatar.png", mutated.Avatar.URL)
 		assert.Equal(t, "user-9", *mutated.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), mutated.UpdatedAt, time.Second)
 		assert.Equal(t, "new@example.com", out.Email)
 	})
 
@@ -529,6 +532,7 @@ func TestCommand_DeleteDriver(t *testing.T) {
 		assert.NotNil(t, mutated.DeletedAt)
 		assert.WithinDuration(t, time.Now().UTC(), *mutated.DeletedAt, time.Minute)
 		assert.Equal(t, "actor-1", *mutated.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), mutated.UpdatedAt, time.Second)
 	})
 
 	// The partial unique indexes free the phone number on soft delete, so the

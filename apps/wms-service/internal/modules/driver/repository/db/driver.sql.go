@@ -67,16 +67,18 @@ func (q *Queries) CountDrivers(ctx context.Context, db DBTX, arg CountDriversPar
 
 const deleteDriver = `-- name: DeleteDriver :one
 UPDATE drivers
-SET deleted_at    = NOW(),
-    updated_by_id = $1,
-    updated_at    = NOW(),
-    version       = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at    = $1,
+    updated_by_id = $2,
+    updated_at    = $3,
+    version       = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, code, user_id, name, phone, email, id_card_no, id_card_issued_date, id_card_issued_place, address, avatar, license_no, license_expiry_date, license_type, emergency_contact_phone, bank_name, bank_account_number, bank_account_name, bank_branch_name, status, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeleteDriverParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -91,7 +93,9 @@ func (q *Queries) DeleteDriver(ctx context.Context, db DBTX, arg DeleteDriverPar
 	ctx, span := tracing.StartTracing(ctx, "DriverQuerier.DeleteDriver")
 	defer span.End()
 	row := db.QueryRow(ctx, deleteDriver,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -547,9 +551,9 @@ SET name                    = $1,
     bank_branch_name        = $15,
     status                  = $16,
     updated_by_id           = $17,
-    updated_at              = NOW(),
-    version                 = $18
-WHERE id = $19 AND org_id = $20 AND version = $21 AND deleted_at IS NULL
+    updated_at              = $18,
+    version                 = $19
+WHERE id = $20 AND org_id = $21 AND version = $22 AND deleted_at IS NULL
 RETURNING id, org_id, code, user_id, name, phone, email, id_card_no, id_card_issued_date, id_card_issued_place, address, avatar, license_no, license_expiry_date, license_type, emergency_contact_phone, bank_name, bank_account_number, bank_account_name, bank_branch_name, status, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -571,6 +575,7 @@ type UpdateDriverParams struct {
 	BankBranchName        *string
 	Status                DriverStatus
 	UpdatedByID           *string
+	UpdatedAt             time.Time
 	NewVersion            int32
 	ID                    string
 	OrgID                 string
@@ -598,6 +603,7 @@ func (q *Queries) UpdateDriver(ctx context.Context, db DBTX, arg UpdateDriverPar
 		arg.BankBranchName,
 		arg.Status,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

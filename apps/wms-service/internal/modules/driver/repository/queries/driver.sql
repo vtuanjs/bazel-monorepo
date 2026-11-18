@@ -48,7 +48,7 @@ SET name                    = @name,
     bank_branch_name        = @bank_branch_name,
     status                  = @status,
     updated_by_id           = @updated_by_id,
-    updated_at              = NOW(),
+    updated_at              = @updated_at,
     version                 = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
@@ -59,9 +59,9 @@ RETURNING *;
 -- null out `general.phone` by hand to get the same effect.
 -- name: DeleteDriver :one
 UPDATE drivers
-SET deleted_at    = NOW(),
+SET deleted_at    = @deleted_at,
     updated_by_id = @updated_by_id,
-    updated_at    = NOW(),
+    updated_at    = @updated_at,
     version       = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;

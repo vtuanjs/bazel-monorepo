@@ -184,7 +184,7 @@ func NewDriver(orgID, code string, in CreateDriverInput, actorID string) Driver 
 // Update replaces the editable field set. The phone number is not editable —
 // it is the driver's sign-in identity. Status is optional: an update that omits
 // it leaves the driver's activation state alone.
-func (d *Driver) Update(in UpdateDriverInput, actorID string) {
+func (d *Driver) Update(in UpdateDriverInput) {
 	d.Name = in.Name
 	d.Email = in.Email
 	d.IDCardNo = in.IDCardNo
@@ -206,27 +206,25 @@ func (d *Driver) Update(in UpdateDriverInput, actorID string) {
 	if in.Status != nil {
 		d.Status = *in.Status
 	}
-	d.UpdatedByID = &actorID
 }
 
 // UpdateProfile is the driver's own self-service edit: e-mail and avatar only.
 // An empty e-mail or nil avatar means "leave it alone" — the legacy mobile
 // payload stripped undefined keys before merging, so omitting a field never
 // cleared it.
-func (d *Driver) UpdateProfile(in MobileUpdateDriverInput, actorID string) {
+func (d *Driver) UpdateProfile(in MobileUpdateDriverInput) {
 	if in.Email != "" {
 		d.Email = in.Email
 	}
 	if in.Avatar != nil {
 		d.Avatar = in.Avatar
 	}
-	d.UpdatedByID = &actorID
 }
 
 // SoftDelete marks the driver deleted and records who did it.
-func (d *Driver) SoftDelete(actorID string, now time.Time) {
+func (d *Driver) SoftDelete() {
+	now := time.Now().UTC()
 	d.DeletedAt = &now
-	d.UpdatedByID = &actorID
 }
 
 // ValidateIdentity enforces the two legacy create-time invariants: a citizen ID
@@ -325,4 +323,11 @@ func isNilPtr(v any) bool {
 		return p == nil
 	}
 	return false
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (d *Driver) MarkUpdated(actorID string) {
+	d.UpdatedAt = time.Now().UTC()
+	d.UpdatedByID = &actorID
 }

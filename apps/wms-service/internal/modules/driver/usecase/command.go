@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/driver/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -51,7 +50,8 @@ func (c *Command) UpdateDriver(ctx context.Context, in domain.UpdateDriverInput)
 	}
 
 	result, err := c.repo.RetryUpdateDriver(ctx, in.ID, in.OrgID, func(d *domain.Driver) error {
-		d.Update(in, cserver.UserIDFromCtx(ctx))
+		d.Update(in)
+		d.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -75,7 +75,8 @@ func (c *Command) MobileUpdateDriver(ctx context.Context, in domain.MobileUpdate
 	}
 
 	result, err := c.repo.RetryUpdateDriver(ctx, current.ID, in.OrgID, func(d *domain.Driver) error {
-		d.UpdateProfile(in, actorID)
+		d.UpdateProfile(in)
+		d.MarkUpdated(actorID)
 		return nil
 	})
 	if err != nil {
@@ -95,7 +96,8 @@ func (c *Command) MobileUpdateDriver(ctx context.Context, in domain.MobileUpdate
 //     phone, e-mail and citizen id on its own.
 func (c *Command) DeleteDriver(ctx context.Context, in domain.DeleteDriverInput) error {
 	_, err := c.repo.RetryUpdateDriver(ctx, in.ID, in.OrgID, func(d *domain.Driver) error {
-		d.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now().UTC())
+		d.SoftDelete()
+		d.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

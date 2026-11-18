@@ -24,7 +24,7 @@ func TestDriver_Update(t *testing.T) {
 			LicenseType: &lt, EmergencyContactPhone: &emergency, BankName: &bank,
 			BankAccountNumber: &acctNo, BankAccountName: &acctName, BankBranchName: &branch,
 			Status: &status,
-		}, "actor-1")
+		})
 
 		assert.Equal(t, "An", d.Name)
 		assert.Equal(t, "an@x.vn", d.Email)
@@ -43,13 +43,13 @@ func TestDriver_Update(t *testing.T) {
 		assert.Equal(t, StatusDeactivate, d.Status)
 		assert.Equal(t, "0901", d.Phone)
 		assert.Equal(t, "DRV-1", d.Code)
-		assert.Equal(t, "actor-1", *d.UpdatedByID)
+		assert.Nil(t, d.UpdatedByID)
 	})
 
 	t.Run("return driver with its status unchanged when the update omits it", func(t *testing.T) {
 		d := &Driver{Status: StatusDeactivate}
 
-		d.Update(UpdateDriverInput{Name: "An"}, "actor-1")
+		d.Update(UpdateDriverInput{Name: "An"})
 
 		assert.Equal(t, StatusDeactivate, d.Status)
 	})
@@ -62,23 +62,23 @@ func TestDriver_UpdateProfile(t *testing.T) {
 		avatar := &Attachment{URL: "https://cdn/a.png"}
 		d := &Driver{Name: "An", Email: "old@x.vn"}
 
-		d.UpdateProfile(MobileUpdateDriverInput{Email: "new@x.vn", Avatar: avatar}, "user-1")
+		d.UpdateProfile(MobileUpdateDriverInput{Email: "new@x.vn", Avatar: avatar})
 
 		assert.Equal(t, "new@x.vn", d.Email)
 		assert.Equal(t, avatar, d.Avatar)
 		assert.Equal(t, "An", d.Name)
-		assert.Equal(t, "user-1", *d.UpdatedByID)
+		assert.Nil(t, d.UpdatedByID)
 	})
 
 	t.Run("return driver with e-mail and avatar kept when both are omitted", func(t *testing.T) {
 		avatar := &Attachment{URL: "https://cdn/a.png"}
 		d := &Driver{Email: "old@x.vn", Avatar: avatar}
 
-		d.UpdateProfile(MobileUpdateDriverInput{}, "user-1")
+		d.UpdateProfile(MobileUpdateDriverInput{})
 
 		assert.Equal(t, "old@x.vn", d.Email)
 		assert.Equal(t, avatar, d.Avatar)
-		assert.Equal(t, "user-1", *d.UpdatedByID)
+		assert.Nil(t, d.UpdatedByID)
 	})
 }
 
@@ -86,12 +86,26 @@ func TestDriver_SoftDelete(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return driver marked deleted when soft deleted", func(t *testing.T) {
-		now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 		d := &Driver{ID: "d-1"}
 
-		d.SoftDelete("actor-1", now)
+		d.SoftDelete()
 
-		assert.Equal(t, now, *d.DeletedAt)
-		assert.Equal(t, "actor-1", *d.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), *d.DeletedAt, time.Second)
+		assert.Nil(t, d.UpdatedByID)
+	})
+}
+
+func TestDriver_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := Driver{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		assert.WithinDuration(t, time.Now(), x.UpdatedAt, time.Second)
+		assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		assert.Equal(t, int32(3), x.Version)
 	})
 }

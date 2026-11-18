@@ -194,6 +194,8 @@ func (r *driverRepo) RetryUpdateDriver(ctx context.Context, id, orgID string, mu
 		if d.DeletedAt != nil {
 			// soft delete path
 			updated, err = r.q.DeleteDriver(ctx, r.getDB(ctx), driverdb.DeleteDriverParams{
+				UpdatedAt:   d.UpdatedAt,
+				DeletedAt:   d.DeletedAt,
 				ID:          d.ID,
 				OrgID:       d.OrgID,
 				UpdatedByID: d.UpdatedByID,
@@ -203,8 +205,9 @@ func (r *driverRepo) RetryUpdateDriver(ctx context.Context, id, orgID string, mu
 		} else {
 			// update path
 			updated, err = r.q.UpdateDriver(ctx, r.getDB(ctx), driverdb.UpdateDriverParams{
-				ID:    d.ID,
-				OrgID: d.OrgID,
+				UpdatedAt: d.UpdatedAt,
+				ID:        d.ID,
+				OrgID:     d.OrgID,
 
 				Name:              d.Name,
 				Email:             d.Email,
