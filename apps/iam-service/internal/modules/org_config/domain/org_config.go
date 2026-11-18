@@ -24,9 +24,17 @@ func SetOrgConfig(orgID string, key ConfigKey, value, actorID string) OrgConfig 
 	return cfg
 }
 
-// SoftDelete marks the config deleted at now by actorID.
-func (c *OrgConfig) SoftDelete(actorID string, now time.Time) {
+// SoftDelete marks the config deleted at now.
+func (c *OrgConfig) SoftDelete() {
+	now := time.Now().UTC()
 	c.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (c *OrgConfig) MarkUpdated(actorID string) {
+	now := time.Now().UTC()
+	c.UpdatedAt = &now
 	c.UpdatedByID = val.PtrStr(actorID)
 }
 

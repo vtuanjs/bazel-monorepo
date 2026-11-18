@@ -45,7 +45,7 @@ LIMIT 1;
 -- conflict. RETURNING mirrors GetOrgConfigByID (base columns, no KeyName).
 UPDATE org_configs
 SET value         = $2,
-    updated_at    = now(),
+    updated_at    = $6,
     updated_by_id = $3,
     deleted_at    = $4,
     version       = version + 1

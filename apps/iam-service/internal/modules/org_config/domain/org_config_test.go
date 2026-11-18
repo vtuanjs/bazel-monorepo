@@ -46,16 +46,30 @@ func TestSetOrgConfig(t *testing.T) {
 func TestOrgConfig_SoftDelete(t *testing.T) {
 	t.Parallel()
 
-	t.Run("return org config marked deleted at now by actor", func(t *testing.T) {
-		now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	t.Run("return org config marked deleted at now", func(t *testing.T) {
 		cfg := OrgConfig{ID: "cfg-1", KeyName: "max_users"}
-		cfg.SoftDelete("actor-1", now)
+		cfg.SoftDelete()
 		if assert.NotNil(t, cfg.DeletedAt) {
-			assert.Equal(t, now, *cfg.DeletedAt)
+			assert.WithinDuration(t, time.Now(), *cfg.DeletedAt, time.Second)
 		}
-		if assert.NotNil(t, cfg.UpdatedByID) {
-			assert.Equal(t, "actor-1", *cfg.UpdatedByID)
-		}
+		assert.Nil(t, cfg.UpdatedByID)
 		assert.Equal(t, "max_users", cfg.KeyName)
+	})
+}
+
+func TestOrgConfig_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := OrgConfig{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		if assert.NotNil(t, x.UpdatedAt) {
+			assert.WithinDuration(t, time.Now(), *x.UpdatedAt, time.Second)
+			assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		}
+		assert.EqualValues(t, 3, x.Version)
 	})
 }

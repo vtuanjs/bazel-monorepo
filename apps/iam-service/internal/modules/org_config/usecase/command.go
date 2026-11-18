@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/domain"
 	ocdb "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/org_config/repository/db"
@@ -32,7 +31,8 @@ func (c *Command) DeleteOrgConfig(ctx context.Context, orgID, key string) (*doma
 	}
 	keyName := row.KeyName
 	return c.repo.RetryUpdateOrgConfig(ctx, row.ID, func(c *domain.OrgConfig) error {
-		c.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now().UTC())
+		c.SoftDelete()
+		c.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		// Rehydrate the denormalized key name: the by-ID load has no JOIN.
 		c.KeyName = keyName
 		return nil

@@ -154,6 +154,7 @@ func TestCommand_DeleteOrgConfig(t *testing.T) {
 				assert.NoError(t, err)
 				assert.NotNil(t, cfg.DeletedAt)
 				assert.Equal(t, "actor-1", *cfg.UpdatedByID)
+				assert.NotNil(t, cfg.UpdatedAt)
 				assert.Equal(t, "key-name", cfg.KeyName)
 				return cfg, nil
 			})

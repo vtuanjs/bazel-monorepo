@@ -125,6 +125,7 @@ func (r *ocRepo) RetryUpdateOrgConfig(ctx context.Context, id string, mutateFn f
 		updated, err := r.q.UpdateOrgConfig(ctx, r.getDB(ctx), ocdb.UpdateOrgConfigParams{
 			ID:          cfg.ID,
 			Value:       cfg.Value,
+			UpdatedAt:   cfg.UpdatedAt,
 			UpdatedByID: cfg.UpdatedByID,
 			DeletedAt:   cfg.DeletedAt,
 			Version:     cfg.Version,

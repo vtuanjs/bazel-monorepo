@@ -644,7 +644,7 @@ func (q *Queries) SaveOrgConfig(ctx context.Context, db DBTX, arg SaveOrgConfigP
 const updateOrgConfig = `-- name: UpdateOrgConfig :one
 UPDATE org_configs
 SET value         = $2,
-    updated_at    = now(),
+    updated_at    = $6,
     updated_by_id = $3,
     deleted_at    = $4,
     version       = version + 1
@@ -669,6 +669,7 @@ type UpdateOrgConfigParams struct {
 	UpdatedByID *string
 	DeletedAt   *time.Time
 	Version     int32
+	UpdatedAt   *time.Time
 }
 
 // Optimistic-lock compare-and-swap: only updates when the caller's expected
@@ -684,6 +685,7 @@ func (q *Queries) UpdateOrgConfig(ctx context.Context, db DBTX, arg UpdateOrgCon
 		arg.UpdatedByID,
 		arg.DeletedAt,
 		arg.Version,
+		arg.UpdatedAt,
 	)
 	var i OrgConfig
 	err := row.Scan(
