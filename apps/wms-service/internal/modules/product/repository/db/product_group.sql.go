@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -33,13 +34,15 @@ func (q *Queries) CountProductGroups(ctx context.Context, db DBTX, arg CountProd
 
 const deleteProductGroup = `-- name: DeleteProductGroup :one
 UPDATE product_groups
-SET deleted_at = NOW(), updated_by_id = $1, updated_at = NOW(), version = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at = $1, updated_by_id = $2, updated_at = $3, version = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, name, code, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeleteProductGroupParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -50,7 +53,9 @@ func (q *Queries) DeleteProductGroup(ctx context.Context, db DBTX, arg DeletePro
 	ctx, span := tracing.StartTracing(ctx, "ProductQuerier.DeleteProductGroup")
 	defer span.End()
 	row := db.QueryRow(ctx, deleteProductGroup,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -200,8 +205,8 @@ func (q *Queries) ListProductGroups(ctx context.Context, db DBTX, arg ListProduc
 
 const updateProductGroup = `-- name: UpdateProductGroup :one
 UPDATE product_groups
-SET name = $1, remark = $2, updated_by_id = $3, updated_at = NOW(), version = $4
-WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
+SET name = $1, remark = $2, updated_by_id = $3, updated_at = $4, version = $5
+WHERE id = $6 AND org_id = $7 AND version = $8 AND deleted_at IS NULL
 RETURNING id, org_id, name, code, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -209,6 +214,7 @@ type UpdateProductGroupParams struct {
 	Name        string
 	Remark      *string
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -222,6 +228,7 @@ func (q *Queries) UpdateProductGroup(ctx context.Context, db DBTX, arg UpdatePro
 		arg.Name,
 		arg.Remark,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

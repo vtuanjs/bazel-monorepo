@@ -91,6 +91,8 @@ func (r *productGroupRepo) RetryUpdateProductGroup(ctx context.Context, id, orgI
 		var updated *productdb.ProductGroup
 		if pg.DeletedAt != nil {
 			updated, err = r.q.DeleteProductGroup(ctx, db, productdb.DeleteProductGroupParams{
+				UpdatedAt:   pg.UpdatedAt,
+				DeletedAt:   pg.DeletedAt,
 				ID:          pg.ID,
 				OrgID:       pg.OrgID,
 				UpdatedByID: val.PtrStr(pg.UpdatedByID),
@@ -99,6 +101,7 @@ func (r *productGroupRepo) RetryUpdateProductGroup(ctx context.Context, id, orgI
 			})
 		} else {
 			updated, err = r.q.UpdateProductGroup(ctx, db, productdb.UpdateProductGroupParams{
+				UpdatedAt:   pg.UpdatedAt,
 				ID:          pg.ID,
 				OrgID:       pg.OrgID,
 				Name:        pg.Name,

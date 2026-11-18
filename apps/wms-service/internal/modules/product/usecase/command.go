@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/product/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -59,7 +58,8 @@ func (c *Command) CreateProductGroup(ctx context.Context, in domain.CreateProduc
 
 func (c *Command) UpdateProductGroup(ctx context.Context, in domain.UpdateProductGroupInput) (*domain.ProductGroupOutput, error) {
 	result, err := c.pgRepo.RetryUpdateProductGroup(ctx, in.ID, in.OrgID, func(pg *domain.ProductGroup) error {
-		pg.Update(in, cserver.UserIDFromCtx(ctx))
+		pg.Update(in)
+		pg.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -70,7 +70,8 @@ func (c *Command) UpdateProductGroup(ctx context.Context, in domain.UpdateProduc
 
 func (c *Command) DeleteProductGroup(ctx context.Context, in domain.DeleteProductGroupInput) error {
 	_, err := c.pgRepo.RetryUpdateProductGroup(ctx, in.ID, in.OrgID, func(pg *domain.ProductGroup) error {
-		pg.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		pg.SoftDelete()
+		pg.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

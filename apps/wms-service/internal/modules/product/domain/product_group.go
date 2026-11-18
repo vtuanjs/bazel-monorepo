@@ -94,18 +94,24 @@ func ToProductGroupOutput(pg *ProductGroup) *ProductGroupOutput {
 }
 
 // Update applies the editable fields from in. An empty remark clears it.
-func (pg *ProductGroup) Update(in UpdateProductGroupInput, actorID string) {
+func (pg *ProductGroup) Update(in UpdateProductGroupInput) {
 	pg.Name = in.Name
 	if in.Remark != "" {
 		pg.Remark = &in.Remark
 	} else {
 		pg.Remark = nil
 	}
-	pg.UpdatedByID = actorID
 }
 
 // SoftDelete marks the group deleted at now.
-func (pg *ProductGroup) SoftDelete(actorID string, now time.Time) {
+func (pg *ProductGroup) SoftDelete() {
+	now := time.Now().UTC()
 	pg.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (pg *ProductGroup) MarkUpdated(actorID string) {
+	pg.UpdatedAt = time.Now().UTC()
 	pg.UpdatedByID = actorID
 }

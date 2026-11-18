@@ -8,13 +8,13 @@ RETURNING *;
 
 -- name: UpdateProductGroup :one
 UPDATE product_groups
-SET name = @name, remark = @remark, updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+SET name = @name, remark = @remark, updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 
 -- name: DeleteProductGroup :one
 UPDATE product_groups
-SET deleted_at = NOW(), updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+SET deleted_at = @deleted_at, updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 
