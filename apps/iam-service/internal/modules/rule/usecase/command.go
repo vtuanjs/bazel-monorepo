@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/rule/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -19,7 +18,8 @@ func (c *Command) CreateRuleLabel(ctx context.Context, in domain.CreateRuleLabel
 
 func (c *Command) UpdateRuleLabel(ctx context.Context, in domain.UpdateRuleLabelInput) (*domain.RuleLabelOutput, error) {
 	result, err := c.repo.RetryUpdateRuleLabel(ctx, in.ID, func(l *domain.RuleLabel) error {
-		l.Update(in, cserver.UserIDFromCtx(ctx))
+		l.Update(in)
+		l.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -30,7 +30,8 @@ func (c *Command) UpdateRuleLabel(ctx context.Context, in domain.UpdateRuleLabel
 
 func (c *Command) DeleteRuleLabel(ctx context.Context, id string) error {
 	_, err := c.repo.RetryUpdateRuleLabel(ctx, id, func(l *domain.RuleLabel) error {
-		l.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		l.SoftDelete()
+		l.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err
@@ -53,7 +54,8 @@ func (c *Command) UpdateRuleLabelField(ctx context.Context, in domain.UpdateRule
 		return nil, err
 	}
 	result, err := c.repo.RetryUpdateRuleLabelField(ctx, in.ID, func(f *domain.RuleLabelField) error {
-		f.Update(in, cserver.UserIDFromCtx(ctx))
+		f.Update(in)
+		f.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -64,7 +66,8 @@ func (c *Command) UpdateRuleLabelField(ctx context.Context, in domain.UpdateRule
 
 func (c *Command) DeleteRuleLabelField(ctx context.Context, id string) error {
 	_, err := c.repo.RetryUpdateRuleLabelField(ctx, id, func(f *domain.RuleLabelField) error {
-		f.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		f.SoftDelete()
+		f.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err
@@ -100,7 +103,8 @@ func (c *Command) UpdateRule(ctx context.Context, in domain.UpdateRuleInput) (*d
 		if err := c.engine.validate(expr, in.OutputExpr); err != nil {
 			return err
 		}
-		r.Update(in, domain.CompiledCondition{Expr: expr, Clauses: clauses}, cserver.UserIDFromCtx(ctx))
+		r.Update(in, domain.CompiledCondition{Expr: expr, Clauses: clauses})
+		r.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -111,7 +115,8 @@ func (c *Command) UpdateRule(ctx context.Context, in domain.UpdateRuleInput) (*d
 
 func (c *Command) DeleteRule(ctx context.Context, id string) error {
 	_, err := c.repo.RetryUpdateRule(ctx, id, func(r *domain.Rule) error {
-		r.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		r.SoftDelete()
+		r.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

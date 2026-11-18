@@ -563,7 +563,7 @@ SET org_id         = $2,
     enabled        = $6,
     description    = $7,
     clauses_json   = $8,
-    updated_at     = now(),
+    updated_at     = $12,
     updated_by_id  = $9,
     deleted_at     = $10,
     version        = version + 1
@@ -585,6 +585,7 @@ type UpdateRuleParams struct {
 	UpdatedByID   *string
 	DeletedAt     *time.Time
 	Version       int32
+	UpdatedAt     *time.Time
 }
 
 type UpdateRuleRow struct {
@@ -623,6 +624,7 @@ func (q *Queries) UpdateRule(ctx context.Context, db DBTX, arg UpdateRuleParams)
 		arg.UpdatedByID,
 		arg.DeletedAt,
 		arg.Version,
+		arg.UpdatedAt,
 	)
 	var i UpdateRuleRow
 	err := row.Scan(
@@ -652,7 +654,7 @@ SET name            = $2,
     description     = $3,
     result_strategy = $4,
     default_output  = $5,
-    updated_at      = now(),
+    updated_at      = $9,
     updated_by_id   = $6,
     deleted_at      = $7,
     version         = version + 1
@@ -671,6 +673,7 @@ type UpdateRuleLabelParams struct {
 	UpdatedByID    *string
 	DeletedAt      *time.Time
 	Version        int32
+	UpdatedAt      *time.Time
 }
 
 type UpdateRuleLabelRow struct {
@@ -703,6 +706,7 @@ func (q *Queries) UpdateRuleLabel(ctx context.Context, db DBTX, arg UpdateRuleLa
 		arg.UpdatedByID,
 		arg.DeletedAt,
 		arg.Version,
+		arg.UpdatedAt,
 	)
 	var i UpdateRuleLabelRow
 	err := row.Scan(

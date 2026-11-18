@@ -170,14 +170,20 @@ func CreateRuleLabelField(in CreateRuleLabelFieldInput, actorID string) (RuleLab
 
 // Update applies the mutable fields of in; LabelID and Key are immutable.
 // The definition must already be validated (ValidateFieldDefinition).
-func (f *RuleLabelField) Update(in UpdateRuleLabelFieldInput, actorID string) {
+func (f *RuleLabelField) Update(in UpdateRuleLabelFieldInput) {
 	f.FieldType = in.FieldType
 	f.Options = in.Options
 	f.SortOrder = in.SortOrder
-	f.UpdatedByID = actorID
 }
 
-func (f *RuleLabelField) SoftDelete(actorID string, now time.Time) {
+func (f *RuleLabelField) SoftDelete() {
+	now := time.Now().UTC()
 	f.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (f *RuleLabelField) MarkUpdated(actorID string) {
+	f.UpdatedAt = time.Now().UTC()
 	f.UpdatedByID = actorID
 }

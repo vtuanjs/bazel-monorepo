@@ -32,7 +32,7 @@ UPDATE rule_label_fields
 SET field_type    = $2,
     options       = $3,
     sort_order    = $4,
-    updated_at    = now(),
+    updated_at    = $8,
     updated_by_id = $5,
     deleted_at    = $6,
     version       = version + 1

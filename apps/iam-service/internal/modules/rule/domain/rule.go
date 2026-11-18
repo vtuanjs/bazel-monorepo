@@ -83,18 +83,24 @@ func CreateRuleLabel(in CreateRuleLabelInput, actorID string) RuleLabel {
 
 // Update applies the mutable fields of in; Key is immutable. An empty
 // ResultStrategy keeps the current strategy.
-func (l *RuleLabel) Update(in UpdateRuleLabelInput, actorID string) {
+func (l *RuleLabel) Update(in UpdateRuleLabelInput) {
 	l.Name = in.Name
 	l.Description = in.Description
 	if in.ResultStrategy != "" {
 		l.ResultStrategy = in.ResultStrategy
 	}
 	l.DefaultOutput = in.DefaultOutput
-	l.UpdatedByID = actorID
 }
 
-func (l *RuleLabel) SoftDelete(actorID string, now time.Time) {
+func (l *RuleLabel) SoftDelete() {
+	now := time.Now().UTC()
 	l.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (l *RuleLabel) MarkUpdated(actorID string) {
+	l.UpdatedAt = time.Now().UTC()
 	l.UpdatedByID = actorID
 }
 
@@ -158,7 +164,7 @@ func CreateRule(in CreateRuleInput, cond CompiledCondition, actorID string) Rule
 
 // Update applies the mutable fields of in with its already-compiled
 // condition. LabelID and Name are immutable — set once on create.
-func (r *Rule) Update(in UpdateRuleInput, cond CompiledCondition, actorID string) {
+func (r *Rule) Update(in UpdateRuleInput, cond CompiledCondition) {
 	r.OrgID = in.OrgID
 	r.Priority = in.Priority
 	r.ConditionExpr = cond.Expr
@@ -166,10 +172,16 @@ func (r *Rule) Update(in UpdateRuleInput, cond CompiledCondition, actorID string
 	r.OutputExpr = in.OutputExpr
 	r.Enabled = in.Enabled
 	r.Description = in.Description
-	r.UpdatedByID = actorID
 }
 
-func (r *Rule) SoftDelete(actorID string, now time.Time) {
+func (r *Rule) SoftDelete() {
+	now := time.Now().UTC()
 	r.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (r *Rule) MarkUpdated(actorID string) {
+	r.UpdatedAt = time.Now().UTC()
 	r.UpdatedByID = actorID
 }
