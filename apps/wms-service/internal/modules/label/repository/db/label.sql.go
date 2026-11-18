@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -33,13 +34,15 @@ func (q *Queries) CountLabels(ctx context.Context, db DBTX, arg CountLabelsParam
 
 const deleteLabel = `-- name: DeleteLabel :one
 UPDATE labels
-SET deleted_at = NOW(), updated_by_id = $1, updated_at = NOW(), version = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at = $1, updated_by_id = $2, updated_at = $3, version = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, name, code, color, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeleteLabelParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -50,7 +53,9 @@ func (q *Queries) DeleteLabel(ctx context.Context, db DBTX, arg DeleteLabelParam
 	ctx, span := tracing.StartTracing(ctx, "LabelQuerier.DeleteLabel")
 	defer span.End()
 	row := db.QueryRow(ctx, deleteLabel,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -206,8 +211,8 @@ func (q *Queries) ListLabels(ctx context.Context, db DBTX, arg ListLabelsParams)
 
 const updateLabel = `-- name: UpdateLabel :one
 UPDATE labels
-SET name = $1, color = $2, remark = $3, updated_by_id = $4, updated_at = NOW(), version = $5
-WHERE id = $6 AND org_id = $7 AND version = $8 AND deleted_at IS NULL
+SET name = $1, color = $2, remark = $3, updated_by_id = $4, updated_at = $5, version = $6
+WHERE id = $7 AND org_id = $8 AND version = $9 AND deleted_at IS NULL
 RETURNING id, org_id, name, code, color, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -216,6 +221,7 @@ type UpdateLabelParams struct {
 	Color       *string
 	Remark      *string
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -230,6 +236,7 @@ func (q *Queries) UpdateLabel(ctx context.Context, db DBTX, arg UpdateLabelParam
 		arg.Color,
 		arg.Remark,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

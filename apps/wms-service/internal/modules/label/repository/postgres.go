@@ -95,6 +95,8 @@ func (r *labelRepo) RetryUpdateLabel(ctx context.Context, id, orgID string, muta
 		if l.DeletedAt != nil {
 			// soft delete path
 			updated, err = r.q.DeleteLabel(ctx, r.getDB(ctx), labeldb.DeleteLabelParams{
+				UpdatedAt:   l.UpdatedAt,
+				DeletedAt:   l.DeletedAt,
 				ID:          l.ID,
 				OrgID:       l.OrgID,
 				UpdatedByID: l.UpdatedByID,
@@ -104,6 +106,7 @@ func (r *labelRepo) RetryUpdateLabel(ctx context.Context, id, orgID string, muta
 		} else {
 			// update path
 			updated, err = r.q.UpdateLabel(ctx, r.getDB(ctx), labeldb.UpdateLabelParams{
+				UpdatedAt:   l.UpdatedAt,
 				ID:          l.ID,
 				OrgID:       l.OrgID,
 				Name:        l.Name,

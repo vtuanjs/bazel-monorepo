@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/label/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -24,7 +23,8 @@ func (c *Command) CreateLabel(ctx context.Context, in domain.CreateLabelInput) (
 
 func (c *Command) UpdateLabel(ctx context.Context, in domain.UpdateLabelInput) (*domain.LabelOutput, error) {
 	result, err := c.repo.RetryUpdateLabel(ctx, in.ID, in.OrgID, func(l *domain.Label) error {
-		l.Update(in, cserver.UserIDFromCtx(ctx))
+		l.Update(in)
+		l.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -35,7 +35,8 @@ func (c *Command) UpdateLabel(ctx context.Context, in domain.UpdateLabelInput) (
 
 func (c *Command) DeleteLabel(ctx context.Context, in domain.DeleteLabelInput) error {
 	_, err := c.repo.RetryUpdateLabel(ctx, in.ID, in.OrgID, func(l *domain.Label) error {
-		l.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		l.SoftDelete()
+		l.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

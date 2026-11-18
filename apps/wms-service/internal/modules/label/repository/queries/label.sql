@@ -8,13 +8,13 @@ RETURNING *;
 
 -- name: UpdateLabel :one
 UPDATE labels
-SET name = @name, color = @color, remark = @remark, updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+SET name = @name, color = @color, remark = @remark, updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 
 -- name: DeleteLabel :one
 UPDATE labels
-SET deleted_at = NOW(), updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+SET deleted_at = @deleted_at, updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 

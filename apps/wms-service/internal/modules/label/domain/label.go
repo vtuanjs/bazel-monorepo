@@ -39,15 +39,21 @@ func NewLabel(orgID, name, code string, color, remark *string, actorID string) L
 }
 
 // Update replaces the editable field set; the code is immutable.
-func (l *Label) Update(in UpdateLabelInput, actorID string) {
+func (l *Label) Update(in UpdateLabelInput) {
 	l.Name = in.Name
 	l.Color = in.Color
 	l.Remark = in.Remark
-	l.UpdatedByID = &actorID
 }
 
 // SoftDelete marks the label deleted and records who did it.
-func (l *Label) SoftDelete(actorID string, now time.Time) {
+func (l *Label) SoftDelete() {
+	now := time.Now().UTC()
 	l.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (l *Label) MarkUpdated(actorID string) {
+	l.UpdatedAt = time.Now().UTC()
 	l.UpdatedByID = &actorID
 }
