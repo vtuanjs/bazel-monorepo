@@ -88,7 +88,7 @@ func NewOrganization(input CreateOrganizationInput, actorID string) Organization
 }
 
 // Update applies an UpdateOrganizationInput; a nil Apps keeps the current apps.
-func (o *Organization) Update(in UpdateOrganizationInput, actorID string) {
+func (o *Organization) Update(in UpdateOrganizationInput) {
 	o.Name = in.Name
 	o.LogoURL = val.PtrStr(in.LogoURL)
 	o.Address = val.PtrStr(in.Address)
@@ -96,11 +96,18 @@ func (o *Organization) Update(in UpdateOrganizationInput, actorID string) {
 	if in.Apps != nil {
 		o.Apps = in.Apps
 	}
-	o.UpdatedByID = &actorID
 }
 
-func (o *Organization) SoftDelete(actorID string, now time.Time) {
+func (o *Organization) SoftDelete() {
+	now := time.Now().UTC()
 	o.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (o *Organization) MarkUpdated(actorID string) {
+	now := time.Now().UTC()
+	o.UpdatedAt = &now
 	o.UpdatedByID = &actorID
 }
 
@@ -115,19 +122,26 @@ func NewOrgRole(input CreateOrgRoleInput, actorID string) OrgRole {
 	}
 }
 
-func (r *OrgRole) Update(in UpdateOrgRoleInput, actorID string) {
+func (r *OrgRole) Update(in UpdateOrgRoleInput) {
 	r.Name = in.Name
 	r.Description = val.PtrStr(in.Description)
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (r *OrgRole) MarkUpdated(actorID string) {
+	now := time.Now().UTC()
+	r.UpdatedAt = &now
 	r.UpdatedByID = &actorID
 }
 
 // SoftDelete marks the role deleted once ValidateDelete allows it.
-func (r *OrgRole) SoftDelete(actorID string, now time.Time) error {
+func (r *OrgRole) SoftDelete() error {
 	if err := r.ValidateDelete(); err != nil {
 		return err
 	}
+	now := time.Now().UTC()
 	r.DeletedAt = &now
-	r.UpdatedByID = &actorID
 	return nil
 }
 
@@ -146,16 +160,23 @@ func NewOrgMember(input CreateOrgMemberInput, actorID string) OrgMember {
 	}
 }
 
-func (m *OrgMember) Update(in UpdateOrgMemberInput, actorID string) {
+func (m *OrgMember) Update(in UpdateOrgMemberInput) {
 	isMainContact := in.IsMainContact
 	m.RoleIDs = in.RoleIDs
 	m.JobTitle = val.PtrStr(in.JobTitle)
 	m.IsMainContact = &isMainContact
-	m.UpdatedByID = &actorID
 }
 
-func (m *OrgMember) SoftDelete(actorID string, now time.Time) {
+func (m *OrgMember) SoftDelete() {
+	now := time.Now().UTC()
 	m.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (m *OrgMember) MarkUpdated(actorID string) {
+	now := time.Now().UTC()
+	m.UpdatedAt = &now
 	m.UpdatedByID = &actorID
 }
 

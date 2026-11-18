@@ -222,7 +222,7 @@ func (h *Handler) DeleteOrgRole(
 	ctx context.Context,
 	req *connect.Request[iamv1.DeleteOrgRoleRequest],
 ) (*connect.Response[iamv1.DeleteOrgRoleResponse], error) {
-	role, err := h.cmd.DeleteOrgRole(ctx, req.Msg.OrgId, req.Msg.RoleId)
+	role, err := h.cmd.DeleteOrgRole(ctx, req.Msg.RoleId)
 	if err != nil {
 		return nil, api.NewRPCError(err)
 	}

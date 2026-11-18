@@ -393,7 +393,7 @@ func (s *OrgSuite) TestDeleteOrgRole_Success() {
 	s.Require().NoError(err)
 
 	// orgID is ignored by DeleteOrgRole; only roleID is used.
-	out, err := s.cmd.DeleteOrgRole(s.Ctx, s.orgID, roleID)
+	out, err := s.cmd.DeleteOrgRole(s.Ctx, roleID)
 
 	s.NoError(err)
 	s.Equal(roleID, out.ID)
@@ -406,7 +406,7 @@ func (s *OrgSuite) TestDeleteOrgRole_Success() {
 }
 
 func (s *OrgSuite) TestDeleteOrgRole_NotFound() {
-	_, err := s.cmd.DeleteOrgRole(s.Ctx, s.orgID, "nonexistent-role-id")
+	_, err := s.cmd.DeleteOrgRole(s.Ctx, "nonexistent-role-id")
 
 	s.True(errs.IsNotFoundError(err))
 }

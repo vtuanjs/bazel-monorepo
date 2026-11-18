@@ -367,7 +367,7 @@ SET code          = $2,
     address       = $7,
     owner_id      = $8,
     apps          = $9,
-    updated_at    = now(),
+    updated_at    = $13,
     updated_by_id = $10,
     deleted_at    = $11,
     version       = version + 1
@@ -404,6 +404,7 @@ type UpdateOrganizationParams struct {
 	UpdatedByID *string
 	DeletedAt   *time.Time
 	Version     int32
+	UpdatedAt   *time.Time
 }
 
 // Optimistic-lock compare-and-swap: only updates when the caller's expected
@@ -425,6 +426,7 @@ func (q *Queries) UpdateOrganization(ctx context.Context, db DBTX, arg UpdateOrg
 		arg.UpdatedByID,
 		arg.DeletedAt,
 		arg.Version,
+		arg.UpdatedAt,
 	)
 	var i Organization
 	err := row.Scan(

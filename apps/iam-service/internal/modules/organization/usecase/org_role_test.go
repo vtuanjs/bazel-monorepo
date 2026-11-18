@@ -113,6 +113,7 @@ func TestCommand_UpdateOrgRole(t *testing.T) {
 				assert.NoError(t, mutateFn(role))
 				assert.Equal(t, "Updated", role.Name)
 				assert.Equal(t, "actor-1", *role.UpdatedByID)
+				assert.NotNil(t, role.UpdatedAt)
 				return nil, errors.New("db error")
 			})
 		// act
@@ -166,7 +167,7 @@ func TestCommand_DeleteOrgRole(t *testing.T) {
 		s := newSuite(ctrl)
 		s.mockRepo.EXPECT().RetryUpdateOrgRole(ctx, "role-1", gomock.Any()).Return(nil, errors.New("not found"))
 		// act
-		out, err := s.sut.DeleteOrgRole(ctx, "org-1", "role-1")
+		out, err := s.sut.DeleteOrgRole(ctx, "role-1")
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -182,10 +183,11 @@ func TestCommand_DeleteOrgRole(t *testing.T) {
 				assert.NoError(t, mutateFn(role))
 				assert.NotNil(t, role.DeletedAt)
 				assert.Equal(t, "user-1", *role.UpdatedByID)
+				assert.NotNil(t, role.UpdatedAt)
 				return nil, errors.New("db error")
 			})
 		// act
-		out, err := s.sut.DeleteOrgRole(ctx, "org-1", "role-1")
+		out, err := s.sut.DeleteOrgRole(ctx, "role-1")
 		// assert
 		assert.Nil(t, out)
 		assert.Error(t, err)
@@ -203,7 +205,7 @@ func TestCommand_DeleteOrgRole(t *testing.T) {
 				return expected, nil
 			})
 		// act
-		out, err := s.sut.DeleteOrgRole(ctx, "org-1", "role-1")
+		out, err := s.sut.DeleteOrgRole(ctx, "role-1")
 		// assert
 		assert.Nil(t, err)
 		assert.Equal(t, expected, out)

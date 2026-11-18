@@ -342,7 +342,7 @@ UPDATE org_members
 SET disabled        = $2,
     job_title       = $3,
     is_main_contact = $4,
-    updated_at      = now(),
+    updated_at      = $8,
     updated_by_id   = $5,
     deleted_at      = $6,
     version         = version + 1
@@ -371,6 +371,7 @@ type UpdateOrgMemberParams struct {
 	UpdatedByID   *string
 	DeletedAt     *time.Time
 	Version       int32
+	UpdatedAt     *time.Time
 }
 
 // Optimistic-lock compare-and-swap: only updates when the caller's expected
@@ -387,6 +388,7 @@ func (q *Queries) UpdateOrgMember(ctx context.Context, db DBTX, arg UpdateOrgMem
 		arg.UpdatedByID,
 		arg.DeletedAt,
 		arg.Version,
+		arg.UpdatedAt,
 	)
 	var i OrgMember
 	err := row.Scan(

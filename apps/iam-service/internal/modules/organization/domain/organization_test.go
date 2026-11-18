@@ -69,18 +69,18 @@ func TestOrganization_Update(t *testing.T) {
 
 	t.Run("return organization with input fields applied when apps given", func(t *testing.T) {
 		org := &Organization{Name: "Old", Apps: []string{"app-a"}}
-		org.Update(UpdateOrganizationInput{Name: "New", LogoURL: "logo", Address: "addr", Metadata: "{}", Apps: []string{"app-b"}}, "actor-1")
+		org.Update(UpdateOrganizationInput{Name: "New", LogoURL: "logo", Address: "addr", Metadata: "{}", Apps: []string{"app-b"}})
 		assert.Equal(t, "New", org.Name)
 		assert.Equal(t, "logo", *org.LogoURL)
 		assert.Equal(t, "addr", *org.Address)
 		assert.Equal(t, "{}", *org.Metadata)
 		assert.Equal(t, []string{"app-b"}, org.Apps)
-		assert.Equal(t, "actor-1", *org.UpdatedByID)
+		assert.Nil(t, org.UpdatedByID)
 	})
 
 	t.Run("return organization with apps unchanged when apps nil", func(t *testing.T) {
 		org := &Organization{Name: "Old", Apps: []string{"app-a"}}
-		org.Update(UpdateOrganizationInput{Name: "New"}, "actor-1")
+		org.Update(UpdateOrganizationInput{Name: "New"})
 		assert.Equal(t, []string{"app-a"}, org.Apps)
 		assert.Nil(t, org.LogoURL)
 	})
@@ -90,11 +90,10 @@ func TestOrganization_SoftDelete(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return organization marked deleted when soft deleted", func(t *testing.T) {
-		now := time.Now().UTC()
 		org := &Organization{ID: "org-1"}
-		org.SoftDelete("actor-1", now)
-		assert.Equal(t, now, *org.DeletedAt)
-		assert.Equal(t, "actor-1", *org.UpdatedByID)
+		org.SoftDelete()
+		assert.WithinDuration(t, time.Now(), *org.DeletedAt, time.Second)
+		assert.Nil(t, org.UpdatedByID)
 	})
 }
 
@@ -103,11 +102,11 @@ func TestOrgRole_Update(t *testing.T) {
 
 	t.Run("return role with input fields applied when updated", func(t *testing.T) {
 		role := &OrgRole{Name: "Old", AppID: "app-ops"}
-		role.Update(UpdateOrgRoleInput{RoleID: "role-1", Name: "New", Description: "desc"}, "actor-1")
+		role.Update(UpdateOrgRoleInput{RoleID: "role-1", Name: "New", Description: "desc"})
 		assert.Equal(t, "New", role.Name)
 		assert.Equal(t, "desc", *role.Description)
 		assert.Equal(t, "app-ops", role.AppID)
-		assert.Equal(t, "actor-1", *role.UpdatedByID)
+		assert.Nil(t, role.UpdatedByID)
 	})
 }
 
@@ -115,12 +114,11 @@ func TestOrgRole_SoftDelete(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return nil and mark deleted when soft deleted", func(t *testing.T) {
-		now := time.Now().UTC()
 		role := &OrgRole{ID: "role-1"}
-		err := role.SoftDelete("actor-1", now)
+		err := role.SoftDelete()
 		assert.NoError(t, err)
-		assert.Equal(t, now, *role.DeletedAt)
-		assert.Equal(t, "actor-1", *role.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), *role.DeletedAt, time.Second)
+		assert.Nil(t, role.UpdatedByID)
 	})
 }
 
@@ -129,12 +127,12 @@ func TestOrgMember_Update(t *testing.T) {
 
 	t.Run("return member with input fields applied when updated", func(t *testing.T) {
 		member := &OrgMember{OrgID: "org-1", RoleIDs: []string{"role-1"}}
-		member.Update(UpdateOrgMemberInput{RoleIDs: []string{"role-2"}, JobTitle: "Lead", IsMainContact: true}, "actor-1")
+		member.Update(UpdateOrgMemberInput{RoleIDs: []string{"role-2"}, JobTitle: "Lead", IsMainContact: true})
 		assert.Equal(t, []string{"role-2"}, member.RoleIDs)
 		assert.Equal(t, "Lead", *member.JobTitle)
 		assert.True(t, *member.IsMainContact)
 		assert.Equal(t, "org-1", member.OrgID)
-		assert.Equal(t, "actor-1", *member.UpdatedByID)
+		assert.Nil(t, member.UpdatedByID)
 	})
 }
 
@@ -142,10 +140,60 @@ func TestOrgMember_SoftDelete(t *testing.T) {
 	t.Parallel()
 
 	t.Run("return member marked deleted when soft deleted", func(t *testing.T) {
-		now := time.Now().UTC()
 		member := &OrgMember{ID: "member-1"}
-		member.SoftDelete("actor-1", now)
-		assert.Equal(t, now, *member.DeletedAt)
-		assert.Equal(t, "actor-1", *member.UpdatedByID)
+		member.SoftDelete()
+		assert.WithinDuration(t, time.Now(), *member.DeletedAt, time.Second)
+		assert.Nil(t, member.UpdatedByID)
+	})
+}
+
+func TestOrganization_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := Organization{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		if assert.NotNil(t, x.UpdatedAt) {
+			assert.WithinDuration(t, time.Now(), *x.UpdatedAt, time.Second)
+			assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		}
+		assert.EqualValues(t, 3, x.Version)
+	})
+}
+
+func TestOrgRole_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := OrgRole{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		if assert.NotNil(t, x.UpdatedAt) {
+			assert.WithinDuration(t, time.Now(), *x.UpdatedAt, time.Second)
+			assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		}
+		assert.EqualValues(t, 3, x.Version)
+	})
+}
+
+func TestOrgMember_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := OrgMember{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
+		}
+		if assert.NotNil(t, x.UpdatedAt) {
+			assert.WithinDuration(t, time.Now(), *x.UpdatedAt, time.Second)
+			assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		}
+		assert.EqualValues(t, 3, x.Version)
 	})
 }

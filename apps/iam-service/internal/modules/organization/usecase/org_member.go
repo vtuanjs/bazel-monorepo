@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -15,7 +14,8 @@ func (c *Command) CreateOrgMember(ctx context.Context, input domain.CreateOrgMem
 
 func (c *Command) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMemberInput) (*domain.OrgMember, error) {
 	result, err := c.repo.RetryUpdateOrgMember(ctx, input.MemberID, func(member *domain.OrgMember) error {
-		member.Update(input, cserver.UserIDFromCtx(ctx))
+		member.Update(input)
+		member.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -26,7 +26,8 @@ func (c *Command) UpdateOrgMember(ctx context.Context, input domain.UpdateOrgMem
 
 func (c *Command) DeleteOrgMember(ctx context.Context, _, memberID string) (*domain.OrgMember, error) {
 	result, err := c.repo.RetryUpdateOrgMember(ctx, memberID, func(member *domain.OrgMember) error {
-		member.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now().UTC())
+		member.SoftDelete()
+		member.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {

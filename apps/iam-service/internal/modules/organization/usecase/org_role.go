@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/organization/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -15,7 +14,8 @@ func (c *Command) CreateOrgRole(ctx context.Context, input domain.CreateOrgRoleI
 
 func (c *Command) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleInput) (*domain.OrgRole, error) {
 	result, err := c.repo.RetryUpdateOrgRole(ctx, input.RoleID, func(role *domain.OrgRole) error {
-		role.Update(input, cserver.UserIDFromCtx(ctx))
+		role.Update(input)
+		role.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -24,9 +24,13 @@ func (c *Command) UpdateOrgRole(ctx context.Context, input domain.UpdateOrgRoleI
 	return result, nil
 }
 
-func (c *Command) DeleteOrgRole(ctx context.Context, _, roleID string) (*domain.OrgRole, error) {
+func (c *Command) DeleteOrgRole(ctx context.Context, roleID string) (*domain.OrgRole, error) {
 	result, err := c.repo.RetryUpdateOrgRole(ctx, roleID, func(role *domain.OrgRole) error {
-		return role.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now().UTC())
+		if err := role.SoftDelete(); err != nil {
+			return err
+		}
+		role.MarkUpdated(cserver.UserIDFromCtx(ctx))
+		return nil
 	})
 	if err != nil {
 		return nil, err

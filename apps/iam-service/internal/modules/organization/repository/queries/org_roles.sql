@@ -45,7 +45,7 @@ UPDATE roles
 SET name          = $2,
     app_id        = $3,
     description   = $4,
-    updated_at    = now(),
+    updated_at    = $8,
     updated_by_id = $5,
     deleted_at    = $6,
     version       = version + 1

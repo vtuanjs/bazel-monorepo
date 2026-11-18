@@ -114,6 +114,7 @@ func TestCommand_UpdateOrganization(t *testing.T) {
 				assert.NoError(t, mutateFn(org))
 				assert.Equal(t, "Updated", org.Name)
 				assert.Equal(t, "actor-1", *org.UpdatedByID)
+				assert.NotNil(t, org.UpdatedAt)
 				return nil, errors.New("db error")
 			})
 		// act
@@ -183,6 +184,7 @@ func TestCommand_DeleteOrganization(t *testing.T) {
 				assert.NoError(t, mutateFn(org))
 				assert.NotNil(t, org.DeletedAt)
 				assert.Equal(t, "user-1", *org.UpdatedByID)
+				assert.NotNil(t, org.UpdatedAt)
 				return nil, errors.New("db error")
 			})
 		// act

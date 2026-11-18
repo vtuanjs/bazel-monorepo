@@ -195,7 +195,7 @@ UPDATE roles
 SET name          = $2,
     app_id        = $3,
     description   = $4,
-    updated_at    = now(),
+    updated_at    = $8,
     updated_by_id = $5,
     deleted_at    = $6,
     version       = version + 1
@@ -222,6 +222,7 @@ type UpdateOrgRoleParams struct {
 	UpdatedByID *string
 	DeletedAt   *time.Time
 	Version     int32
+	UpdatedAt   *time.Time
 }
 
 // Optimistic-lock compare-and-swap: only updates when the caller's expected
@@ -238,6 +239,7 @@ func (q *Queries) UpdateOrgRole(ctx context.Context, db DBTX, arg UpdateOrgRoleP
 		arg.UpdatedByID,
 		arg.DeletedAt,
 		arg.Version,
+		arg.UpdatedAt,
 	)
 	var i Role
 	err := row.Scan(
