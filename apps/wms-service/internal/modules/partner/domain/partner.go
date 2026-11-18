@@ -57,7 +57,7 @@ func NewPartner(in CreatePartnerInput, code, actorID string) Partner {
 
 // Update replaces the editable field set; the code is immutable. Attachments
 // live in the attachments module and are replaced by the caller.
-func (p *Partner) Update(in UpdatePartnerInput, actorID string) {
+func (p *Partner) Update(in UpdatePartnerInput) {
 	p.Name = in.Name
 	p.PartnerType = in.PartnerType
 	p.Phone = in.Phone
@@ -65,11 +65,17 @@ func (p *Partner) Update(in UpdatePartnerInput, actorID string) {
 	p.Address = in.Address
 	p.TaxCode = in.TaxCode
 	p.Remark = in.Remark
-	p.UpdatedByID = actorID
 }
 
 // SoftDelete marks the partner deleted and records who did it.
-func (p *Partner) SoftDelete(actorID string, now time.Time) {
+func (p *Partner) SoftDelete() {
+	now := time.Now().UTC()
 	p.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (p *Partner) MarkUpdated(actorID string) {
+	p.UpdatedAt = time.Now().UTC()
 	p.UpdatedByID = actorID
 }

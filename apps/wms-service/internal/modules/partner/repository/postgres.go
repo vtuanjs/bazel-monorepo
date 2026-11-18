@@ -103,6 +103,8 @@ func (r *partnerRepo) RetryUpdatePartner(ctx context.Context, id, orgID string, 
 		var updated *partnerdb.Partner
 		if p.DeletedAt != nil {
 			updated, err = r.q.DeletePartner(ctx, r.getDB(ctx), partnerdb.DeletePartnerParams{
+				UpdatedAt:   p.UpdatedAt,
+				DeletedAt:   p.DeletedAt,
 				ID:          p.ID,
 				OrgID:       p.OrgID,
 				UpdatedByID: val.PtrStr(p.UpdatedByID),
@@ -111,6 +113,7 @@ func (r *partnerRepo) RetryUpdatePartner(ctx context.Context, id, orgID string, 
 			})
 		} else {
 			updated, err = r.q.UpdatePartner(ctx, r.getDB(ctx), partnerdb.UpdatePartnerParams{
+				UpdatedAt:   p.UpdatedAt,
 				ID:          p.ID,
 				OrgID:       p.OrgID,
 				Name:        p.Name,

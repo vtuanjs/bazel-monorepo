@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	attachmentsdomain "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/attachments/domain"
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/partner/domain"
@@ -46,7 +45,8 @@ func (c *Command) UpdatePartner(ctx context.Context, in domain.UpdatePartnerInpu
 	var result *domain.PartnerOutput
 	err := transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
 		updated, err := c.repo.RetryUpdatePartner(txCtx, in.ID, in.OrgID, func(p *domain.Partner) error {
-			p.Update(in, cserver.UserIDFromCtx(ctx))
+			p.Update(in)
+			p.MarkUpdated(cserver.UserIDFromCtx(ctx))
 			return nil
 		})
 		if err != nil {
@@ -69,7 +69,8 @@ func (c *Command) UpdatePartner(ctx context.Context, in domain.UpdatePartnerInpu
 
 func (c *Command) DeletePartner(ctx context.Context, in domain.DeletePartnerInput) error {
 	_, err := c.repo.RetryUpdatePartner(ctx, in.ID, in.OrgID, func(p *domain.Partner) error {
-		p.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		p.SoftDelete()
+		p.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

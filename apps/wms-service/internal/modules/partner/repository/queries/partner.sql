@@ -9,14 +9,14 @@ RETURNING *;
 -- name: UpdatePartner :one
 UPDATE partners
 SET name = @name, partner_type = @partner_type, phone = @phone, email = @email, address = @address,
-    tax_code = @tax_code, remark = @remark, updated_by_id = @updated_by_id, updated_at = NOW(),
+    tax_code = @tax_code, remark = @remark, updated_by_id = @updated_by_id, updated_at = @updated_at,
     version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 
 -- name: DeletePartner :one
 UPDATE partners
-SET deleted_at = NOW(), updated_by_id = @updated_by_id, updated_at = NOW(), version = @new_version
+SET deleted_at = @deleted_at, updated_by_id = @updated_by_id, updated_at = @updated_at, version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
 

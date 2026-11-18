@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -33,13 +34,15 @@ func (q *Queries) CountPartners(ctx context.Context, db DBTX, arg CountPartnersP
 
 const deletePartner = `-- name: DeletePartner :one
 UPDATE partners
-SET deleted_at = NOW(), updated_by_id = $1, updated_at = NOW(), version = $2
-WHERE id = $3 AND org_id = $4 AND version = $5 AND deleted_at IS NULL
+SET deleted_at = $1, updated_by_id = $2, updated_at = $3, version = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, name, code, partner_type, phone, email, address, tax_code, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type DeletePartnerParams struct {
+	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -50,7 +53,9 @@ func (q *Queries) DeletePartner(ctx context.Context, db DBTX, arg DeletePartnerP
 	ctx, span := tracing.StartTracing(ctx, "PartnerQuerier.DeletePartner")
 	defer span.End()
 	row := db.QueryRow(ctx, deletePartner,
+		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
@@ -231,9 +236,9 @@ func (q *Queries) ListPartners(ctx context.Context, db DBTX, arg ListPartnersPar
 const updatePartner = `-- name: UpdatePartner :one
 UPDATE partners
 SET name = $1, partner_type = $2, phone = $3, email = $4, address = $5,
-    tax_code = $6, remark = $7, updated_by_id = $8, updated_at = NOW(),
-    version = $9
-WHERE id = $10 AND org_id = $11 AND version = $12 AND deleted_at IS NULL
+    tax_code = $6, remark = $7, updated_by_id = $8, updated_at = $9,
+    version = $10
+WHERE id = $11 AND org_id = $12 AND version = $13 AND deleted_at IS NULL
 RETURNING id, org_id, name, code, partner_type, phone, email, address, tax_code, remark, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -246,6 +251,7 @@ type UpdatePartnerParams struct {
 	TaxCode     *string
 	Remark      *string
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -264,6 +270,7 @@ func (q *Queries) UpdatePartner(ctx context.Context, db DBTX, arg UpdatePartnerP
 		arg.TaxCode,
 		arg.Remark,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,
