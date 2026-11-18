@@ -56,6 +56,8 @@ func (c *Command) ResetPassword(ctx context.Context, code, newPassword string) (
 		}
 		saved, err = c.users.RetryUpdateUser(txCtx, uc.UserID, func(u *domain.User) error {
 			u.ResetPassword(hashed)
+			// Unauthenticated: the user proved ownership via the reset code.
+			u.MarkUpdated(u.ID)
 			return nil
 		})
 		return err
@@ -78,7 +80,11 @@ func (c *Command) ChangePassword(ctx context.Context, oldPassword, newPassword s
 	// ChangePassword holds no DB connection; it only re-runs on a (rare)
 	// version conflict.
 	result, err := c.users.RetryUpdateUser(ctx, userID, func(u *domain.User) error {
-		return u.ChangePassword(oldPassword, hashed, userID)
+		if err := u.ChangePassword(oldPassword, hashed); err != nil {
+			return err
+		}
+		u.MarkUpdated(userID)
+		return nil
 	})
 	if err != nil {
 		return nil, err

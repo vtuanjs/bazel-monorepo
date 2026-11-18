@@ -11,6 +11,7 @@ import (
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	mock_user_domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain/mock"
+	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
 	"github.com/vtuanjsorg/monorepo/libs/go/errs"
 )
 
@@ -55,13 +56,17 @@ func TestCommand_ActivateUser(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		// arrange
 		s := newSuite(ctrl)
+		stored := &domain.User{ID: "u1", Activated: false}
 		s.mockUsers.EXPECT().RetryUpdateUser(gomock.Any(), "u1", gomock.Any()).
-			DoAndReturn(mutateReturn(&domain.User{ID: "u1", Activated: false}))
+			DoAndReturn(mutateReturn(stored))
+		authCtx := cserver.SetAuthClaims(ctx, "admin-1", "jti", "")
 		// act
-		out, err := s.sut.ActivateUser(ctx, "u1")
+		out, err := s.sut.ActivateUser(authCtx, "u1")
 		// assert
 		assert.Nil(t, err)
 		assert.True(t, out.Activated)
+		assert.Equal(t, "admin-1", stored.UpdatedByID)
+		assert.NotNil(t, out.UpdatedAt)
 	})
 }
 

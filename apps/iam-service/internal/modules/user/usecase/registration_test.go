@@ -271,6 +271,7 @@ func TestCommand_VerifyEmail(t *testing.T) {
 		assert.Nil(t, err)
 		assert.Equal(t, "u1", out.ID)
 		assert.True(t, out.Activated)
+		assert.NotNil(t, out.UpdatedAt)
 	})
 
 	t.Run("begin and commit a transaction on db when ctx carries no transaction", func(t *testing.T) {

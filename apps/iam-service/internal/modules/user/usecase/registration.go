@@ -63,7 +63,12 @@ func (c *Command) VerifyEmail(ctx context.Context, code string) (*domain.UserOut
 			return err
 		}
 		saved, err = c.users.RetryUpdateUser(txCtx, uc.UserID, func(u *domain.User) error {
-			return u.VerifyEmail()
+			if err := u.VerifyEmail(); err != nil {
+				return err
+			}
+			// Unauthenticated: the user proved ownership via the verification code.
+			u.MarkUpdated(u.ID)
+			return nil
 		})
 		return err
 	})

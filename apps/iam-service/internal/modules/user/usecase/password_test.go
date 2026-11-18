@@ -178,6 +178,7 @@ func TestCommand_ResetPassword(t *testing.T) {
 		assert.Nil(t, err)
 		assert.Equal(t, "u1", out.ID)
 		assert.False(t, out.ChangePassRequired)
+		assert.NotNil(t, out.UpdatedAt)
 	})
 }
 
@@ -248,5 +249,6 @@ func TestCommand_ChangePassword(t *testing.T) {
 		assert.False(t, out.ChangePassRequired)
 		assert.NoError(t, sharedcrypto.Verify("new-password", stored.Password))
 		assert.Equal(t, "u1", stored.UpdatedByID)
+		assert.NotNil(t, stored.UpdatedAt)
 	})
 }

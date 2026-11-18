@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/user/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -10,7 +9,8 @@ import (
 
 func (c *Command) ActivateUser(ctx context.Context, id string) (*domain.UserOutput, error) {
 	result, err := c.users.RetryUpdateUser(ctx, id, func(u *domain.User) error {
-		u.Activate(cserver.UserIDFromCtx(ctx))
+		u.Activate()
+		u.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -21,7 +21,8 @@ func (c *Command) ActivateUser(ctx context.Context, id string) (*domain.UserOutp
 
 func (c *Command) BlockUser(ctx context.Context, id string) (*domain.UserOutput, error) {
 	result, err := c.users.RetryUpdateUser(ctx, id, func(u *domain.User) error {
-		u.Block(cserver.UserIDFromCtx(ctx))
+		u.Block()
+		u.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -32,7 +33,8 @@ func (c *Command) BlockUser(ctx context.Context, id string) (*domain.UserOutput,
 
 func (c *Command) UnlockUser(ctx context.Context, id string) (*domain.UserOutput, error) {
 	result, err := c.users.RetryUpdateUser(ctx, id, func(u *domain.User) error {
-		u.Unlock(cserver.UserIDFromCtx(ctx))
+		u.Unlock()
+		u.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -43,7 +45,8 @@ func (c *Command) UnlockUser(ctx context.Context, id string) (*domain.UserOutput
 
 func (c *Command) Delete(ctx context.Context, id string) error {
 	_, err := c.users.RetryUpdateUser(ctx, id, func(u *domain.User) error {
-		u.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now().UTC())
+		u.SoftDelete()
+		u.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

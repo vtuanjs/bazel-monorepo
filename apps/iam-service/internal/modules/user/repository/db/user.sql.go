@@ -517,11 +517,11 @@ SET email                = $1,
     ref_id               = $13,
     ref_description      = $14,
     deleted_at           = $15,
-    updated_at           = now(),
-    updated_by_id        = $16,
+    updated_at           = $16,
+    updated_by_id        = $17,
     version              = version + 1
-WHERE id = $17
-  AND version = $18
+WHERE id = $18
+  AND version = $19
 RETURNING id, email, password, role, name, salutation, first_name, last_name, avatar_url,
           last_login, change_pass_required, locked, activated, ref_id, ref_description,
           created_at, updated_at, deleted_at, version, created_by_id, updated_by_id
@@ -543,6 +543,7 @@ type UpdateUserParams struct {
 	RefID              *string
 	RefDescription     *string
 	DeletedAt          *time.Time
+	UpdatedAt          *time.Time
 	UpdatedByID        *string
 	ID                 string
 	Version            int32
@@ -596,6 +597,7 @@ func (q *Queries) UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams)
 		arg.RefID,
 		arg.RefDescription,
 		arg.DeletedAt,
+		arg.UpdatedAt,
 		arg.UpdatedByID,
 		arg.ID,
 		arg.Version,

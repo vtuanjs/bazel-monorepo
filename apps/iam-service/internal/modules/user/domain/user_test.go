@@ -104,33 +104,50 @@ func TestUser_VerifyEmail(t *testing.T) {
 func TestUser_AdminStateChanges(t *testing.T) {
 	t.Parallel()
 
-	t.Run("activate and record actor", func(t *testing.T) {
+	t.Run("activate only sets activated", func(t *testing.T) {
 		u := &User{}
-		u.Activate("admin")
+		u.Activate()
 		assert.True(t, u.Activated)
-		assert.Equal(t, "admin", u.UpdatedByID)
+		assert.Empty(t, u.UpdatedByID)
+		assert.Nil(t, u.UpdatedAt)
 	})
 
-	t.Run("block and record actor", func(t *testing.T) {
+	t.Run("block only sets locked", func(t *testing.T) {
 		u := &User{}
-		u.Block("admin")
+		u.Block()
 		assert.True(t, u.Locked)
-		assert.Equal(t, "admin", u.UpdatedByID)
+		assert.Empty(t, u.UpdatedByID)
 	})
 
-	t.Run("unlock and record actor", func(t *testing.T) {
+	t.Run("unlock only clears locked", func(t *testing.T) {
 		u := &User{Locked: true}
-		u.Unlock("admin")
+		u.Unlock()
 		assert.False(t, u.Locked)
-		assert.Equal(t, "admin", u.UpdatedByID)
+		assert.Empty(t, u.UpdatedByID)
 	})
 
-	t.Run("soft delete at now and record actor", func(t *testing.T) {
+	t.Run("soft delete at now", func(t *testing.T) {
 		u := &User{}
-		now := time.Now().UTC()
-		u.SoftDelete("admin", now)
-		assert.Equal(t, &now, u.DeletedAt)
+		u.SoftDelete()
+		if assert.NotNil(t, u.DeletedAt) {
+			assert.WithinDuration(t, time.Now(), *u.DeletedAt, time.Second)
+		}
+		assert.Empty(t, u.UpdatedByID)
+	})
+}
+
+func TestUser_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		u := &User{Version: 3}
+		u.MarkUpdated("admin")
 		assert.Equal(t, "admin", u.UpdatedByID)
+		if assert.NotNil(t, u.UpdatedAt) {
+			assert.WithinDuration(t, time.Now(), *u.UpdatedAt, time.Second)
+			assert.Equal(t, time.UTC, u.UpdatedAt.Location())
+		}
+		assert.Equal(t, int32(3), u.Version)
 	})
 }
 
@@ -155,16 +172,15 @@ func TestUser_ChangePassword(t *testing.T) {
 
 	t.Run("return nil and set new hash when old password matches", func(t *testing.T) {
 		u := &User{Password: oldHash, ChangePassRequired: true}
-		err := u.ChangePassword("old-pass", "new-hash", "u1")
+		err := u.ChangePassword("old-pass", "new-hash")
 		assert.NoError(t, err)
 		assert.Equal(t, "new-hash", u.Password)
 		assert.False(t, u.ChangePassRequired)
-		assert.Equal(t, "u1", u.UpdatedByID)
 	})
 
 	t.Run("return unauthorized and keep password when old password is wrong", func(t *testing.T) {
 		u := &User{Password: oldHash, ChangePassRequired: true}
-		err := u.ChangePassword("wrong", "new-hash", "u1")
+		err := u.ChangePassword("wrong", "new-hash")
 		assert.True(t, errs.IsKey(err, "USER_WRONG_PASSWORD"))
 		assert.Equal(t, oldHash, u.Password)
 		assert.True(t, u.ChangePassRequired)

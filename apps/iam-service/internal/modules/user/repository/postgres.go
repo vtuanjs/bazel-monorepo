@@ -190,6 +190,7 @@ func (r *userRepo) RetryUpdateUser(ctx context.Context, id string, mutateFn func
 			RefID:              val.PtrStr(u.RefID),
 			RefDescription:     val.PtrStr(u.RefDescription),
 			DeletedAt:          u.DeletedAt,
+			UpdatedAt:          u.UpdatedAt,
 			UpdatedByID:        val.PtrStr(u.UpdatedByID),
 			Version:            u.Version,
 		})

@@ -282,13 +282,18 @@ func (s *UserSuite) TestActivateUser_Success() {
 	var (
 		activated bool
 		updatedBy *string
+		updatedAt *time.Time
 	)
 	s.Require().NoError(s.Tx.QueryRow(s.Ctx,
-		`SELECT activated, updated_by_id FROM users WHERE id = $1`, id,
-	).Scan(&activated, &updatedBy))
+		`SELECT activated, updated_by_id, updated_at FROM users WHERE id = $1`, id,
+	).Scan(&activated, &updatedBy, &updatedAt))
 	s.True(activated)
 	s.Require().NotNil(updatedBy)
 	s.Equal("actor-id", *updatedBy)
+	// updated_at comes from the domain (MarkUpdated), not SQL now().
+	s.Require().NotNil(updatedAt)
+	s.Require().NotNil(out.UpdatedAt)
+	s.True(out.UpdatedAt.Equal(*updatedAt))
 }
 
 func (s *UserSuite) TestActivateUser_NotFound() {
