@@ -199,6 +199,7 @@ func TestCommand_SaveSystemSetting(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "njv-token", out.AccessToken)
 		assert.Equal(t, "actor-1", *loaded.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), loaded.UpdatedAt, time.Second)
 	})
 
 	t.Run("return error when the update fails", func(t *testing.T) {

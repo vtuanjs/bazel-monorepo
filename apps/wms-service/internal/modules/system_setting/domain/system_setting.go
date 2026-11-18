@@ -58,7 +58,13 @@ func NewSystemSetting(orgID string, in SaveSystemSettingInput, actorID string) S
 }
 
 // ReplaceToken swaps the stored access token for a fresh one.
-func (s *SystemSetting) ReplaceToken(accessToken, actorID string) {
+func (s *SystemSetting) ReplaceToken(accessToken string) {
 	s.AccessToken = accessToken
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (s *SystemSetting) MarkUpdated(actorID string) {
+	s.UpdatedAt = time.Now().UTC()
 	s.UpdatedByID = &actorID
 }

@@ -91,6 +91,7 @@ func (r *systemSettingRepo) RetryUpdateSystemSetting(ctx context.Context, id, or
 		}
 
 		updated, err := r.q.UpdateSystemSetting(ctx, r.getDB(ctx), systemsettingdb.UpdateSystemSettingParams{
+			UpdatedAt:   s.UpdatedAt,
 			ID:          s.ID,
 			OrgID:       s.OrgID,
 			AccessToken: s.AccessToken,

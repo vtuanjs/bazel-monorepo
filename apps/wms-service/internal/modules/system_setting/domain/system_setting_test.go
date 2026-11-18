@@ -2,6 +2,7 @@ package domain
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -36,10 +37,23 @@ func TestSystemSetting_ReplaceToken(t *testing.T) {
 
 	t.Run("return setting with new token and actor when token is replaced", func(t *testing.T) {
 		s := &SystemSetting{AccessToken: "old"}
-		s.ReplaceToken("new", "actor-1")
+		s.ReplaceToken("new")
 		assert.Equal(t, "new", s.AccessToken)
-		if assert.NotNil(t, s.UpdatedByID) {
-			assert.Equal(t, "actor-1", *s.UpdatedByID)
+		assert.Nil(t, s.UpdatedByID)
+	})
+}
+
+func TestSystemSetting_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := SystemSetting{Version: 3}
+		x.MarkUpdated("actor-1")
+		if assert.NotNil(t, x.UpdatedByID) {
+			assert.Equal(t, "actor-1", *x.UpdatedByID)
 		}
+		assert.WithinDuration(t, time.Now(), x.UpdatedAt, time.Second)
+		assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		assert.Equal(t, int32(3), x.Version)
 	})
 }

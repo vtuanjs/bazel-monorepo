@@ -6,6 +6,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vtuanjsorg/monorepo/libs/go/tracing"
@@ -125,15 +126,16 @@ const updateSystemSetting = `-- name: UpdateSystemSetting :one
 UPDATE system_settings
 SET access_token  = $1,
     updated_by_id = $2,
-    updated_at    = NOW(),
-    version       = $3
-WHERE id = $4 AND org_id = $5 AND version = $6 AND deleted_at IS NULL
+    updated_at    = $3,
+    version       = $4
+WHERE id = $5 AND org_id = $6 AND version = $7 AND deleted_at IS NULL
 RETURNING id, org_id, setting_type, access_token, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
 type UpdateSystemSettingParams struct {
 	AccessToken string
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -146,6 +148,7 @@ func (q *Queries) UpdateSystemSetting(ctx context.Context, db DBTX, arg UpdateSy
 	row := db.QueryRow(ctx, updateSystemSetting,
 		arg.AccessToken,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

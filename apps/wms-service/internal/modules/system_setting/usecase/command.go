@@ -50,7 +50,8 @@ func (c *Command) SaveSystemSetting(ctx context.Context, in domain.SaveSystemSet
 	}
 
 	updated, err := c.repo.RetryUpdateSystemSetting(ctx, existing.ID, in.OrgID, func(s *domain.SystemSetting) error {
-		s.ReplaceToken(in.AccessToken, actorID)
+		s.ReplaceToken(in.AccessToken)
+		s.MarkUpdated(actorID)
 		return nil
 	})
 	if err != nil {

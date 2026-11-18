@@ -17,7 +17,7 @@ RETURNING *;
 UPDATE system_settings
 SET access_token  = @access_token,
     updated_by_id = @updated_by_id,
-    updated_at    = NOW(),
+    updated_at    = @updated_at,
     version       = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version AND deleted_at IS NULL
 RETURNING *;
