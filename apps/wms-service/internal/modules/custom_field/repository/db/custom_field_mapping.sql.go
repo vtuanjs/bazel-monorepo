@@ -434,9 +434,9 @@ SET custom_field_name = $1,
     next = $11,
     deleted_at = $12,
     updated_by_id = $13,
-    updated_at = NOW(),
-    version = $14
-WHERE id = $15 AND org_id = $16 AND version = $17
+    updated_at = $14,
+    version = $15
+WHERE id = $16 AND org_id = $17 AND version = $18
 RETURNING id, org_id, entity, type, custom_field_id, custom_field_name, custom_field_type, custom_field_extra_data, display_name, display_on_web, display_on_mobile, is_allow_mobile_modified, is_display_on_document, required, is_head, next, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -454,6 +454,7 @@ type UpdateCustomFieldMappingParams struct {
 	Next                  *string
 	DeletedAt             *time.Time
 	UpdatedByID           *string
+	UpdatedAt             time.Time
 	NewVersion            int32
 	ID                    string
 	OrgID                 string
@@ -481,6 +482,7 @@ func (q *Queries) UpdateCustomFieldMapping(ctx context.Context, db DBTX, arg Upd
 		arg.Next,
 		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

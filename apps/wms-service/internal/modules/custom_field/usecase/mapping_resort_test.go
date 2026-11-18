@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -292,6 +293,8 @@ func TestCommand_ResortCustomFieldMapping(t *testing.T) {
 		// assert
 		require.NoError(t, err)
 		assert.Equal(t, "actor-1", *s.list.nodes["A"].UpdatedByID)
+		assert.WithinDuration(t, time.Now(), s.list.nodes["A"].UpdatedAt, time.Second)
 		assert.Equal(t, "actor-1", *s.list.nodes["B"].UpdatedByID)
+		assert.WithinDuration(t, time.Now(), s.list.nodes["B"].UpdatedAt, time.Second)
 	})
 }

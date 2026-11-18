@@ -36,7 +36,7 @@ SET custom_field_name = @custom_field_name,
     next = @next,
     deleted_at = @deleted_at,
     updated_by_id = @updated_by_id,
-    updated_at = NOW(),
+    updated_at = @updated_at,
     version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version
 RETURNING *;

@@ -205,11 +205,10 @@ func validateSignaturePairing(mappingType MappingType, fieldType FieldType) erro
 
 // UpdateDisplayRules validates and applies new presentation flags, recording
 // the actor. Entity, mapping type and referenced field stay immutable.
-func (m *CustomFieldMapping) UpdateDisplayRules(rules DisplayRules, actorID string) error {
+func (m *CustomFieldMapping) UpdateDisplayRules(rules DisplayRules) error {
 	if err := m.ApplyDisplayRules(rules); err != nil {
 		return err
 	}
-	m.UpdatedByID = &actorID
 	return nil
 }
 
@@ -222,23 +221,22 @@ func (m *CustomFieldMapping) AppendAfter(tail *CustomFieldMapping) {
 
 // Relink rewrites m's list pointers. A nil isHead leaves IsHead alone; setNext
 // distinguishes "set Next to next (possibly nil)" from "leave Next alone".
-func (m *CustomFieldMapping) Relink(isHead *bool, next *string, setNext bool, actorID string) {
+func (m *CustomFieldMapping) Relink(isHead *bool, next *string, setNext bool) {
 	if isHead != nil {
 		m.IsHead = *isHead
 	}
 	if setNext {
 		m.Next = next
 	}
-	m.UpdatedByID = &actorID
 }
 
 // SoftDelete detaches m from its list and marks it deleted. Neighbours must be
 // relinked by the caller first.
-func (m *CustomFieldMapping) SoftDelete(actorID string, now time.Time) {
+func (m *CustomFieldMapping) SoftDelete() {
 	m.IsHead = false
 	m.Next = nil
+	now := time.Now().UTC()
 	m.DeletedAt = &now
-	m.UpdatedByID = &actorID
 }
 
 // ValidateMoveBefore rejects moving a mapping in front of itself.
@@ -261,4 +259,11 @@ func (m *CustomFieldMapping) ValidateSameList(target CustomFieldMapping) error {
 		)
 	}
 	return nil
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (m *CustomFieldMapping) MarkUpdated(actorID string) {
+	m.UpdatedAt = time.Now().UTC()
+	m.UpdatedByID = &actorID
 }

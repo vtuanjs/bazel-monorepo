@@ -290,6 +290,7 @@ func TestCommand_UpdateCustomFieldMapping(t *testing.T) {
 		assert.Equal(t, "Ho va ten", out.DisplayName)
 		assert.True(t, out.Required)
 		assert.Equal(t, "actor-1", *loaded.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), loaded.UpdatedAt, time.Second)
 	})
 
 	t.Run("leave the list position untouched", func(t *testing.T) {
@@ -413,6 +414,7 @@ func TestCommand_DeleteCustomFieldMapping(t *testing.T) {
 		assert.False(t, deleted.IsHead)
 		assert.Nil(t, deleted.Next)
 		assert.Equal(t, "actor-1", *deleted.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), deleted.UpdatedAt, time.Second)
 	})
 
 	t.Run("return not found when the mapping does not exist", func(t *testing.T) {

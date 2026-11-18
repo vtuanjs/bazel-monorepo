@@ -13,7 +13,7 @@ UPDATE custom_fields
 SET extra_data = @extra_data,
     deleted_at = @deleted_at,
     updated_by_id = @updated_by_id,
-    updated_at = NOW(),
+    updated_at = @updated_at,
     version = @new_version
 WHERE id = @id AND org_id = @org_id AND version = @version
 RETURNING *;

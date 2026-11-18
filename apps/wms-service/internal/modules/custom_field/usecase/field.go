@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	"github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/domain"
 	customfielddb "github.com/vtuanjsorg/monorepo/apps/wms-service/internal/modules/custom_field/repository/db"
@@ -40,7 +39,11 @@ func (c *Command) UpdateCustomField(ctx context.Context, in domain.UpdateCustomF
 	var result *domain.CustomField
 	err := transaction.WithTx(ctx, c.db, func(txCtx context.Context) error {
 		updated, err := c.repo.RetryUpdateCustomField(txCtx, in.ID, in.OrgID, func(f *domain.CustomField) error {
-			return f.UpdateOptions(in.ExtraData, actorID)
+			if err := f.UpdateOptions(in.ExtraData); err != nil {
+				return err
+			}
+			f.MarkUpdated(actorID)
+			return nil
 		})
 		if err != nil {
 			return err
@@ -93,7 +96,8 @@ func (c *Command) DeleteCustomField(ctx context.Context, in domain.DeleteCustomF
 		}
 
 		_, err = c.repo.RetryUpdateCustomField(txCtx, in.ID, in.OrgID, func(f *domain.CustomField) error {
-			f.SoftDelete(actorID, time.Now().UTC())
+			f.SoftDelete()
+			f.MarkUpdated(actorID)
 			return nil
 		})
 		return err

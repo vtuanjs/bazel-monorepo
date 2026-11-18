@@ -322,9 +322,9 @@ UPDATE custom_fields
 SET extra_data = $1,
     deleted_at = $2,
     updated_by_id = $3,
-    updated_at = NOW(),
-    version = $4
-WHERE id = $5 AND org_id = $6 AND version = $7
+    updated_at = $4,
+    version = $5
+WHERE id = $6 AND org_id = $7 AND version = $8
 RETURNING id, org_id, name, type, extra_data, created_at, updated_at, created_by_id, updated_by_id, deleted_at, version
 `
 
@@ -332,6 +332,7 @@ type UpdateCustomFieldParams struct {
 	ExtraData   *[]byte
 	DeletedAt   *time.Time
 	UpdatedByID *string
+	UpdatedAt   time.Time
 	NewVersion  int32
 	ID          string
 	OrgID       string
@@ -347,6 +348,7 @@ func (q *Queries) UpdateCustomField(ctx context.Context, db DBTX, arg UpdateCust
 		arg.ExtraData,
 		arg.DeletedAt,
 		arg.UpdatedByID,
+		arg.UpdatedAt,
 		arg.NewVersion,
 		arg.ID,
 		arg.OrgID,

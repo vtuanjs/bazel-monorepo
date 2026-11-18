@@ -114,6 +114,7 @@ func TestCommand_CreateCustomField(t *testing.T) {
 		assert.Equal(t, "City", out.Name)
 		assert.Equal(t, "actor-1", *captured.CreatedByID)
 		assert.Equal(t, "actor-1", *captured.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), captured.UpdatedAt, time.Second)
 	})
 
 	t.Run("accept a type that needs no configuration", func(t *testing.T) {
@@ -273,6 +274,7 @@ func TestCommand_UpdateCustomField(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, *input.ExtraData, out.ExtraData)
 		assert.Equal(t, "actor-1", *loaded.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), loaded.UpdatedAt, time.Second)
 	})
 }
 
@@ -333,6 +335,7 @@ func TestCommand_DeleteCustomField(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotNil(t, loaded.DeletedAt)
 		assert.Equal(t, "actor-1", *loaded.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), loaded.UpdatedAt, time.Second)
 	})
 
 	t.Run("cascade into every mapping before deleting the field", func(t *testing.T) {

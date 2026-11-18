@@ -88,6 +88,7 @@ func (r *customFieldRepo) RetryUpdateCustomField(ctx context.Context, id, orgID 
 		}
 
 		updated, err := r.q.UpdateCustomField(ctx, r.getDB(ctx), customfielddb.UpdateCustomFieldParams{
+			UpdatedAt:   f.UpdatedAt,
 			ID:          f.ID,
 			OrgID:       f.OrgID,
 			ExtraData:   f.ExtraData,
@@ -216,6 +217,7 @@ func (r *customFieldMappingRepo) RetryUpdateCustomFieldMapping(ctx context.Conte
 		}
 
 		updated, err := r.q.UpdateCustomFieldMapping(ctx, r.getDB(ctx), customfielddb.UpdateCustomFieldMappingParams{
+			UpdatedAt:             m.UpdatedAt,
 			ID:                    m.ID,
 			OrgID:                 m.OrgID,
 			CustomFieldName:       m.CustomFieldName,

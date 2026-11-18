@@ -124,7 +124,7 @@ func ValidateExtraData(t FieldType, extra *[]byte) error {
 // UpdateOptions rewrites a SELECT field's option list. Only SELECT fields are
 // editable: changing e.g. a NUMBER field's min/max after documents already
 // carry values would invalidate them.
-func (f *CustomField) UpdateOptions(extra *[]byte, actorID string) error {
+func (f *CustomField) UpdateOptions(extra *[]byte) error {
 	if f.Type != FieldTypeSelect {
 		return errs.NewValidationError(
 			"CUSTOM_FIELD_NOT_EDITABLE",
@@ -136,11 +136,17 @@ func (f *CustomField) UpdateOptions(extra *[]byte, actorID string) error {
 		return err
 	}
 	f.ExtraData = extra
-	f.UpdatedByID = &actorID
 	return nil
 }
 
-func (f *CustomField) SoftDelete(actorID string, now time.Time) {
+func (f *CustomField) SoftDelete() {
+	now := time.Now().UTC()
 	f.DeletedAt = &now
+}
+
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the repository.
+func (f *CustomField) MarkUpdated(actorID string) {
+	f.UpdatedAt = time.Now().UTC()
 	f.UpdatedByID = &actorID
 }
