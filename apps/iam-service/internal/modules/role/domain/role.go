@@ -43,14 +43,20 @@ func Create(in CreateInput, actorID string) Role {
 	return r
 }
 
-// Update applies the mutable fields of in; AppID is immutable.
-func (r *Role) Update(in UpdateInput, actorID string) {
-	r.Name = in.Name
-	r.Description = in.Description
+// MarkUpdated stamps the audit fields for a mutation made by actorID. Call it
+// alongside every state-change method; version is bumped by the UPDATE query.
+func (r *Role) MarkUpdated(actorID string) {
+	r.UpdatedAt = time.Now().UTC()
 	r.UpdatedByID = actorID
 }
 
-func (r *Role) SoftDelete(actorID string, now time.Time) {
+// Update applies the mutable fields of in; AppID is immutable.
+func (r *Role) Update(in UpdateInput) {
+	r.Name = in.Name
+	r.Description = in.Description
+}
+
+func (r *Role) SoftDelete() {
+	now := time.Now().UTC()
 	r.DeletedAt = &now
-	r.UpdatedByID = actorID
 }

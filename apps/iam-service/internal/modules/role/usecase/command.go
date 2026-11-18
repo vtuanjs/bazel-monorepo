@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"time"
 
 	domain "github.com/vtuanjsorg/monorepo/apps/iam-service/internal/modules/role/domain"
 	"github.com/vtuanjsorg/monorepo/libs/go/cserver"
@@ -19,7 +18,8 @@ func (c *Command) Create(ctx context.Context, in domain.CreateInput) (*domain.Ro
 
 func (c *Command) Update(ctx context.Context, in domain.UpdateInput) (*domain.RoleOutput, error) {
 	result, err := c.roles.RetryUpdateRole(ctx, in.ID, func(r *domain.Role) error {
-		r.Update(in, cserver.UserIDFromCtx(ctx))
+		r.Update(in)
+		r.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	if err != nil {
@@ -30,7 +30,8 @@ func (c *Command) Update(ctx context.Context, in domain.UpdateInput) (*domain.Ro
 
 func (c *Command) Delete(ctx context.Context, id string) error {
 	_, err := c.roles.RetryUpdateRole(ctx, id, func(r *domain.Role) error {
-		r.SoftDelete(cserver.UserIDFromCtx(ctx), time.Now())
+		r.SoftDelete()
+		r.MarkUpdated(cserver.UserIDFromCtx(ctx))
 		return nil
 	})
 	return err

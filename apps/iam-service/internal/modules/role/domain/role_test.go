@@ -53,25 +53,37 @@ func TestRole_Update(t *testing.T) {
 
 	t.Run("return role with new name and description when updated", func(t *testing.T) {
 		role := Role{ID: "r1", Name: "Old", AppID: "SYSTEM", Description: "old", CreatedByID: "creator"}
-		role.Update(UpdateInput{ID: "r1", Name: "New", Description: "new"}, "actor-1")
+		role.Update(UpdateInput{ID: "r1", Name: "New", Description: "new"})
 		assert.Equal(t, "New", role.Name)
 		assert.Equal(t, "new", role.Description)
 		assert.Equal(t, "SYSTEM", role.AppID)
 		assert.Equal(t, "creator", role.CreatedByID)
-		assert.Equal(t, "actor-1", role.UpdatedByID)
+		assert.Empty(t, role.UpdatedByID)
 	})
 }
 
 func TestRole_SoftDelete(t *testing.T) {
 	t.Parallel()
 
-	t.Run("return role marked deleted at now by actor", func(t *testing.T) {
-		now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	t.Run("return role marked deleted at now", func(t *testing.T) {
 		role := Role{ID: "r1"}
-		role.SoftDelete("actor-1", now)
+		role.SoftDelete()
 		if assert.NotNil(t, role.DeletedAt) {
-			assert.Equal(t, now, *role.DeletedAt)
+			assert.WithinDuration(t, time.Now(), *role.DeletedAt, time.Second)
 		}
-		assert.Equal(t, "actor-1", role.UpdatedByID)
+		assert.Empty(t, role.UpdatedByID)
+	})
+}
+
+func TestRole_MarkUpdated(t *testing.T) {
+	t.Parallel()
+
+	t.Run("record actor and stamp updated_at in UTC without touching version", func(t *testing.T) {
+		x := Role{Version: 3}
+		x.MarkUpdated("actor-1")
+		assert.Equal(t, "actor-1", x.UpdatedByID)
+		assert.WithinDuration(t, time.Now(), x.UpdatedAt, time.Second)
+		assert.Equal(t, time.UTC, x.UpdatedAt.Location())
+		assert.Equal(t, int32(3), x.Version)
 	})
 }

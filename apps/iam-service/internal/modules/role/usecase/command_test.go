@@ -105,6 +105,7 @@ func TestCommand_Update(t *testing.T) {
 				assert.Equal(t, "Editor", r.Name)
 				assert.Equal(t, "Editor role", r.Description)
 				assert.Equal(t, "actor-1", r.UpdatedByID)
+				assert.WithinDuration(t, time.Now(), r.UpdatedAt, time.Second)
 				return r, nil
 			})
 		// act

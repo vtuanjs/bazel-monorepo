@@ -100,6 +100,7 @@ func (r *roleRepo) RetryUpdateRole(ctx context.Context, id string, mutateFn func
 			Name:        ro.Name,
 			AppID:       val.PtrStr(ro.AppID),
 			Description: val.PtrStr(ro.Description),
+			UpdatedAt:   &ro.UpdatedAt,
 			UpdatedByID: val.PtrStr(ro.UpdatedByID),
 			DeletedAt:   ro.DeletedAt,
 			Version:     ro.Version,
